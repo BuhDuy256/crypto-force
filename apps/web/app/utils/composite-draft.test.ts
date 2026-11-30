@@ -6,6 +6,8 @@
 // Faults run before this test passed: a no-op write failed the write/read assertion, a reader that
 // ignores the owner key returned the draft for the other owner, and a schema without the duplicate
 // block and weight length checks accepted the last two stored drafts.
+// Context removal follows the proposed draft-preservation rule in docs/UCs/strategy-engine.md
+// (SE-91). Removing another context failed the retained-draft assertion before the guard existed.
 import { expect, test } from 'vitest';
 import { readCompositeDraft, writeCompositeDraft, clearCompositeDraft } from './composite-draft';
 
@@ -30,7 +32,9 @@ test('isolates composite drafts by owner and clears discarded drafts', () => {
   writeCompositeDraft(storage, 'a', draft);
   expect(readCompositeDraft(storage, 'a')).toEqual(draft);
   expect(readCompositeDraft(storage, 'b')).toBeNull();
-  clearCompositeDraft(storage, 'a');
+  clearCompositeDraft(storage, 'a', 'another-composite');
+  expect(readCompositeDraft(storage, 'a')).toEqual(draft);
+  clearCompositeDraft(storage, 'a', null);
   expect(readCompositeDraft(storage, 'a')).toBeNull();
   data.set('cf.draftComposite:a', '{');
   expect(readCompositeDraft(storage, 'a')).toBeNull();

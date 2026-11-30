@@ -61,13 +61,19 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function StrategyDetailDrawer({
-  item,
+  item: savedItem,
   items,
-  isSignalSource,
+  isSignalSource: savedIsSignalSource,
   onUseAsSignalSource,
   onOpenItem,
   onClose,
 }: StrategyDetailDrawerProps) {
+  const [pendingCopy, setPendingCopy] = useState<StrategyLibraryItem | null>(null);
+  if (pendingCopy !== null && savedItem.id === pendingCopy.id) {
+    setPendingCopy(null);
+  }
+  const item = pendingCopy ?? savedItem;
+  const isSignalSource = savedIsSignalSource && pendingCopy === null;
   const runsQuery = useBacktestRuns();
   const renameMutation = useRenameStrategy();
   const duplicateMutation = useDuplicateStrategy();
@@ -140,6 +146,7 @@ export function StrategyDetailDrawer({
   async function handleDuplicate(): Promise<void> {
     try {
       const copy = await duplicateMutation.mutateAsync(item.id);
+      setPendingCopy(copy);
       setRenameValue(copy.name);
       setRenameError(null);
       setRenaming(true);

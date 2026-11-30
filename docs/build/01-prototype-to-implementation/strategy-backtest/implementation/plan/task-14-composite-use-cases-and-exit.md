@@ -49,14 +49,14 @@ Read this file to execute composite use cases and phase exit for Phase 1b.
 - Implement the engine, API server, database, or Discovery Search.
 - Commit or push before verification and independent review pass.
 
-- [ ] **Check observable behavior against the source matrix**
+- [x] **Check observable behavior against the source matrix**
 
 Use the Prototype coverage table in the implementation README.
 Read the completed task reports before writing behavior claims.
 Do not run the app or create probe code to discover requirements.
 Compare each matrix row with the documented main, alternative, and exception flows.
 
-- [ ] **Update use cases in Vietnamese**
+- [x] **Update use cases in Vietnamese**
 
 Include Builder entry, supported and unsupported blocks, Quick picks, vote controls, weights, save, edit, draft recovery, and Backtest handoff.
 Keep backend, combiner computation, Discovery embedding, and stored notifications outside Phase 1b.
@@ -68,7 +68,7 @@ Keep account draft isolation and Sign out rules intact. Their full Auth integrat
 Do not claim Phase 1b checks Sign out cleanup.
 Update the index with Composite Builder under Strategy Engine.
 
-- [ ] **Audit the phase exit**
+- [x] **Audit the phase exit**
 
 Each prototype matrix row must link to a task report with evidence, or state the approved exclusion.
 Review expected-result sources and pre-implementation test failures in reports.
@@ -82,7 +82,7 @@ Leave Phase 2 Pending. Do not generate later phase tasks.
 | Behavior comes only from this plan        | Keep Proposed until user approval             |
 | No row matches                            | Add the item to the report. Do not change it. |
 
-- [ ] **Verification**
+- [x] **Verification**
 
 Run: `pnpm check:docs`.
 Expected: exit 0. Separate pre-existing failures from changed-file failures.
@@ -93,7 +93,7 @@ Expected: exit 0 for changed text. Report pre-existing findings without weakenin
 Run `pnpm exec prettier --ignore-path /dev/null --check` with the exact Files paths that exist after this task. Expected: exit 0.
 Run `pnpm check:docs`. Expected: exit 0. Report existing unrelated failures separately. Do not suppress them.
 
-- [ ] **Review, report, commit, and stop**
+- [x] **Review, report, commit, and stop**
 
 1. Invoke `$review-change`. Supply scoped check results and pre-implementation failure evidence.
 2. Use a new reviewer with no inherited context. Do not edit files during review.

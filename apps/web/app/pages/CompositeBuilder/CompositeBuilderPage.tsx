@@ -51,7 +51,7 @@ function isSupportedBlock(value: string): value is Block {
 }
 
 const INITIAL_WEIGHTS: Record<Block, number> = {
-  MA: 0.4,
+  MA: 0.3,
   RSI: 0.3,
   'Bollinger Bands': 0.3,
   'Support / Resistance': 0.3,
@@ -88,7 +88,11 @@ function compositeRules(input: CompositeInput): string[] {
 }
 
 function initialForm(): BuilderForm {
-  return { blocks: [...INITIAL_BLOCKS], voteMethod: 'weighted', weights: { ...INITIAL_WEIGHTS } };
+  return {
+    blocks: [...INITIAL_BLOCKS],
+    voteMethod: 'weighted',
+    weights: { ...INITIAL_WEIGHTS, MA: 0.4 },
+  };
 }
 
 function formFromItem(item: StrategyLibraryItem): BuilderForm {
@@ -232,7 +236,7 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
   function clearOwnerDraft(): void {
     if (ownerId === '') return;
     try {
-      clearCompositeDraft(window.localStorage, ownerId);
+      clearCompositeDraft(window.localStorage, ownerId, editId);
     } catch {
       // The draft is a convenience. A blocked or full storage must not stop the page.
     }

@@ -24,6 +24,13 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 // The Task 13 handoff cases capture the create-backtest payload because the MSW worker answers the
 // request. A mutant that shortened the majority rule text made the current-settings case fail on
 // that captured payload, so the capture can see a wrong request body.
+// Draft isolation also follows Discovery.dc.html constructor and componentDidUpdate. The unchanged
+// context case failed when draft sync removed another edit context. The Duplicate action follows
+// Library.dc.html and the copy-drawer rule in docs/UCs/strategy-engine.md (SL-21). A gate holds
+// navigation at the auth boundary. It exposed the original Edit href under the copy name.
+// Saving another context follows the proposed draft-preservation rule in docs/UCs/strategy-engine.md
+// (SE-91). The first-selection weight follows the plan's Phase 1b Decisions. Before the fixes,
+// saving the new default removed the edit draft, and MA first selected in Edit had weight 0.40.
 
 async function stubSession(context: BrowserContext): Promise<void> {
   await context.route('**/api/auth/get-session', (route) =>
@@ -746,6 +753,96 @@ test('composite creation is reachable from Library', async ({ page, context }) =
   await page.getByRole('link', { name: 'New composite', exact: true }).click();
   await expect(page).toHaveURL(/\/composite$/);
   await expect(page.getByRole('heading', { name: 'Composite builder', exact: true })).toBeVisible();
+});
+
+test('composite keeps an edit draft while another context stays unchanged', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page.getByRole('link', { name: 'New composite', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Weighted', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'MA + RSI + S/R' })
+    .getByRole('link', { name: 'Edit', exact: true })
+    .click();
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('composite save keeps a draft from another edit context', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page.getByRole('link', { name: 'New composite', exact: true }).click();
+  await page.getByRole('button', { name: 'Save composite', exact: true }).click();
+  await expect(page.getByText('Composite MA + RSI + S/R 2 saved to your library.')).toBeVisible();
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
+  await page.getByRole('link', { name: 'Edit in Composite builder', exact: true }).click();
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('composite first MA selection in an edit context starts at 0.30', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+  await page.getByRole('button', { name: 'RSI + Bollinger', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Saved changes to MA + RSI + S/R (v1.0.1).')).toBeVisible();
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
+  await page.getByRole('link', { name: 'Edit in Composite builder', exact: true }).click();
+  await page.getByRole('checkbox', { name: /^MA/ }).check();
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  await expect(page.getByRole('slider', { name: 'Weight for MA', exact: true })).toHaveValue('0.3');
+});
+
+test('composite duplicate actions target the copy during navigation', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/library');
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
+  let releaseNavigation: () => void = () => undefined;
+  const navigationGate = new Promise<void>((resolve) => {
+    releaseNavigation = resolve;
+  });
+  await page.route('**/api/auth/get-session', async (route) => {
+    await navigationGate;
+    await route.fallback();
+  });
+  try {
+    const drawer = page.getByRole('dialog');
+    await drawer.getByRole('button', { name: 'Duplicate', exact: true }).click();
+    await expect(drawer.getByRole('textbox')).toHaveValue('MA + RSI + S/R (copy)');
+    expect(
+      await drawer
+        .getByRole('link', { name: 'Edit in Composite builder', exact: true })
+        .getAttribute('href'),
+    ).toMatch(/^\/composite\?edit=cp-mock-\d+$/);
+    expect(
+      await drawer.getByRole('link', { name: 'Backtest', exact: true }).getAttribute('href'),
+    ).toMatch(/^\/backtest\?strategy=cp-mock-\d+$/);
+  } finally {
+    releaseNavigation();
+  }
 });
 
 test('composite row edit opens the builder with the saved values', async ({ page, context }) => {

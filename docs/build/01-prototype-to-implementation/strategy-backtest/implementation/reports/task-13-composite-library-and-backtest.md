@@ -89,5 +89,8 @@ An independent reviewer read the change with no inherited context. Two later pas
 - The page and the mock keep separate rule and name formatting. A later change to one does not change the other.
 - The duplicate drawer has a short React Router transition where the URL names the copy and the parent still renders the original item. The test waits for the copy href. No product fix is in this task.
 - Only the reachability case ran before the product edits. The other seven browser cases ran after the edits and use mutants for failure evidence.
+
+The phase-exit review later fixed the copy-drawer transition. See the [Task 14 report](task-14-composite-use-cases-and-exit.md) for failure evidence and verification.
+
 - The one-block Backtest now sentence is an agent proposal. Save still uses the longer prototype sentence.
 - `pnpm check:docs` did not pass. The 28 findings are existing errors outside this task, and this report does not call the document check passed.

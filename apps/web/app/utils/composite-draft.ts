@@ -69,8 +69,14 @@ export function writeCompositeDraft(
   storage.setItem(storageKey(ownerId), JSON.stringify(draft));
 }
 
-export function clearCompositeDraft(storage: Pick<Storage, 'removeItem'>, ownerId: string): void {
-  storage.removeItem(storageKey(ownerId));
+export function clearCompositeDraft(
+  storage: Pick<Storage, 'getItem' | 'removeItem'>,
+  ownerId: string,
+  editId: string | null,
+): void {
+  if (readCompositeDraft(storage, ownerId)?.editId === editId) {
+    storage.removeItem(storageKey(ownerId));
+  }
 }
 
 /** Whether the form differs from the state captured when the draft was last saved. */

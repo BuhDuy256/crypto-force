@@ -168,7 +168,8 @@ export function useStrategyDraftSync({
 
 /**
  * Keeps the composite draft in step with the form once the edit target is ready. While the form
- * differs from the baseline, each change stores the draft; otherwise the stored draft is removed.
+ * differs from the baseline, each change stores the draft. A clean form removes only a draft
+ * with the same edit context.
  * A form that is not ready leaves the stored draft untouched. Blocked or full browser storage
  * leaves the page working without draft recovery.
  */
@@ -197,7 +198,7 @@ export function useCompositeDraftSync({
         });
         return;
       }
-      clearCompositeDraft(window.localStorage, ownerId);
+      clearCompositeDraft(window.localStorage, ownerId, currentDraft.editId);
     } catch {
       // The draft is a convenience. A blocked or full storage must not stop the page.
     }

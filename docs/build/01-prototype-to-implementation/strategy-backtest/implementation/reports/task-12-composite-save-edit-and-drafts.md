@@ -87,4 +87,7 @@ An independent reviewer read the change with no inherited context. A second pass
 - All requests use MSW. This task does not test a real API server or database.
 - The background-refetch error branch has no browser case. It has no product mutant behind it; the order change is small and the existing list-error case covers the empty-cache state.
 - Drafts live in the browser of one owner. Sign-out cleanup and active-run warnings remain Phase 5.
+
+The phase-exit review found that a clean form could remove a draft from another edit context. See the [Task 14 report](task-14-composite-use-cases-and-exit.md) for the fix and regression evidence.
+
 - `pnpm check:docs` did not pass. The 28 findings are existing errors outside this task, and this report does not call the document check passed.
