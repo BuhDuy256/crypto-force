@@ -184,7 +184,13 @@ export function StrategyDetailDrawer({
         if (!open) onClose();
       }}
     >
-      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[520px]">
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 p-0 sm:max-w-[520px]"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+        }}
+      >
         <SheetHeader className="flex-row items-start gap-3 border-b p-5 pr-12">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap gap-1.5">
@@ -237,7 +243,7 @@ export function StrategyDetailDrawer({
                 </span>
               </>
             ) : (
-              <SheetTitle className="text-2xl leading-tight break-words">{item.name}</SheetTitle>
+              <SheetTitle className="text-2xl leading-tight wrap-anywhere">{item.name}</SheetTitle>
             )}
           </div>
         </SheetHeader>
@@ -415,9 +421,12 @@ export function StrategyDetailDrawer({
 
         <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Delete “{item.name}”?</DialogTitle>
-              <DialogDescription>
+            <DialogHeader className="text-left">
+              <DialogTitle className="pr-6">
+                Delete {item.kind === 'composite' ? 'composite' : 'strategy'}?
+              </DialogTitle>
+              <p className="text-sm font-semibold wrap-anywhere text-foreground">{item.name}</p>
+              <DialogDescription className="wrap-anywhere">
                 It will be removed from your library and from strategy pickers. Past backtest runs
                 keep their own copy of this configuration and stay in Backtest.
                 {isSignalSource ? (

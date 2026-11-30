@@ -439,8 +439,9 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
         </div>
       ) : null}
 
-      <div className="grid items-start gap-5 min-[1120px]:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)] min-[1120px]:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1120px]:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
         <StrategyInputCard
+          className="min-w-0"
           inputMode={form.inputMode}
           prompt={form.prompt}
           url={form.url}
@@ -452,45 +453,47 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
           onPreview={handlePreview}
           onClear={handleClear}
         />
-        <StrategyPreviewCard
-          className="min-[1120px]:col-start-2 min-[1120px]:row-span-2 min-[1120px]:row-start-1"
-          preview={preview}
-          isPending={previewMutation.isPending}
-          errorMessage={previewError}
-          hasShort={form.hasShort}
-          onRetry={handlePreview}
-          onHasShortChange={(value) => {
-            patchForm({ hasShort: value });
-          }}
-        />
-        <StrategySaveCard
-          className="min-[1120px]:col-start-1 min-[1120px]:row-start-2"
-          statusLabel={
-            justSaved ? 'Saved' : preview === null ? 'Waiting for preview' : 'Example available'
-          }
-          preview={preview}
-          versionLabel={
-            editItem === null ? '1.0.0 auto' : `${bumpPatchVersion(editItem.version)} on save`
-          }
-          name={form.saveName}
-          nameError={nameError}
-          tags={form.tags}
-          source={form.inputMode === 'url' ? 'Imported from a link' : 'Written by you'}
-          isEditing={editItem !== null}
-          isPending={isSaving}
-          onNameChange={(value) => {
-            patchForm({ saveName: value });
-          }}
-          onNameBlur={() => {
-            setNameTouched(true);
-          }}
-          onTagsChange={(tags) => {
-            patchForm({ tags });
-          }}
-          onSave={() => {
-            void handleSave();
-          }}
-        />
+        <div className="flex min-w-0 flex-col gap-5">
+          <StrategyPreviewCard
+            className="min-w-0"
+            preview={preview}
+            isPending={previewMutation.isPending}
+            errorMessage={previewError}
+            hasShort={form.hasShort}
+            onRetry={handlePreview}
+            onHasShortChange={(value) => {
+              patchForm({ hasShort: value });
+            }}
+          />
+          <StrategySaveCard
+            className="min-w-0"
+            statusLabel={
+              justSaved ? 'Saved' : preview === null ? 'Waiting for preview' : 'Example available'
+            }
+            preview={preview}
+            versionLabel={
+              editItem === null ? '1.0.0 auto' : `${bumpPatchVersion(editItem.version)} on save`
+            }
+            name={form.saveName}
+            nameError={nameError}
+            tags={form.tags}
+            source={form.inputMode === 'url' ? 'Imported from a link' : 'Written by you'}
+            isEditing={editItem !== null}
+            isPending={isSaving}
+            onNameChange={(value) => {
+              patchForm({ saveName: value });
+            }}
+            onNameBlur={() => {
+              setNameTouched(true);
+            }}
+            onTagsChange={(tags) => {
+              patchForm({ tags });
+            }}
+            onSave={() => {
+              void handleSave();
+            }}
+          />
+        </div>
       </div>
 
       <RecentLibraryCard />
@@ -498,7 +501,9 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
       <Dialog open={stopEditOpen} onOpenChange={setStopEditOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Discard changes to {editItem?.name ?? form.saveName}?</DialogTitle>
+            <DialogTitle className="pr-6 wrap-anywhere">
+              Discard changes to {editItem?.name ?? form.saveName}?
+            </DialogTitle>
             <DialogDescription>
               Your edits since the last save will be lost. The saved version in your library stays
               as it is.

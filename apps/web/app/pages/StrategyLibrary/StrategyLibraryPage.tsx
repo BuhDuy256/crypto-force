@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useRef, useState, type JSX } from 'react';
 import type { StrategyLibraryItem } from '@crypto-force/shared';
 import { Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -8,6 +8,7 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useReturnFocus } from '~/hooks/useReturnFocus';
 import { useStrategyList } from '~/hooks/useStrategies';
 import { cn } from '~/utils/cn';
 import { StrategyDetailDrawer } from './components/StrategyDetailDrawer';
@@ -59,6 +60,7 @@ export function StrategyLibraryPage(): JSX.Element {
   const [signalSourceId, setSignalSourceId] = useState<string | null>(readSignalSourceId);
   const [duplicatedItem, setDuplicatedItem] = useState<StrategyLibraryItem | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const strategyCount = items.filter((item) => item.kind === 'strategy').length;
   const compositeCount = items.length - strategyCount;
@@ -76,6 +78,8 @@ export function StrategyLibraryPage(): JSX.Element {
       : (items.find((item) => item.id === openId) ??
         (duplicatedItem?.id === openId ? duplicatedItem : null));
 
+  useReturnFocus(openItem !== null, returnFocusRef);
+
   function setOpenId(id: string): void {
     setSearchParams(
       (previous) => {
@@ -87,7 +91,8 @@ export function StrategyLibraryPage(): JSX.Element {
     );
   }
 
-  function openLibraryItem(item: StrategyLibraryItem): void {
+  function openLibraryItem(item: StrategyLibraryItem, trigger: HTMLElement | null): void {
+    returnFocusRef.current = trigger;
     setDuplicatedItem(null);
     setOpenId(item.id);
   }
@@ -279,10 +284,10 @@ export function StrategyLibraryPage(): JSX.Element {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          openLibraryItem(item);
+                        onClick={(event) => {
+                          openLibraryItem(item, event.currentTarget);
                         }}
-                        className="text-left text-base font-bold break-words underline decoration-border underline-offset-4 hover:decoration-foreground"
+                        className="text-left text-base font-bold wrap-anywhere underline decoration-border underline-offset-4 hover:decoration-foreground"
                       >
                         {item.name}
                       </button>
@@ -315,8 +320,8 @@ export function StrategyLibraryPage(): JSX.Element {
                       type="button"
                       variant="outline"
                       aria-label={`Details for ${item.name}`}
-                      onClick={() => {
-                        openLibraryItem(item);
+                      onClick={(event) => {
+                        openLibraryItem(item, event.currentTarget);
                       }}
                     >
                       Details

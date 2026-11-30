@@ -278,7 +278,8 @@ test('filters, searches, renames, duplicates, deletes, and undoes a library item
   await expect(drawer.getByText('1.0.0', { exact: true })).toBeVisible();
 
   await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
-  const confirm = page.getByRole('dialog', { name: 'Delete “MACD_Cross_V2 (copy)”?' });
+  const confirm = page.getByRole('dialog', { name: 'Delete strategy?' });
+  await expect(confirm.getByText('MACD_Cross_V2 (copy)', { exact: true })).toBeVisible();
   await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('Deleted MACD_Cross_V2 (copy).')).toBeVisible();
   await expect(page.getByRole('button', { name: 'MACD_Cross_V2 (copy)', exact: true })).toHaveCount(
@@ -396,7 +397,8 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
   await page.getByRole('button', { name: 'Details for RSI_BB_LB_LONG_SL2_TP4' }).click();
   const drawer = page.getByRole('dialog');
   await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
-  const confirm = page.getByRole('dialog', { name: 'Delete “RSI_BB_LB_LONG_SL2_TP4”?' });
+  const confirm = page.getByRole('dialog', { name: 'Delete strategy?' });
+  await expect(confirm.getByText('RSI_BB_LB_LONG_SL2_TP4', { exact: true })).toBeVisible();
   await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('button', { name: 'RSI_BB_LB_LONG_SL2_TP4' })).toHaveCount(0);
 
@@ -1115,6 +1117,136 @@ test('composite duplicate edit changes the copy and keeps the original', async (
   await expect(originalDrawer.getByText('Support / Resistance', { exact: true })).toBeVisible();
   await expect(originalDrawer.getByRole('heading', { name: /Building blocks/ })).toContainText(
     'Majority vote',
+  );
+});
+
+test('strategy engine switches input tabs with arrow keys', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/strategy');
+
+  const describeTab = page.getByRole('tab', { name: 'Describe it', exact: true });
+  const linkTab = page.getByRole('tab', { name: 'Import from a link', exact: true });
+
+  await describeTab.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(linkTab).toHaveAttribute('aria-selected', 'true');
+  await expect(linkTab).toBeFocused();
+  await expect(page.getByLabel('Link to a strategy write-up')).toBeVisible();
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(describeTab).toHaveAttribute('aria-selected', 'true');
+  await expect(describeTab).toBeFocused();
+  await expect(page.getByLabel('Describe your trading strategy')).toBeVisible();
+});
+
+test('strategy engine groups review and save on desktop and prevents mobile JSON overflow', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openMocked(page, '/strategy');
+
+  const inputCard = page
+    .getByRole('heading', { name: 'Strategy input' })
+    .locator('..')
+    .locator('..')
+    .locator('..');
+  const previewCard = page
+    .getByRole('heading', { name: 'Strategy preview' })
+    .locator('..')
+    .locator('..')
+    .locator('..');
+  const saveCard = page
+    .getByRole('heading', { name: 'Validation & actions' })
+    .locator('..')
+    .locator('..')
+    .locator('..');
+
+  const inputBox = await inputCard.boundingBox();
+  const previewBox = await previewCard.boundingBox();
+  const saveBox = await saveCard.boundingBox();
+  expect(inputBox).not.toBeNull();
+  expect(previewBox).not.toBeNull();
+  expect(saveBox).not.toBeNull();
+  expect(Math.abs((inputBox?.y ?? 0) - (previewBox?.y ?? 0))).toBeLessThanOrEqual(2);
+  expect(Math.abs((previewBox?.x ?? 0) - (saveBox?.x ?? 0))).toBeLessThanOrEqual(2);
+  expect(saveBox?.y ?? 0).toBeGreaterThan(previewBox?.y ?? 0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const longPrompt = 'Buy when RSI is below 30. Exit when RSI exceeds 70. Stop loss 2%. '.repeat(
+    15,
+  );
+  await page.getByLabel('Describe your trading strategy').fill(longPrompt);
+  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Show checks', exact: true }).click();
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await expect(page.locator('pre')).toBeVisible();
+
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+
+  const saveButtonBox = await page.getByRole('button', { name: 'Save strategy' }).boundingBox();
+  expect(saveButtonBox).not.toBeNull();
+  expect((saveButtonBox?.x ?? 0) + (saveButtonBox?.width ?? 0)).toBeLessThanOrEqual(390);
+});
+
+test('library drawer Escape restores focus and delete dialog wraps long names', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMocked(page, '/library');
+
+  const itemButton = page.getByRole('button', { name: 'RSI_BB_LB_LONG_SL2_TP4', exact: true });
+  await itemButton.focus();
+  await page.keyboard.press('Enter');
+  const drawer = page.getByRole('dialog');
+  await expect(drawer).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(itemButton).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  const nextFocusedText = await page.evaluate(
+    () => document.activeElement?.textContent.trim() ?? '',
+  );
+  expect(nextFocusedText).not.toBe('Skip to main content');
+
+  await itemButton.click();
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole('button', { name: 'Rename', exact: true }).click();
+  const longName = 'RSI_Bollinger_Bands_Long_Strategy_With_A_Detailed_Trading_Na';
+  await page.getByLabel('Name', { exact: true }).fill(longName);
+  await page.getByLabel('Name', { exact: true }).press('Enter');
+  await expect(drawer.getByRole('heading', { name: longName })).toBeVisible();
+
+  await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Delete strategy?' });
+  const targetName = confirm.getByText(longName, { exact: true });
+  await expect(targetName).toBeVisible();
+
+  const dialogBox = await confirm.boundingBox();
+  const nameBox = await targetName.boundingBox();
+  const deleteBtnBox = await confirm
+    .getByRole('button', { name: 'Delete', exact: true })
+    .boundingBox();
+  expect(dialogBox).not.toBeNull();
+  expect(nameBox).not.toBeNull();
+  expect(deleteBtnBox).not.toBeNull();
+  expect((dialogBox?.x ?? 0) + (dialogBox?.width ?? 0)).toBeLessThanOrEqual(390);
+  expect((nameBox?.x ?? 0) + (nameBox?.width ?? 0)).toBeLessThanOrEqual(
+    (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0),
+  );
+  expect((deleteBtnBox?.x ?? 0) + (deleteBtnBox?.width ?? 0)).toBeLessThanOrEqual(
+    (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0),
   );
 });
 

@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '~/components/ui/card';
 import { Skeleton } from '~/components/ui/skeleton';
+import { cn } from '~/utils/cn';
 import { WorkspaceStatus } from './WorkspaceStatus';
 
 interface StrategyPreviewCardProps {
@@ -61,7 +62,7 @@ export function StrategyPreviewCard({
   }
 
   return (
-    <Card className={className}>
+    <Card className={cn('min-w-0', className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="text-lg font-semibold">Strategy preview</h2>
@@ -69,7 +70,7 @@ export function StrategyPreviewCard({
         </div>
         <CardDescription>Inspect rules, assumptions and the example definition.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex min-w-0 flex-col gap-4">
         {isPending ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             <Skeleton className="h-5 w-2/3" />
@@ -118,7 +119,9 @@ export function StrategyPreviewCard({
                       Go long
                     </span>
                   </th>
-                  <td className="py-3">{preview.rules[0] ?? 'No long rule recorded.'}</td>
+                  <td className="py-3 wrap-anywhere">
+                    {preview.rules[0] ?? 'No long rule recorded.'}
+                  </td>
                 </tr>
                 {hasShort ? (
                   <tr className="border-b align-top">
@@ -131,14 +134,14 @@ export function StrategyPreviewCard({
                         Short condition (example)
                       </span>
                     </th>
-                    <td className="py-3">{preview.shortRuleText}</td>
+                    <td className="py-3 wrap-anywhere">{preview.shortRuleText}</td>
                   </tr>
                 ) : null}
                 <tr className="border-b">
                   <th scope="row" className="py-3 pr-4 text-left font-semibold">
                     Risk
                   </th>
-                  <td className="py-3">{preview.riskSummary}</td>
+                  <td className="py-3 wrap-anywhere">{preview.riskSummary}</td>
                 </tr>
                 <tr className="border-b">
                   <th scope="row" className="py-3 pr-4 text-left font-semibold">
@@ -187,8 +190,8 @@ export function StrategyPreviewCard({
               </p>
             </div>
 
-            <div className="rounded-lg border">
-              <div className="flex items-center gap-2 border-b px-3 py-2">
+            <div className="min-w-0 rounded-lg border">
+              <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
                 <h3 className="text-sm font-semibold">Strategy definition (JSON)</h3>
                 <div className="ml-auto flex items-center gap-2">
                   <Button
@@ -215,7 +218,7 @@ export function StrategyPreviewCard({
                 </div>
               </div>
               {showJson ? (
-                <pre className="max-h-[300px] overflow-auto p-3 font-mono text-xs leading-relaxed">
+                <pre className="max-h-[300px] w-full max-w-full overflow-auto p-3 font-mono text-xs leading-relaxed">
                   {preview.definitionJson}
                 </pre>
               ) : null}

@@ -1,3 +1,4 @@
+import { useRef, type KeyboardEvent } from 'react';
 import type { StrategyInputMode } from '@crypto-force/shared';
 import { Loader2, Sparkles } from 'lucide-react';
 import { Button } from '~/components/ui/button';
@@ -21,6 +22,7 @@ interface StrategyInputCardProps {
   onUrlChange: (value: string) => void;
   onPreview: () => void;
   onClear: () => void;
+  className?: string;
 }
 
 export function StrategyInputCard({
@@ -34,11 +36,36 @@ export function StrategyInputCard({
   onUrlChange,
   onPreview,
   onClear,
+  className,
 }: StrategyInputCardProps) {
   const promptCount = prompt.length;
+  const promptTabRef = useRef<HTMLButtonElement>(null);
+  const urlTabRef = useRef<HTMLButtonElement>(null);
+
+  function selectTab(nextMode: StrategyInputMode): void {
+    onInputModeChange(nextMode);
+    (nextMode === 'prompt' ? promptTabRef : urlTabRef).current?.focus();
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      selectTab(inputMode === 'prompt' ? 'url' : 'prompt');
+      return;
+    }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      selectTab('prompt');
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      selectTab('url');
+    }
+  }
 
   return (
-    <Card>
+    <Card className={cn('min-w-0', className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="text-lg font-semibold">Strategy input</h2>
@@ -48,9 +75,10 @@ export function StrategyInputCard({
           Describe or import a strategy. You can return and revise it at any time.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex min-w-0 flex-col gap-4">
         <div role="tablist" aria-label="Input type" className="flex border-b">
           <button
+            ref={promptTabRef}
             type="button"
             role="tab"
             aria-selected={inputMode === 'prompt'}
@@ -58,6 +86,7 @@ export function StrategyInputCard({
             onClick={() => {
               onInputModeChange('prompt');
             }}
+            onKeyDown={handleTabKeyDown}
             className={cn(
               '-mb-px min-h-10 border-b-2 px-4 text-sm font-semibold',
               inputMode === 'prompt'
@@ -68,6 +97,7 @@ export function StrategyInputCard({
             Describe it
           </button>
           <button
+            ref={urlTabRef}
             type="button"
             role="tab"
             aria-selected={inputMode === 'url'}
@@ -75,6 +105,7 @@ export function StrategyInputCard({
             onClick={() => {
               onInputModeChange('url');
             }}
+            onKeyDown={handleTabKeyDown}
             className={cn(
               '-mb-px min-h-10 border-b-2 px-4 text-sm font-semibold',
               inputMode === 'url'

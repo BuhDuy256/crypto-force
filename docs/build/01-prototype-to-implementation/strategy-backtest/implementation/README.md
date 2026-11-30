@@ -72,25 +72,25 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 
 Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until a person approves the report of Task N.
 
-| Task | Phase | Status  | File                                                                                                                    | Report                                                              |
-| ---- | ----- | ------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 1    | 1     | Done    | [Shared Strategy and Backtest Contracts and MSW Stubs](plan/task-01-shared-contracts-and-msw-stubs.md)                  | [Task 1 report](reports/task-01-shared-contracts-and-msw-stubs.md)  |
-| 2    | 1     | Done    | [Web API Clients, Hooks, Draft Helpers, and Dialog Primitives](plan/task-02-web-api-hooks-and-primitives.md)            | [Task 2 report](reports/task-02-web-api-hooks-and-primitives.md)    |
-| 3    | 1     | Done    | [Strategy Engine Screen](plan/task-03-strategy-engine-screen.md)                                                        | [Task 3 report](reports/task-03-strategy-engine-screen.md)          |
-| 4    | 1     | Done    | [Strategy Library Screen and Workspace Navigation](plan/task-04-strategy-library-and-navigation.md)                     | [Task 4 report](reports/task-04-strategy-library-and-navigation.md) |
-| 5    | 1     | Done    | [Backtest Setup, Active Run Lifecycle, Conflict Dialog, and Runs Views](plan/task-05-backtest-setup-and-runs.md)        | [Task 5 report](reports/task-05-backtest-setup-and-runs.md)         |
-| 6    | 1     | Done    | [Backtest Results Visualization (Charts, Trades Table, Cost Breakdown)](plan/task-06-backtest-results-visualization.md) | [Task 6 report](reports/task-06-backtest-results-visualization.md)  |
-| 7    | 1     | Done    | [Browser Verification Suite and Production Build Check](plan/task-07-browser-verification-suite.md)                     | [Task 7 report](reports/task-07-browser-verification-suite.md)      |
-| 8    | 1     | Done    | [Prototype Parity for Strategy Engine, Strategy Library, and Backtest](plan/task-08-prototype-parity.md)                | [Task 8 report](reports/task-08-prototype-parity.md)                |
-| 9    | 1     | Done    | [Draft Observable Use Cases in `docs/UCs/`](plan/task-09-draft-use-cases.md)                                            | [Task 9 report](reports/task-09-draft-use-cases.md)                 |
-| 10   | 1b    | Done    | [Composite contracts and stubs](plan/task-10-composite-contracts-and-stubs.md)                                          | [Task 10 report](reports/task-10-composite-contracts-and-stubs.md)  |
-| 11   | 1b    | Done    | [Composite Builder view](plan/task-11-composite-builder-view.md)                                                        | [Task 11 report](reports/task-11-composite-builder-view.md)         |
-| 12   | 1b    | Done    | [Save, edit, and drafts](plan/task-12-composite-save-edit-and-drafts.md)                                                | [Task 12 report](reports/task-12-composite-save-edit-and-drafts.md) |
-| 13   | 1b    | Done    | [Library and Backtest integration](plan/task-13-composite-library-and-backtest.md)                                      | [Task 13 report](reports/task-13-composite-library-and-backtest.md) |
-| 14   | 1b    | Done    | [Use cases and phase exit](plan/task-14-composite-use-cases-and-exit.md)                                                | [Task 14 report](reports/task-14-composite-use-cases-and-exit.md)   |
-| 15   | 1c    | Done    | [Strategy Engine and Library UI review](plan/task-15-strategy-library-ui-review.md)                                     | [Task 15 report](reports/task-15-strategy-library-ui-review.md)     |
-| 16   | 1c    | Done    | [Composite Builder UI review](plan/task-16-composite-builder-ui-review.md)                                              | [Task 16 report](reports/task-16-composite-builder-ui-review.md)    |
-| 17   | 1c    | Pending | [Backtest UI review](plan/task-17-backtest-ui-review.md)                                                                | —                                                                   |
+| Task | Phase | Status    | File                                                                                                                    | Report                                                              |
+| ---- | ----- | --------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 1    | 1     | Done      | [Shared Strategy and Backtest Contracts and MSW Stubs](plan/task-01-shared-contracts-and-msw-stubs.md)                  | [Task 1 report](reports/task-01-shared-contracts-and-msw-stubs.md)  |
+| 2    | 1     | Done      | [Web API Clients, Hooks, Draft Helpers, and Dialog Primitives](plan/task-02-web-api-hooks-and-primitives.md)            | [Task 2 report](reports/task-02-web-api-hooks-and-primitives.md)    |
+| 3    | 1     | Done      | [Strategy Engine Screen](plan/task-03-strategy-engine-screen.md)                                                        | [Task 3 report](reports/task-03-strategy-engine-screen.md)          |
+| 4    | 1     | Done      | [Strategy Library Screen and Workspace Navigation](plan/task-04-strategy-library-and-navigation.md)                     | [Task 4 report](reports/task-04-strategy-library-and-navigation.md) |
+| 5    | 1     | Done      | [Backtest Setup, Active Run Lifecycle, Conflict Dialog, and Runs Views](plan/task-05-backtest-setup-and-runs.md)        | [Task 5 report](reports/task-05-backtest-setup-and-runs.md)         |
+| 6    | 1     | Done      | [Backtest Results Visualization (Charts, Trades Table, Cost Breakdown)](plan/task-06-backtest-results-visualization.md) | [Task 6 report](reports/task-06-backtest-results-visualization.md)  |
+| 7    | 1     | Done      | [Browser Verification Suite and Production Build Check](plan/task-07-browser-verification-suite.md)                     | [Task 7 report](reports/task-07-browser-verification-suite.md)      |
+| 8    | 1     | Done      | [Prototype Parity for Strategy Engine, Strategy Library, and Backtest](plan/task-08-prototype-parity.md)                | [Task 8 report](reports/task-08-prototype-parity.md)                |
+| 9    | 1     | Done      | [Draft Observable Use Cases in `docs/UCs/`](plan/task-09-draft-use-cases.md)                                            | [Task 9 report](reports/task-09-draft-use-cases.md)                 |
+| 10   | 1b    | Done      | [Composite contracts and stubs](plan/task-10-composite-contracts-and-stubs.md)                                          | [Task 10 report](reports/task-10-composite-contracts-and-stubs.md)  |
+| 11   | 1b    | Done      | [Composite Builder view](plan/task-11-composite-builder-view.md)                                                        | [Task 11 report](reports/task-11-composite-builder-view.md)         |
+| 12   | 1b    | Done      | [Save, edit, and drafts](plan/task-12-composite-save-edit-and-drafts.md)                                                | [Task 12 report](reports/task-12-composite-save-edit-and-drafts.md) |
+| 13   | 1b    | Done      | [Library and Backtest integration](plan/task-13-composite-library-and-backtest.md)                                      | [Task 13 report](reports/task-13-composite-library-and-backtest.md) |
+| 14   | 1b    | Done      | [Use cases and phase exit](plan/task-14-composite-use-cases-and-exit.md)                                                | [Task 14 report](reports/task-14-composite-use-cases-and-exit.md)   |
+| 15   | 1c    | Done      | [Strategy Engine and Library UI review](plan/task-15-strategy-library-ui-review.md)                                     | [Task 15 report](reports/task-15-strategy-library-ui-review.md)     |
+| 16   | 1c    | Done      | [Composite Builder UI review](plan/task-16-composite-builder-ui-review.md)                                              | [Task 16 report](reports/task-16-composite-builder-ui-review.md)    |
+| 17   | 1c    | In review | [Backtest UI review](plan/task-17-backtest-ui-review.md)                                                                | [Task 17 report](reports/task-17-backtest-ui-review.md)             |
 
 ## Phase 1b Decisions
 

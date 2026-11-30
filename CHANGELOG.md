@@ -13,7 +13,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Changed
 
-- UI Strategy Engine, Library và Composite: báo cáo review ghi nhận tràn nội dung trên mobile, tên dài trong dialog và điều hướng bàn phím. Các đề xuất chờ duyệt thiết kế.
+- UI Strategy Engine, Library, Composite và Backtest: có báo cáo review cùng bằng chứng trên ba kích thước. Các đề xuất về bố cục, keyboard và lỗi tải strategy chờ duyệt.
 - `pnpm check` gom typecheck, lint, kiểm ranh giới layer và export thừa, testware, tài liệu và formatting. CI chạy cùng bộ kiểm và integration test.
 
 ### Fixed

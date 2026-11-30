@@ -6,6 +6,7 @@ import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
+import { cn } from '~/utils/cn';
 import { WorkspaceStatus } from './WorkspaceStatus';
 
 interface StrategySaveCardProps {
@@ -66,7 +67,7 @@ export function StrategySaveCard({
   }
 
   return (
-    <Card className={className}>
+    <Card className={cn('min-w-0', className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="text-lg font-semibold">Validation &amp; actions</h2>
@@ -76,7 +77,7 @@ export function StrategySaveCard({
           Check the example rules, then name and save your strategy.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-w-0">
         {preview === null ? (
           <div
             role="status"
