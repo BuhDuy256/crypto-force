@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Kế hoạch triển khai Phase 5 cho Strategy Library và Backtest (14 task tách lớp từ contract, DB schema, ports/adapters độc lập tới nối API, WebSocket, Worker và E2E).
 - Market Data: REST tải lịch sử và cập nhật trực tiếp qua WebSocket, có cache theo pair/timeframe, chia sẻ subscription và phục hồi sau lỗi.
 - Thiết kế backend Strategy Library và Backtest (`20`–`23`, `ADR-016`–`ADR-019`): schema versioned/snapshot, khóa 1 run đang chạy, REST & `/api/backtests/ws`, cổng `pg-boss`/`LISTEN/NOTIFY` + `worker_threads` và chống SSRF cho Import URL.
 - Pure Strategy & Backtest Engine (`packages/engine`, `packages/shared`): chỉ báo không I/O, 4 plugin strategy MVP, `StrategyRegistry`, composite combiner (Majority/Weighted), trade simulator tất định, evaluator với công thức Score và tài liệu kiến trúc `11`–`14` kèm `ADR-012`–`ADR-014`.

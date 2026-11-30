@@ -65,7 +65,7 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 | 2     | Requirements and Domain Rules                    | Done    | Review the delegated agent rules from 2026-11-28. These include `Confirmed` rules with an agent source in `docs/UCs/strategy-engine.md` and `docs/UCs/backtest.md`, and the `OQ-001` to `OQ-099` entries that moved to Resolved. The product owner approves, changes, or rejects each rule. Complete use cases in `docs/UCs/` and quality targets in `docs/UCs/quality-attributes.md`. Check that the High and Medium open questions that block the engine, database schema, and job lifecycle stay resolved (`OQ-001` to `OQ-010`, `OQ-021` to `OQ-026`, `OQ-066`, `OQ-067`). Record requirement gap analysis against an independent baseline. |
 | 3     | Pure Engine Design and Core                      | Done    | Write architecture docs `11-strategy.md` to `14-evaluation.md` and ADRs in `30-decisions.md`. Define shared contracts in `packages/shared`. Implement zero-I/O indicators, strategy plugin registry (MA, RSI, Bollinger Bands, Support/Resistance), composite combiner, trade simulator, and evaluator in `packages/engine`. Pass golden tests and property tests for determinism, zero look-ahead bias, and P/L accounting.                                                                                                                                                                                                                    |
 | 4     | Persistence, API, and Async Worker Design        | Done    | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md`. Define versioned library tables, immutable run snapshots, REST endpoints, WebSocket progress events, run state transitions, cooperative cancellation, authorization limits, observability fields, and integration test scenarios.                                                                                                                                                                                                                                                                                               |
-| 5     | Backend, Worker, and End-to-End Integration      | Pending | Write failing integration and contract tests first. Implement Drizzle migrations, Strategy Library API, historical candle loader, `pg-boss` queue producer, `apps/worker` job handler using `worker_threads`, and WebSocket progress notifications. Connect `apps/web` to real APIs and WebSocket events and pass Playwright E2E tests.                                                                                                                                                                                                                                                                                                         |
+| 5     | Backend, Worker, and End-to-End Integration      | Active  | Write failing integration and contract tests first. Implement Drizzle migrations, Strategy Library API, historical candle loader, `pg-boss` queue producer, `apps/worker` job handler using `worker_threads`, and WebSocket progress notifications. Connect `apps/web` to real APIs and WebSocket events and pass Playwright E2E tests.                                                                                                                                                                                                                                                                                                         |
 | 6     | Extensibility Proof, Benchmarks, and CV Evidence | Pending | Add a fifth plugin strategy (for example `MACDStrategy`) and prove zero edits to core backtester, evaluator, worker, and API layers. Run reproducible CPU throughput, concurrent job, and API isolation benchmarks. Record verified metrics in `cv-goal.md` and write a demo guide.                                                                                                                                                                                                                                                                                                                                                             |
 
 ## Tasks
@@ -94,6 +94,20 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 18   | 2     | Done      | [Requirements and domain rules](plan/task-18-requirements-and-domain-rules.md)                                          | [Task 18 report](reports/task-18-requirements-and-domain-rules.md)  |
 | 19   | 3     | Done      | [Pure engine design and core](plan/task-19-pure-engine-design-and-core.md)                                              | [Task 19 report](reports/task-19-pure-engine-design-and-core.md)    |
 | 20   | 4     | Done      | [Persistence, API, and async worker design](plan/task-20-persistence-api-and-async-worker-design.md)                    | [Task 20 report](reports/task-20-persistence-api-and-async-worker-design.md) |
+| 21   | 5     | Pending   | [Shared Phase 5 contracts and schemas](plan/task-21-shared-phase5-contracts.md)                                         | Pending                                                                      |
+| 22   | 5     | Pending   | [Database schema and migration](plan/task-22-database-schema-and-migration.md)                                          | Pending                                                                      |
+| 23   | 5     | Pending   | [Queue and Progress Bus ports and adapters](plan/task-23-queue-and-progress-bus-adapters.md)                            | Pending                                                                      |
+| 24   | 5     | Pending   | [SSRF-safe URL fetcher and historical candle loader](plan/task-24-ssrf-fetcher-and-candle-loader.md)                    | Pending                                                                      |
+| 25   | 5     | Pending   | [Strategy Library repository](plan/task-25-strategy-repository.md)                                                      | Pending                                                                      |
+| 26   | 5     | Pending   | [Backtest runs, trades, and series repository](plan/task-26-backtest-repository.md)                                     | Pending                                                                      |
+| 27   | 5     | Pending   | [Worker-thread engine runner](plan/task-27-worker-thread-engine-runner.md)                                              | Pending                                                                      |
+| 28   | 5     | Pending   | [Rate-limit service and Strategy Library service](plan/task-28-strategy-and-rate-limit-services.md)                     | Pending                                                                      |
+| 29   | 5     | Pending   | [Backtest orchestration service](plan/task-29-backtest-service.md)                                                      | Pending                                                                      |
+| 30   | 5     | Pending   | [Strategy, Composite, and Backtest HTTP routes](plan/task-30-strategy-and-backtest-http-routes.md)                      | Pending                                                                      |
+| 31   | 5     | Pending   | [Backtest WebSocket gateway (`/api/backtests/ws`)](plan/task-31-backtest-ws-gateway.md)                                 | Pending                                                                      |
+| 32   | 5     | Pending   | [Worker job consumer, persistence writer, and orphan sweeper](plan/task-32-worker-backtest-job-and-sweeper.md)          | Pending                                                                      |
+| 33   | 5     | Pending   | [Web real API, Backtest WebSocket, and Sign-out integration](plan/task-33-web-real-api-ws-and-signout.md)               | Pending                                                                      |
+| 34   | 5     | Pending   | [Full-stack Playwright E2E and Phase 5 exit verification](plan/task-34-phase5-e2e-and-exit-verification.md)             | Pending                                                                      |
 
 ## Phase 1b Decisions
 
@@ -235,6 +249,28 @@ Each row names a link between this plan and another feature. The owner column wa
 | Sentiment conditions in strategies           | None                         | News and Sentiment        | News increment                                                              | Out of scope until the product owner approves sentiment rules.                                |
 | Date default in UTC                          | BT-04                        | Settings and Profile      | Settings increment                                                          | Backtest uses UTC. Settings may add a time zone later.                                        |
 
+## Phase 5 Decisions and Execution
+
+**Approval:** The product owner approved this Phase 5 execution strategy on 2026-11-30.
+
+**Build order (building blocks first, wiring later):**
+
+1. **Declarations and ports (Tasks 21 to 24):** Sync `packages/shared` schemas and env contracts, declare Drizzle tables and PostgreSQL migration, build `BacktestJobQueue` (`pg-boss`) and `BacktestProgressBus` (`LISTEN/NOTIFY`), and build the SSRF-safe URL fetcher and historical candle loader.
+2. **Independent persistence and execution units (Tasks 25 to 27):** Build `StrategyRepository`, `BacktestRepository`, and the `worker_threads` engine runner with `SharedArrayBuffer` cancellation and timeout.
+3. **Services and API wiring (Tasks 28 to 31):** Wire rate limiting, `StrategyService`, `BacktestService`, REST routes and controllers, and the `/api/backtests/ws` gateway.
+4. **Worker, Web, and E2E wiring (Tasks 32 to 34):** Wire `apps/worker` job consumer and 30-second orphan sweeper, connect `apps/web` to real APIs, `/api/backtests/ws`, and Sign-out guards, then pass full-stack Playwright E2E and production builds.
+
+### Phase 5 completion step
+
+Each Phase 5 task (Tasks 21 to 34) finishes with these steps:
+
+1. Run `pnpm exec prettier --check <changed-files>`.
+2. Run `pnpm check:docs` when any file under `docs/` changed. Accept exit 0, or exit 1 with only the pre-existing 28 findings under `docs/knowledge/261125-market-data-deep-dive/self-resolve/`.
+3. Invoke `$review-change` with a fresh reviewer and fix all findings within the task's `Files`.
+4. Write `reports/task-NN-<slug>.md` starting with a one-sentence purpose line after H1. Record changed files, commands with exit codes, pre-implementation failure evidence, review findings, and what the checks do not prove.
+5. Mark the task's checkboxes `- [x]`, update its row in `README.md` to `Done` with the report link, and add a row to `reports/README.md`.
+6. Invoke `$commit-push` for the task's reviewed files only. Report the commit ID and stop for user approval.
+
 ## Next Phase
 
-- **Phase 5 (Backend, Worker, and End-to-End Integration):** Write failing integration and contract tests first. Implement Drizzle migrations, Strategy Library API, historical candle loader, `pg-boss` queue producer, `apps/worker` job handler using `worker_threads`, and WebSocket progress notifications. Connect `apps/web` to real APIs and WebSocket events and pass Playwright E2E tests. Then generate Phase 5 task files.
+- **Phase 6 (Extensibility Proof, Benchmarks, and CV Evidence):** Add a fifth plugin strategy with zero edits to core engine, worker, or API layers, run reproducible CPU throughput and API isolation benchmarks, and record measured metrics in `cv-goal.md`.
