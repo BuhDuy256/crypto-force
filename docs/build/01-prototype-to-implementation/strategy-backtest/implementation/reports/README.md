@@ -18,3 +18,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 12   | [Composite save, edit, and drafts](task-12-composite-save-edit-and-drafts.md)                               |
 | 13   | [Composite Library and Backtest integration](task-13-composite-library-and-backtest.md)                     |
 | 14   | [Composite use cases and phase exit](task-14-composite-use-cases-and-exit.md)                               |
+| 15   | [Strategy Engine and Library UI review](task-15-strategy-library-ui-review.md)                              |
