@@ -1,3 +1,35 @@
-// Public API of the strategy & backtest engine. Export domain modules
-// (indicators, strategies, combinations, backtesting, evaluation) from here.
-export {};
+export { calculateEma, calculateSma } from './indicators/moving-average';
+export { calculateRsi } from './indicators/rsi';
+export { calculateBollingerBands } from './indicators/bollinger-bands';
+export type { BollingerBandPoint } from './indicators/bollinger-bands';
+export { calculateSupportResistance } from './indicators/support-resistance';
+export type { SupportResistancePoint } from './indicators/support-resistance';
+
+export type { StrategyDefinitionLike, StrategyPlugin } from './strategies/types';
+export { maCrossoverStrategy } from './strategies/ma-crossover.strategy';
+export { rsiStrategy } from './strategies/rsi.strategy';
+export { bollingerBandsStrategy } from './strategies/bollinger-bands.strategy';
+export { supportResistanceStrategy } from './strategies/support-resistance.strategy';
+export {
+  StrategyRegistry,
+  createDefaultStrategyRegistry,
+  defaultStrategyRegistry,
+} from './strategies/registry';
+
+export {
+  combineSignalAtBar,
+  evaluateCompositeSignals,
+  normalizeCompositeWeights,
+} from './combinations/combine-signals';
+export type { CompositeEvaluationResult } from './combinations/combine-signals';
+
+export { BacktestEngineError, validateCandles } from './backtesting/validate-candles';
+export type {
+  BacktestEngineErrorCode,
+  ValidatedCandlesResult,
+} from './backtesting/validate-candles';
+export { ENGINE_VERSION, runBacktest } from './backtesting/run-backtest';
+export type { RunBacktestInput, RunBacktestOptions } from './backtesting/run-backtest';
+
+export { calculateBacktestScore, evaluateBacktest } from './evaluation/evaluate-backtest';
+export type { EvaluateBacktestInput } from './evaluation/evaluate-backtest';

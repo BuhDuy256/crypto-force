@@ -7,6 +7,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 ### Added
 
 - Market Data: REST tải lịch sử và cập nhật trực tiếp qua WebSocket, có cache theo pair/timeframe, chia sẻ subscription và phục hồi sau lỗi.
+- Pure Strategy & Backtest Engine (`packages/engine`, `packages/shared`): chỉ báo không I/O, 4 plugin strategy MVP, `StrategyRegistry`, composite combiner (Majority/Weighted), trade simulator tất định, evaluator với công thức Score và tài liệu kiến trúc `11`–`14` kèm `ADR-012`–`ADR-014`.
 - Strategy, Strategy Library và Backtest: màn Phase 1 chạy trên MSW stub, phủ draft, validation, xung đột run, chart kết quả và bảng trades. Use case đầy đủ, gap analysis độc lập và chỉ tiêu chất lượng `QA-18`/`QA-19` nằm trong `docs/UCs/`.
 - Composite Builder: chọn building block, Majority vote và Weighted, lưu và sửa composite, draft theo owner và edit context, cảnh báo bỏ thay đổi, mở từ Library và chuyển cấu hình hiện tại sang Backtest. Chạy trên MSW stub.
 - Auth bằng Better Auth: email/password, xác minh email, reset password, Google OAuth và cookie session. Email gửi qua Resend.

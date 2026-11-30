@@ -97,3 +97,28 @@ export type {
   ActiveBacktestResponse,
   BacktestConflictError,
 } from './schemas/backtest.schema';
+export {
+  engineCandleSchema,
+  singleStrategyDefinitionSchema,
+  compositeStrategyDefinitionSchema,
+  executableStrategyDefinitionSchema,
+  engineBacktestConfigSchema,
+  engineBacktestOutputSchema,
+} from './schemas/engine.schema';
+export type {
+  EngineSignal,
+  EngineCandle,
+  MaCrossoverStrategyDefinition,
+  RsiStrategyDefinition,
+  BollingerBandsStrategyDefinition,
+  SupportResistanceStrategyDefinition,
+  SingleStrategyDefinition,
+  CompositeStrategyDefinition,
+  ExecutableStrategyDefinition,
+  EngineBacktestConfig,
+  EngineTradeCloseReason,
+  EngineTrade,
+  EngineEquityPoint,
+  EngineEvaluationSummary,
+  EngineBacktestOutput,
+} from './schemas/engine.schema';

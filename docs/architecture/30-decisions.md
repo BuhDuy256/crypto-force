@@ -393,6 +393,101 @@ Subscribe trước rồi mới gọi REST là chuẩn mực tránh khoảng tr�
 - Hàm hợp nhất snapshot + bộ đệm phía Web viết dạng thuần trong `apps/web/app/utils/` để kiểm thử đơn vị toàn bộ trường hợp trùng, đến muộn, sai định dạng và biên đóng nến.
 - Xét lại nếu tần suất sự kiện tăng cao làm tỷ lệ ngắt `4008` đáng kể trên mạng bình thường (khi đó có thể nâng ngưỡng `bufferedAmount` hoặc hợp nhất các cập nhật nến đang mở `isClosed: false` trong một cửa sổ ngắn trước khi gửi, vẫn giữ nguyên nguyên tắc không bao giờ bỏ qua nến `isClosed: true`).
 
+## ADR-012: Kiến trúc plugin cho Strategy và tách contract thực thi khỏi mô tả chữ của UI
+
+**Status:** Accepted (2026-11-30, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Hệ thống phải cho phép thêm strategy mới (ví dụ MACD) mà không sửa code của backtest, evaluation, Search, API hay UI (QA-01) [[11, Modifiability]](#ref-11). Đồng thời, các quy tắc nghiệp vụ yêu cầu chỉ tạo rules từ bốn loại indicator của MVP (SE-37), chặn lưu khi thiếu điều kiện vào/thoát lệnh (SE-41, SE-42), làm run Failed khi rules không hợp lệ (BT-97) và bảo đảm chạy lại cùng đầu vào luôn cho cùng kết quả (BT-111) [[20, Quy tắc dùng chung]](#ref-20) [[21, Quy tắc dùng chung]](#ref-21). Trong Phase 1, UI biểu diễn rules dưới dạng mảng chuỗi đọc được để hiển thị; mảng chuỗi này không đủ chặt để thực thi tất định trong `packages/engine`.
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| Tách contract thực thi `ExecutableStrategyDefinition` (Zod discriminated union theo `kind`) trong `packages/shared` + giao diện `StrategyPlugin` và `StrategyRegistry` trong `packages/engine` | Thêm strategy mới chỉ tạo 1 file plugin và đăng ký tại registry (QA-01); validate tham số tĩnh và runtime tại biên bằng Zod; backtester và combiner không có `switch` theo từng tên strategy | Cần bước ánh xạ từ mô tả/UI sang `ExecutableStrategyDefinition` khi tích hợp API ở Phase 5 |
+| Để `packages/engine` tự phân tích mảng chuỗi mô tả của UI | Không cần định nghĩa schema mới | Dễ gãy khi đổi câu chữ hiển thị, khó kiểm tra biên tham số và dễ sai lệch khi tái lập kết quả (BT-111) |
+| Viết cứng `switch (strategy.kind)` ngay trong backtester | Ít file ban đầu | Vi phạm trực tiếp mục tiêu không sửa backtester khi thêm strategy mới (QA-01) |
+
+### Quyết định
+
+- Định nghĩa `singleStrategyDefinitionSchema`, `compositeStrategyDefinitionSchema` và `executableStrategyDefinitionSchema` trong `packages/shared/src/schemas/engine.schema.ts`.
+- Định nghĩa `StrategyPlugin` và `StrategyRegistry` trong `packages/engine/src/strategies/`. Bốn plugin MVP gồm `ma_crossover`, `rsi`, `bollinger_bands` và `support_resistance` đăng ký trong `defaultStrategyRegistry` [[22, Thành phần và ranh giới]](#ref-22).
+- `packages/engine` chỉ nhận `ExecutableStrategyDefinition` đã parse hợp lệ; không phụ thuộc định dạng chuỗi hiển thị của UI.
+
+### Lý do
+
+Tách contract thực thi có kiểu rõ ràng giúp `packages/engine` giữ hoàn toàn thuần túy, tất định và kiểm chứng được tính mở rộng qua `StrategyRegistry` mà không sửa backtester hay combiner.
+
+### Hệ quả
+
+- Phase 6 chứng minh thêm strategy thứ năm (MACD) chỉ bằng 1 file plugin và 1 dòng đăng ký, không đụng vào `combinations/`, `backtesting/` hay `evaluation/`.
+- Phase 5 cần lưu kèm `ExecutableStrategyDefinition` (hoặc sinh tất định từ cấu hình lưu) trong snapshot của `backtest_runs`.
+- Xét lại nếu sau này hỗ trợ biểu thức rule tự do (AST tổng quát) thay cho danh sách plugin tham số hóa.
+
+## ADR-013: Thứ tự khớp lệnh cố định trong từng nến và kế toán giao dịch `float64`
+
+**Status:** Accepted (2026-11-30, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Backtest phải không dùng dữ liệu tương lai (BT-48), khớp lệnh theo tín hiệu ở giá mở của nến kế tiếp kèm slippage bất lợi (BT-93), dùng toàn bộ vốn sau phí vào lệnh (BT-67), tối đa một lệnh mở (BT-68), xử lý giá mở vượt mức SL/TP (BT-74) trước khi kiểm tra chạm cả SL và TP trong thân nến với ưu tiên SL (BT-73), áp slippage khi đóng ở mức (BT-99), đóng lệnh cuối kỳ (BT-75), chặn sàn vốn 0 USD (BT-108) và bảo toàn đồng thời bất biến chi phí (BT-31) lẫn bất biến vốn (BT-109) [[21, Quy tắc dùng chung]](#ref-21). Ngoài ra, mục tiêu thông lượng yêu cầu xử lý 100.000 nến dưới 1.000 ms p95 trong 1 worker thread (QA-18) [[11, Scalability và Performance]](#ref-11).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| Vòng lặp tuyến tính `O(N)` bằng `float64` với thứ tự cố định mỗi nến (open-gap SL/TP → tín hiệu chờ ở giá mở → intrabar SL trước TP → đóng cuối kỳ & cập nhật equity → sinh tín hiệu nến kế tiếp) và công thức kế toán đồng nhất `grossPnl - fee - slippage = netPnl` | Giữ thông lượng cao cho mục tiêu 100.000 nến (QA-18); bảo đảm cả hai bất biến kế toán sai số nhỏ hơn `1e-9`; không phụ thuộc thư viện số học nặng | Có sai số biểu diễn nhị phân nhỏ của IEEE-754 nên test dùng tolerance và DB lưu `NUMERIC` |
+| Dùng thư viện số thập phân chính xác (`decimal.js` / `big.js`) trong toàn bộ vòng lặp engine | Không có sai số nhị phân | Chậm hơn nhiều lần trên 100.000 nến và trái quyết định Tech Stack (`float64` trong engine, `NUMERIC` trong PostgreSQL) |
+
+### Quyết định
+
+- `packages/engine` tính toàn bộ chỉ báo, giá khớp, phí, slippage và P/L bằng `number` (`float64`) [[23, Thứ tự xử lý trong mỗi nến]](#ref-23).
+- Với mỗi lệnh vào: `entryFee = equity * feeRate`, `entryNotional = equity - entryFee`, `quantity = entryNotional / adverseEntryPrice`, `entrySlippageUsd = quantity * |adverseEntryPrice - rawEntryPrice|`.
+- Với mỗi lệnh ra: `exitFee = max(0, quantity * adverseExitPrice) * feeRate`, `exitSlippageUsd = quantity * |adverseExitPrice - rawExitPrice|`, `grossPnlUsd = quantity * sign * (rawExitPrice - rawEntryPrice)` và `netPnlUsd = grossPnlUsd - (entryFee + exitFee) - (entrySlippageUsd + exitSlippageUsd)`.
+- Nếu `equity + netPnlUsd <= 0`, chặn `finalEquity = 0`, giới hạn `netPnlUsd = -equity` để giữ bất biến bảo toàn vốn (BT-109), dừng mở lệnh mới và ghi chú vào `assumptions` (BT-108).
+
+### Lý do
+
+Công thức này biến bất biến chi phí (BT-31) và bất biến bảo toàn vốn (BT-109) thành đồng nhất thức đại số cho cả `LONG` và `SHORT`, đồng thời giữ chi phí tính toán tối thiểu cho vòng lặp 100.000 nến.
+
+### Hệ quả
+
+- Test property và test golden so sánh số thực với tolerance (ví dụ `1e-6` cho bất biến kế toán, chặt hơn rất nhiều so với ngưỡng hiển thị 0,01 USD).
+- Tầng API/DB (Phase 5) chuyển đổi sang `NUMERIC` khi lưu PostgreSQL và chỉ làm tròn ở tầng hiển thị.
+- Xét lại nếu sản phẩm bổ sung giao dịch ký quỹ có phí vay hoặc khớp từng phần theo sổ lệnh.
+
+## ADR-014: Biểu diễn `null` cho tỷ số có mẫu bằng 0 và quy ước `ENGINE_VERSION`
+
+**Status:** Accepted (2026-11-30, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Kết quả đánh giá không được xuất `Infinity` hoặc `NaN` khi mẫu số bằng 0 như Profit Factor khi không có lệnh lỗ hoặc Sharpe Ratio khi dưới 2 lệnh hay độ lệch chuẩn bằng 0 (BT-110), và phải nhất quán với trường hợp run không có lệnh nào (BT-82) [[21, Quy tắc dùng chung]](#ref-21). Ngoài ra, mỗi run phải lưu phiên bản engine để phát hiện thay đổi thuật toán khi xem lại hoặc chạy lại (BT-91, BT-92) [[21, Xem danh sách Runs, chi tiết run và kết quả]](#ref-21).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| Trả `null` cho tỷ số không xác định (`profitFactor`, `sharpeRatio`) kèm `ENGINE_VERSION` semver trong `packages/engine`; tầng hiển thị đổi `null` thành `"—"` | Hợp lệ trong JSON và Zod strict; phân biệt rõ giá trị thật bằng `0` với giá trị không xác định; dễ kiểm bằng type `number | null` | Tầng UI phải kiểm `null` trước khi định dạng số |
+| Trả chuỗi `"—"` trực tiếp từ engine | UI in thẳng không cần đổi | Trộn lẫn kiểu chuỗi vào kết quả số học, gây khó cho lưu trữ `NUMERIC` và xếp hạng trong Discovery |
+| Trả `0` khi mẫu bằng 0 | Giữ kiểu `number` thuần | Làm sai nghĩa thống kê (không có lệnh lỗ khác hoàn toàn với Profit Factor bằng `0`) |
+
+### Quyết định
+
+- `evaluateBacktest` trả `profitFactor: number | null` và `sharpeRatio: number | null`; khi mẫu bằng 0 hoặc không đủ mẫu, trả `null` [[24, Thành phần và chỉ số đánh giá]](#ref-24).
+- `packages/engine` export hằng số `ENGINE_VERSION = '1.0.0'` và gắn vào mọi `EngineBacktestOutput`. Tăng phiên bản mỗi khi công thức chỉ báo, thứ tự khớp lệnh hoặc công thức đánh giá thay đổi.
+
+### Lý do
+
+Kiểu `number | null` giữ ranh giới sạch giữa tính toán thuần (engine) và định dạng hiển thị (UI), đồng thời tránh mọi `NaN`/`Infinity` không tuần tự hóa được sang JSON.
+
+### Hệ quả
+
+- Schema Zod trong `packages/shared` dùng `z.number().finite().nullable()` cho `profitFactor` và `sharpeRatio`.
+- Khi nâng `ENGINE_VERSION`, cần cập nhật golden test có chủ đích và ghi rõ lý do trong changelog.
+- Xét lại khi bổ sung bộ chỉ số rủi ro mới cần phân biệt nhiều nguyên nhân không xác định.
+
 ## References
 
 1. <a id="ref-1"></a>[Authentication](../UCs/authentication.md)
@@ -414,3 +509,8 @@ Subscribe trước rồi mới gọi REST là chuẩn mực tránh khoảng tr�
 17. <a id="ref-17"></a>[Bottleneck thật sự của REST polling qua số đo baseline](../knowledge/261123-market-data-rest-polling/market-data-rest-polling.polling-bottlenecks.md)
 18. <a id="ref-18"></a>Binance Spot API, WebSocket Streams (combined streams và limits), đọc ngày 2026-11-23. <https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams>
 19. <a id="ref-19"></a>OWASP ASVS 5.0, V4 API and Web Service (V4.4 WebSocket), đọc nguyên văn file `0x13-V4-API-and-Web-Service.md` ngày 2026-11-23. <https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x13-V4-API-and-Web-Service.md>
+20. <a id="ref-20"></a>[Strategy Engine, Composite Builder và Strategy Library](../UCs/strategy-engine.md)
+21. <a id="ref-21"></a>[Backtest](../UCs/backtest.md)
+22. <a id="ref-22"></a>[Strategy Engine & Extensibility](11-strategy.md)
+23. <a id="ref-23"></a>[Backtesting & Trade Simulation](13-backtesting.md)
+24. <a id="ref-24"></a>[Evaluation, Ranking & Leaderboard](14-evaluation.md)

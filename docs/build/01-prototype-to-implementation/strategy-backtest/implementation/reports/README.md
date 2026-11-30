@@ -22,3 +22,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 16   | [Composite Builder UI review](task-16-composite-builder-ui-review.md)                                       |
 | 17   | [Backtest UI review](task-17-backtest-ui-review.md)                                                         |
 | 18   | [Requirements and domain rules](task-18-requirements-and-domain-rules.md)                                     |
+| 19   | [Pure engine design and core](task-19-pure-engine-design-and-core.md)                                         |
