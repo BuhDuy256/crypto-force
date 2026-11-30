@@ -54,7 +54,7 @@ Read this file to audit the running UI and propose refinements without product e
 - Install tools, stop unrelated services, or expand the audit to unrelated routes.
 - Commit or push before verification and independent review.
 
-- [ ] **Step 1: Establish the browser session**
+- [x] **Step 1: Establish the browser session**
 
 Run from the repository root in Git Bash:
 
@@ -91,7 +91,7 @@ Expected: the route opens with an active MSW controller. Browser or network erro
 Use only browser automation and the existing HTTP fixtures to expose review states.
 Do not save a new driver or test file.
 
-- [ ] **Step 2: Capture and inspect the review matrix**
+- [x] **Step 2: Capture and inspect the review matrix**
 
 | Area              | Required coverage                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------- |
@@ -126,7 +126,7 @@ Use `playwright-cli run-code` with `page.screenshot({ path, fullPage })` for the
 Each capture must record route, data setup, zoom, and viewport in the evidence index.
 Wait for the relevant visible state, not a fixed delay.
 
-- [ ] **Step 3: Record findings and visual proposals**
+- [x] **Step 3: Record findings and visual proposals**
 
 Use this finding format:
 `ID | Route | Viewport | State | Screenshot | Observation | User impact | Severity | Proposed change | Verification`.
@@ -149,7 +149,7 @@ Keep the proposal separate from current evidence. Label it Proposed, not Impleme
 Do not manufacture a new brand direction or add features.
 All proposals remain subject to product-owner design approval.
 
-- [ ] **Step 4: Check evidence and documents**
+- [x] **Step 4: Check evidence and documents**
 
 Create the evidence index and report. Link every screenshot from the evidence index.
 Link the evidence index from the report. Link the report from the reports index and implementation README.
@@ -174,7 +174,7 @@ STOP for another count, another path, or a finding in changed files.
 Record baseline document errors as unresolved. Do not call the full document check passed.
 Do not run product tests or typecheck for report-only changes.
 
-- [ ] **Step 5: Review, report, commit, and STOP**
+- [x] **Step 5: Review, report, commit, and STOP**
 
 Invoke `$review-change` with the report diff, standards, commands, and screenshot evidence.
 Use a new reviewer without inherited context. Do not edit files during review.

@@ -89,7 +89,7 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 13   | 1b    | Done    | [Library and Backtest integration](plan/task-13-composite-library-and-backtest.md)                                      | [Task 13 report](reports/task-13-composite-library-and-backtest.md) |
 | 14   | 1b    | Done    | [Use cases and phase exit](plan/task-14-composite-use-cases-and-exit.md)                                                | [Task 14 report](reports/task-14-composite-use-cases-and-exit.md)   |
 | 15   | 1c    | Done    | [Strategy Engine and Library UI review](plan/task-15-strategy-library-ui-review.md)                                     | [Task 15 report](reports/task-15-strategy-library-ui-review.md)     |
-| 16   | 1c    | Pending | [Composite Builder UI review](plan/task-16-composite-builder-ui-review.md)                                              | —                                                                   |
+| 16   | 1c    | Done    | [Composite Builder UI review](plan/task-16-composite-builder-ui-review.md)                                              | [Task 16 report](reports/task-16-composite-builder-ui-review.md)    |
 | 17   | 1c    | Pending | [Backtest UI review](plan/task-17-backtest-ui-review.md)                                                                | —                                                                   |
 
 ## Phase 1b Decisions
