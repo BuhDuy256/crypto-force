@@ -89,6 +89,31 @@ describe('executableStrategyDefinitionSchema', () => {
     ).toBe(false);
   });
 
+  it('defaults Bollinger and Support / Resistance mode to reversion and rejects unknown modes', () => {
+    const base = { allowShort: false, stopLossPercent: null, takeProfitPercent: null };
+    const bollingerMode = () => {
+      const parsed = executableStrategyDefinitionSchema.safeParse({
+        kind: 'bollinger_bands',
+        period: 20,
+        stdDevMultiplier: 2,
+        ...base,
+      });
+      return parsed.success && parsed.data.kind === 'bollinger_bands' ? parsed.data.mode : null;
+    };
+    const parseSupportResistance = (mode: string) =>
+      executableStrategyDefinitionSchema.safeParse({
+        kind: 'support_resistance',
+        lookback: 20,
+        tolerancePercent: 0.5,
+        mode,
+        ...base,
+      });
+
+    expect(bollingerMode()).toBe('reversion');
+    expect(parseSupportResistance('breakout').success).toBe(true);
+    expect(parseSupportResistance('momentum').success).toBe(false);
+  });
+
   it('validates composite block count, weight count, and positive weighted sum', () => {
     const maBlock = {
       kind: 'ma_crossover' as const,

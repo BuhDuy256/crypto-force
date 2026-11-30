@@ -24,9 +24,17 @@ export const bollingerBandsStrategy: StrategyPlugin<BollingerBandsStrategyDefini
       if (band.upper <= band.lower) {
         continue;
       }
-      if (close <= band.lower) {
+      const touchesLower = close <= band.lower;
+      const touchesUpper = close >= band.upper;
+      if (definition.mode === 'breakout') {
+        if (touchesUpper) {
+          signals[i] = 'BUY';
+        } else if (touchesLower) {
+          signals[i] = 'SELL';
+        }
+      } else if (touchesLower) {
         signals[i] = 'BUY';
-      } else if (close >= band.upper) {
+      } else if (touchesUpper) {
         signals[i] = 'SELL';
       }
     }

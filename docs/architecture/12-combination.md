@@ -53,7 +53,7 @@ flowchart LR
 | --- | --- |
 | Nến khởi động của composite | Lấy `max` của `getWarmupBars()` trên mọi block con; trước chỉ số đó composite luôn trả `HOLD` thay vì bỏ phiếu trên tập block thiếu dữ liệu |
 | Chuẩn hóa lại trọng số tại ranh giới engine | Engine luôn gọi `normalizeCompositeWeights` cho chế độ `weighted` dù UI/API đã chuẩn hóa khi lưu, tránh lệch sai số làm tròn hoặc cấu hình chưa lưu |
-| Tham số mặc định cho block từ Composite Builder | Khi người dùng tạo composite từ danh sách tên block mà chưa tinh chỉnh tham số riêng, mỗi block dùng bộ tham số mặc định tường minh được định nghĩa trong `packages/shared` |
+| Tham số mặc định cho block từ Composite Builder | Builder chỉ gửi tên block. Hàm `toCompositeStrategyDefinition` trong `packages/shared` đổi tên block thành định nghĩa đầy đủ. Giá trị mặc định đều là agent đề xuất: MA là `sma` 20/50 ở chế độ `trend` (cho block một ý kiến liên tục, vì chế độ `crossover` chỉ phát tín hiệu đúng một nến); RSI là 14/30/70 (ví dụ của Project Brief); Bollinger Bands là 20 nến, hệ số 2, `reversion` (mặc định phổ biến của công cụ biểu đồ); Support / Resistance là `lookback` 20, dung sai 0,5 %, `reversion` (không có nguồn ngoài). Stop loss và take profit của composite là `null` vì Builder chưa có ô nhập. Chờ product owner duyệt từng giá trị. |
 
 ## Rủi ro và giới hạn
 

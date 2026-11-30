@@ -55,6 +55,7 @@ const bollingerBandsStrategySchema = z.strictObject({
   kind: z.literal('bollinger_bands'),
   period: z.number().int().min(2).max(500),
   stdDevMultiplier: z.number().gt(0).max(10),
+  mode: z.enum(['reversion', 'breakout']).default('reversion'),
   ...riskParamsShape,
 });
 
@@ -62,6 +63,7 @@ const supportResistanceStrategySchema = z.strictObject({
   kind: z.literal('support_resistance'),
   lookback: z.number().int().min(2).max(500),
   tolerancePercent: z.number().min(0).max(10),
+  mode: z.enum(['reversion', 'breakout']).default('reversion'),
   ...riskParamsShape,
 });
 

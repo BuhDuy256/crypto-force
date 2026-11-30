@@ -65,7 +65,7 @@ export type {
   UpdateStrategyInput,
   RenameStrategyInput,
 } from './schemas/strategy.schema';
-export { compositeInputSchema } from './schemas/composite.schema';
+export { compositeInputSchema, toCompositeStrategyDefinition } from './schemas/composite.schema';
 export type { CompositeInput } from './schemas/composite.schema';
 export {
   backtestTimeframeSchema,

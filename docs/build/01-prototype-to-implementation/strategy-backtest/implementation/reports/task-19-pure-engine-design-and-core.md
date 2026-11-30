@@ -33,8 +33,8 @@ The agent updated `docs/architecture/11-strategy.md`, `12-combination.md`, `13-b
 | --- | --- |
 | `pnpm --filter @crypto-force/shared typecheck` | Exit 0. |
 | `pnpm --filter @crypto-force/engine typecheck` | Exit 0. |
-| `pnpm --filter @crypto-force/shared test` | 9 test files passed, 201 tests passed (5 new schema tests). |
-| `pnpm --filter @crypto-force/engine test` | 4 test files passed, 19 tests passed (indicators, plugins, composite, golden trades, determinism, zero look-ahead bias, accounting invariance). |
+| `pnpm --filter @crypto-force/shared test` | 9 test files passed, 203 tests passed (7 new schema tests). |
+| `pnpm --filter @crypto-force/engine test` | 4 test files passed, 22 tests passed (indicators, plugins, breakout modes, Builder composite, composite voting, golden trades, determinism, zero look-ahead bias, accounting invariance). |
 | `pnpm exec eslint <24 changed TS files>` | Exit 0, zero errors and zero warnings. |
 | `node --test scripts/vitest-configs.test.mjs` | 6 of 6 tests passed, including `packages/engine`. |
 | `pnpm check:docs` | Zero findings in changed files. Exit 1 from 28 pre-existing findings in `docs/knowledge/261125-market-data-deep-dive/self-resolve/`. |
@@ -42,8 +42,17 @@ The agent updated `docs/architecture/11-strategy.md`, `12-combination.md`, `13-b
 | `pnpm exec prettier --check <changed files>` | Exit 0. |
 | `ste-lint.py` on Task 19 plan and report | Exit 0, zero hard violations. |
 
+## Follow-up after scope review
+
+The product owner asked for a review of decisions that narrowed scope. The agent made these changes:
+
+- Added `mode` (`reversion` or `breakout`) to Bollinger Bands and Support / Resistance. The Project Brief names the breakout form.
+- Added `toCompositeStrategyDefinition` in `packages/shared`. It maps Builder block names to full definitions with explicit default parameters. The agent proposed every default value. `12-combination.md` lists the source and reason of each value. The product owner has not yet approved them.
+- Fixed the `winRatePercent` text in `14-evaluation.md`. Recorded in `13-backtesting.md` that the 10-minute run limit belongs to the worker.
+- Wrote `ADR-015` with status `Proposed`. It adds a `rule_set` plugin with AND/OR conditions and a separate exit rule. No code exists for it. It waits for approval.
+
 ## What the checks do not prove
 
-- Throughput (`QA-18`) and concurrent worker isolation (`QA-19`) remain unmeasured targets until Phase 6 runs reproducible benchmarks.
+- Throughput (`QA-18`) and concurrent worker isolation (`QA-19`) remain unmeasured targets until Phase 6 runs reproducible benchmarks. A one-time run took 262 to 368 ms on this machine. It used a composite of 3 blocks, 100,000 candles of 1m, and 5 runs. A temporary test made the run and the agent deleted it. It is not a benchmark.
 - `graphify update .` failed with a Windows lock permission error on `graphify-out/.rebuild.lock` inside the sandbox. The code graph did not update in this run.
 - The agent skipped `review-change` per explicit product-owner instruction.

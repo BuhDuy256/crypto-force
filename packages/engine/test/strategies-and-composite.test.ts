@@ -7,6 +7,7 @@
  * and docs/UCs/quality-attributes.md (QA-01).
  */
 import type { EngineCandle } from '@crypto-force/shared';
+import { toCompositeStrategyDefinition } from '@crypto-force/shared';
 import { describe, expect, it } from 'vitest';
 import {
   bollingerBandsStrategy,
@@ -78,6 +79,7 @@ describe('MVP strategy plugins', () => {
           kind: 'bollinger_bands',
           period: 5,
           stdDevMultiplier: 2,
+          mode: 'reversion',
           allowShort: true,
           stopLossPercent: null,
           takeProfitPercent: null,
@@ -90,6 +92,7 @@ describe('MVP strategy plugins', () => {
           kind: 'support_resistance',
           lookback: 5,
           tolerancePercent: 0.5,
+          mode: 'reversion',
           allowShort: true,
           stopLossPercent: null,
           takeProfitPercent: null,
@@ -147,6 +150,80 @@ describe('MVP strategy plugins', () => {
     expect(execute().trades[0]?.side).toBe('LONG');
     expect(execute().trades[0]?.entryPrice).toBe(100);
     expect(execute().trades[0]?.exitPrice).toBe(130);
+  });
+});
+
+describe('Breakout and reversion modes', () => {
+  const noRisk = { allowShort: true, stopLossPercent: null, takeProfitPercent: null };
+
+  it('Bollinger Bands: a close above the upper band is BUY in breakout mode and SELL in reversion mode', () => {
+    // Window [10,10,10,20]: mean 12.5, population sigma sqrt(18.75) = 4.33, upper = 16.83 for multiplier 1.
+    const candles = makeCandles([10, 10, 10, 10, 20]);
+    const signalsFor = (mode: 'breakout' | 'reversion') =>
+      bollingerBandsStrategy.generateSignals(candles, {
+        kind: 'bollinger_bands',
+        period: 4,
+        stdDevMultiplier: 1,
+        mode,
+        ...noRisk,
+      });
+
+    expect(signalsFor('breakout')[4]).toBe('BUY');
+    expect(signalsFor('reversion')[4]).toBe('SELL');
+    expect(signalsFor('breakout')[3]).toBe('HOLD');
+  });
+
+  it('Support / Resistance: a close beyond the prior range flips between modes', () => {
+    // Bars 1 and 2 give support 99 and resistance 101 for bar 3.
+    const up = makeCandles([100, 100, 100, 120]);
+    const down = makeCandles([100, 100, 100, 80]);
+    const base = {
+      kind: 'support_resistance' as const,
+      lookback: 2,
+      tolerancePercent: 0,
+      ...noRisk,
+    };
+
+    expect(supportResistanceStrategy.generateSignals(up, { ...base, mode: 'breakout' })[3]).toBe(
+      'BUY',
+    );
+    expect(supportResistanceStrategy.generateSignals(up, { ...base, mode: 'reversion' })[3]).toBe(
+      'SELL',
+    );
+    expect(supportResistanceStrategy.generateSignals(down, { ...base, mode: 'breakout' })[3]).toBe(
+      'SELL',
+    );
+    expect(supportResistanceStrategy.generateSignals(down, { ...base, mode: 'reversion' })[3]).toBe(
+      'BUY',
+    );
+  });
+});
+
+describe('Composite from Builder input', () => {
+  it('runs a composite built from block names with the explicit default parameters', () => {
+    const closes = Array.from({ length: 120 }, (_, i) => 100 + 10 * Math.sin(i / 6));
+    const execute = () =>
+      runBacktest({
+        candles: makeCandles(closes),
+        strategy: toCompositeStrategyDefinition({
+          blocks: ['MA', 'RSI', 'Support / Resistance'],
+          voteMethod: 'majority',
+          weights: [0.4, 0.3, 0.3],
+        }),
+        config: {
+          pair: 'BTCUSDT',
+          timeframe: '1h',
+          capitalUsd: 1000,
+          feePercent: 0.1,
+          slippageBps: 5,
+          warmupCount: 0,
+          maxCandles: 500_000,
+          maxMissingRatio: 0.05,
+        },
+      });
+
+    expect(execute().candleCount).toBe(120);
+    expect(execute().summary.score).toBeGreaterThanOrEqual(0);
   });
 });
 

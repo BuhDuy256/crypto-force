@@ -1,7 +1,51 @@
 import { z } from 'zod';
+import { compositeStrategyDefinitionSchema } from './engine.schema';
+import type { CompositeStrategyDefinition, SingleStrategyDefinition } from './engine.schema';
 
 const compositeBlockSchema = z.enum(['MA', 'RSI', 'Bollinger Bands', 'Support / Resistance']);
+type CompositeBlock = z.infer<typeof compositeBlockSchema>;
 const compositeVoteMethodSchema = z.enum(['majority', 'weighted']);
+
+/** Explicit parameters of each Composite Builder block. The Builder sends block names only. */
+const compositeBlockDefaults: Record<CompositeBlock, SingleStrategyDefinition> = {
+  MA: {
+    kind: 'ma_crossover',
+    maType: 'sma',
+    fastPeriod: 20,
+    slowPeriod: 50,
+    signalMode: 'trend',
+    allowShort: true,
+    stopLossPercent: null,
+    takeProfitPercent: null,
+  },
+  RSI: {
+    kind: 'rsi',
+    period: 14,
+    oversold: 30,
+    overbought: 70,
+    allowShort: true,
+    stopLossPercent: null,
+    takeProfitPercent: null,
+  },
+  'Bollinger Bands': {
+    kind: 'bollinger_bands',
+    period: 20,
+    stdDevMultiplier: 2,
+    mode: 'reversion',
+    allowShort: true,
+    stopLossPercent: null,
+    takeProfitPercent: null,
+  },
+  'Support / Resistance': {
+    kind: 'support_resistance',
+    lookback: 20,
+    tolerancePercent: 0.5,
+    mode: 'reversion',
+    allowShort: true,
+    stopLossPercent: null,
+    takeProfitPercent: null,
+  },
+};
 
 export const compositeInputSchema = z
   .strictObject({
@@ -35,3 +79,14 @@ export const compositeInputSchema = z
   });
 
 export type CompositeInput = z.infer<typeof compositeInputSchema>;
+
+export function toCompositeStrategyDefinition(input: CompositeInput): CompositeStrategyDefinition {
+  return compositeStrategyDefinitionSchema.parse({
+    kind: 'composite',
+    voteMethod: input.voteMethod,
+    blocks: input.blocks.map((block) => compositeBlockDefaults[block]),
+    weights: input.weights,
+    stopLossPercent: null,
+    takeProfitPercent: null,
+  });
+}

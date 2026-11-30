@@ -6,7 +6,33 @@
 // The supported block list and the save normalization decision come from the Composite Builder
 // scope in docs/build/01-prototype-to-implementation/strategy-backtest/implementation/README.md.
 import { expect, test } from 'vitest';
-import { compositeInputSchema } from './composite.schema';
+import { compositeInputSchema, toCompositeStrategyDefinition } from './composite.schema';
+
+test('maps Builder blocks to executable definitions with explicit parameters', () => {
+  const definitionOf = () =>
+    toCompositeStrategyDefinition({
+      blocks: ['MA', 'Support / Resistance'],
+      voteMethod: 'weighted',
+      weights: [0.6, 0.4],
+    });
+  expect(definitionOf().blocks.map((block) => block.kind)).toEqual([
+    'ma_crossover',
+    'support_resistance',
+  ]);
+  expect(definitionOf().blocks[0]).toMatchObject({
+    maType: 'sma',
+    fastPeriod: 20,
+    slowPeriod: 50,
+    signalMode: 'trend',
+  });
+  expect(definitionOf().blocks[1]).toMatchObject({
+    lookback: 20,
+    tolerancePercent: 0.5,
+    mode: 'reversion',
+  });
+  expect(definitionOf().weights).toEqual([0.6, 0.4]);
+  expect(definitionOf().voteMethod).toBe('weighted');
+});
 
 test('requires supported distinct blocks and positive weighted total', () => {
   const input = { blocks: ['MA', 'RSI'], voteMethod: 'weighted', weights: [0.4, 0.3] };

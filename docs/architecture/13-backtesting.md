@@ -74,6 +74,7 @@ Mỗi lệnh đóng thỏa đồng thời hai bất biến bằng `float64` (tr�
 ## Thực thi đa worker và hủy hợp tác
 
 - `packages/engine` không tạo thread hay kết nối queue; thay vào đó hàm `runBacktest` nhận hai callback tùy chọn: `onProgress(percent)` (phát giá trị nguyên không giảm theo số nến đã xử lý, BT-83, BT-84) và `shouldCancel()` (kiểm tra định kỳ theo lô nến để dừng sớm sạch sẽ khi người dùng hủy run).
+- Thời hạn chạy tối đa của một run (BT-81) do worker thực thi bằng cách dừng `worker_threads`. Engine không đo thời gian thực nên chỉ cung cấp callback `shouldCancel`.
 - Kiến trúc hàng đợi `pg-boss`, `worker_threads`, khóa chạy đồng thời và WebSocket tiến trình thuộc thiết kế Backend & Worker (Phase 4, cập nhật tại `20-state-machine.md` và `22-api-endpoints.md`) để đáp ứng các mục tiêu đồng thời (QA-03, QA-04, QA-07, QA-19) [[3, Scalability và Performance]](#ref-3).
 
 ## Rủi ro và giới hạn

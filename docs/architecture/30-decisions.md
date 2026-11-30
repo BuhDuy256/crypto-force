@@ -488,6 +488,40 @@ Kiểu `number | null` giữ ranh giới sạch giữa tính toán thuần (engi
 - Khi nâng `ENGINE_VERSION`, cần cập nhật golden test có chủ đích và ghi rõ lý do trong changelog.
 - Xét lại khi bổ sung bộ chỉ số rủi ro mới cần phân biệt nhiều nguyên nhân không xác định.
 
+## ADR-015: Mở rộng Strategy bằng plugin `rule_set` có điều kiện AND/OR thay vì chỉ một indicator
+
+**Status:** Proposed
+
+### Bối cảnh
+
+Project Brief nói cùng một indicator sinh ra nhiều strategy, kể cả kiểu breakout, và nêu ví dụ `MA + RSI + News Sentiment` [[3]](#ref-3). Tên mẫu `RSI_BB_LB_LONG_SL2_TP4` của Strategy Engine cho thấy một strategy có nhiều điều kiện cùng lúc. Strategy chỉ lưu được khi có rule vào lệnh và cách thoát lệnh [[20, Tạo và lưu strategy]](#ref-20). Sau ADR-012, mỗi plugin chỉ đọc một indicator và `simulateTrades` thoát lệnh bằng tín hiệu ngược chiều, stop loss hoặc take profit. Hai điểm khác nhau còn lại giữa Brief và engine là điều kiện kết hợp trong một strategy và rule thoát lệnh tách khỏi rule vào lệnh.
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Giữ hiện trạng: mỗi plugin một indicator, kết hợp chỉ qua Composite | Không đổi code. Hành vi dễ kiểm chứng. | Không biểu diễn được "RSI < 30 VÀ giá chạm Lower Band". Không có rule thoát riêng. |
+| B. Thêm plugin `rule_set`: `entry` và `exit` là cây điều kiện AND/OR độ sâu tối đa 2, lá là điều kiện trên indicator (so với ngưỡng, so với indicator khác, cắt lên, cắt xuống, breakout) | Là một plugin đăng ký thêm một dòng, bốn plugin cũ không đổi (QA-01). Schema Zod chặn được cây sai. Dùng lại indicator hiện có. | Cần thêm `exitSignals` vào `StrategyPlugin` và vào `simulateTrades`. Cần thêm schema và test cho cây điều kiện. |
+| C. Biểu thức tự do (DSL hoặc AST tổng quát) | Biểu diễn được mọi strategy kỹ thuật. | Phải thiết kế trình phân tích, kiểm tra kiểu và giới hạn tài nguyên. Khó đảm bảo tính tất định. Vượt quá bốn indicator của MVP (SE-37). |
+
+### Quyết định
+
+Đề xuất phương án B. Plugin `rule_set` có `entry` cho tín hiệu vào lệnh và `exit` cho tín hiệu đóng lệnh. `StrategyPlugin` có thêm hàm tùy chọn `generateExitSignals`. Plugin không có hàm này giữ hành vi hiện tại: tín hiệu ngược chiều đóng lệnh.
+
+### Lý do
+
+Phương án B đáp ứng điều kiện kết hợp và rule thoát riêng mà Brief nêu, trong khi giữ QA-01: thêm khả năng mới mà không sửa bốn plugin, combiner hay evaluator. Phương án C chưa có yêu cầu nào cần đến.
+
+### Rủi ro chấp nhận
+
+`simulateTrades` đổi thứ tự xử lý tín hiệu thoát nên phải cập nhật ADR-013 bằng một ADR mới và nâng `ENGINE_VERSION`. Cây AND/OR độ sâu 2 chưa biểu diễn được điều kiện theo chuỗi thời gian (ví dụ "RSI dưới 30 trong 3 nến liền").
+
+### Hệ quả
+
+- Chờ product owner duyệt trước khi sửa `packages/shared` và `packages/engine`.
+- Nếu duyệt, `ExecutableStrategyDefinition` có thêm một nhánh `rule_set`, snapshot của run ở Phase 4 lưu nhánh này như các nhánh khác.
+- Xét lại khi cần điều kiện theo chuỗi thời gian hoặc khi thêm Sentiment Strategy.
+
 ## References
 
 1. <a id="ref-1"></a>[Authentication](../UCs/authentication.md)

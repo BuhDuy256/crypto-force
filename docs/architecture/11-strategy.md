@@ -48,8 +48,8 @@ Mọi chỉ báo chỉ đọc nến từ chỉ số `0` tới `i` để bảo v�
 | SMA (`period`) | Trung bình cộng giá `close` trên `[i - period + 1 .. i]` | — | Giữ nguyên giá `close` hữu hạn |
 | EMA (`period`) | Khởi tạo tại `period - 1` bằng SMA, sau đó `close * k + prev * (1 - k)` với `k = 2 / (period + 1)` | — | Giữ nguyên giá `close` hữu hạn |
 | RSI (`period`) | Làm mượt Wilder cho trung bình gain/loss từ chỉ số `period` | `rsi <= oversold` → `BUY`; `rsi >= overbought` → `SELL` | Khi cả `avgGain` và `avgLoss` bằng `0` trả `50`; khi chỉ `avgLoss` bằng `0` trả `100` |
-| Bollinger Bands (`period`, `stdDevMultiplier`) | `middle = SMA(period)`, độ lệch chuẩn tổng thể `sigma`, `upper/lower = middle ± m * sigma` | `close <= lower` → `BUY`; `close >= upper` → `SELL` (khi `upper > lower`) | Khi `sigma = 0` (`upper === lower`), trả `HOLD` để không tạo tín hiệu giả |
-| Support / Resistance (`lookback`, `tolerancePercent`) | `support = min(low)` và `resistance = max(high)` trên `lookback` nến liền trước `[i - lookback .. i - 1]` | `close <= support * (1 + tol)` → `BUY`; `close >= resistance * (1 - tol)` → `SELL` | Khi `support === resistance`, trả `HOLD` |
+| Bollinger Bands (`period`, `stdDevMultiplier`, `mode`) | `middle = SMA(period)`, độ lệch chuẩn tổng thể `sigma`, `upper/lower = middle ± m * sigma` | `mode = reversion`: `close <= lower` → `BUY`, `close >= upper` → `SELL`. `mode = breakout`: ngược lại, `close >= upper` → `BUY`, `close <= lower` → `SELL` (chỉ khi `upper > lower`) | Khi `sigma = 0` (`upper === lower`), trả `HOLD` để không tạo tín hiệu giả |
+| Support / Resistance (`lookback`, `tolerancePercent`, `mode`) | `support = min(low)` và `resistance = max(high)` trên `lookback` nến liền trước `[i - lookback .. i - 1]` | `mode = reversion`: `close <= support * (1 + tol)` → `BUY`, `close >= resistance * (1 - tol)` → `SELL`. `mode = breakout`: `close > resistance * (1 + tol)` → `BUY`, `close < support * (1 - tol)` → `SELL` | Khi `support === resistance`, trả `HOLD` |
 | MA Crossover (`fastPeriod`, `slowPeriod`, `maType`) | Tính hai chuỗi MA nhanh và chậm; `fastPeriod < slowPeriod` | `BUY` khi `fast` cắt lên `slow`; `SELL` khi `fast` cắt xuống `slow` | Hai đường bằng nhau trả `HOLD` |
 
 Số nến khởi động (`getWarmupBars`) là số nến tối thiểu trước chỉ số bắt đầu giao dịch để plugin tạo được tín hiệu hợp lệ. Nến nằm trong vùng khởi động luôn trả `HOLD`.
@@ -74,6 +74,7 @@ Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc 
 
 ## Rủi ro và giới hạn
 
+- Mỗi plugin hiện chỉ đọc một indicator. Điều kiện kết hợp AND/OR trong một strategy và rule thoát lệnh riêng chưa có; thiết kế đề xuất nằm ở ADR-015 (Proposed) trong [Architectural Decisions](30-decisions.md#adr-015-mở-rộng-strategy-bằng-plugin-rule_set-có-điều-kiện-andor-thay-vì-chỉ-một-indicator).
 - Các plugin trong MVP sinh tín hiệu từ dữ liệu OHLCV thuần; điều kiện sentiment từ News chưa thuộc phạm vi hiện tại và sẽ được nối qua một loại input mở rộng ở increment sau.
 - Quá trình chuyển đổi mô tả tự nhiên hoặc nội dung URL sang `ExecutableStrategyDefinition` nằm ngoài `packages/engine` vì phụ thuộc I/O và dịch vụ phân tích bên ngoài.
 
