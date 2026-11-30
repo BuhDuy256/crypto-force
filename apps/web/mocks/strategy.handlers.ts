@@ -1,7 +1,9 @@
 import {
+  compositeInputSchema,
   createStrategyInputSchema,
   renameStrategyInputSchema,
   strategyPreviewRequestSchema,
+  type CompositeInput,
   type StrategyInputMode,
   type StrategyKind,
   type StrategyLibraryItem,
@@ -22,6 +24,15 @@ const ALLOWED_PREVIEW_HOSTS = [
 let library: StrategyLibraryItem[] = seedStrategyLibrary();
 const deletedItems = new Map<string, { index: number; item: StrategyLibraryItem }>();
 let nextMockId = 1;
+
+const MAX_LIBRARY_ITEMS = 200;
+
+const SHORT_BLOCK_LABELS: Record<CompositeInput['blocks'][number], string> = {
+  MA: 'MA',
+  RSI: 'RSI',
+  'Bollinger Bands': 'Bollinger',
+  'Support / Resistance': 'S/R',
+};
 
 function errorResponse(status: number, code: string, message: string) {
   return HttpResponse.json({ error: { code, message } }, { status });
@@ -54,6 +65,39 @@ function paramId(value: string | readonly string[] | undefined): string {
 function bumpPatchVersion(version: string): string {
   const [major = 1, minor = 0, patch = 0] = version.split('.').map(Number);
   return `${major}.${minor}.${patch + 1}`;
+}
+
+function compositeName(blocks: CompositeInput['blocks']): string {
+  return blocks.map((block) => SHORT_BLOCK_LABELS[block]).join(' + ');
+}
+
+function firstFreeName(base: string): string {
+  let name = base;
+  let suffix = 2;
+  while (hasName(name)) {
+    name = `${base} ${suffix}`;
+    suffix += 1;
+  }
+  return name;
+}
+
+function normalizeCompositeWeights(input: CompositeInput): number[] {
+  if (input.voteMethod !== 'weighted') return [...input.weights];
+  const total = input.weights.reduce((sum, weight) => sum + weight, 0);
+  return input.weights.map((weight) => weight / total);
+}
+
+function compositeRules(input: CompositeInput, weights: number[]): string[] {
+  const names = input.blocks.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const decision =
+    input.voteMethod === 'weighted'
+      ? `Weighted vote (${weights.map((weight) => weight.toFixed(2)).join(' / ')}) decides the signal`
+      : 'Majority vote decides the signal; ties hold';
+  return [`${names} each vote BUY, SELL or HOLD on every candle`, decision];
+}
+
+function compositeTags(voteMethod: CompositeInput['voteMethod']): string[] {
+  return ['Composite', voteMethod === 'weighted' ? 'Weighted vote' : 'Majority vote'];
 }
 
 export function readMockLibraryItems(): StrategyLibraryItem[] {
@@ -242,5 +286,68 @@ export const strategyHandlers = [
     deletedItems.delete(id);
     library.splice(Math.min(deleted.index, library.length), 0, deleted.item);
     return HttpResponse.json(deleted.item);
+  }),
+
+  http.post('/api/composites', async ({ request }) => {
+    const input = compositeInputSchema.safeParse(await request.json());
+    if (!input.success) {
+      return errorResponse(400, 'INVALID_INPUT', 'Check the composite fields and try again.');
+    }
+    if (library.length >= MAX_LIBRARY_ITEMS) {
+      return errorResponse(
+        409,
+        'LIBRARY_FULL',
+        'Your library is full (200 items). Delete an item to save a new one.',
+      );
+    }
+    const weights = normalizeCompositeWeights(input.data);
+    const now = nowStamp();
+    const item: StrategyLibraryItem = {
+      id: createId('composite'),
+      kind: 'composite',
+      name: firstFreeName(compositeName(input.data.blocks)),
+      source: 'Built in Discovery',
+      inputMode: null,
+      prompt: null,
+      url: null,
+      tags: compositeTags(input.data.voteMethod),
+      version: '1.0.0',
+      createdAt: now,
+      updatedAt: now,
+      rules: compositeRules(input.data, weights),
+      blocks: input.data.blocks,
+      voteMethod: input.data.voteMethod,
+      weights,
+      lastRunSummary: null,
+    };
+    library.unshift(item);
+    return HttpResponse.json(item, { status: 201 });
+  }),
+
+  http.patch('/api/composites/:id', async ({ params, request }) => {
+    const id = paramId(params.id);
+    const index = library.findIndex((item) => item.id === id);
+    const current = library[index];
+    if (!current || current.kind !== 'composite') {
+      return errorResponse(404, 'NOT_FOUND', 'That composite is no longer in your library.');
+    }
+    const input = compositeInputSchema.safeParse(await request.json());
+    if (!input.success) {
+      return errorResponse(400, 'INVALID_INPUT', 'Check the composite fields and try again.');
+    }
+    const weights = normalizeCompositeWeights(input.data);
+    const updated: StrategyLibraryItem = {
+      ...current,
+      tags: compositeTags(input.data.voteMethod),
+      version: bumpPatchVersion(current.version),
+      updatedAt: nowStamp(),
+      rules: compositeRules(input.data, weights),
+      blocks: input.data.blocks,
+      voteMethod: input.data.voteMethod,
+      weights,
+      lastRunSummary: null,
+    };
+    library[index] = updated;
+    return HttpResponse.json(updated);
   }),
 ];

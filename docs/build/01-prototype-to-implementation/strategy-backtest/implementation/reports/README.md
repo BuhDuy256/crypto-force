@@ -1,0 +1,16 @@
+# Strategy and Backtest Task Reports
+
+Read this file to find the execution report of each task in the Strategy and Backtest implementation plan.
+
+| Task | Report                                                                                                      |
+| ---- | ----------------------------------------------------------------------------------------------------------- |
+| 1    | [Shared Strategy and Backtest Contracts and MSW Stubs](task-01-shared-contracts-and-msw-stubs.md)           |
+| 2    | [Web API Clients, Hooks, Draft Helpers, and Dialog Primitives](task-02-web-api-hooks-and-primitives.md)     |
+| 3    | [Strategy Engine Screen](task-03-strategy-engine-screen.md)                                                 |
+| 4    | [Strategy Library Screen and Workspace Navigation](task-04-strategy-library-and-navigation.md)              |
+| 5    | [Backtest Setup, Active Run Lifecycle, Conflict Dialog, and Runs Views](task-05-backtest-setup-and-runs.md) |
+| 6    | [Backtest Results Visualization](task-06-backtest-results-visualization.md)                                 |
+| 7    | [Browser Verification Suite and Production Build Check](task-07-browser-verification-suite.md)              |
+| 8    | [Prototype Parity](task-08-prototype-parity.md)                                                             |
+| 9    | [Draft Observable Use Cases](task-09-draft-use-cases.md)                                                    |
+| 10   | [Composite contracts and stubs](task-10-composite-contracts-and-stubs.md)                                   |

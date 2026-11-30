@@ -1,12 +1,24 @@
-// Checks the Strategy and Backtest development fixtures that the MSW handlers serve.
-// Runs in Vitest without a browser. Run with `pnpm --filter @crypto-force/web test`.
+// Checks the Strategy and Backtest development fixtures and composite endpoints that the MSW
+// handlers serve. Runs in Vitest on the MSW Node server (`msw/node`), not in a browser. The library
+// is an in-memory array in `strategy.handlers.ts`. Each test reloads the module graph
+// (`vi.resetModules`) and installs a fresh server, so no library state crosses tests. The handlers
+// use relative paths, so the test sets `location` to http://localhost:3000 before it loads them.
+// Run with `pnpm --filter @crypto-force/web test`. The composite HTTP cases follow the fixed case
+// table in
+// docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-10-composite-contracts-and-stubs.md.
+// Composite rule text, tags, and versions come from the prototype Discovery screen
+// (docs/design/prototype/screens/Discovery.dc.html, `compositeRules` and `actionsCfg`).
 // Expected values for the 0.08% fee and 5 bps run come from the prototype Backtest screen
 // (docs/design/prototype/screens/Backtest.dc.html): 178 trades, gross +22.66, fees 8.90
 // (178 × 0.05), slippage 5.34 (178 × 0.03), net +8.42 USD, account value 100 → 108.42.
 // The 0.10% fee and 12 bps case scales the prototype costs by hand: 8.90 × 0.10 / 0.08 = 11.13,
 // 5.34 × 12 / 5 = 12.82, and 22.66 − 11.13 − 12.82 = −1.29 USD.
 // Faults run before this test passed: a fixture with 30 trade rows under a 178-trade summary,
-// and trade rows that keep the base fee when the run fee changes (the 0.10% case).
+// trade rows that keep the base fee when the run fee changes (the 0.10% case), and composite
+// requests that left MSW and reached a development API on port 3000. MSW 3.0.7 reads
+// `onUnhandledFrame`, not `onUnhandledRequest` (apps/web/node_modules/msw/src/core/shared-options.ts).
+// The API answered 404 `NOT_FOUND`, so the non-composite case passed by accident. The server now
+// uses `onUnhandledFrame: 'error'`, and that case failed until the handlers existed.
 import type {
   BacktestResultSummary,
   BacktestRun,
@@ -16,10 +28,12 @@ import type {
 import {
   backtestRunDetailSchema,
   backtestRunListResponseSchema,
+  strategyLibraryItemSchema,
   strategyListResponseSchema,
   strategyPreviewResponseSchema,
 } from '@crypto-force/shared';
-import { describe, expect, it } from 'vitest';
+import type { SetupServer } from 'msw/node';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildStrategyPreview,
   createMockRunResult,
@@ -130,5 +144,219 @@ describe('strategy and backtest development fixtures', () => {
       slippageUsd: 12.82,
       netUsd: -1.29,
     });
+  });
+});
+
+const REQUEST_ORIGIN = 'http://localhost:3000';
+const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+
+let server: SetupServer | undefined;
+
+async function readLibrary(): Promise<StrategyLibraryItem[]> {
+  const response = await fetch(`${REQUEST_ORIGIN}/api/strategies`);
+  return strategyListResponseSchema.parse(await response.json()).items;
+}
+
+async function readItem(response: Response): Promise<StrategyLibraryItem> {
+  return strategyLibraryItemSchema.parse(await response.json());
+}
+
+async function readError(
+  response: Response,
+): Promise<{ error: { code: string; message: string } }> {
+  return (await response.json()) as { error: { code: string; message: string } };
+}
+
+async function createComposite(body: unknown): Promise<Response> {
+  return fetch(`${REQUEST_ORIGIN}/api/composites`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+async function createMaRsiComposite(): Promise<StrategyLibraryItem> {
+  const response = await createComposite({
+    blocks: ['MA', 'RSI'],
+    voteMethod: 'weighted',
+    weights: [1, 1],
+  });
+  expect(response.status).toBe(201);
+  return readItem(response);
+}
+
+describe('composite HTTP stubs', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    Object.defineProperty(globalThis, 'location', {
+      configurable: true,
+      value: new URL(REQUEST_ORIGIN),
+    });
+    const [{ setupServer }, { strategyHandlers }] = await Promise.all([
+      import('msw/node'),
+      import('./strategy.handlers'),
+    ]);
+    server = setupServer(...strategyHandlers);
+    server.listen({ onUnhandledFrame: 'error' });
+  });
+
+  afterEach(() => {
+    server?.close();
+    server = undefined;
+    if (originalLocation) {
+      Object.defineProperty(globalThis, 'location', originalLocation);
+    } else {
+      Reflect.deleteProperty(globalThis, 'location');
+    }
+  });
+
+  it('creates a weighted composite with normalized weights at version 1.0.0', async () => {
+    const item = await createMaRsiComposite();
+    expect(item.kind).toBe('composite');
+    expect(item.name).toBe('MA + RSI');
+    expect(item.source).toBe('Built in Discovery');
+    expect(item.inputMode).toBeNull();
+    expect(item.prompt).toBeNull();
+    expect(item.url).toBeNull();
+    expect(item.weights).toEqual([0.5, 0.5]);
+    expect(item.tags).toEqual(['Composite', 'Weighted vote']);
+    expect(item.version).toBe('1.0.0');
+    expect(item.lastRunSummary).toBeNull();
+    expect(item.rules).toEqual([
+      'MA and RSI each vote BUY, SELL or HOLD on every candle',
+      'Weighted vote (0.50 / 0.50) decides the signal',
+    ]);
+  });
+
+  it('gives the second identical selection a new ID and a numbered name', async () => {
+    const first = await createMaRsiComposite();
+    const second = await createMaRsiComposite();
+    expect(second.id).not.toBe(first.id);
+    expect(second.name).toBe('MA + RSI 2');
+  });
+
+  it('lists a created composite in the library', async () => {
+    const created = await createMaRsiComposite();
+    const library = await readLibrary();
+    expect(library.some((item) => item.id === created.id)).toBe(true);
+  });
+
+  it('switches a composite to Majority vote with a patch version bump', async () => {
+    const created = await createMaRsiComposite();
+    const response = await fetch(`${REQUEST_ORIGIN}/api/composites/${created.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ blocks: ['MA', 'RSI'], voteMethod: 'majority', weights: [0.5, 0.5] }),
+    });
+    expect(response.status).toBe(200);
+    const updated = await readItem(response);
+    expect(updated.id).toBe(created.id);
+    expect(updated.name).toBe(created.name);
+    expect(updated.createdAt).toBe(created.createdAt);
+    expect(updated.source).toBe('Built in Discovery');
+    expect(updated.version).toBe('1.0.1');
+    expect(updated.voteMethod).toBe('majority');
+    expect(updated.tags).toEqual(['Composite', 'Majority vote']);
+    expect(updated.lastRunSummary).toBeNull();
+    expect(updated.rules).toEqual([
+      'MA and RSI each vote BUY, SELL or HOLD on every candle',
+      'Majority vote decides the signal; ties hold',
+    ]);
+  });
+
+  it('rejects a missing or strategy ID through the composite endpoint and keeps the item unchanged', async () => {
+    const body = JSON.stringify({ blocks: ['MA', 'RSI'], voteMethod: 'weighted', weights: [1, 1] });
+    const missingResponse = await fetch(`${REQUEST_ORIGIN}/api/composites/cp-missing`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
+    expect(missingResponse.status).toBe(404);
+    expect((await readError(missingResponse)).error.code).toBe('NOT_FOUND');
+
+    const before = (await readLibrary()).find((item) => item.id === 'st-macd');
+    expect(before).toBeDefined();
+    const response = await fetch(`${REQUEST_ORIGIN}/api/composites/st-macd`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
+    expect(response.status).toBe(404);
+    expect((await readError(response)).error.code).toBe('NOT_FOUND');
+    const after = (await readLibrary()).find((item) => item.id === 'st-macd');
+    expect(after).toEqual(before);
+  });
+
+  it('rejects a Weighted composite with a zero total and creates no item', async () => {
+    const before = await readLibrary();
+    const response = await createComposite({
+      blocks: ['MA', 'RSI'],
+      voteMethod: 'weighted',
+      weights: [0, 0],
+    });
+    expect(response.status).toBe(400);
+    expect((await readError(response)).error.code).toBe('INVALID_INPUT');
+    expect(await readLibrary()).toHaveLength(before.length);
+  });
+
+  it('rejects a new composite when the library already holds 200 items', async () => {
+    for (let index = 0; index < 197; index += 1) {
+      const response = await createComposite({
+        blocks: ['MA', 'RSI'],
+        voteMethod: 'weighted',
+        weights: [1, 1],
+      });
+      expect(response.status).toBe(201);
+    }
+    expect(await readLibrary()).toHaveLength(200);
+    const response = await createComposite({
+      blocks: ['MA', 'RSI'],
+      voteMethod: 'weighted',
+      weights: [1, 1],
+    });
+    const error = await readError(response);
+    expect(error.error.message).toBe(
+      'Your library is full (200 items). Delete an item to save a new one.',
+    );
+    expect(await readLibrary()).toHaveLength(200);
+  }, 20000);
+
+  it('keeps blocks, vote method, and aligned weights through duplicate, rename, delete, and restore', async () => {
+    const created = await createMaRsiComposite();
+
+    const duplicateResponse = await fetch(
+      `${REQUEST_ORIGIN}/api/strategies/${created.id}/duplicate`,
+      { method: 'POST' },
+    );
+    expect(duplicateResponse.status).toBe(201);
+    const duplicate = await readItem(duplicateResponse);
+    expect(duplicate.blocks).toEqual(['MA', 'RSI']);
+    expect(duplicate.voteMethod).toBe('weighted');
+    expect(duplicate.weights).toEqual([0.5, 0.5]);
+
+    const renameResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/${duplicate.id}/rename`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Momentum blend' }),
+    });
+    expect(renameResponse.status).toBe(200);
+    const renamed = await readItem(renameResponse);
+    expect(renamed.name).toBe('Momentum blend');
+    expect(renamed.blocks).toEqual(['MA', 'RSI']);
+    expect(renamed.voteMethod).toBe('weighted');
+    expect(renamed.weights).toEqual([0.5, 0.5]);
+
+    const deleteResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/${created.id}`, {
+      method: 'DELETE',
+    });
+    expect(deleteResponse.status).toBe(200);
+    const restoreResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/${created.id}/restore`, {
+      method: 'POST',
+    });
+    expect(restoreResponse.status).toBe(200);
+    const restored = await readItem(restoreResponse);
+    expect(restored.blocks).toEqual(['MA', 'RSI']);
+    expect(restored.voteMethod).toBe('weighted');
+    expect(restored.weights).toEqual([0.5, 0.5]);
   });
 });

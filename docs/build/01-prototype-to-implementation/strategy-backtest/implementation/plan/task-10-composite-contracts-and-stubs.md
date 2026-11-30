@@ -56,7 +56,7 @@ Read this file to execute composite contracts and stubs for Phase 1b.
 - Implement the engine, API server, database, or Discovery Search.
 - Commit or push before verification and independent review pass.
 
-- [ ] **Write the fixed schema test before product edits**
+- [x] **Write the fixed schema test before product edits**
 
 ```ts
 import { expect, test } from 'vitest';
@@ -75,7 +75,7 @@ test('requires supported distinct blocks and positive weighted total', () => {
 
 Run the schema test before schema creation. Expected: exit 1 with an unresolved `./composite.schema` import.
 
-- [ ] **Implement schema and HTTP stubs**
+- [x] **Implement schema and HTTP stubs**
 
 Normalize Weighted weights by their total on save. Keep Majority weights aligned without normalization.
 Generate names with prototype `shortBlock`: `MA + RSI`, `RSI + Bollinger`, and `MA + RSI + S/R`.
@@ -104,7 +104,7 @@ Use the existing setupServer lifecycle and request origin. Do not export test-on
 Run each new HTTP test before handler edits. Expected: failure on missing endpoint or incorrect response.
 Keep those tests after implementation.
 
-- [ ] **Verification**
+- [x] **Verification**
 
 Run: `pnpm --filter @crypto-force/shared test -- src/schemas/composite.schema.test.ts`.
 Expected: exit 0 with the schema test passed.
@@ -124,7 +124,7 @@ Expected: exit 0.
 Run `pnpm exec prettier --ignore-path /dev/null --check` with the exact Files paths that exist after this task. Expected: exit 0.
 Run `pnpm check:docs`. Expected: exit 0. Report existing unrelated failures separately. Do not suppress them.
 
-- [ ] **Review, report, commit, and stop**
+- [x] **Review, report, commit, and stop**
 
 1. Invoke `$review-change`. Supply scoped check results and pre-implementation failure evidence.
 2. Use a new reviewer with no inherited context. Do not edit files during review.
