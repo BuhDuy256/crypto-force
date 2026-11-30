@@ -59,6 +59,34 @@ const INITIAL_WEIGHTS: Record<Block, number> = {
 
 const SAVED_TOAST_DURATION_MS = 8000;
 
+const SHORT_BLOCK_LABELS: Record<Block, string> = {
+  MA: 'MA',
+  RSI: 'RSI',
+  'Bollinger Bands': 'Bollinger',
+  'Support / Resistance': 'S/R',
+};
+
+function normalizedWeights(input: CompositeInput): number[] {
+  if (input.voteMethod !== 'weighted') return [...input.weights];
+  const total = input.weights.reduce((sum, weight) => sum + weight, 0);
+  return input.weights.map((weight) => weight / total);
+}
+
+function autoCompositeName(blocks: CompositeInput['blocks']): string {
+  return blocks.map((block) => SHORT_BLOCK_LABELS[block]).join(' + ');
+}
+
+function compositeRules(input: CompositeInput): string[] {
+  const names = input.blocks.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const decision =
+    input.voteMethod === 'weighted'
+      ? `Weighted vote (${normalizedWeights(input)
+          .map((weight) => weight.toFixed(2))
+          .join(' / ')}) decides the signal`
+      : 'Majority vote decides the signal; ties hold';
+  return [`${names} each vote BUY, SELL or HOLD on every candle`, decision];
+}
+
 function initialForm(): BuilderForm {
   return { blocks: [...INITIAL_BLOCKS], voteMethod: 'weighted', weights: { ...INITIAL_WEIGHTS } };
 }
@@ -235,6 +263,7 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
 
   async function handleSave(): Promise<void> {
     if (!ready || isSaving) return;
+    setSaveError(null);
     const input = toInput(form);
     if (input.blocks.length < 2) {
       toast.error('Pick at least two building blocks to save a composite.');
@@ -274,7 +303,7 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
             label: 'Backtest it',
             onClick: () => {
               void navigate(`/backtest?strategy=${encodeURIComponent(saved.id)}`, {
-                state: { from: 'Composite builder' },
+                state: { from: 'your library' },
               });
             },
           },
@@ -283,6 +312,30 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save the composite.');
     }
+  }
+
+  function handleBacktestNow(): void {
+    if (!ready || isSaving) return;
+    const input = toInput(form);
+    if (input.blocks.length < 2) {
+      setSaveError('Pick at least two building blocks.');
+      return;
+    }
+    if (
+      input.voteMethod === 'weighted' &&
+      input.weights.reduce((total, weight) => total + weight, 0) <= 0
+    ) {
+      setSaveError('Weighted vote needs a weight above zero.');
+      return;
+    }
+    setSaveError(null);
+    void navigate('/backtest', {
+      state: {
+        from: 'the Composite builder (current settings)',
+        strategyName: editItem?.name ?? autoCompositeName(input.blocks),
+        unsavedRules: compositeRules(input),
+      },
+    });
   }
 
   return (
@@ -423,7 +476,14 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
               >
                 {isSaving ? 'Saving…' : editItem === null ? 'Save composite' : 'Save changes'}
               </Button>
-              <Button type="button" size="lg" variant="outline" className="flex-1" disabled>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="flex-1"
+                disabled={isSaving}
+                onClick={handleBacktestNow}
+              >
                 Backtest now
               </Button>
             </div>

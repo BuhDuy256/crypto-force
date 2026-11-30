@@ -152,7 +152,7 @@ export function StrategyLibraryPage(): JSX.Element {
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/discovery">New composite</Link>
+            <Link to="/composite">New composite</Link>
           </Button>
         </div>
       </div>
@@ -230,15 +230,15 @@ export function StrategyLibraryPage(): JSX.Element {
           >
             <strong className="text-base">Your library is empty</strong>
             <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-              Save a strategy from Strategy Engine, or a composite from Discovery, and it will
-              appear here.
+              Save a strategy from Strategy Engine, or a composite from Composite builder, and it
+              will appear here.
             </p>
             <div className="mt-1 flex flex-wrap justify-center gap-2">
               <Button asChild>
                 <Link to="/strategy">Create a strategy</Link>
               </Button>
               <Button asChild variant="outline">
-                <Link to="/discovery">Build a composite</Link>
+                <Link to="/composite">Build a composite</Link>
               </Button>
             </div>
           </div>
@@ -268,7 +268,7 @@ export function StrategyLibraryPage(): JSX.Element {
               const isSignalSource = signalSourceItem?.id === item.id;
               const editHref =
                 item.kind === 'composite'
-                  ? '/discovery'
+                  ? `/composite?edit=${encodeURIComponent(item.id)}`
                   : `/strategy?edit=${encodeURIComponent(item.id)}`;
               return (
                 <li

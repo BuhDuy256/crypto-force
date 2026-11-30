@@ -83,7 +83,9 @@ export function StrategyDetailDrawer({
     .filter((run) => run.strategyId === item.id)
     .slice(0, RECENT_RUN_LIMIT);
   const editHref =
-    item.kind === 'composite' ? '/discovery' : `/strategy?edit=${encodeURIComponent(item.id)}`;
+    item.kind === 'composite'
+      ? `/composite?edit=${encodeURIComponent(item.id)}`
+      : `/strategy?edit=${encodeURIComponent(item.id)}`;
   const editLabel =
     item.kind === 'composite' ? 'Edit in Composite builder' : 'Edit in Strategy Engine';
 

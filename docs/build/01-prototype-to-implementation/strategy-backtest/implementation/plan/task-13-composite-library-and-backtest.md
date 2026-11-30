@@ -56,7 +56,7 @@ Read this file to execute composite library and backtest integration for Phase 1
 - Implement the engine, API server, database, or Discovery Search.
 - Commit or push before verification and independent review pass.
 
-- [ ] **Write integration assertions before link and handoff edits**
+- [x] **Write integration assertions before link and handoff edits**
 
 Append inside the existing authenticated MSW test setup.
 
@@ -72,7 +72,7 @@ test('composite creation is reachable from Library', async ({ page, context }) =
 
 Run first. Expected: exit 1 because New composite currently navigates to Discovery.
 
-- [ ] **Connect Library entry points and current-settings Backtest**
+- [x] **Connect Library entry points and current-settings Backtest**
 
 Replace New composite and empty-state Build a composite links with `/composite`.
 Replace both row and drawer composite edit links with `/composite?edit=<encoded-id>`.
@@ -98,7 +98,7 @@ Add and retain browser tests for this table before handoff edits.
 Intercept the create-backtest request to assert the actual payload. Do not infer the payload from the URL.
 Check handoff and return-to-edit through `$playwright-cli` on desktop and mobile.
 
-- [ ] **Verification**
+- [x] **Verification**
 
 Run: `pnpm --filter @crypto-force/web exec playwright test --config playwright.strategy-backtest.config.ts --project msw --grep "composite"`.
 Expected: exit 0, all composite handoff cases passed.
@@ -112,7 +112,7 @@ Expected: exit 0.
 Run `pnpm exec prettier --ignore-path /dev/null --check` with the exact Files paths that exist after this task. Expected: exit 0.
 Run `pnpm check:docs`. Expected: exit 0. Report existing unrelated failures separately. Do not suppress them.
 
-- [ ] **Review, report, commit, and stop**
+- [x] **Review, report, commit, and stop**
 
 1. Invoke `$review-change`. Supply scoped check results and pre-implementation failure evidence.
 2. Use a new reviewer with no inherited context. Do not edit files during review.

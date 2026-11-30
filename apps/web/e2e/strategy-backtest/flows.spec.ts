@@ -21,6 +21,9 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 // that case fail; the list-load stub in the stored-draft case must show its 500 message; and a full
 // page load resets the MSW library, so the second-name case moves with pushState and popstate in
 // the same document. The full-load version failed with the first name again.
+// The Task 13 handoff cases capture the create-backtest payload because the MSW worker answers the
+// request. A mutant that shortened the majority rule text made the current-settings case fail on
+// that captured payload, so the capture can see a wrong request body.
 
 async function stubSession(context: BrowserContext): Promise<void> {
   await context.route('**/api/auth/get-session', (route) =>
@@ -79,6 +82,33 @@ async function countCompositeWrites(page: Page): Promise<void> {
       return originalFetch(input, init);
     };
   });
+}
+
+/** Records each create-backtest payload from the page, because the MSW worker answers the request. */
+async function captureBacktestRequests(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('backtestRequests', '[]');
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      const path = new URL(url, window.location.origin).pathname;
+      if (path === '/api/backtests' && method === 'POST') {
+        const requests = JSON.parse(
+          sessionStorage.getItem('backtestRequests') ?? '[]',
+        ) as unknown[];
+        requests.push(typeof init?.body === 'string' ? JSON.parse(init.body) : null);
+        sessionStorage.setItem('backtestRequests', JSON.stringify(requests));
+      }
+      return originalFetch(input, init);
+    };
+  });
+}
+
+async function readBacktestRequests(page: Page): Promise<unknown[]> {
+  return page.evaluate(
+    () => JSON.parse(sessionStorage.getItem('backtestRequests') ?? '[]') as unknown[],
+  );
 }
 
 /**
@@ -708,4 +738,285 @@ test('composite draft from another edit context is ignored', async ({ page, cont
   );
   await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Discard draft', exact: true })).toHaveCount(0);
+});
+
+test('composite creation is reachable from Library', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/library');
+  await page.getByRole('link', { name: 'New composite', exact: true }).click();
+  await expect(page).toHaveURL(/\/composite$/);
+  await expect(page.getByRole('heading', { name: 'Composite builder', exact: true })).toBeVisible();
+});
+
+test('composite row edit opens the builder with the saved values', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+  await ma.focus();
+  await ma.press('Home');
+  for (let step = 0; step < 10; step += 1) await ma.press('ArrowRight');
+  await expect(ma).toHaveValue('0.5');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Saved changes to MA + RSI + S/R (v1.0.1).')).toBeVisible();
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Saved changes to MA + RSI + S/R (v1.0.2).')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page.getByRole('button', { name: /^Composites/ }).click();
+  const row = page.getByRole('listitem').filter({ hasText: 'MA + RSI + S/R' });
+  await row.getByRole('link', { name: 'Edit', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/composite\?edit=cp-ma-rsi-sr$/);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Editing MA + RSI + S/R' }),
+  ).toContainText('v1.0.2');
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Weighted', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Adjust weights/ })).toHaveText(
+    'Adjust weights (0.45 / 0.27 / 0.27)',
+  );
+});
+
+test('composite drawer edit opens the same builder route', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/library');
+
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('link', { name: 'Edit in Composite builder', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/composite\?edit=cp-ma-rsi-sr$/);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Editing MA + RSI + S/R' }),
+  ).toBeVisible();
+});
+
+test('composite new settings hand off to Backtest without creating an item', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await countCompositeWrites(page);
+  await openMocked(page, '/composite');
+
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await page.getByRole('button', { name: 'Backtest now', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/backtest$/);
+  await expect(
+    page.getByText('Loaded MA + RSI from the Composite builder (current settings).'),
+  ).toBeVisible();
+  const strategy = page.getByLabel('Strategy', { exact: true });
+  await expect(strategy).toHaveValue('unsaved');
+  await expect(strategy.locator('option:checked')).toHaveText('MA + RSI (unsaved)');
+  expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
+    0,
+  );
+});
+
+test('composite current settings send no strategy id and the majority rules', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await captureBacktestRequests(page);
+  await countCompositeWrites(page);
+  await openMocked(page, '/library');
+
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Edited composite');
+  await page.getByLabel('Name', { exact: true }).press('Enter');
+  await expect(drawer.getByRole('heading', { name: 'Edited composite' })).toBeVisible();
+  await drawer.getByRole('link', { name: 'Edit in Composite builder', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/composite\?edit=cp-ma-rsi-sr$/);
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await page.getByRole('button', { name: 'Backtest now', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/backtest$/);
+  await expect(
+    page.getByText('Loaded Edited composite from the Composite builder (current settings).'),
+  ).toBeVisible();
+  const strategy = page.getByLabel('Strategy', { exact: true });
+  await expect(strategy).toHaveValue('unsaved');
+  await expect(strategy.locator('option:checked')).toHaveText('Edited composite (unsaved)');
+  expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
+    0,
+  );
+
+  await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
+  await expect(page.getByText(/Backtest R-\d+ started/)).toBeVisible();
+
+  const requests = await readBacktestRequests(page);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({
+    strategyId: null,
+    strategyName: 'Edited composite',
+    unsavedRules: [
+      'MA, RSI and Support / Resistance each vote BUY, SELL or HOLD on every candle',
+      'Majority vote decides the signal; ties hold',
+    ],
+  });
+
+  await page.goBack();
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('composite weighted current settings normalize the handoff rules', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await captureBacktestRequests(page);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+  await ma.focus();
+  await ma.press('End');
+  const rsi = page.getByRole('slider', { name: 'Weight for RSI', exact: true });
+  await rsi.focus();
+  await rsi.press('End');
+  const support = page.getByRole('slider', {
+    name: 'Weight for Support / Resistance',
+    exact: true,
+  });
+  await support.focus();
+  await support.press('Home');
+  for (let step = 0; step < 10; step += 1) await support.press('ArrowRight');
+  await expect(ma).toHaveValue('1');
+  await expect(rsi).toHaveValue('1');
+  await expect(support).toHaveValue('0.5');
+
+  await page.getByRole('button', { name: 'Backtest now', exact: true }).click();
+  await expect(page).toHaveURL(/\/backtest$/);
+  await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
+  await expect(page.getByText(/Backtest R-\d+ started/)).toBeVisible();
+
+  const requests = await readBacktestRequests(page);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({
+    strategyId: null,
+    strategyName: 'MA + RSI + S/R',
+    unsavedRules: [
+      'MA, RSI and Support / Resistance each vote BUY, SELL or HOLD on every candle',
+      'Weighted vote (0.40 / 0.40 / 0.20) decides the signal',
+    ],
+  });
+});
+
+test('composite saved toast hands the returned item id to Backtest', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/composite');
+
+  await page.getByRole('button', { name: 'Save composite', exact: true }).click();
+  await expect(page.getByText('Composite MA + RSI + S/R 2 saved to your library.')).toBeVisible();
+  await page.getByRole('button', { name: 'Backtest it', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/backtest\?strategy=cp-mock-\d+$/);
+  const routeState = await page.evaluate(
+    () => (window.history.state as { usr?: { from?: string } } | null)?.usr ?? null,
+  );
+  expect(routeState).toMatchObject({ from: 'your library' });
+  await expect(page.getByText('Loaded MA + RSI + S/R 2 from your library.')).toBeVisible();
+  await expect(page.getByLabel('Strategy', { exact: true }).locator('option:checked')).toHaveText(
+    'MA + RSI + S/R 2 · composite',
+  );
+});
+
+test('composite Backtest now rejects one block and a zero weighted total', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('checkbox', { name: /^RSI/ }).uncheck();
+  await page.getByRole('checkbox', { name: /^Support/ }).uncheck();
+  await page.getByRole('button', { name: 'Backtest now', exact: true }).click();
+
+  await expect(page.getByRole('alert')).toContainText(/building blocks/i);
+  await expect(page).toHaveURL(/\/composite\?edit=cp-ma-rsi-sr$/);
+
+  await page.getByRole('button', { name: 'MA + RSI + S/R', exact: true }).click();
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  for (const block of ['MA', 'RSI', 'Support / Resistance']) {
+    const slider = page.getByRole('slider', { name: `Weight for ${block}`, exact: true });
+    await slider.focus();
+    await slider.press('Home');
+    await expect(slider).toHaveValue('0');
+  }
+  await page.getByRole('button', { name: 'Backtest now', exact: true }).click();
+
+  await expect(page.getByText('Weighted vote needs a weight above zero.')).toBeVisible();
+  await expect(page).toHaveURL(/\/composite\?edit=cp-ma-rsi-sr$/);
+});
+
+test('composite duplicate edit changes the copy and keeps the original', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+  await ma.focus();
+  await ma.press('Home');
+  for (let step = 0; step < 10; step += 1) await ma.press('ArrowRight');
+  await expect(ma).toHaveValue('0.5');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Saved changes to MA + RSI + S/R (v1.0.1).')).toBeVisible();
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Saved changes to MA + RSI + S/R (v1.0.2).')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('button', { name: 'Duplicate', exact: true }).click();
+  await expect(drawer.getByRole('textbox')).toHaveValue('MA + RSI + S/R (copy)');
+  const editCopy = drawer.getByRole('link', { name: 'Edit in Composite builder', exact: true });
+  await expect(editCopy).toHaveAttribute('href', /^\/composite\?edit=cp-mock-\d+$/);
+  await editCopy.click();
+
+  await expect(page).toHaveURL(/\/composite\?edit=cp-mock-\d+$/);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Editing MA + RSI + S/R (copy)' }),
+  ).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Weighted', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Adjust weights/ })).toHaveText(
+    'Adjust weights (0.45 / 0.27 / 0.27)',
+  );
+
+  await page.getByRole('checkbox', { name: /^Support/ }).uncheck();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Saved changes to MA + RSI + S/R (copy) (v1.0.1).')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
+  const originalDrawer = page.getByRole('dialog');
+  await expect(originalDrawer.getByText('Support / Resistance', { exact: true })).toBeVisible();
+  await expect(originalDrawer.getByRole('heading', { name: /Building blocks/ })).toContainText(
+    'Majority vote',
+  );
 });
