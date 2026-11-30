@@ -1117,3 +1117,90 @@ test('composite duplicate edit changes the copy and keeps the original', async (
     'Majority vote',
   );
 });
+
+test('composite builder uses two desktop columns and keeps mobile weights and actions readable', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite');
+
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+
+    const blocksFieldset = page.locator('fieldset', { hasText: 'Building blocks' });
+    const quickPicks = page.getByText('Quick picks', { exact: true });
+    const saveButton = page.getByRole('button', { name: 'Save composite', exact: true });
+    const backtestButton = page.getByRole('button', { name: 'Backtest now', exact: true });
+
+    const blocksBox = await blocksFieldset.boundingBox();
+    const quickPicksBox = await quickPicks.boundingBox();
+    const saveBox = await saveButton.boundingBox();
+    const backtestBox = await backtestButton.boundingBox();
+
+    expect(blocksBox).not.toBeNull();
+    expect(quickPicksBox).not.toBeNull();
+    expect(saveBox).not.toBeNull();
+    expect(backtestBox).not.toBeNull();
+
+    // Two-column layout: configuration sits to the right of Building blocks with aligned top edge.
+    expect(quickPicksBox?.x ?? 0).toBeGreaterThan((blocksBox?.x ?? 0) + (blocksBox?.width ?? 0));
+    expect(Math.abs((quickPicksBox?.y ?? 0) - (blocksBox?.y ?? 0))).toBeLessThanOrEqual(12);
+
+    // Primary actions sit within the first viewport in default state.
+    expect((saveBox?.y ?? 0) + (saveBox?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
+    expect((backtestBox?.y ?? 0) + (backtestBox?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
+
+    // All six block rows remain visible.
+    await expect(blocksFieldset.locator('label')).toHaveCount(6);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const saveMobileBox = await page
+    .getByRole('button', { name: 'Save composite', exact: true })
+    .boundingBox();
+  const backtestMobileBox = await page
+    .getByRole('button', { name: 'Backtest now', exact: true })
+    .boundingBox();
+  expect(saveMobileBox).not.toBeNull();
+  expect(backtestMobileBox).not.toBeNull();
+  expect(saveMobileBox?.height ?? 0).toBeGreaterThanOrEqual(38);
+  expect(backtestMobileBox?.height ?? 0).toBeGreaterThanOrEqual(38);
+  expect((saveMobileBox?.x ?? 0) + (saveMobileBox?.width ?? 0)).toBeLessThanOrEqual(390);
+  expect((backtestMobileBox?.x ?? 0) + (backtestMobileBox?.width ?? 0)).toBeLessThanOrEqual(390);
+
+  // Select all four supported blocks and expand weights on mobile.
+  await page.getByRole('checkbox', { name: /^Bollinger Bands/ }).check();
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+
+  const weightsContainer = page.locator('#composite-weights');
+  await expect(weightsContainer).toBeVisible();
+  const weightRows = weightsContainer.locator('li');
+  await expect(weightRows).toHaveCount(4);
+
+  const mobileMetrics = await page.evaluate(() => {
+    const weights = document.getElementById('composite-weights');
+    return {
+      docOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      weightsOverflow: weights !== null ? weights.scrollWidth > weights.clientWidth : true,
+    };
+  });
+  expect(mobileMetrics.docOverflow).toBe(false);
+  expect(mobileMetrics.weightsOverflow).toBe(false);
+
+  for (const block of ['MA', 'RSI', 'Bollinger Bands', 'Support / Resistance']) {
+    const slider = page.getByRole('slider', { name: `Weight for ${block}`, exact: true });
+    const row = weightsContainer.locator('li').filter({ has: slider });
+    const output = row.locator('output');
+    const sliderBox = await slider.boundingBox();
+    const outputBox = await output.boundingBox();
+    expect(sliderBox).not.toBeNull();
+    expect(outputBox).not.toBeNull();
+    expect((sliderBox?.x ?? 0) + (sliderBox?.width ?? 0)).toBeLessThanOrEqual(390);
+    expect((outputBox?.x ?? 0) + (outputBox?.width ?? 0)).toBeLessThanOrEqual(390);
+  }
+});

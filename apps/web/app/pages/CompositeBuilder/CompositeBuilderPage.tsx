@@ -398,10 +398,16 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
               </AlertDescription>
             </Alert>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button type="button" size="lg" className="flex-1" disabled>
+              <Button type="button" size="lg" className="w-full sm:flex-1" disabled>
                 Save composite
               </Button>
-              <Button type="button" size="lg" variant="outline" className="flex-1" disabled>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="w-full sm:flex-1"
+                disabled
+              >
                 Backtest now
               </Button>
             </div>
@@ -459,38 +465,44 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
               </div>
             ) : null}
 
-            <CompositeBuilderForm value={toInput(form)} onChange={handleChange} />
+            <CompositeBuilderForm
+              value={toInput(form)}
+              onChange={handleChange}
+              actions={
+                <div className="flex flex-col gap-3">
+                  {saveError !== null ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      {saveError}
+                    </p>
+                  ) : null}
 
-            {saveError !== null ? (
-              <p role="alert" className="text-sm text-destructive">
-                {saveError}
-              </p>
-            ) : null}
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button
-                type="button"
-                size="lg"
-                className="flex-1"
-                disabled={isSaving}
-                aria-busy={isSaving}
-                onClick={() => {
-                  void handleSave();
-                }}
-              >
-                {isSaving ? 'Saving…' : editItem === null ? 'Save composite' : 'Save changes'}
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                variant="outline"
-                className="flex-1"
-                disabled={isSaving}
-                onClick={handleBacktestNow}
-              >
-                Backtest now
-              </Button>
-            </div>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="w-full sm:flex-1"
+                      disabled={isSaving}
+                      aria-busy={isSaving}
+                      onClick={() => {
+                        void handleSave();
+                      }}
+                    >
+                      {isSaving ? 'Saving…' : editItem === null ? 'Save composite' : 'Save changes'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant="outline"
+                      className="w-full sm:flex-1"
+                      disabled={isSaving}
+                      onClick={handleBacktestNow}
+                    >
+                      Backtest now
+                    </Button>
+                  </div>
+                </div>
+              }
+            />
           </CardContent>
         </Card>
       )}

@@ -18,6 +18,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Fixed
 
+- Composite Builder dùng bố cục hai cột trên desktop, xếp dòng trọng số không cuộn ngang trên mobile và giữ chiều cao nút hành động.
 - Composite Builder giữ nháp khi mở hoặc lưu ngữ cảnh khác. Duplicate dùng đúng bản sao, và MA mới thêm trong Edit có weight 0,30.
 - Continue with Google luôn hiện màn chọn tài khoản: Sign out chỉ kết thúc phiên Crypto Force, lần đăng nhập sau không ngầm dùng lại tài khoản Google đang mở.
 - Playwright `--list` không ghi đè kết quả và báo cáo của lần chạy trước.
