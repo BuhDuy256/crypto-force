@@ -522,6 +522,141 @@ Phương án B đáp ứng điều kiện kết hợp và rule thoát riêng mà
 - Nếu duyệt, `ExecutableStrategyDefinition` có thêm một nhánh `rule_set`, snapshot của run ở Phase 4 lưu nhánh này như các nhánh khác.
 - Xét lại khi cần điều kiện theo chuỗi thời gian hoặc khi thêm Sentiment Strategy.
 
+## ADR-016: Tách bảng `strategies` và `strategy_versions` bất biến kèm khóa lạc quan và cửa sổ Undo ngắn hạn
+
+**Status:** Accepted (2026-11-30, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Strategy Library lưu cả strategy và composite, mỗi lần lưu khi sửa tăng patch version (SE-19, SE-47, SE-89), đổi tên không tăng version (SL-06), phát hiện xung đột khi sửa song song ở hai tab hoặc khi item đã bị xóa ở tab khác (SE-49, SE-50), tên không trùng không phân biệt hoa thường theo tài khoản (SE-08, SE-69), giới hạn số item mỗi tài khoản (SL-26, SL-27), tối đa một Realtime signal source (SL-10, SL-22) và xóa có Undo ngắn hạn rồi không khôi phục được nữa (SE-36, SL-08, SL-19, SL-25) [[20]](#ref-20).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Một bảng `strategies` ghi đè trực tiếp cột `rules` khi sửa | Ít bảng, truy vấn đơn giản | Mất lịch sử version cũ, khó truy vết drift giữa version đã chạy và version hiện tại |
+| B. Tách `strategies` (metadata hiện tại, `revision`, `is_signal_source`, `deleted_at`) và `strategy_versions` (bản ghi append-only theo `(strategy_id, version)`) kèm partial unique index | Giữ lịch sử version đầy đủ, đổi tên không tạo version mới (SL-06), kiểm xung đột sửa bằng `revision` (SE-49), giải phóng tên ngay khi xóa mềm | Cần join hoặc đọc version mới nhất khi mở chi tiết và thêm job dọn bản ghi quá cửa sổ Undo |
+
+### Quyết định
+
+Chọn phương án B [[25, Thiết kế schema Strategy Library và Backtest (Phase 4)]](#ref-25):
+
+- Tách `strategies` và `strategy_versions` (chỉ chèn mới mỗi lần tạo hoặc lưu sửa).
+- Dùng partial unique index `(user_id, lower(name)) WHERE deleted_at IS NULL` cho tính duy nhất của tên và `(user_id) WHERE is_signal_source = true AND deleted_at IS NULL` cho signal source duy nhất.
+- Dùng cột `revision` tăng đơn điệu ở mỗi lần sửa/đổi tên để khóa lạc quan (`409 STRATEGY_CONFLICT` khi không khớp `expectedRevision`).
+- Dùng `deleted_at` cho xóa mềm kèm cửa sổ khôi phục phía server **15 giây** (agent đề xuất theo ủy quyền của product owner: lớn hơn thời hạn toast có Undo SE-36 để chừa biên trễ mạng), từ chối khôi phục bằng `410 RESTORE_WINDOW_EXPIRED` sau mốc này (SL-25).
+- Kiểm tra giới hạn số item mỗi tài khoản (SL-26) trong transaction có `pg_advisory_xact_lock(hashtext(user_id))` để chặn vượt ngưỡng khi lưu song song.
+
+### Lý do
+
+Cách tách này thỏa mãn cùng lúc lịch sử version bất biến, đổi tên không tăng version và tính nguyên tử của các ràng buộc duy nhất bằng chính PostgreSQL thay vì kiểm tra lỏng ở tầng ứng dụng.
+
+### Hệ quả
+
+- Dễ mở rộng so sánh giữa các version hoặc audit lịch sử sửa strategy về sau.
+- Cần một tác vụ dọn nền xóa vĩnh viễn các bản ghi `strategies` đã quá cửa sổ khôi phục.
+- Xét lại nếu sản phẩm chuyển sang yêu cầu thùng rác dài hạn thay vì chỉ Undo trong thời hạn toast (SL-25).
+
+## ADR-017: Khóa chạy đơn lẻ bằng Partial Unique Index và tách bảng `backtest_runs`, `backtest_trades`, `backtest_run_series`
+
+**Status:** Accepted (2026-11-30, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Mỗi tài khoản chỉ có tối đa một backtest thủ công ở trạng thái `running` tại một thời điểm, không có hàng đợi (BT-18, BT-21, BT-47); trạng thái kết thúc (`completed`, `failed`, `cancelled`) không được đổi ngược (BT-112); mỗi run giữ bản sao bất biến của strategy, cấu hình, phiên bản engine và khoảng nến dù strategy trong Library bị sửa hay xóa (BT-11, BT-28, BT-91, BT-92, SL-23); số liệu giá/phí/P/L lưu bằng `NUMERIC` để giữ bất biến kế toán (BT-31, BT-109); bảng Trades hỗ trợ phân trang (BT-30) và người dùng không xóa từng run (BT-87) [[21]](#ref-21).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Kiểm tra run đang chạy ở tầng service và lưu toàn bộ `trades` + `equityCurve` trong một cột `jsonb` trên `backtest_runs` | Ít bảng, đọc một dòng ra hết | Dễ race condition tạo 2 run `running` khi bấm đúp; `GET /api/backtests` phải cẩn thận không tải cột `jsonb` nặng; khó phân trang Trades phía server khi có hàng nghìn lệnh |
+| B. Khóa bằng partial unique index `(user_id) WHERE status = 'running' AND origin = 'manual'`, tách `backtest_trades` (cột `NUMERIC`, index `(run_id, trade_index)`) và `backtest_run_series` (1-1 chứa `equity_curve_json`, `assumptions_json`) | Chặn tuyệt đối race condition ở DB; phân trang Trades hiệu quả; danh sách Runs nhẹ; lưu `NUMERIC` đúng chuẩn tài chính | Ghi kết quả hoàn tất cần một transaction trên 3 bảng |
+
+### Quyết định
+
+Chọn phương án B [[25, Thiết kế schema Strategy Library và Backtest (Phase 4)]](#ref-25):
+
+- Bảng `backtest_runs` lưu toàn bộ snapshot bất biến (`strategy_origin` trong `'builtin' | 'library' | 'unsaved'`, `strategy_name_snapshot`, `strategy_version_snapshot`, `rules_snapshot`, `executable_definition_snapshot`, `engine_version`, khoảng nến, `last_heartbeat_at`) và `strategy_id` nullable với `ON DELETE SET NULL`. Nhờ `strategy_origin`, chi tiết run phân biệt chính xác item bị xóa khỏi Library (BT-28) với cấu hình chưa lưu (BT-14, BT-102).
+- Partial unique index `uq_backtest_runs_active_manual` khóa duy nhất 1 run thủ công `running` mỗi tài khoản.
+- Mọi chuyển trạng thái kết thúc dùng `UPDATE backtest_runs SET status = ... WHERE id = $1 AND status = 'running'` (BT-112).
+- Tách `backtest_trades` (kiểu `NUMERIC` không giới hạn scale cho giá, khối lượng, phí, slippage và P/L, chỉ làm tròn khi hiển thị) và `backtest_run_series` khỏi `backtest_runs`. Không cung cấp endpoint xóa run đơn lẻ (BT-87).
+
+### Lý do
+
+Ràng buộc DB loại trừ hoàn toàn race condition ở tầng ứng dụng khi người dùng mở nhiều tab hoặc bấm đúp, đồng thời giữ `GET /api/backtests` nhanh kể cả khi người dùng có nhiều run lịch sử.
+
+### Hệ quả
+
+- Phase 5 viết integration test bắn đồng thời 2 request `POST /api/backtests` để chứng minh đúng 1 request thành công `201` và 1 request nhận `409 BACKTEST_ALREADY_RUNNING`.
+- Xét lại khi dung lượng `backtest_trades` và `backtest_run_series` thực tế đòi hỏi chính sách lưu trữ phân tầng hoặc nén dữ liệu cũ.
+
+## ADR-018: Cô lập thực thi Backtest bằng `pg-boss` + `worker_threads` sau cổng `BacktestJobQueue` và `BacktestProgressBus`
+
+**Status:** Accepted (2026-11-30, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Chạy đồng thời nhiều job backtest theo kịch bản tải đồng thời (QA-04, QA-19) không được làm suy giảm độ trễ HTTP p95 hoặc event-loop lag của API, job lỗi không làm ảnh hưởng job khác (QA-07), hệ thống phải hỗ trợ hủy hợp tác trong thời hạn hủy (BT-20, BT-85, BT-86), dừng cứng khi quá thời hạn chạy tối đa (BT-81), đồng bộ tiến trình đơn điệu giữa các tab (BT-83, BT-84, BT-88) và giữ tiến độ sau reload (BT-89) [[11]](#ref-11) [[21]](#ref-21). Ngoài ra, kiến trúc phải cho phép Discovery sau này chuyển từ PostgreSQL sang Redis (`BullMQ` + Pub/Sub) mà không sửa logic service hay engine.
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Gọi thẳng `pg-boss` và chạy `packages/engine` trên event loop chính của `apps/worker` | Ít mã cầu nối | Nghẽn event loop của Worker, không nhận được tín hiệu hủy nhanh hoặc ngắt cứng khi quá thời hạn, phụ thuộc chặt vào `pg-boss` |
+| B. Ẩn hàng đợi và bus sự kiện sau `BacktestJobQueue` (`PgBossBacktestQueue`) và `BacktestProgressBus` (`PgNotifyBacktestProgressBus` dùng PostgreSQL `LISTEN/NOTIFY`); chạy `packages/engine` trong `worker_threads` kèm cờ hủy `SharedArrayBuffer` | Event loop của API và Worker luôn rảnh; hủy hợp tác nhanh và có `worker.terminate()` làm lưới an toàn; dễ thay bằng Redis/BullMQ sau này | Cần thêm lớp adapter mỏng và kiểm soát kết nối `LISTEN` khi reconnect DB |
+
+### Quyết định
+
+Chọn phương án B [[26, Vòng đời Backtest Run (thiết kế Phase 4)]](#ref-26) [[15, Cổng hàng đợi và bus tiến độ (thiết kế Phase 4)]](#ref-15):
+
+- `apps/api` enqueue payload chỉ gồm `{ runId, userId, origin, enqueuedAt }` qua `BacktestJobQueue`; Phase 5 thêm dependency `pg-boss` vào `apps/api`.
+- `apps/worker` chạy số `worker_threads` đồng thời theo biến `WORKER_BACKTEST_CONCURRENCY` (mặc định `min(4, max(1, cpus - 1))`, tối đa `8`; agent đề xuất theo ủy quyền của product owner: trần mặc định 4 tránh tranh chấp kết nối DB và RAM khi nhiều thread tải nến cùng lúc trên một máy chủ, trừ 1 lõi để giữ trống CPU cho API và PostgreSQL, và trần cấu hình tối đa 8 khớp biên mở rộng của QA-03 và QA-19).
+- Worker ghi `progress_percent` đơn điệu và `last_heartbeat_at` vào `backtest_runs` tối đa 1 lần mỗi giây và phát qua `BacktestProgressBus` (`NOTIFY backtest_events`).
+- Hủy hợp tác dùng hai lớp: API đặt `cancel_requested_at` và phát `cancel_requested`; Worker nhận `NOTIFY` (kèm vòng kiểm dự phòng mỗi **1 giây** — agent đề xuất theo ủy quyền của product owner, trùng nhịp ghi tiến trình và rất nhỏ so với thời hạn hủy BT-86) bật `Atomics.store` trên `SharedArrayBuffer`; nếu thread chưa thoát sau **25 giây** (agent đề xuất theo ủy quyền của product owner để chừa biên 5 giây trong thời hạn hủy run BT-86), Worker gọi `worker.terminate()`.
+- Timeout chạy tối đa của một run (BT-81) do Worker giám sát và kết thúc bằng `worker.terminate()` kèm `status = 'failed'`, `failure_code = 'BACKTEST_TIMEOUT'`. Manual backtest cấu hình `retryLimit: 0` để tránh tự chạy lại ngoài ý muốn; để phục hồi sau khi tiến trình Worker chết đột ngột, `apps/worker` chạy bộ đối soát run mồ côi lúc khởi động và định kỳ mỗi **30 giây** (agent đề xuất theo ủy quyền của product owner: đủ nhanh để giải phóng khóa chạy đơn lẻ mà không tạo tải DB) để chuyển các `backtest_runs` đang `running` không còn job `pg-boss` (hoặc quá **60 giây** không cập nhật `last_heartbeat_at`) sang `failed` (`WORKER_CRASHED`) và phát `backtest_failed`.
+
+### Lý do
+
+Sự kết hợp giữa `worker_threads`, `SharedArrayBuffer` và hai cổng interface bảo đảm đồng thời mục tiêu cô lập CPU (QA-19), hủy tin cậy (BT-85, BT-86) và khả năng thay transport ở giai đoạn Discovery.
+
+### Hệ quả
+
+- Dễ đo độc lập `queueWaitMs`, `candleFetchMs` và `workerThreadMs` trong Phase 6 benchmark.
+- Khi kết nối PostgreSQL của listener `LISTEN` gián đoạn, API tự động kết nối lại `LISTEN` và Web dùng `GET /api/backtests/active` làm nguồn đồng bộ dự phòng.
+- Xét lại khi số lượng job đồng thời của Discovery làm PostgreSQL `pg-boss` hoặc `LISTEN/NOTIFY` trở thành nút thắt đo được (chuyển sang `BullMQ` + Redis Pub/Sub qua cùng hai interface).
+
+## ADR-019: Tách kênh WebSocket `/api/backtests/ws` và chống SSRF nhiều lớp cho Import from a link
+
+**Status:** Accepted (2026-11-30, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Người dùng cần nhận tiến độ và thông báo hoàn tất backtest trên mọi tab workspace trong thời hạn đồng bộ (BT-12, BT-16, BT-88) mà không ảnh hưởng năng lực tải của kênh Realtime Market Data (QA-15) [[11]](#ref-11) [[21]](#ref-21). Đồng thời, chức năng Import from a link nhận mọi URL `http://`/`https://` công khai (SE-45) nhưng phải chặn `localhost`, IP nội bộ và chuyển hướng tới địa chỉ không công khai (SE-53) trong thời hạn chờ tạo preview (SE-40) [[20]](#ref-20).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Gộp sự kiện backtest vào `/api/market-data/ws` | Chỉ có một đường dẫn WS | Mọi tab Strategy/Library/Backtest phải mở kết nối vào Market Data Gateway, trộn lẫn trách nhiệm và tăng số socket chịu kiểm soát của Market Data |
+| B. Tách `/api/backtests/ws` dùng chung lớp xác thực và thu hồi phiên (ADR-010); tách module URL fetcher chống SSRF riêng | Ranh giới rõ ràng giữa dữ liệu thị trường công khai và tiến độ riêng theo `userId`; tái sử dụng hoàn toàn kiểm `Origin`/`WSS`/cookie/`4401`; kiểm soát chặt rủi ro SSRF | Thêm một endpoint upgrade trên cùng HTTP server và một module kiểm IP/redirect |
+
+### Quyết định
+
+Chọn phương án B [[15, Kênh WebSocket tiến độ Backtest (thiết kế Phase 4)]](#ref-15) [[2, Quyết định]](#ref-2):
+
+- Gắn `attachBacktestWs` trên cùng HTTP server của `apps/api` cho đường dẫn `GET /api/backtests/ws`, dùng chung kiểm `Origin`, bắt buộc `WSS` trên production, xác thực cookie phiên và `WsSessionService` (đóng `4401` khi phiên bị thu hồi hoặc hết hạn). Kênh dùng bộ đếm giới hạn kết nối riêng `WS_BACKTEST_MAX_CONNECTIONS_PER_USER` (tách khỏi `WS_MAX_CONNECTIONS_PER_USER` của `/api/market-data/ws` để không tranh chấp quota giữa Realtime và Backtest; agent đề xuất theo ủy quyền của product owner) và chỉ truyền sự kiện server → client thuộc đúng `session.user.id`.
+- Module tải trang cho `POST /api/strategies/preview` (`inputMode: "url"`) chỉ nhận `http:`/`https:`, phân giải DNS trước khi kết nối, chặn toàn bộ dải IP nội bộ/loopback/link-local/CGNAT/multicast (IPv4 và IPv6), tắt auto-redirect để tự kiểm tra lại IP trên tối đa **5 bước chuyển hướng**, giới hạn kích thước body tối đa **2 MB** và chỉ đọc nội dung văn bản/HTML trong thời hạn chờ tạo preview (SE-40, SE-46, SE-53; các giới hạn 5 bước redirect và 2 MB do agent đề xuất theo ủy quyền của product owner).
+
+### Lý do
+
+Tách kênh WebSocket giữ nguyên đặc tính tải đã kiểm chứng của Market Data Gateway và đơn giản hóa kiểm soát phân quyền theo `userId`. Kiểm tra IP trên từng bước redirect là biện pháp tối thiểu cần thiết để chặn SSRF qua redirect tới `127.0.0.1` hoặc metadata service nội bộ.
+
+### Hệ quả
+
+- `apps/api/src/index.ts` điều phối sự kiện HTTP `upgrade` theo pathname (`/api/market-data/ws` và `/api/backtests/ws`) và đóng cả hai gateway trong bước graceful shutdown.
+- Phase 5 cần integration test cho cả URL trỏ thẳng tới `127.0.0.1` lẫn URL công khai trả `302` chuyển hướng tới địa chỉ nội bộ (SE-53).
+- Xét lại nếu sản phẩm thêm trung tâm thông báo đa tính năng (Notification panel) cần gộp nhiều loại sự kiện người dùng vào một kênh `/api/events/ws` duy nhất.
+
 ## References
 
 1. <a id="ref-1"></a>[Authentication](../UCs/authentication.md)
@@ -548,3 +683,5 @@ Phương án B đáp ứng điều kiện kết hợp và rule thoát riêng mà
 22. <a id="ref-22"></a>[Strategy Engine & Extensibility](11-strategy.md)
 23. <a id="ref-23"></a>[Backtesting & Trade Simulation](13-backtesting.md)
 24. <a id="ref-24"></a>[Evaluation, Ranking & Leaderboard](14-evaluation.md)
+25. <a id="ref-25"></a>[Data Model & Persistence](21-database.md)
+26. <a id="ref-26"></a>[System States & Lifecycle](20-state-machine.md)

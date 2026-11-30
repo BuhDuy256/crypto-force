@@ -23,3 +23,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 17   | [Backtest UI review](task-17-backtest-ui-review.md)                                                         |
 | 18   | [Requirements and domain rules](task-18-requirements-and-domain-rules.md)                                     |
 | 19   | [Pure engine design and core](task-19-pure-engine-design-and-core.md)                                         |
+| 20   | [Persistence, API, and async worker design](task-20-persistence-api-and-async-worker-design.md)               |

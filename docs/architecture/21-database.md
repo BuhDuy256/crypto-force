@@ -10,18 +10,22 @@
 | Link reset chỉ dùng một lần (RP-04), thu hồi phiên khi đổi password (RP-06) | Dữ liệu tạm `verification` và bản ghi `session`; logic tiêu thụ/thu hồi thuộc Auth |
 | Bộ đếm giới hạn không mất khi khởi động lại (SEC-04) | Rate limiter lưu bảng `rate_limit` |
 | Bù nến đóng bị thiếu sau gián đoạn kết nối và dừng kênh trực tiếp khi phiên hết hạn hoặc bị thu hồi (MK-105, MK-121, QA-16) | Không thêm bảng lưu nến trong PostgreSQL (backfill đọc qua Binance REST và cache ngắn hạn, ADR-008, ADR-009); truy vấn đọc theo lô lên bảng `session` qua `SessionRepository` (ADR-010) [[8]](#ref-8) [[9]](#ref-9) |
+| Lưu strategy và composite có version bất biến, tên không trùng theo tài khoản, giới hạn số item, đổi tên không tăng version, khóa lạc quan khi sửa song song, xóa có Undo ngắn hạn và 1 signal source (SE-08, SE-09, SE-19, SE-47, SE-49, SE-50, SE-69, SE-70, SE-89, SL-06, SL-10, SL-19, SL-25, SL-26) | Thiết kế Phase 4 tách bảng `strategies` và `strategy_versions`, partial unique index trên tên và signal source, cột `revision` khóa lạc quan và cột `deleted_at` cho cửa sổ Undo (ADR-016) [[8]](#ref-8) [[11]](#ref-11) |
+| Bản sao bất biến của run kèm phiên bản engine và khoảng nến, khóa 1 run thủ công đang chạy mỗi tài khoản, không xóa từng run, lưu số tiền chính xác bằng `NUMERIC` và phân trang bảng Trades (BT-11, BT-18, BT-25, BT-28, BT-30, BT-31, BT-87, BT-91, BT-109, BT-112, SL-23) | Thiết kế Phase 4 gồm `backtest_runs`, `backtest_trades` và `backtest_run_series`, partial unique index cho run `running`, `ON DELETE SET NULL` trên `strategy_id` và kiểu cột `NUMERIC` (ADR-017) [[8]](#ref-8) [[12]](#ref-12) |
 
 ## Phạm vi dữ liệu và quyền sở hữu
 
 | Nhóm dữ liệu | Nơi lưu và bên quản lý | Hiện trạng |
 | --- | --- | --- |
 | Tài khoản, danh tính đăng nhập, phiên và dữ liệu xác thực tạm | PostgreSQL; schema/migration do API sở hữu, Better Auth thao tác qua Drizzle adapter; `SessionRepository` chỉ đọc bảng `session` theo lô cho WebSocket | Có trong migration ứng dụng |
-| Bộ đếm giới hạn request | PostgreSQL; rate limiter của Better Auth | Có bảng `rate_limit`, tồn tại qua lần khởi động process |
+| Bộ đếm giới hạn request | PostgreSQL; rate limiter của Better Auth (thiết kế Phase 4 tái sử dụng cùng bảng `rate_limit` với tiền tố khóa riêng `api:preview:<userId>` và `api:backtest:<userId>` cho Strategy/Backtest để tách biệt hoàn toàn khỏi khóa Auth) | Có bảng `rate_limit`, tồn tại qua lần khởi động process |
 | Hạ tầng queue | PostgreSQL; pg-boss quản lý schema nội bộ, Worker khởi động queue | Không thuộc ERD bảng ứng dụng |
 | Market Data (nến, summary và trạng thái subscription WebSocket) | Không lưu bền trong PostgreSQL; cache REST ngắn hạn và sổ đăng ký subscription nằm trong bộ nhớ process API [[8, ADR-008]](#ref-8) [[8, ADR-009]](#ref-8) | Không có bảng và không có migration ở cả vòng REST lẫn vòng WebSocket |
-| Dữ liệu trình duyệt | Router context, TanStack Query cache và bộ đệm tạm thời lúc đồng bộ WebSocket | Không phải bản lưu bền của dữ liệu server |
+| Strategy Library và lịch sử version (thiết kế Phase 4) | PostgreSQL (`strategies`, `strategy_versions`); API sở hữu schema và migration; Worker không ghi các bảng này | Thiết kế đã chốt (ADR-016), chưa có trong migration; triển khai ở Phase 5 |
+| Backtest runs, trades và chuỗi equity (thiết kế Phase 4) | PostgreSQL (`backtest_runs`, `backtest_trades`, `backtest_run_series`); API tạo/đọc/đánh dấu hủy; Worker cập nhật tiến độ và ghi kết quả cuối | Thiết kế đã chốt (ADR-017), chưa có trong migration; triển khai ở Phase 5 |
+| Dữ liệu trình duyệt | Router context, TanStack Query cache, nháp Strategy/Composite gắn tài khoản (SE-54) trong `localStorage` và bộ đệm tạm thời lúc đồng bộ WebSocket | Không phải bản lưu bền của dữ liệu server |
 
-Database ứng dụng hiện có các bảng trong ERD dưới đây. Đã xem lại nhu cầu lưu trữ cho vòng WebSocket (tải tối đa cửa sổ hiển thị MK-33 và bù nến đóng MK-105): mọi khoảng gián đoạn ngắn hoặc dài hơn giới hạn cửa sổ hiển thị đều phục hồi đầy đủ qua Binance REST `klines` (tối đa 519 nến mỗi lần gọi) kết hợp cache single-flight, nên không cần tạo bảng nến hoặc migration mới ở Bước 10 [[8, ADR-009]](#ref-8). Chưa có schema cho Strategy Version, Experiment, lịch sử nến dài hạn cho backtest hay kết quả backtest trong migration; mô hình domain của chúng được xác định khi triển khai module tương ứng [[2]](#ref-2) [[3]](#ref-3).
+Database ứng dụng hiện có các bảng Auth trong ERD hiện trạng dưới đây (`0000_auth.sql`). Đã xem lại nhu cầu lưu trữ cho vòng WebSocket (tải tối đa cửa sổ hiển thị MK-33 và bù nến đóng MK-105): mọi khoảng gián đoạn ngắn hoặc dài hơn giới hạn cửa sổ hiển thị đều phục hồi đầy đủ qua Binance REST `klines` (tối đa 519 nến mỗi lần gọi) kết hợp cache single-flight, nên không cần tạo bảng nến hoặc migration mới cho Realtime [[8, ADR-009]](#ref-8). Thiết kế Phase 4 bổ sung năm bảng cho Strategy Library và Backtest (trình bày ở [Thiết kế schema Strategy Library và Backtest](#thiết-kế-schema-strategy-library-và-backtest-phase-4)) sẽ được sinh migration Drizzle ở Phase 5. Lịch sử nến dài hạn cho Backtest ở Phase 5 tiếp tục tải theo lô qua `MarketDataProvider` (chưa thêm bảng nến vào PostgreSQL; xem xét cache đĩa hoặc bảng nến khi đo thấy rate limit Binance là nút thắt). Chưa có schema cho Discovery Experiment và News/Sentiment trong migration [[2]](#ref-2) [[3]](#ref-3).
 
 `createDatabase` tạo `pg.Pool` và Drizzle client; Better Auth truy cập các bảng qua Drizzle adapter. Tên property TypeScript dùng camelCase, tên cột PostgreSQL dùng snake_case ở cả runtime và drizzle-kit [[2]](#ref-2).
 
@@ -97,6 +101,140 @@ erDiagram
 
 Các bảng có `created_at`, `updated_at` dùng mặc định DB `now()`; cập nhật `updated_at` dùng `$onUpdate` của Drizzle, không có SQL trigger trong migration. ID do Better Auth sinh. Schema không khai báo composite UNIQUE cho `account(provider_id, account_id)` [[3]](#ref-3).
 
+## Thiết kế schema Strategy Library và Backtest (Phase 4)
+
+Các bảng dưới đây là thiết kế mục tiêu đã chốt trong ADR-016 và ADR-017 [[8]](#ref-8), chưa có trong `apps/api/drizzle/` cho tới Phase 5. Kiểu `uuid` dùng UUIDv7 hoặc `gen_random_uuid()`; tiền tệ, giá, phí, slippage và chỉ số đánh giá dùng kiểu `numeric` theo quy ước độ chính xác số học trong Tech Stack (tính `float64` trong engine, lưu `NUMERIC` trong PostgreSQL, chỉ làm tròn khi hiển thị).
+
+### ERD mục tiêu (Strategy Library và Backtest)
+
+```mermaid
+erDiagram
+    user ||--o{ strategies : "sở hữu"
+    strategies ||--|{ strategy_versions : "có lịch sử version"
+    user ||--o{ backtest_runs : "chạy"
+    strategies |o--o{ backtest_runs : "nguồn tham chiếu tùy chọn"
+    backtest_runs ||--o{ backtest_trades : "chứa lệnh"
+    backtest_runs ||--o| backtest_run_series : "chứa chuỗi chart"
+
+    strategies {
+        uuid id PK
+        text user_id FK
+        text kind
+        text name
+        text source
+        jsonb tags
+        text current_version
+        integer revision
+        boolean is_signal_source
+        timestamptz deleted_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    strategy_versions {
+        uuid id PK
+        uuid strategy_id FK
+        text version
+        text input_mode
+        text prompt
+        text url
+        jsonb rules_json
+        jsonb executable_definition_json
+        jsonb blocks_json
+        text vote_method
+        jsonb weights_json
+        timestamptz created_at
+    }
+    backtest_runs {
+        uuid id PK
+        text user_id FK
+        integer run_number
+        text origin
+        text status
+        integer progress_percent
+        uuid strategy_id FK
+        text strategy_origin
+        text strategy_name_snapshot
+        text strategy_version_snapshot
+        text strategy_kind_snapshot
+        jsonb rules_snapshot
+        jsonb executable_definition_snapshot
+        text engine_version
+        text pair
+        text timeframe
+        date from_date
+        date to_date
+        numeric capital_usd
+        numeric fee_percent
+        integer slippage_bps
+        bigint candle_first_time
+        bigint candle_last_time
+        integer candle_count
+        integer missing_candle_count
+        numeric net_return_usd
+        numeric net_return_percent
+        numeric max_drawdown_usd
+        numeric max_drawdown_percent
+        numeric win_rate_percent
+        integer winning_trades
+        integer total_trades
+        numeric score
+        numeric profit_factor
+        numeric sharpe_ratio
+        numeric gross_pnl_usd
+        numeric total_fee_usd
+        numeric total_slippage_usd
+        numeric net_pnl_usd
+        numeric buy_and_hold_percent
+        text failure_code
+        text failure_reason
+        timestamptz cancel_requested_at
+        timestamptz last_heartbeat_at
+        timestamptz started_at
+        timestamptz ended_at
+    }
+    backtest_trades {
+        uuid id PK
+        uuid run_id FK
+        integer trade_index
+        text side
+        bigint opened_time_sec
+        bigint closed_time_sec
+        numeric entry_price
+        numeric exit_price
+        numeric stop_loss
+        numeric take_profit
+        numeric quantity
+        numeric gross_pnl_usd
+        numeric fee_usd
+        numeric slippage_usd
+        numeric net_pnl_usd
+        numeric pnl_percent
+        text close_reason
+    }
+    backtest_run_series {
+        uuid run_id PK
+        jsonb equity_curve_json
+        jsonb assumptions_json
+        numeric support_level
+        numeric resistance_level
+        timestamptz created_at
+    }
+```
+
+### Ràng buộc, index và bất biến (thiết kế Phase 4)
+
+| Bảng | Ràng buộc, index và mục đích bảo vệ |
+| --- | --- |
+| `strategies` | `FK (user_id) REFERENCES user(id) ON DELETE CASCADE`. `CHECK (kind IN ('strategy', 'composite'))`. Partial unique index `uq_strategies_user_name_active` trên `(user_id, lower(name)) WHERE deleted_at IS NULL` bảo đảm tên không trùng không phân biệt hoa thường (SE-08, SE-69) nhưng giải phóng tên ngay khi xóa. Partial unique index `uq_strategies_user_signal_source` trên `(user_id) WHERE is_signal_source = true AND deleted_at IS NULL` bảo đảm mỗi tài khoản có tối đa một signal source (SL-10, SL-22). Index `(user_id, updated_at DESC) WHERE deleted_at IS NULL` phục vụ sắp xếp item mới lưu lên đầu (SL-04). Cột `revision` tăng đơn điệu ở mỗi lần sửa hoặc đổi tên để khóa lạc quan (SE-49) |
+| `strategy_versions` | `FK (strategy_id) REFERENCES strategies(id) ON DELETE CASCADE`. `UNIQUE (strategy_id, version)` khóa tính duy nhất của mỗi patch version (SE-09, SE-19, SE-47, SE-70, SE-89). Bảng chỉ chèn mới (append-only), không cập nhật tại chỗ; đổi tên item trên `strategies` không tạo dòng mới (SL-06). `executable_definition_json` lưu đối tượng khớp `ExecutableStrategyDefinition` trong `packages/shared` (ADR-012) |
+| `backtest_runs` | `FK (user_id) REFERENCES user(id) ON DELETE CASCADE`. `FK (strategy_id) REFERENCES strategies(id) ON DELETE SET NULL` để xóa item khỏi Library không làm mất hay sửa bản ghi run (BT-11, SL-23). `CHECK (strategy_origin IN ('builtin', 'library', 'unsaved'))` phân biệt rõ run từ Library bị xóa với run dùng cấu hình chưa lưu (BT-14, BT-28, BT-102). `UNIQUE (user_id, run_number)` cho mã run tăng dần theo tài khoản. Partial unique index `uq_backtest_runs_active_manual` trên `(user_id) WHERE status = 'running' AND origin = 'manual'` khóa tuyệt đối một backtest thủ công đang chạy mỗi tài khoản (BT-18, BT-47). `CHECK (status IN ('running', 'completed', 'failed', 'cancelled'))` và `CHECK (progress_percent BETWEEN 0 AND 100)`. Cột `last_heartbeat_at` phục vụ bộ đối soát run mồ côi khi Worker gặp sự cố. Index `(user_id, started_at DESC)` cho danh sách Runs mới nhất trước (BT-25) và `(user_id, strategy_id, started_at DESC)` cho các run gần nhất trong drawer Library (SL-05). Các cột tiền tệ, phần trăm và tỷ số dùng kiểu `numeric` không giới hạn scale để lưu nguyên độ chính xác số học và chỉ làm tròn khi hiển thị (`profit_factor` và `sharpe_ratio` cho phép `null` khi mẫu bằng 0, ADR-014) |
+| `backtest_trades` | `FK (run_id) REFERENCES backtest_runs(id) ON DELETE CASCADE`. `UNIQUE (run_id, trade_index)` phục vụ phân trang bảng Trades (BT-30) mà không cần quét toàn bộ run. Các cột giá, khối lượng, phí, slippage và P/L dùng kiểu `numeric` không giới hạn scale theo quy ước độ chính xác trong Tech Stack để giữ nguyên bất biến kế toán (BT-31, BT-109) và chỉ làm tròn khi hiển thị |
+| `backtest_run_series` | `PK` đồng thời là `FK (run_id) REFERENCES backtest_runs(id) ON DELETE CASCADE` (quan hệ 1-1). Tách `equity_curve_json` và `assumptions_json` ra khỏi `backtest_runs` để truy vấn danh sách `GET /api/backtests` và `GET /api/backtests/active` không phải đọc payload mảng lớn |
+
+- **Phát hiện thay đổi strategy trên chi tiết run (BT-28):** Khi `GET /api/backtests/:id` chạy, API thực hiện `LEFT JOIN strategies` theo `backtest_runs.strategy_id` (kèm điều kiện `strategies.deleted_at IS NULL`). Nếu `strategy_origin = 'library'` và bản ghi join là `NULL` (do `strategy_id` đã `SET NULL` khi xóa vĩnh viễn hoặc `strategies.deleted_at IS NOT NULL`), trả `drift.deletedFromLibrary = true`; với `strategy_origin = 'unsaved'` (BT-14, BT-102) hoặc `'builtin'`, `drift.deletedFromLibrary` luôn là `false`. Nếu bản ghi Library còn tồn tại, so sánh `strategies.name` và `strategies.current_version` với `strategy_name_snapshot` và `strategy_version_snapshot`.
+- **Giới hạn số item Library dưới đồng thời (SL-26, SL-27):** Trong transaction tạo hoặc nhân bản item, API lấy `pg_advisory_xact_lock(hashtext(user_id))` rồi đếm `SELECT count(*) FROM strategies WHERE user_id = $1 AND deleted_at IS NULL`; nếu đạt giới hạn số item trong Library (SL-26) thì rollback và trả lỗi đầy Library (SL-27).
+- **Không cho xóa từng run (BT-87):** Không có endpoint xóa `backtest_runs`; `ON DELETE CASCADE` từ `user` chỉ phục vụ xóa tài khoản sau này.
+
 ## Persistence và migration
 
 PostgreSQL chạy qua Docker Compose với named volume `postgres-data`; dừng container không đồng nghĩa xóa volume. API dùng connection pool qua `createDatabase`, nhận địa chỉ kết nối từ `DATABASE_URL` và kích thước pool tối đa `max` từ `DATABASE_POOL_MAX` (`apps/api/src/database/client.ts`) [[2]](#ref-2). Phân tích baseline REST polling cho thấy pool 10 kết nối bão hòa dưới đợt kiểm phiên đồng thời ở mức tải cao nhất trên host local [[10]](#ref-10); ở vòng WebSocket, truy vấn kiểm phiên ở trạng thái ổn định giảm xuống một câu đọc theo lô định kỳ (quyết định xác thực WebSocket ADR-010, chu kỳ nằm trong [Security](23-security.md#quyết-định)), đồng thời biến môi trường `DATABASE_POOL_MAX` có mặc định **20 kết nối** (product owner duyệt ngày 2026-11-23; gấp đôi mặc định 10 của `pg.Pool` để hấp thụ đợt REST backfill đồng loạt khi nhiều client cùng reconnect mà vẫn thấp xa giới hạn mặc định `max_connections = 100` của PostgreSQL; tác động: tăng tối đa 10 kết nối DB mở thêm khi có tải đỉnh). Worker tạo kết nối pg-boss riêng. API và Worker có trách nhiệm đóng kết nối của mình khi shutdown [[5]](#ref-5).
@@ -114,12 +252,15 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 | Queue | Worker khởi động pg-boss trên cùng `DATABASE_URL`; pg-boss quản lý schema nội bộ riêng. ERD trên chỉ bao gồm bảng trong migration của ứng dụng, không phải bảng nội bộ của queue [[7]](#ref-7) |
 | Market Data vòng REST và vòng WebSocket | Không lưu nến vào PostgreSQL và không thêm migration mới; backfill dùng Binance REST và cache ngắn hạn, xem lại khi Backtest cần lịch sử dài hạn [[8, ADR-008]](#ref-8) [[8, ADR-009]](#ref-8) |
 | Truy vấn phiên theo lô cho WebSocket | Dùng `SessionRepository` chỉ đọc trên khóa chính `session.id`, không đổi schema bảng `session` [[8, ADR-010]](#ref-8) |
+| Lưu trữ Strategy Library có version (Phase 4) | Tách `strategies` và `strategy_versions` bất biến; dùng partial unique index cho tên/signal source, `revision` cho khóa lạc quan và `deleted_at` cho cửa sổ Undo ngắn hạn [[8, ADR-016]](#ref-8) |
+| Lưu trữ Backtest runs và khóa chạy đơn lẻ (Phase 4) | Tách `backtest_runs`, `backtest_trades` và `backtest_run_series`; dùng partial unique index khóa 1 run thủ công `running` mỗi tài khoản và `NUMERIC` cho mọi giá trị giá/chi phí/P/L [[8, ADR-017]](#ref-8) |
 
 ## Rủi ro
 
 - Dữ liệu `account` và `session` có credential/token nhạy cảm; không đưa nội dung các cột này vào log hoặc response tùy ý.
-- Xóa cascade chỉ áp dụng cho `account` và `session`; tác vụ xóa tài khoản sau này phải xét riêng dữ liệu `verification` không có FK.
-- Migration hiện chỉ định nghĩa Auth. Strategy Version, Experiment và kết quả backtest cần schema riêng khi triển khai flow Strategy → Backtest; không có bảng cho các domain này trong ERD hiện tại [[3]](#ref-3).
+- Xóa cascade chỉ áp dụng cho `account`, `session` và các bảng Strategy/Backtest ở Phase 5; tác vụ xóa tài khoản sau này phải xét riêng dữ liệu `verification` không có FK.
+- Migration hiện chỉ định nghĩa Auth (`0000_auth.sql`). Năm bảng của Strategy Library và Backtest trong mục thiết kế Phase 4 chưa tồn tại trong database cho tới khi Phase 5 sinh và chạy migration Drizzle [[3]](#ref-3).
+- Do không tự xóa run theo thời gian (BT-87), kích thước bảng `backtest_trades` và `backtest_run_series` tăng tuyến tính theo số run của người dùng; cần theo dõi dung lượng trong thực tế trước khi đặt chính sách lưu trữ dài hạn.
 - Cấu hình mặc định 10 kết nối của `pg.Pool` có thể tạo hàng đợi khi hàng chục client cùng gọi REST backfill sau một đợt mất mạng diện rộng nếu chưa điều chỉnh `DATABASE_POOL_MAX` [[10]](#ref-10).
 
 ## References
@@ -134,3 +275,5 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 8. <a id="ref-8"></a>[Architectural Decisions](30-decisions.md)
 9. <a id="ref-9"></a>[Market Data](../UCs/market-data.md)
 10. <a id="ref-10"></a>[Bottleneck thật sự của REST polling qua số đo baseline](../knowledge/261123-market-data-rest-polling/market-data-rest-polling.polling-bottlenecks.md)
+11. <a id="ref-11"></a>[Strategy Engine, Composite Builder và Strategy Library](../UCs/strategy-engine.md)
+12. <a id="ref-12"></a>[Backtest](../UCs/backtest.md)
