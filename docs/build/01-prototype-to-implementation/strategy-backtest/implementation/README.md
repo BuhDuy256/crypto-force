@@ -30,6 +30,7 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 | Phase 1 HTTP stubbing | Stub Strategy and Backtest HTTP endpoints with stateful MSW handlers under `apps/web/mocks/` behind `VITE_API_MOCKING=true`. Keep `apps/web/app/` free of mock data and MSW imports. |
 | Phase 1 header fallback | Treat a `404` from `GET /api/backtests/active` as no active run so existing workspace routes stay quiet until Phase 5 adds the real API. |
 | Phase 1 prototype parity | The product owner approved this scope on 2026-11-28. Before Task 9, close the gaps between the Phase 1 screens and the prototype code in `docs/design/prototype/screens/`. The mock run result must calculate the summary, the equity curve, and the drawdown from 178 trade rows (`Backtest.dc.html`, `equity()` and the trading cost table). Keep the App Header search, notifications panel, and market data indicator out of Phase 1, because stored notifications need the Phase 4 API design. A toast tells the user when a backtest completes or fails (`Backtest.dc.html`, `componentDidMount`). Agent decision under product-owner delegation: when the library already has the suggested name, the suggestion gets the first free number, as the Duplicate action does (`Library.dc.html`, `uniqueName`). |
+| Composite Builder scope | The product owner approved this scope on 2026-11-30. This plan includes the Composite Builder. Phase 1b builds its UI with MSW stubs on the `/composite` route. Phases 3 to 5 build the composite combiner (Majority vote and Weighted), persistence, and Backtest execution of composites. Discovery embeds the Builder later. The Composite building blocks are MA, RSI, Bollinger Bands, and Support/Resistance only (`SE-37`). SMC and Wyckoff show as unsupported. This change adds Phase 1b and moves no other phase. |
 
 ## Global Constraints
 
@@ -57,7 +58,8 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 | Phase | Name | Status | Scope and Exit Gate |
 | --- | --- | --- | --- |
 | 1 | Scope and Stubbed UI | Done | Lock the initial user flow across Strategy Engine, Strategy Library, and Backtest. Implement interactive views in `apps/web` with stubs for loading, empty, error, validation, draft recovery, and active-run conflict states. Draft observable user behavior in `docs/UCs/`. |
-| 2 | Requirements and Domain Rules | Pending | Complete use cases in `docs/UCs/` and quality targets in `docs/UCs/quality-attributes.md`. Resolve High and Medium open questions that block the engine, database schema, and job lifecycle (`OQ-001` to `OQ-010`, `OQ-021` to `OQ-026`, `OQ-066`, `OQ-067`). Record requirement gap analysis against an independent baseline. |
+| 1b | Composite Builder Stubbed UI | Pending | Build the Composite Builder in `apps/web` with stateful MSW stubs on its own workspace route (`/composite`). Cover block selection, Majority vote and Weighted, weight adjustment, save, edit, draft recovery, and Backtest handoff. Show SMC and Wyckoff as unsupported. Update `docs/UCs/strategy-engine.md` and `docs/UCs/backtest.md` so Composite Builder is in scope. |
+| 2 | Requirements and Domain Rules | Pending | Review the rules that the agent set under product-owner delegation on 2026-11-28 (`Confirmed` rules with an agent source in `docs/UCs/strategy-engine.md` and `docs/UCs/backtest.md`, and the `OQ-001` to `OQ-099` entries that moved to Resolved). The product owner confirms, changes, or rejects each rule. Complete use cases in `docs/UCs/` and quality targets in `docs/UCs/quality-attributes.md`. Confirm that the High and Medium open questions that block the engine, database schema, and job lifecycle stay resolved (`OQ-001` to `OQ-010`, `OQ-021` to `OQ-026`, `OQ-066`, `OQ-067`). Record requirement gap analysis against an independent baseline. |
 | 3 | Pure Engine Design and Core | Pending | Write architecture docs `11-strategy.md` to `14-evaluation.md` and ADRs in `30-decisions.md`. Define shared contracts in `packages/shared`. Implement zero-I/O indicators, strategy plugin registry (MA, RSI, Bollinger Bands, Support/Resistance), composite combiner, trade simulator, and evaluator in `packages/engine`. Pass golden tests and property tests for determinism, zero look-ahead bias, and P/L accounting. |
 | 4 | Persistence, API, and Async Worker Design | Pending | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md`. Define versioned library tables, immutable run snapshots, REST endpoints, WebSocket progress events, run state transitions, cooperative cancellation, authorization limits, observability fields, and integration test scenarios. |
 | 5 | Backend, Worker, and End-to-End Integration | Pending | Write failing integration and contract tests first. Implement Drizzle migrations, Strategy Library API, historical candle loader, `pg-boss` queue producer, `apps/worker` job handler using `worker_threads`, and WebSocket progress notifications. Connect `apps/web` to real APIs and WebSocket events and pass Playwright E2E tests. |
@@ -78,6 +80,23 @@ Execute Phase 1 tasks in order. Do not start Task N+1 until a person approves th
 | 7 | 1 | Done | [Browser Verification Suite and Production Build Check](plan/task-07-browser-verification-suite.md) | [Task 7 report](reports/task-07-browser-verification-suite.md) |
 | 8 | 1 | Done | [Prototype Parity for Strategy Engine, Strategy Library, and Backtest](plan/task-08-prototype-parity.md) | [Task 8 report](reports/task-08-prototype-parity.md) |
 | 9 | 1 | Done | [Draft Observable Use Cases in `docs/UCs/`](plan/task-09-draft-use-cases.md) | [Task 9 report](reports/task-09-draft-use-cases.md) |
+
+## Cross-Feature Dependencies
+
+Each row names a link between this plan and another feature. The owner column is a proposal. The product owner has not approved it. Rule IDs refer to `docs/UCs/strategy-engine.md` and `docs/UCs/backtest.md`.
+
+| Link | Rules | Other feature | Proposed owner | Handoff |
+| --- | --- | --- | --- | --- |
+| Candle history for runs | BT-15, BT-77 to BT-80 | Market Data | Phase 5 | Phase 5 reads history through the `MarketDataProvider` adapter. Market Data owns the adapter. |
+| Strategy as Realtime signal source | SL-10, SL-14, SL-22 | Realtime Strategy Signals | This plan: label and selection. Realtime: signal computation. | Realtime reads the selected item from the Library API. |
+| Composite Builder embedded in Discovery | BT-65, BT-66, BT-95, BT-100 | Discovery | This plan: Builder and combiner. Discovery: placement on its screen. | Discovery embeds the `/composite` route component. |
+| Score on the leaderboard | BT-64 | Discovery and Leaderboard | This plan: formula. Discovery: ranking. | A change to the formula needs a change to `backtest.md`. |
+| Candidate sent to Backtest | BT-97 | Discovery | Discovery | Discovery sends valid rules. Backtest fails the run with a reason when rules are not valid. |
+| Landing idea handoff | SE-21 | Landing | Landing increment | Landing sends the idea. This plan discards the draft. |
+| Sign out clears drafts, and warns about runs | SE-48, SE-54 to SE-56, BT-24 | Auth | Phase 5 | Auth Sign out calls the draft cleanup and the active-run check from this plan. |
+| Notification panel | BT-16 | App header | Deferred by the product owner on 2026-11-30. No phase in this plan owns it. | This plan keeps toasts. A later increment designs stored notifications. |
+| Sentiment conditions in strategies | None | News and Sentiment | News increment | Out of scope until the product owner approves sentiment rules. |
+| Date default in UTC | BT-04 | Settings and Profile | Settings increment | Backtest uses UTC. Settings may add a time zone later. |
 
 ## Next Phase
 

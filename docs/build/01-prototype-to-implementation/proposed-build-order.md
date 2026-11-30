@@ -1,8 +1,8 @@
 # Proposed Feature Build Order
 
-> **Document date:** 2026-11-25  
+> **Document date:** 2026-11-25 (updated 2026-11-30 for Strategy-Backtest status and Composite Builder scope).  
 > **Document status:** Proposed (not an approved implementation roadmap).  
-> **Implementation status snapshot:** 2026-11-25, branch `feat/market-data/websocket`, inspected commit `098d2b54f05ced81324fef2d8a0a0591f068deca`.
+> **Implementation status snapshot:** 2026-11-25, branch `feat/market-data/websocket`, inspected commit `098d2b54f05ced81324fef2d8a0a0591f068deca`. The Strategy-Backtest and Composite Builder rows come from the Strategy-Backtest plan on 2026-11-30. Other rows are not rechecked.
 
 ## 1. Purpose & Scope
 
@@ -17,7 +17,9 @@ Recommend a dependency-aware order for building the feature flows after Market D
 | Foundation, Landing, Auth, workspace shell | Implemented; authenticated workspace routing and UI shell exist. | [System architecture](../../architecture/00-system.md) |
 | Market Data | [Tracker](market-data/implementation/tracker.md) records steps 01–12 completed: REST history, REST polling, WebSocket updates, shared subscriptions, and recovery. | [Market Data tracker](market-data/implementation/tracker.md) |
 | Market Data verification | Step 12 records passing scoped automated tests and reduced benchmarks. Full isolated-machine `180s × 3` benchmark remains **Inconclusive**. | [Market Data tracker](market-data/implementation/tracker.md) |
-| Strategy, Library, Backtest, Discovery, News | Workspace feature pages are placeholders; their functional flows are not implemented yet. | [System architecture](../../architecture/00-system.md) |
+| Strategy, Library, Backtest | Phase 1 (stubbed UI) is Done as of 2026-11-30: screens run on MSW stubs, and draft use cases exist in [Strategy Engine](../../UCs/strategy-engine.md) and [Backtest](../../UCs/backtest.md). Functional flows are not implemented yet. The agent set many rules under product-owner delegation. The product owner has not reviewed them (Phase 2). | [Strategy-Backtest plan](strategy-backtest/implementation/README.md) |
+| Composite Builder | Not built. The product owner moved it into the Strategy-Backtest plan on 2026-11-30 (Phase 1b), ahead of Discovery. | [Strategy-Backtest plan](strategy-backtest/implementation/README.md) |
+| Discovery, News | Workspace feature pages are placeholders; their functional flows are not implemented yet. | [System architecture](../../architecture/00-system.md) |
 | Domain execution | `packages/engine` has no exported domain computation; worker has pg-boss lifecycle but no business job handlers. | [System architecture](../../architecture/00-system.md) |
 | News sentiment | LLM integration is described as a future design, not an implemented integration. | [System architecture](../../architecture/00-system.md) |
 
@@ -39,9 +41,9 @@ Recommend a dependency-aware order for building the feature flows after Market D
 | --- | --- | --- | --- | --- |
 | Complete | Market Data | Documented completed | REST and WebSocket market foundation is available. | Auth, shell, provider |
 | 1 | Strategy → Backtest (4a) | UI Integrated, **P0** | Validate create → save → configure → run → inspect UX with stubs. | App shell, prototype flow |
-| 2 | Strategy → Backtest (4b) | Flow Functional, **P0** | Implement real strategy contracts, library, engine, backtesting, evaluation and run results. | 4a; Market Data history; API, DB, worker and engine |
+| 2 | Strategy → Backtest (4b) | Flow Functional, **P0** | Implement real strategy contracts, library, engine, backtesting, evaluation and run results. Includes the Composite Builder (UI stub in Phase 1b, combiner and backend in Phases 3 to 5) and the composite combiner. | 4a; Market Data history; API, DB, worker and engine |
 | 3 | Landing idea handoff (existing increment 5) | Flow Functional, **P1** | Complete landing → auth → prefilled strategy journey. May be advanced after 4a if scope permits. | Landing, Auth, strategy creation |
-| 4 | Discovery & Leaderboard | Flow Functional, **P1** | Generate bounded candidates, reuse backtest results and rank candidates. | Functional backtest/evaluation; jobs |
+| 4 | Discovery & Leaderboard | Flow Functional, **P1** | Generate bounded candidates, reuse backtest results and rank candidates. Embeds the Composite Builder from order 2. | Functional backtest/evaluation; jobs |
 | 5 | Continuous Strategy Loop | Flow Functional, **P2** | Extend Discovery with stop conditions, pause/resume, recovery and observability. | Functional Discovery and reliable job lifecycle |
 | 6 | Realtime Strategy Signals | Flow Functional, **P2** | Compute and display actual BUY/SELL signals and overlays. | Strategy Engine, Market Data, signal decisions |
 | 7 | News & Sentiment | UI Integrated then Flow Functional, **P2** | Build feed/crawl/sentiment; add sentiment strategies only after semantics are approved. Can run in parallel with Discovery. | News provider, worker, LLM adapter; Strategy Engine for integration |
@@ -59,6 +61,7 @@ flowchart TD
     UI --> LH[Landing Idea Handoff]
     MD[Market Data] --> FB
     FB --> DI[Discovery and Leaderboard]
+    FB -. Composite Builder embedded later .-> DI
     DI --> CL[Continuous Strategy Loop]
     FB --> RS[Realtime Strategy Signals]
     MD --> RS
