@@ -13,7 +13,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Changed
 
-- UI Strategy Engine, Library, Composite và Backtest: có báo cáo review cùng bằng chứng trên ba kích thước. Các đề xuất về bố cục, keyboard và lỗi tải strategy chờ duyệt.
+- UI Strategy Engine, Library, Composite và Backtest: hoàn thành Phase 1c (review UI trên ba kích thước và xử lý toàn bộ findings đã ghi nhận).
 - `pnpm check` gom typecheck, lint, kiểm ranh giới layer và export thừa, testware, tài liệu và formatting. CI chạy cùng bộ kiểm và integration test.
 
 ### Fixed

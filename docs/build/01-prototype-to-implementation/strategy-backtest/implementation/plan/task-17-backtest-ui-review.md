@@ -174,7 +174,7 @@ STOP for another count, another path, or a finding in changed files.
 Record baseline document errors as unresolved. Do not call the full document check passed.
 Do not run product tests or typecheck for report-only changes.
 
-- [ ] **Step 5: Review, report, commit, and STOP**
+- [x] **Step 5: Review, report, commit, and STOP**
 
 Invoke `$review-change` with the report diff, standards, commands, and screenshot evidence.
 Use a new reviewer without inherited context. Do not edit files during review.
