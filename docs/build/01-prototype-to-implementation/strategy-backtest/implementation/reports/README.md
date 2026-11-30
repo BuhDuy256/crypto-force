@@ -21,3 +21,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 15   | [Strategy Engine and Library UI review](task-15-strategy-library-ui-review.md)                              |
 | 16   | [Composite Builder UI review](task-16-composite-builder-ui-review.md)                                       |
 | 17   | [Backtest UI review](task-17-backtest-ui-review.md)                                                         |
+| 18   | [Requirements and domain rules](task-18-requirements-and-domain-rules.md)                                     |

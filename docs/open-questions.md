@@ -32,10 +32,7 @@ Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Droppe
 
 ## Strategy library
 
-| ID | Câu hỏi | Điều đã biết | Chặn | Ưu tiên | Nguồn |
-| --- | --- | --- | --- | --- | --- |
-| <a id="oq-027"></a>OQ-027 | Tag tự do hay chọn từ danh sách? Có giới hạn số lượng không? | Có ô "Add tag" nhưng chưa có hành vi | — | Low | [[3]](#ref-3) |
-| <a id="oq-028"></a>OQ-028 | Có cho đặt tên composite ngay khi lưu không? | Tên tự sinh, chỉ đổi được bằng Rename trong Library | — | Low | [[3]](#ref-3) |
+Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Dropped](#resolved--dropped).
 
 ## Realtime & Market data
 
@@ -92,14 +89,16 @@ Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Droppe
 
 | ID | Câu hỏi | Điều đã biết | Chặn | Ưu tiên | Nguồn |
 | --- | --- | --- | --- | --- | --- |
-| <a id="oq-066"></a>OQ-066 | Backtest một candidate trên bộ nến cố định được phép mất tối đa bao lâu? | Benchmark là loại test cho R-12 | Tiêu chí vào/ra của benchmark | Medium | [[2]](#ref-2) |
-| <a id="oq-067"></a>OQ-067 | Bao nhiêu client WebSocket và bao nhiêu job đồng thời là mục tiêu của load test? | Load test là loại test cho R-12. Đã chốt cho Market Data: mục tiêu số client đồng thời kèm điều kiện dữ liệu đúng, độ trễ và giới hạn kết nối nguồn nằm tại kịch bản tải đồng thời (QA-15), product owner duyệt ngày 2026-11-23; phần số job backtest đồng thời chưa chốt [[17, Scalability và Performance]](#ref-17) | Kịch bản load test cho backtest job | Medium | [[2]](#ref-2) [[17]](#ref-17) |
 | <a id="oq-068"></a>OQ-068 | Loại test nào chạy trên mỗi commit, loại nào chạy định kỳ? | Tiêu chí vào/ra đang là Proposed | Pipeline CI | Medium | [[2]](#ref-2) [[12]](#ref-12) |
 
 ## Resolved & Dropped
 
 | ID | Câu hỏi | Trạng thái | Kết quả | Ghi tại |
 | --- | --- | --- | --- | --- |
+| <a id="oq-066"></a>OQ-066 | Backtest một candidate trên bộ nến cố định được phép mất tối đa bao lâu? | Resolved | Dưới 1.000 ms ở percentile 95 cho bộ nến cố định 100.000 nến (tối thiểu 100.000 nến/giây) trong 1 worker thread không I/O (QA-18). Agent chốt theo ủy quyền của product owner, 2026-11-30 | [[17, Scalability và Performance]](#ref-17) |
+| <a id="oq-067"></a>OQ-067 | Bao nhiêu client WebSocket và bao nhiêu job đồng thời là mục tiêu của load test? | Resolved | Market Data: tối thiểu 50 client WebSocket đồng thời (QA-15, duyệt ngày 2026-11-23). Backtest: 8 job backtest đồng thời (mỗi job 100.000 nến) với API HTTP p95 dưới 500 ms, event-loop lag p95 dưới 50 ms, 0 job lỗi và hoàn tất trong 15 giây (QA-19). Agent chốt theo ủy quyền của product owner, 2026-11-30 | [[17, Scalability và Performance]](#ref-17) |
+| <a id="oq-027"></a>OQ-027 | Tag tự do hay chọn từ danh sách? Có giới hạn số lượng không? | Resolved | Tag tự do, bỏ khoảng trắng đầu cuối, không trùng không phân biệt hoa thường, tối đa 10 tag mỗi item và 24 ký tự mỗi tag (SE-94). Agent chốt theo ủy quyền của product owner, 2026-11-30 | [[18, Quy tắc dùng chung]](#ref-18) |
+| <a id="oq-028"></a>OQ-028 | Có cho đặt tên composite ngay khi lưu không? | Resolved | Giữ tên tự sinh kèm số khi trùng khi lưu (SE-69) và đổi tên trong Library (SL-06); không thêm ô đặt tên trên Composite Builder trong MVP. Agent chốt theo ủy quyền của product owner, 2026-11-30 | [[18, Tạo và sửa composite]](#ref-18) |
 | <a id="oq-001"></a>OQ-001 | Công thức Score: trọng số và cách chuẩn hóa? | Resolved | Score từ 0 đến 100 điểm, bằng 0,4 × điểm return + 0,4 × điểm drawdown + 0,2 × win rate (BT-64). Agent chốt theo ủy quyền của product owner, 2026-11-28 | [[19, Quy tắc dùng chung]](#ref-19) |
 | <a id="oq-002"></a>OQ-002 | Majority Vote khi hòa có phải luôn là HOLD? | Resolved | Tín hiệu có nhiều phiếu nhất thắng; khi từ hai tín hiệu trở lên cùng có nhiều phiếu nhất thì trả HOLD (BT-65). Agent chốt theo ủy quyền của product owner, 2026-11-28 | [[19, Quy tắc dùng chung]](#ref-19) |
 | <a id="oq-003"></a>OQ-003 | Weights có đi theo đúng danh sách block đã chọn không? Tổng weights có phải bằng 1 không? | Resolved | Mỗi block đã chọn có đúng một weight (BT-100); khi lưu, Crypto Force chuẩn hóa tổng weights bằng 1 (BT-66); ngưỡng ±0,3 cho BUY và SELL (BT-95). Agent chốt theo ủy quyền của product owner, 2026-11-28 | [[19, Quy tắc dùng chung]](#ref-19) |
