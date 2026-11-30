@@ -1,4 +1,5 @@
 import {
+  compositeInputSchema,
   createStrategyInputSchema,
   renameStrategyInputSchema,
   strategyLibraryItemSchema,
@@ -6,6 +7,7 @@ import {
   strategyPreviewRequestSchema,
   strategyPreviewResponseSchema,
   updateStrategyInputSchema,
+  type CompositeInput,
   type CreateStrategyInput,
   type RenameStrategyInput,
   type StrategyLibraryItem,
@@ -156,5 +158,20 @@ export async function deleteStrategy(id: string): Promise<{ deletedId: string }>
 export async function restoreStrategy(id: string): Promise<StrategyLibraryItem> {
   return readItem(
     await request(`/api/strategies/${encodeURIComponent(id)}/restore`, jsonRequest('POST')),
+  );
+}
+
+export async function createComposite(input: CompositeInput): Promise<StrategyLibraryItem> {
+  const validated = compositeInputSchema.parse(input);
+  return readItem(await request('/api/composites', jsonRequest('POST', validated)));
+}
+
+export async function updateComposite(
+  id: string,
+  input: CompositeInput,
+): Promise<StrategyLibraryItem> {
+  const validated = compositeInputSchema.parse(input);
+  return readItem(
+    await request(`/api/composites/${encodeURIComponent(id)}`, jsonRequest('PATCH', validated)),
   );
 }

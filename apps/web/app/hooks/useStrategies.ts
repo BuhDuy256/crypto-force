@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  CompositeInput,
   CreateStrategyInput,
   RenameStrategyInput,
   StrategyLibraryItem,
@@ -10,12 +11,19 @@ import type {
   UpdateStrategyInput,
 } from '@crypto-force/shared';
 import {
+  clearCompositeDraft,
+  isCompositeDraftDirty,
+  writeCompositeDraft,
+  type CompositeDraftContent,
+} from '~/utils/composite-draft';
+import {
   clearStrategyDraft,
   isStrategyDraftDirty,
   writeStrategyDraft,
   type StrategyDraftSnapshot,
 } from '~/utils/strategy-draft';
 import {
+  createComposite,
   createStrategy,
   deleteStrategy,
   duplicateStrategy,
@@ -23,6 +31,7 @@ import {
   previewStrategy,
   renameStrategy,
   restoreStrategy,
+  updateComposite,
   updateStrategy,
 } from '~/api/strategies';
 
@@ -101,6 +110,22 @@ export function useRestoreStrategy() {
   });
 }
 
+export function useCreateComposite() {
+  const invalidate = useInvalidateStrategyLibrary();
+  return useMutation<StrategyLibraryItem, Error, CompositeInput>({
+    mutationFn: (input) => createComposite(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateComposite() {
+  const invalidate = useInvalidateStrategyLibrary();
+  return useMutation<StrategyLibraryItem, Error, { id: string; input: CompositeInput }>({
+    mutationFn: ({ id, input }) => updateComposite(id, input),
+    onSuccess: invalidate,
+  });
+}
+
 function formatClockTime(date: Date): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -139,4 +164,42 @@ export function useStrategyDraftSync({
       // The draft is a convenience. A blocked or full storage must not stop the page.
     }
   }, [currentKey, baselineKey, enabled]);
+}
+
+/**
+ * Keeps the composite draft in step with the form once the edit target is ready. While the form
+ * differs from the baseline, each change stores the draft; otherwise the stored draft is removed.
+ * A form that is not ready leaves the stored draft untouched. Blocked or full browser storage
+ * leaves the page working without draft recovery.
+ */
+export function useCompositeDraftSync({
+  ownerId,
+  current,
+  baseline,
+  enabled,
+}: {
+  ownerId: string;
+  current: CompositeDraftContent;
+  baseline: CompositeDraftContent;
+  enabled: boolean;
+}) {
+  const currentKey = JSON.stringify(current);
+  const baselineKey = JSON.stringify(baseline);
+  useEffect(() => {
+    if (ownerId === '' || !enabled) return;
+    const currentDraft = JSON.parse(currentKey) as CompositeDraftContent;
+    const baselineDraft = JSON.parse(baselineKey) as CompositeDraftContent;
+    try {
+      if (isCompositeDraftDirty(currentDraft, baselineDraft)) {
+        writeCompositeDraft(window.localStorage, ownerId, {
+          ...currentDraft,
+          savedAt: formatClockTime(new Date()),
+        });
+        return;
+      }
+      clearCompositeDraft(window.localStorage, ownerId);
+    } catch {
+      // The draft is a convenience. A blocked or full storage must not stop the page.
+    }
+  }, [ownerId, currentKey, baselineKey, enabled]);
 }

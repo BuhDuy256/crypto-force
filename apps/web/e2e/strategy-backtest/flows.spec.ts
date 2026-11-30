@@ -14,6 +14,13 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 // Mutants run on 2026-11-28 made these tests fail: a preview that leaves the Name field empty
 // (test 1), an App Header without the finish notice (test 3), and page buttons that show only the
 // current page (test 3).
+// The composite lifecycle cases come from the Task 12 file in the same plan folder. Eleven of them
+// failed before the save, edit, and draft code. The edit-context case already passed because Task
+// 11 built the vote controls. Doubles in these cases have their own evidence: test 1 expects the
+// write counter to show one POST and then one PATCH; a wrong path in the save-failure stub makes
+// that case fail; the list-load stub in the stored-draft case must show its 500 message; and a full
+// page load resets the MSW library, so the second-name case moves with pushState and popstate in
+// the same document. The full-load version failed with the first name again.
 
 async function stubSession(context: BrowserContext): Promise<void> {
   await context.route('**/api/auth/get-session', (route) =>
@@ -41,6 +48,37 @@ async function stubSession(context: BrowserContext): Promise<void> {
 async function openMocked(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+}
+
+async function reloadMocked(page: Page): Promise<void> {
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+}
+
+/** Moves to another path in the same document, so the mock worker keeps its library state. */
+async function navigateMocked(page: Page, path: string): Promise<void> {
+  await page.evaluate((nextPath) => {
+    window.history.pushState({}, '', nextPath);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+}
+
+/** Counts composite writes from the page, because the MSW worker answers those requests. */
+async function countCompositeWrites(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('compositeWrites', '0');
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      const path = new URL(url, window.location.origin).pathname;
+      if (path.startsWith('/api/composites') && method !== 'GET') {
+        const count = Number(sessionStorage.getItem('compositeWrites') ?? '0');
+        sessionStorage.setItem('compositeWrites', String(count + 1));
+      }
+      return originalFetch(input, init);
+    };
+  });
 }
 
 /**
@@ -344,4 +382,330 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
       'LONG when RSI(14) is below 30 and the close is under the lower Bollinger Band (20, 2)',
     ),
   ).toBeVisible();
+});
+
+test('composite saves the default selection twice and updates the same item', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await countCompositeWrites(page);
+  await openMocked(page, '/composite');
+
+  await page.getByRole('button', { name: 'Save composite', exact: true }).click();
+  await expect(page.getByText('Composite MA + RSI + S/R 2 saved to your library.')).toBeVisible();
+  expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
+    1,
+  );
+
+  const editBanner = page.getByRole('status').filter({ hasText: 'Editing MA + RSI + S/R 2' });
+  await expect(editBanner).toContainText('v1.0.0');
+
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Saved changes to MA + RSI + S/R 2 (v1.0.1).')).toBeVisible();
+  await expect(editBanner).toContainText('v1.0.1');
+  expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
+    2,
+  );
+
+  await page.getByRole('link', { name: 'Strategy library' }).click();
+  await page.getByRole('button', { name: /^Composites/ }).click();
+  await expect(page.getByRole('button', { name: 'MA + RSI + S/R 2', exact: true })).toBeVisible();
+});
+
+test('composite adds a number to a second new name', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/composite');
+
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await page.getByRole('button', { name: 'Save composite', exact: true }).click();
+  await expect(page.getByText('Composite MA + RSI saved to your library.')).toBeVisible();
+
+  await navigateMocked(page, '/composite');
+  await expect(page.getByRole('button', { name: 'Save composite', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await page.getByRole('button', { name: 'Save composite', exact: true }).click();
+  await expect(page.getByText('Composite MA + RSI 2 saved to your library.')).toBeVisible();
+});
+
+test('composite edit keeps its id and name and increments the patch version', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  const editBanner = page.getByRole('status').filter({ hasText: 'Editing MA + RSI + S/R' });
+  await expect(editBanner).toContainText('v1.0.0');
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Weighted', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+
+  await expect(page.getByText('Saved changes to MA + RSI + S/R (v1.0.1).')).toBeVisible();
+  await expect(page).toHaveURL(/[?&]edit=cp-ma-rsi-sr/);
+  await expect(editBanner).toContainText('v1.0.1');
+});
+
+test('composite dirty stop edit keeps the values when editing continues', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop editing', exact: true }).click();
+
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Discard changes to MA + RSI + S/R?',
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^MA/ })).toBeChecked();
+
+  await page.getByRole('button', { name: 'Stop editing', exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).not.toBeChecked();
+});
+
+test('composite discard changes opens the library and keeps the saved item', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop editing', exact: true }).click();
+
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Discard changes to MA + RSI + S/R?',
+  });
+  await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/library$/);
+  await page.getByRole('button', { name: 'Details for MA + RSI + S/R' }).click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.getByText('Support / Resistance', { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('heading', { name: /Building blocks/ })).toContainText(
+    'Weighted vote',
+  );
+});
+
+test('composite recovers a changed method and keeps it after a reload', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite');
+
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await reloadMocked(page);
+
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('composite discards a recovered draft and restores the saved baseline', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('checkbox', { name: /^Support/ }).uncheck();
+  await reloadMocked(page);
+
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).not.toBeChecked();
+
+  await page.getByRole('button', { name: 'Discard draft', exact: true }).click();
+  await expect(page.getByText('Draft discarded.')).toBeVisible();
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
+
+  await reloadMocked(page);
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
+});
+
+test('composite rejects a weighted zero total and sends no write', async ({ page, context }) => {
+  await stubSession(context);
+  await countCompositeWrites(page);
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  for (const block of ['MA', 'RSI', 'Support / Resistance']) {
+    const slider = page.getByRole('slider', { name: `Weight for ${block}`, exact: true });
+    await slider.focus();
+    await slider.press('Home');
+    await expect(slider).toHaveValue('0');
+  }
+
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByText('Weighted vote needs a weight above zero.')).toBeVisible();
+  await expect(page.getByText('Editing MA + RSI + S/R')).toBeVisible();
+  expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
+    0,
+  );
+});
+
+test('composite keeps the selection and draft when the save fails', async ({ page, context }) => {
+  await stubSession(context);
+  await page.addInitScript(() => {
+    let failed = false;
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      const path = new URL(url, window.location.origin).pathname;
+      if (!failed && method === 'PATCH' && path === '/api/composites/cp-ma-rsi-sr') {
+        failed = true;
+        return new Response(
+          JSON.stringify({
+            error: { code: 'INTERNAL_ERROR', message: 'The composite could not be saved.' },
+          }),
+          { status: 500, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return originalFetch(input, init);
+    };
+  });
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+
+  await expect(page.getByText('The composite could not be saved.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).not.toBeChecked();
+  await expect(page.getByText('Editing MA + RSI + S/R')).toBeVisible();
+
+  await reloadMocked(page);
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).not.toBeChecked();
+});
+
+test('composite keeps a stored draft when the edit target fails to load', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'cf.draftComposite:strategy-user',
+      JSON.stringify({
+        editId: 'cp-ma-rsi-sr',
+        blocks: ['MA', 'RSI'],
+        voteMethod: 'majority',
+        weights: [0.4, 0.3],
+        savedAt: '10:42',
+      }),
+    );
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      const path = new URL(url, window.location.origin).pathname;
+      if (
+        method === 'GET' &&
+        path === '/api/strategies' &&
+        sessionStorage.getItem('allowStrategies') === null
+      ) {
+        return new Response(
+          JSON.stringify({
+            error: { code: 'INTERNAL_ERROR', message: 'The library could not be loaded.' },
+          }),
+          { status: 500, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return originalFetch(input, init);
+    };
+  });
+  await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
+
+  await expect(page.getByText('The library could not be loaded.')).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem('cf.draftComposite:strategy-user') !== null),
+  ).toBe(true);
+
+  await page.evaluate(() => {
+    sessionStorage.setItem('allowStrategies', '1');
+  });
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByText(/Restored your unsaved composite changes from/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Majority vote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('composite shows an error for an unknown edit id and sends no write', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await countCompositeWrites(page);
+  await openMocked(page, '/composite?edit=missing-composite');
+
+  await expect(page.getByText('That composite is no longer in your library.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save composite', exact: true })).toBeDisabled();
+  expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
+    0,
+  );
+});
+
+test('composite rejects an edit id that is not a composite', async ({ page, context }) => {
+  await stubSession(context);
+  await openMocked(page, '/composite?edit=st-macd');
+
+  await expect(page.getByText('That library item is not a composite.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save composite', exact: true })).toBeDisabled();
+});
+
+test('composite draft from another edit context is ignored', async ({ page, context }) => {
+  await stubSession(context);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'cf.draftComposite:strategy-user',
+      JSON.stringify({
+        editId: 'cp-other',
+        blocks: ['MA', 'RSI'],
+        voteMethod: 'majority',
+        weights: [0.4, 0.3],
+        savedAt: '10:42',
+      }),
+    );
+  });
+  await openMocked(page, '/composite');
+  await expect(page.getByRole('button', { name: 'Weighted', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Discard draft', exact: true })).toHaveCount(0);
 });

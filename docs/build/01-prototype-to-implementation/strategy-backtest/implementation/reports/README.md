@@ -15,3 +15,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 9    | [Draft Observable Use Cases](task-09-draft-use-cases.md)                                                    |
 | 10   | [Composite contracts and stubs](task-10-composite-contracts-and-stubs.md)                                   |
 | 11   | [Composite Builder view](task-11-composite-builder-view.md)                                                 |
+| 12   | [Composite save, edit, and drafts](task-12-composite-save-edit-and-drafts.md)                               |

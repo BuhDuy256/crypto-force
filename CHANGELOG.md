@@ -8,6 +8,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 - Market Data: REST tải lịch sử và cập nhật trực tiếp qua WebSocket, có cache theo pair/timeframe, chia sẻ subscription và phục hồi sau lỗi.
 - Strategy, Strategy Library và Backtest: màn Phase 1 chạy trên MSW stub, phủ draft, validation, xung đột run, chart kết quả và bảng trades. Use case nháp nằm trong `docs/UCs/`.
+- Composite Builder: chọn building block, Majority vote và Weighted, lưu và sửa composite, draft theo owner và edit context, cảnh báo bỏ thay đổi. Chạy trên MSW stub.
 - Auth bằng Better Auth: email/password, xác minh email, reset password, Google OAuth và cookie session. Email gửi qua Resend.
 
 ### Changed

@@ -61,7 +61,7 @@ Read this file to execute composite save edit and drafts for Phase 1b.
 - Implement the engine, API server, database, or Discovery Search.
 - Commit or push before verification and independent review pass.
 
-- [ ] **Write draft tests before helper implementation**
+- [x] **Write draft tests before helper implementation**
 
 ```ts
 import { expect, test } from 'vitest';
@@ -98,7 +98,7 @@ test('isolates composite drafts by owner and clears discarded drafts', () => {
 Run first. Expected: exit 1 with unresolved `./composite-draft` import.
 Draft validation accepts incomplete selections and zero total. Save validation remains stricter.
 
-- [ ] **Connect lifecycle without changing prototype interactions**
+- [x] **Connect lifecycle without changing prototype interactions**
 
 Read `?edit=<id>` from the existing library query. Show loading, Retry, missing ID, and wrong-kind errors.
 Do not replace a missing edit target with a new composite. Disable save until loading succeeds.
@@ -132,7 +132,7 @@ Add browser cases before lifecycle edits with the existing MSW session setup.
 
 Keep all browser tests. Run them before edits and record failures on missing lifecycle behavior.
 
-- [ ] **Verification**
+- [x] **Verification**
 
 Run: `pnpm --filter @crypto-force/web test -- app/utils/composite-draft.test.ts`.
 Expected: exit 0, draft test passed.
@@ -146,7 +146,7 @@ Expected: exit 0.
 Run `pnpm exec prettier --ignore-path /dev/null --check` with the exact Files paths that exist after this task. Expected: exit 0.
 Run `pnpm check:docs`. Expected: exit 0. Report existing unrelated failures separately. Do not suppress them.
 
-- [ ] **Review, report, commit, and stop**
+- [x] **Review, report, commit, and stop**
 
 1. Invoke `$review-change`. Supply scoped check results and pre-implementation failure evidence.
 2. Use a new reviewer with no inherited context. Do not edit files during review.
