@@ -1336,3 +1336,190 @@ test('composite builder uses two desktop columns and keeps mobile weights and ac
     expect((outputBox?.x ?? 0) + (outputBox?.width ?? 0)).toBeLessThanOrEqual(390);
   }
 });
+
+test('backtest keeps requested strategy context and shows retry on library 500', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await page.addInitScript(() => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      const path = new URL(url, window.location.origin).pathname;
+      if (
+        method === 'GET' &&
+        path === '/api/strategies' &&
+        sessionStorage.getItem('allowStrategies') === null
+      ) {
+        return new Response(
+          JSON.stringify({
+            error: { code: 'INTERNAL_ERROR', message: 'The library could not be loaded.' },
+          }),
+          { status: 500, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return originalFetch(input, init);
+    };
+  });
+
+  await openMocked(page, '/backtest?strategy=st-macd');
+
+  await expect(page).toHaveURL(/\/backtest\?strategy=st-macd$/);
+  await expect(page.getByText('Could not load your saved strategy')).toBeVisible();
+  await expect(page.getByText('The library could not be loaded.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run backtest', exact: true })).toHaveCount(0);
+
+  await page.evaluate(() => {
+    sessionStorage.setItem('allowStrategies', '1');
+  });
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+
+  const strategySelect = page.getByLabel('Strategy', { exact: true });
+  await expect(strategySelect).toHaveValue('library:st-macd');
+  await expect(strategySelect.locator('option:checked')).toHaveText('MACD_Cross_TrendFollow');
+  await expect(page.getByRole('button', { name: 'Run backtest', exact: true })).toBeEnabled();
+
+  await page.evaluate(() => {
+    sessionStorage.removeItem('allowStrategies');
+  });
+  await reloadMocked(page);
+  await expect(page.getByText('Could not load your saved strategy')).toBeVisible();
+  await page.getByRole('button', { name: 'Use another strategy', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/backtest$/);
+  await expect(page.getByLabel('Strategy', { exact: true })).toHaveValue('builtin');
+  await expect(page.getByRole('button', { name: 'Run backtest', exact: true })).toBeEnabled();
+});
+
+test('backtest wraps long strategy names on mobile and places costs before charts and trades', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMocked(page, '/library');
+
+  const longName = 'RSI_Bollinger_Bands_Long_Strategy_With_A_Detailed_Trading_Na';
+  await page
+    .getByRole('button', { name: 'Details for RSI_BB_LB_LONG_SL2_TP4', exact: true })
+    .click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill(longName);
+  await page.getByLabel('Name', { exact: true }).press('Enter');
+  await expect(drawer.getByRole('heading', { name: longName })).toBeVisible();
+  await drawer.getByRole('link', { name: 'Backtest', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/backtest\?strategy=st-rsi-bb$/);
+  await expect(page.getByText(new RegExp(`Loaded ${longName}`))).toBeVisible();
+
+  const assertNoOverflow = async (): Promise<void> => {
+    const metrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+  };
+
+  await assertNoOverflow();
+
+  await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
+  await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+  await assertNoOverflow();
+
+  // Cost breakdown and assumptions sit between summary and charts/trades.
+  const summaryBox = await page.locator('#backtest-summary-heading').boundingBox();
+  const costsBox = await page.locator('#backtest-costs-heading').boundingBox();
+  const assumptionsBox = await page.locator('#backtest-assumptions-heading').boundingBox();
+  const equityBox = await page.locator('#backtest-equity-heading').boundingBox();
+  const priceBox = await page.locator('#backtest-price-heading').boundingBox();
+  const tradesBox = await page.locator('#backtest-trades-heading').boundingBox();
+  expect(summaryBox).not.toBeNull();
+  expect(costsBox).not.toBeNull();
+  expect(assumptionsBox).not.toBeNull();
+  expect(equityBox).not.toBeNull();
+  expect(priceBox).not.toBeNull();
+  expect(tradesBox).not.toBeNull();
+  expect(summaryBox?.y ?? 0).toBeLessThan(costsBox?.y ?? 0);
+  expect(costsBox?.y ?? 0).toBeLessThan(equityBox?.y ?? 0);
+  expect(assumptionsBox?.y ?? 0).toBeLessThan(equityBox?.y ?? 0);
+  expect(equityBox?.y ?? 0).toBeLessThan(priceBox?.y ?? 0);
+  expect(priceBox?.y ?? 0).toBeLessThan(tradesBox?.y ?? 0);
+
+  await page.getByRole('tab', { name: /^Runs/ }).click();
+  const longRunRow = page.getByRole('region', { name: 'Runs' }).getByRole('listitem').filter({
+    hasText: longName,
+  });
+  await expect(longRunRow.first()).toBeVisible();
+  await assertNoOverflow();
+
+  const openBtnBox = await longRunRow
+    .first()
+    .getByRole('button', { name: /^Open run/ })
+    .boundingBox();
+  expect(openBtnBox).not.toBeNull();
+  expect((openBtnBox?.x ?? 0) + (openBtnBox?.width ?? 0)).toBeLessThanOrEqual(390);
+
+  await longRunRow
+    .first()
+    .getByRole('button', { name: /^Open run/ })
+    .click();
+  await expect(page.locator('#backtest-run-heading')).toContainText(longName);
+  await assertNoOverflow();
+});
+
+test('backtest charts refit after mobile-to-desktop resize and keep mobile entry labels inside plot', async ({
+  page,
+  context,
+}) => {
+  await stubSession(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMocked(page, '/backtest');
+
+  const equityChart = page.getByRole('img', {
+    name: 'Account value and buy-and-hold value over the backtest period',
+  });
+  const priceChart = page.getByRole('img', {
+    name: /Candles for BTCUSDT 5m/,
+  });
+  await expect(equityChart.locator('canvas').first()).toBeVisible();
+  await expect(priceChart.locator('canvas').first()).toBeVisible();
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  await expect
+    .poll(async () =>
+      equityChart.evaluate((container) => {
+        const canvases = Array.from(container.querySelectorAll('canvas'));
+        const mainCanvas = canvases.reduce<HTMLCanvasElement | null>(
+          (widest, canvas) => (widest === null || canvas.width > widest.width ? canvas : widest),
+          null,
+        );
+        if (mainCanvas === null || mainCanvas.width < 600) return false;
+        const ctx = mainCanvas.getContext('2d');
+        if (ctx === null) return false;
+        const width = mainCanvas.width;
+        const height = mainCanvas.height;
+        const sample = ctx.getImageData(0, 0, Math.floor(width * 0.45), height).data;
+        const bgR = sample[0] ?? 0;
+        const bgG = sample[1] ?? 0;
+        const bgB = sample[2] ?? 0;
+        let nonBgPixels = 0;
+        for (let i = 0; i < sample.length; i += 4) {
+          const dr = Math.abs((sample[i] ?? 0) - bgR);
+          const dg = Math.abs((sample[i + 1] ?? 0) - bgG);
+          const db = Math.abs((sample[i + 2] ?? 0) - bgB);
+          if (dr + dg + db > 60) nonBgPixels += 1;
+        }
+        return nonBgPixels > 100;
+      }),
+    )
+    .toBe(true);
+
+  const priceBox = await priceChart.boundingBox();
+  expect(priceBox).not.toBeNull();
+  expect(priceBox?.width ?? 0).toBeGreaterThan(900);
+  await expect(page.getByRole('link', { name: /TradingView/ })).toHaveCount(3);
+});

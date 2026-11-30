@@ -18,6 +18,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Fixed
 
+- Backtest giữ ngữ cảnh strategy khi danh sách strategy lỗi 500 kèm lỗi và Retry, bọc tên strategy dài không tràn ngang trên mobile, đưa mục chi phí và giả định lên trước biểu đồ và danh sách lệnh, và tự refit biểu đồ khi đổi kích thước màn hình trong khi giữ vùng zoom của người dùng và nhãn lệnh trong khung vẽ.
 - Composite Builder dùng bố cục hai cột trên desktop, xếp dòng trọng số không cuộn ngang trên mobile và giữ chiều cao nút hành động.
 - Composite Builder giữ nháp khi mở hoặc lưu ngữ cảnh khác. Duplicate dùng đúng bản sao, và MA mới thêm trong Edit có weight 0,30.
 - Continue with Google luôn hiện màn chọn tài khoản: Sign out chỉ kết thúc phiên Crypto Force, lần đăng nhập sau không ngầm dùng lại tài khoản Google đang mở.

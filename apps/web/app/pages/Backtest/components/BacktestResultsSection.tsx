@@ -9,7 +9,7 @@ import { Check, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { useEquityDrawdownChart, usePriceTradesChart } from '~/hooks/useBacktestCharts';
 import { cn } from '~/utils/cn';
-import { formatRunTitle } from '~/utils/strategy-draft';
+import { formatRunPeriod } from '~/utils/strategy-draft';
 import { BacktestTradesTable } from './BacktestTradesTable';
 import { InfoTip } from './InfoTip';
 
@@ -114,9 +114,16 @@ function Summary({
           Results
         </h3>
       ) : (
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 id="backtest-summary-heading" className="text-xl font-semibold break-words">
-            {formatRunTitle(run)}
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2
+            id="backtest-summary-heading"
+            className="flex min-w-0 flex-col gap-0.5 text-xl font-semibold"
+          >
+            <span className="[overflow-wrap:anywhere]">{run.strategyName}</span>
+            <span className="sr-only"> · </span>
+            <span className="text-sm font-medium text-muted-foreground">
+              {run.pair} {run.timeframe} · {formatRunPeriod(run.from, run.to)}
+            </span>
           </h2>
           <span className="text-sm text-muted-foreground">
             {metaPrefix} {run.id} · Capital {run.capitalUsd} USD · fee {run.feePercent}% · slippage{' '}
@@ -410,7 +417,7 @@ function CostsCard({ run, result }: { run: BacktestRunDetail; result: BacktestRe
       <h3 id="backtest-costs-heading" className="text-base font-semibold">
         Effect of trading costs
       </h3>
-      <table className="max-w-xl border-collapse text-sm">
+      <table className="w-full max-w-xl border-collapse text-sm">
         <tbody>
           <tr className="border-b">
             <td className="py-2">Gross P/L before costs</td>
@@ -531,17 +538,17 @@ function BacktestResultsContent({
 
       <div className={cn('flex flex-col gap-4', isStale && 'opacity-60')}>
         <Summary run={run} result={result} metaPrefix={metaPrefix} />
-        <EquityCard result={result} />
-        <PriceCard run={run} result={result} />
-        <BacktestTradesTable trades={result.trades} />
         <div className="flex flex-wrap gap-4">
-          <div className="min-w-80 flex-[1.3]">
+          <div className="min-w-0 flex-[1.3] basis-80">
             <CostsCard run={run} result={result} />
           </div>
-          <div className="min-w-72 flex-1">
+          <div className="min-w-0 flex-1 basis-72">
             <AssumptionsCard assumptions={result.assumptions} />
           </div>
         </div>
+        <EquityCard result={result} />
+        <PriceCard run={run} result={result} />
+        <BacktestTradesTable trades={result.trades} />
       </div>
     </div>
   );

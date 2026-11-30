@@ -126,7 +126,7 @@ function Field({
   tipAlign?: 'start' | 'end';
 }) {
   return (
-    <div className={`flex flex-col gap-2 ${className ?? ''}`}>
+    <div className={`flex min-w-0 flex-col gap-2 ${className ?? ''}`}>
       <div className="flex h-5 items-center gap-1">
         <Label htmlFor={htmlFor}>{label}</Label>
         {explanation === undefined ? null : (
@@ -394,7 +394,10 @@ export function BacktestSetupForm({
 
       <div className="flex flex-wrap items-center gap-3">
         {note === null ? null : (
-          <span role="status" className="text-sm text-info">
+          <span
+            role="status"
+            className="max-w-full min-w-0 text-sm [overflow-wrap:anywhere] text-info"
+          >
             {note}
           </span>
         )}

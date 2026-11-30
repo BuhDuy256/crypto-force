@@ -6,7 +6,7 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useBacktestRunDetail, useCancelBacktest } from '~/hooks/useBacktests';
-import { formatRunPeriod, formatRunTitle } from '~/utils/strategy-draft';
+import { formatRunPeriod } from '~/utils/strategy-draft';
 
 const STATUS_LABEL: Record<BacktestRunStatus, string> = {
   running: 'Running',
@@ -139,21 +139,30 @@ function RunDetailContent({
         aria-labelledby="backtest-run-heading"
         className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id="backtest-run-heading" className="mr-auto text-xl font-semibold break-words">
-            {formatRunTitle(detail)}
-          </h2>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h2
+              id="backtest-run-heading"
+              className="flex min-w-0 flex-col gap-0.5 text-xl font-semibold"
+            >
+              <span className="[overflow-wrap:anywhere]">{detail.strategyName}</span>
+              <span className="sr-only"> · </span>
+              <span className="text-sm font-medium text-muted-foreground">
+                {detail.pair} {detail.timeframe} · {formatRunPeriod(detail.from, detail.to)}
+              </span>
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              Run {detail.id} · started {formatStamp(detail.startedAt)}
+              {detail.endedAt === null ? '' : ` · ended ${formatStamp(detail.endedAt)}`}
+            </span>
+          </div>
           <Badge variant={STATUS_VARIANT[detail.status]}>{STATUS_LABEL[detail.status]}</Badge>
-          <span className="text-sm text-muted-foreground">
-            Run {detail.id} · started {formatStamp(detail.startedAt)}
-            {detail.endedAt === null ? '' : ` · ended ${formatStamp(detail.endedAt)}`}
-          </span>
         </div>
 
         {detail.drift.deletedFromLibrary ? (
           <p
             role="note"
-            className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
+            className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm [overflow-wrap:anywhere] text-warning"
           >
             {`${detail.strategyName} is no longer in your library. The settings and rules below are the copy this run used.`}
           </p>
@@ -162,7 +171,7 @@ function RunDetailContent({
             {renamed ? (
               <p
                 role="note"
-                className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
+                className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm [overflow-wrap:anywhere] text-warning"
               >
                 {`This strategy is now called ${detail.drift.currentName ?? ''}.`}
               </p>
@@ -219,9 +228,9 @@ function RunDetailContent({
 
         <h3 className="text-sm font-semibold">Settings used</h3>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-0.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">Strategy</dt>
-            <dd className="text-sm break-words">
+            <dd className="text-sm [overflow-wrap:anywhere]">
               {detail.strategyName} · {versionLabel(detail.strategyVersion)}
             </dd>
           </div>

@@ -22,7 +22,48 @@ const DRAWDOWN_HEIGHT = 90;
 const PRICE_HEIGHT = 380;
 const PRICE_HEIGHT_FULL_SCREEN = 620;
 const VOLUME_PANE_HEIGHT = 70;
+const FALLBACK_PRICE_SCALE_WIDTH = 80;
+const MIN_PLOT_WIDTH = 120;
+const DEFAULT_LEFT_PADDING_BARS = 4;
 const usd = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+interface LabelledMarker {
+  index: number;
+  text: string;
+}
+
+/**
+ * Computes the default visible logical range for the price chart so all candles fit across the
+ * plot width while keeping centered marker text inside the left and right plot boundaries.
+ */
+function priceDefaultLogicalRange(
+  pointCount: number,
+  plotWidthPx: number,
+  labelledMarkers: LabelledMarker[],
+): { from: number; to: number } {
+  if (pointCount <= 0) return { from: -DEFAULT_LEFT_PADDING_BARS, to: 1 };
+  const safePlotWidth = Math.max(MIN_PLOT_WIDTH, plotWidthPx);
+  let from = -DEFAULT_LEFT_PADDING_BARS;
+  let to = pointCount + 1;
+
+  for (const marker of labelledMarkers) {
+    if (marker.text.length === 0) continue;
+    const halfWidthPx = Math.max(24, marker.text.length * 4 + 10);
+    const ratio = Math.min(0.4, halfWidthPx / safePlotWidth);
+    const requiredFrom = Math.floor((marker.index - ratio * to) / (1 - ratio));
+    if (requiredFrom < from) from = requiredFrom;
+  }
+
+  for (const marker of labelledMarkers) {
+    if (marker.text.length === 0) continue;
+    const halfWidthPx = Math.max(24, marker.text.length * 4 + 10);
+    const ratio = Math.min(0.4, halfWidthPx / safePlotWidth);
+    const requiredTo = Math.ceil((marker.index - ratio * from) / (1 - ratio));
+    if (requiredTo > to) to = requiredTo;
+  }
+
+  return { from, to };
+}
 
 /** The deepest drop from a previous peak, with the indexes of that peak and of its low. */
 function deepestDrop(points: BacktestEquityPoint[]): { peak: number; trough: number } | null {
@@ -129,9 +170,21 @@ export function useEquityDrawdownChart(equityCurve: BacktestEquityPoint[]): {
     const equityMarkers = createSeriesMarkers(accountValue, []);
     const drawdownMarkers = createSeriesMarkers(drawdownArea, []);
 
+    let lastEquityWidth = equityContainer.clientWidth;
+    let lastDrawdownWidth = drawdownContainer.clientWidth;
     const observer = new ResizeObserver(() => {
-      equity.applyOptions({ width: equityContainer.clientWidth });
-      drawdown.applyOptions({ width: drawdownContainer.clientWidth });
+      const nextEquityWidth = equityContainer.clientWidth;
+      if (nextEquityWidth > 0 && nextEquityWidth !== lastEquityWidth) {
+        lastEquityWidth = nextEquityWidth;
+        equity.applyOptions({ width: nextEquityWidth });
+        equity.timeScale().fitContent();
+      }
+      const nextDrawdownWidth = drawdownContainer.clientWidth;
+      if (nextDrawdownWidth > 0 && nextDrawdownWidth !== lastDrawdownWidth) {
+        lastDrawdownWidth = nextDrawdownWidth;
+        drawdown.applyOptions({ width: nextDrawdownWidth });
+        drawdown.timeScale().fitContent();
+      }
     });
     observer.observe(equityContainer);
     observer.observe(drawdownContainer);
@@ -275,6 +328,35 @@ function tradeMarkers(
   return markers.sort((left, right) => Number(left.time) - Number(right.time));
 }
 
+interface PriceLayoutState {
+  pointCount: number;
+  labelledMarkers: LabelledMarker[];
+  userAdjusted: boolean;
+  userInteracted: boolean;
+  programmatic: boolean;
+}
+
+function fitDefaultPriceRange(
+  chart: IChartApi,
+  container: HTMLDivElement,
+  state: PriceLayoutState,
+): void {
+  if (state.pointCount === 0) return;
+  const scaleWidth = chart.priceScale('right').width();
+  const plotWidth =
+    container.clientWidth - (scaleWidth > 0 ? scaleWidth : FALLBACK_PRICE_SCALE_WIDTH);
+  state.programmatic = true;
+  try {
+    chart
+      .timeScale()
+      .setVisibleLogicalRange(
+        priceDefaultLogicalRange(state.pointCount, plotWidth, state.labelledMarkers),
+      );
+  } finally {
+    state.programmatic = false;
+  }
+}
+
 /** Draws the candles, volume, MA(20), MA(50), the price levels, and the trade markers. */
 export function usePriceTradesChart(input: {
   priceSeries: BacktestPriceCandle[];
@@ -296,6 +378,13 @@ export function usePriceTradesChart(input: {
     markers: ISeriesMarkersPluginApi<Time>;
   } | null>(null);
   const priceLines = useRef<IPriceLine[]>([]);
+  const layoutState = useRef<PriceLayoutState>({
+    pointCount: 0,
+    labelledMarkers: [],
+    userAdjusted: false,
+    userInteracted: false,
+    programmatic: false,
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -343,13 +432,65 @@ export function usePriceTradesChart(input: {
       priceLineVisible: false,
     });
     const markers = createSeriesMarkers(candles, []);
+    let dragStart: { x: number; y: number } | null = null;
+    const onWheel = (): void => {
+      layoutState.current.userInteracted = true;
+    };
+    const onPointerDown = (event: PointerEvent): void => {
+      dragStart = { x: event.clientX, y: event.clientY };
+    };
+    const onPointerMove = (event: PointerEvent): void => {
+      if (dragStart === null) return;
+      if (Math.abs(event.clientX - dragStart.x) > 2 || Math.abs(event.clientY - dragStart.y) > 2) {
+        layoutState.current.userInteracted = true;
+      }
+    };
+    const onPointerEnd = (): void => {
+      dragStart = null;
+    };
+    const onTouchMove = (): void => {
+      layoutState.current.userInteracted = true;
+    };
+    const onVisibleRangeChange = (): void => {
+      if (!layoutState.current.programmatic && layoutState.current.userInteracted) {
+        layoutState.current.userAdjusted = true;
+      }
+    };
+
+    container.addEventListener('wheel', onWheel, { passive: true });
+    container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointermove', onPointerMove);
+    container.addEventListener('pointerup', onPointerEnd);
+    container.addEventListener('pointercancel', onPointerEnd);
+    container.addEventListener('touchmove', onTouchMove, { passive: true });
+    chart.timeScale().subscribeVisibleLogicalRangeChange(onVisibleRangeChange);
+
+    let lastWidth = container.clientWidth;
     const observer = new ResizeObserver(() => {
-      chart.applyOptions({ width: container.clientWidth });
+      const nextWidth = container.clientWidth;
+      if (nextWidth <= 0 || nextWidth === lastWidth) return;
+      lastWidth = nextWidth;
+      layoutState.current.programmatic = true;
+      try {
+        chart.applyOptions({ width: nextWidth });
+      } finally {
+        layoutState.current.programmatic = false;
+      }
+      if (!layoutState.current.userAdjusted) {
+        fitDefaultPriceRange(chart, container, layoutState.current);
+      }
     });
     observer.observe(container);
     instance.current = { chart, candles, volume, ma20, ma50, markers };
 
     return () => {
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(onVisibleRangeChange);
+      container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('pointermove', onPointerMove);
+      container.removeEventListener('pointerup', onPointerEnd);
+      container.removeEventListener('pointercancel', onPointerEnd);
+      container.removeEventListener('touchmove', onTouchMove);
       observer.disconnect();
       chart.remove();
       instance.current = null;
@@ -443,8 +584,25 @@ export function usePriceTradesChart(input: {
       );
     }
 
-    current.markers.setMarkers(tradeMarkers(visibleTrades, candleTimes, style));
-    current.chart.timeScale().setVisibleLogicalRange({ from: -6, to: points.length + 1 });
+    const builtMarkers = tradeMarkers(visibleTrades, candleTimes, style);
+    current.markers.setMarkers(builtMarkers);
+
+    const timeToIndex = new Map<number, number>();
+    candleTimes.forEach((timeSec, index) => {
+      timeToIndex.set(timeSec, index);
+    });
+    const labelledMarkers: LabelledMarker[] = [];
+    for (const marker of builtMarkers) {
+      if (marker.text === undefined || marker.text === '') continue;
+      const index = timeToIndex.get(Number(marker.time));
+      if (index !== undefined) labelledMarkers.push({ index, text: marker.text });
+    }
+
+    layoutState.current.pointCount = points.length;
+    layoutState.current.labelledMarkers = labelledMarkers;
+    layoutState.current.userAdjusted = false;
+    layoutState.current.userInteracted = false;
+    fitDefaultPriceRange(current.chart, container, layoutState.current);
   }, [priceSeries, trades, supportLevel, resistanceLevel]);
 
   useEffect(() => {

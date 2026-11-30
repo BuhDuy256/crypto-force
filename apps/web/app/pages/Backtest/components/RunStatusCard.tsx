@@ -1,7 +1,7 @@
 import type { BacktestRun, BacktestRunStatus } from '@crypto-force/shared';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { formatRunTitle } from '~/utils/strategy-draft';
+import { formatRunPeriod } from '~/utils/strategy-draft';
 
 const STATUS_LABEL: Record<BacktestRunStatus, string> = {
   running: 'Running',
@@ -50,12 +50,20 @@ export function RunStatusCard({
       aria-live="polite"
       className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-base font-semibold break-words">{formatRunTitle(run)}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="flex min-w-0 flex-col gap-0.5 text-base font-semibold">
+            <span className="[overflow-wrap:anywhere]">{run.strategyName}</span>
+            <span className="sr-only"> · </span>
+            <span className="text-sm font-normal text-muted-foreground">
+              {run.pair} {run.timeframe} · {formatRunPeriod(run.from, run.to)}
+            </span>
+          </h2>
+          <span className="text-sm text-muted-foreground">
+            Run {run.id} · started {formatStamp(run.startedAt)}
+          </span>
+        </div>
         <Badge variant={STATUS_VARIANT[run.status]}>{STATUS_LABEL[run.status]}</Badge>
-        <span className="text-sm text-muted-foreground">
-          Run {run.id} · started {formatStamp(run.startedAt)}
-        </span>
       </div>
 
       {run.status === 'running' ? (

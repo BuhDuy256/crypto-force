@@ -4,7 +4,7 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useBacktestRuns } from '~/hooks/useBacktests';
-import { formatRunTitle } from '~/utils/strategy-draft';
+import { formatRunPeriod } from '~/utils/strategy-draft';
 
 const STATUS_LABEL: Record<BacktestRunStatus, string> = {
   running: 'Running',
@@ -118,27 +118,32 @@ export function RunsListView({ onOpenRun, onSetUp }: RunsListViewProps) {
         {runs.map((run) => (
           <li
             key={run.id}
-            className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b py-4 last:border-b-0"
+            className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b py-4 last:border-b-0"
           >
-            <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
               <button
                 type="button"
-                className="self-start text-left text-base font-bold break-words underline decoration-border underline-offset-4 hover:decoration-foreground"
+                className="max-w-full self-start text-left text-base font-bold [overflow-wrap:anywhere] underline decoration-border underline-offset-4 hover:decoration-foreground"
                 onClick={() => {
                   onOpenRun(run.id);
                 }}
               >
-                {formatRunTitle(run)}
+                {run.strategyName}
               </button>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-sm [overflow-wrap:anywhere] text-foreground">
+                {run.pair} {run.timeframe} · {formatRunPeriod(run.from, run.to)}
+              </span>
+              <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
                 Run {run.id} · started {formatStamp(run.startedAt)} · {versionLabel(run)}
               </span>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              <Badge variant={STATUS_VARIANT[run.status]}>{STATUS_LABEL[run.status]}</Badge>
-              <span className="text-sm text-foreground">
-                {run.status === 'running' ? `${run.progressPercent}%` : run.resultLabel}
-              </span>
+            <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-end">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={STATUS_VARIANT[run.status]}>{STATUS_LABEL[run.status]}</Badge>
+                <span className="text-sm text-foreground">
+                  {run.status === 'running' ? `${run.progressPercent}%` : run.resultLabel}
+                </span>
+              </div>
               <Button
                 type="button"
                 variant="outline"

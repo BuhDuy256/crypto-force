@@ -9,6 +9,8 @@ import {
 import { useLocation, useSearchParams } from 'react-router';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
+import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
+import { Button } from '~/components/ui/button';
 import {
   useActiveBacktest,
   useBacktestRunDetail,
@@ -122,21 +124,77 @@ export function BacktestPage(): JSX.Element {
   return <BacktestContent key={strategyParam ?? 'new'} strategyParam={strategyParam} />;
 }
 
+function BacktestHeader() {
+  return (
+    <div className="flex flex-col gap-1">
+      <h1 className="text-3xl font-semibold tracking-tight">Backtest</h1>
+      <p className="text-sm text-muted-foreground">
+        Replay a strategy over a past period, with fees and slippage, trade by trade.
+      </p>
+    </div>
+  );
+}
+
 function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
+  const [, setSearchParams] = useSearchParams();
   const strategiesQuery = useStrategyList();
 
   if (strategyParam !== null && strategiesQuery.isPending) {
     return (
       <section className={PAGE_CLASS}>
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold tracking-tight">Backtest</h1>
-          <p className="text-sm text-muted-foreground">
-            Replay a strategy over a past period, with fees and slippage, trade by trade.
-          </p>
-        </div>
+        <BacktestHeader />
         <p role="status" className="text-sm text-muted-foreground">
           Loading your strategy…
         </p>
+      </section>
+    );
+  }
+
+  if (strategyParam !== null && strategiesQuery.isError) {
+    const errorMessage = strategiesQuery.error.message.trim();
+    return (
+      <section className={PAGE_CLASS}>
+        <BacktestHeader />
+        <Alert variant="destructive">
+          <AlertTitle>Could not load your saved strategy</AlertTitle>
+          <AlertDescription className="flex flex-col gap-3">
+            <p>
+              {errorMessage !== ''
+                ? errorMessage
+                : 'Your saved strategies could not be loaded, so the requested strategy is unavailable.'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={strategiesQuery.isFetching}
+                onClick={() => {
+                  void strategiesQuery.refetch();
+                }}
+              >
+                {strategiesQuery.isFetching ? 'Retrying…' : 'Retry'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSearchParams(
+                    (previous) => {
+                      const next = new URLSearchParams(previous);
+                      next.delete('strategy');
+                      return next;
+                    },
+                    { replace: true },
+                  );
+                }}
+              >
+                Use another strategy
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
       </section>
     );
   }
