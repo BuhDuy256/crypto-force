@@ -16,7 +16,7 @@ import { useBacktestFinishNotice } from '~/hooks/useBacktestFinishNotice';
 import { cn } from '~/utils/cn';
 import { AccountMenu } from './AccountMenu';
 import { MobileNav } from './MobileNav';
-import { WORKSPACE_TABS } from './tabs';
+import { isTabActive, WORKSPACE_TABS } from './tabs';
 
 interface AppHeaderProps {
   user: { name: string; email: string };
@@ -24,11 +24,6 @@ interface AppHeaderProps {
 
 const tabClass =
   'flex items-center border-b-2 px-3 pt-0.5 text-[15px] whitespace-nowrap no-underline xl:px-4';
-
-function isTabActive(to: string, pathname: string): boolean {
-  if (to === '/strategy') return pathname === '/strategy' || pathname === '/library';
-  return pathname === to;
-}
 
 /**
  * App header of every workspace screen (docs/design/prototype/docs/requirements/workspace.md, App header). Search, Notifications,

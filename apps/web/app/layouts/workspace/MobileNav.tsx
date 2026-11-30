@@ -11,7 +11,7 @@ import {
   SheetTrigger,
 } from '~/components/ui/sheet';
 import { cn } from '~/utils/cn';
-import { WORKSPACE_TABS } from './tabs';
+import { isTabActive, WORKSPACE_TABS } from './tabs';
 import { UserAvatar } from './UserAvatar';
 
 interface MobileNavProps {
@@ -23,11 +23,6 @@ interface MobileNavProps {
 
 const drawerLink =
   'flex min-h-12 items-center rounded-lg px-3 text-base text-foreground no-underline hover:bg-accent';
-
-function isTabActive(to: string, pathname: string): boolean {
-  if (to === '/strategy') return pathname === '/strategy' || pathname === '/library';
-  return pathname === to;
-}
 
 /** Drawer that holds the tabs and account actions below the `lg` breakpoint (docs/design/prototype/docs/requirements/workspace.md, App header). */
 export function MobileNav({ name, email, signingOut, onSignOut }: MobileNavProps) {

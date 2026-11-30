@@ -7,6 +7,7 @@ const DESTINATION_LABELS: Record<string, string> = {
   realtime: 'Realtime',
   strategy: 'Strategy Engine',
   library: 'Strategy library',
+  composite: 'Composite builder',
   discovery: 'Discovery',
   backtest: 'Backtest',
   news: 'News',

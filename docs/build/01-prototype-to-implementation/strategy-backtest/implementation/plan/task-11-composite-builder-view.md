@@ -55,7 +55,7 @@ Read this file to execute composite builder view for Phase 1b.
 - Implement the engine, API server, database, or Discovery Search.
 - Commit or push before verification and independent review pass.
 
-- [ ] **Add the browser test before route or component edits**
+- [x] **Add the browser test before route or component edits**
 
 Append inside the existing authenticated UI test setup in `states.spec.ts`.
 
@@ -96,7 +96,7 @@ test('Composite Builder retains prototype controls', async ({ page, context }) =
 
 Run the targeted test first. Expected: exit 1 because the Builder heading does not exist.
 
-- [ ] **Port the Builder view from prototype markup and handlers**
+- [x] **Port the Builder view from prototype markup and handlers**
 
 Keep breadcrumb to Strategy Engine and link to Library. Keep all six block rows and prototype descriptions.
 Disable SMC and Wyckoff with visible Unsupported text. Supported blocks use native checkbox labels.
@@ -112,7 +112,7 @@ Do not compute live signals. Keep Save composite and Backtest now controls for l
 Use existing shadcn primitives and theme tokens. Do not copy the prototype runtime or inline styles.
 Check 1440px and 390px layouts through `$playwright-cli`. Check keyboard access and horizontal overflow.
 
-- [ ] **Verification**
+- [x] **Verification**
 
 Run: `pnpm --filter @crypto-force/web exec playwright test --config playwright.strategy-backtest.config.ts --project ui --grep "Composite Builder retains"`.
 Expected: exit 0, 1 passed.
@@ -123,7 +123,7 @@ Expected: exit 0.
 Run `pnpm exec prettier --ignore-path /dev/null --check` with the exact Files paths that exist after this task. Expected: exit 0.
 Run `pnpm check:docs`. Expected: exit 0. Report existing unrelated failures separately. Do not suppress them.
 
-- [ ] **Review, report, commit, and stop**
+- [x] **Review, report, commit, and stop**
 
 1. Invoke `$review-change`. Supply scoped check results and pre-implementation failure evidence.
 2. Use a new reviewer with no inherited context. Do not edit files during review.

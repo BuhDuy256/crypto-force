@@ -1,9 +1,11 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 
 // Checks the loading, empty, error, and retry states of the Strategy Engine, Strategy Library, and
-// Backtest screens through controlled HTTP responses. These tests run without a backend and
-// without the MSW worker (`ui` project, port 5185, service workers blocked), so each request the
-// screen needs is answered here. Run with `playwright.strategy-backtest.config.ts`.
+// Backtest screens through controlled HTTP responses. It also checks the Composite Builder's
+// initial blocks and weights, disabled unsupported rows, quick picks, vote-method switch, static
+// snapshot, and signed-out gate. These tests run without a backend and without the MSW worker (`ui`
+// project, port 5185, service workers blocked), so each request the screen needs is answered here.
+// Run with `playwright.strategy-backtest.config.ts`.
 // Expected text comes from the Phase 1 task files in
 // docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/.
 // The delayed list responses produce the skeleton states; the 500 responses produce the alerts.
@@ -194,4 +196,84 @@ test('shows a preview error and retries the preview', async ({ page, context }) 
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('E2E_Contrast');
+});
+
+test('Composite Builder retains prototype controls', async ({ page, context }) => {
+  await stubSession(context);
+  await page.route('**/api/backtests/active', (route) => route.fulfill({ json: { run: null } }));
+  await page.route('**/api/strategies', (route) =>
+    route.fulfill({ json: { items: [], totalCount: 0 } }),
+  );
+  await page.goto('/composite');
+  await expect(page.getByRole('heading', { name: 'Composite builder', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Strategy Engine' }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByText('Unsupported', { exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Save composite', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Backtest now', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /^SMC/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /^Wyckoff/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'RSI + Bollinger', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'MA + RSI + S/R', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  await expect(page.getByRole('slider', { name: 'Weight for MA', exact: true })).toHaveValue('0.4');
+  await expect(page.getByRole('slider', { name: 'Weight for RSI', exact: true })).toHaveValue(
+    '0.3',
+  );
+  await expect(
+    page.getByRole('slider', { name: 'Weight for Support / Resistance', exact: true }),
+  ).toHaveValue('0.3');
+  await page.getByRole('button', { name: 'Hide weights', exact: true }).click();
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /^MA/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^RSI/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^Support/ })).not.toBeChecked();
+  await page.getByRole('button', { name: /^Adjust weights/ }).click();
+  await expect(page.getByRole('slider', { name: 'Weight for MA' })).toBeVisible();
+  const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+  await ma.focus();
+  await ma.press('End');
+  await expect(ma).toHaveValue('1');
+  await page.getByRole('checkbox', { name: /^MA/ }).uncheck();
+  await expect(page.getByRole('slider', { name: 'Weight for RSI', exact: true })).toHaveValue(
+    '0.3',
+  );
+  await page.getByRole('button', { name: 'MA + RSI', exact: true }).click();
+  await expect(ma).toHaveValue('1');
+  await expect(page.getByRole('slider', { name: 'Weight for RSI', exact: true })).toHaveValue(
+    '0.3',
+  );
+  await page.getByRole('button', { name: 'Majority vote', exact: true }).click();
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Illustrative signal snapshot' })).toBeVisible();
+  await expect(page.getByText('+0.62', { exact: true })).toBeVisible();
+  await expect(page.getByText('LONG', { exact: true })).toBeVisible();
+  await expect(page.getByText('Example · BTCUSDT 15m', { exact: true })).toBeVisible();
+  await expect(page.getByText('−1 Short', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hold', { exact: true })).toBeVisible();
+  await expect(page.getByText('Long +1', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      'Illustrative score only. Changing selections in this HTML demo does not recalculate this signal.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Menu' });
+  await expect(drawer.getByRole('link', { name: 'Strategy Engine' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('Composite Builder sign-in gate names the screen', async ({ page }) => {
+  await page.route('**/api/auth/get-session', (route) => route.fulfill({ json: null }));
+  await page.goto('/composite');
+  await expect(
+    page.getByRole('heading', { name: 'Sign in to open Composite builder' }),
+  ).toBeVisible();
 });

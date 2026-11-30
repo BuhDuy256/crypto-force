@@ -14,3 +14,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 8    | [Prototype Parity](task-08-prototype-parity.md)                                                             |
 | 9    | [Draft Observable Use Cases](task-09-draft-use-cases.md)                                                    |
 | 10   | [Composite contracts and stubs](task-10-composite-contracts-and-stubs.md)                                   |
+| 11   | [Composite Builder view](task-11-composite-builder-view.md)                                                 |

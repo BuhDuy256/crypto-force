@@ -13,6 +13,7 @@ export default [
     route('realtime', 'routes/realtime.tsx'),
     route('strategy', 'routes/strategy.tsx'),
     route('library', 'routes/library.tsx'),
+    route('composite', 'routes/composite.tsx'),
     route('discovery', 'routes/discovery.tsx'),
     route('backtest', 'routes/backtest.tsx'),
     route('news', 'routes/news.tsx'),
