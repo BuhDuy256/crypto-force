@@ -12,7 +12,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Changed
 
-- Composite Builder: plan bám code prototype, giữ các UI controls và luồng draft, edit, save, Backtest. Mỗi task yêu cầu review độc lập trước commit và push.
+- UI Strategy và Backtest: review layout, responsive và accessibility trên app thật trước khi chỉnh giao diện. Thay đổi thiết kế cần được duyệt trước khi sửa code.
 - `pnpm check` gom typecheck, lint, kiểm ranh giới layer và export thừa, testware, tài liệu và formatting. CI chạy cùng bộ kiểm và integration test.
 
 ### Fixed

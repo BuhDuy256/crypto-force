@@ -6,7 +6,7 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 
 **Goal:** Deliver the complete Strategy and Backtest flow with an extensible zero-I/O engine, versioned strategy persistence, async worker execution, and verified benchmark evidence.
 
-**Approach:** Follow six independent phases from stubbed UI and domain rules to a verified pure engine, backend orchestration, and benchmark evidence. Write detailed task files only for the active phase after the previous phase closes its open decisions.
+**Approach:** Follow the numbered phases and the Phase 1b and 1c increments. Start with stubbed UI and domain rules. Continue through engine, backend, and benchmark verification. Write detailed task files only for the active phase after the previous phase closes its open decisions.
 
 **Tech stack:** TypeScript (strict), Node.js `>=22.22` (ESM), `pnpm` 9, React Router 8, TanStack Query, React Hook Form, Zod, Tailwind CSS, shadcn/ui, Lightweight Charts. Backend uses Express, `ws`, PostgreSQL, Drizzle ORM, `pg-boss`, `worker_threads`, Vitest, and Playwright.
 
@@ -19,7 +19,7 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 | Topic                        | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Plan location                | Store this plan in `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/`. Store task files in `plan/` and execution reports in `reports/` inside this folder.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Independent phase model      | Organize the roadmap into six self-contained phases. Keep phase names independent from external roadmap labels.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Independent phase model      | Keep numbered phases and the Phase 1b and 1c increments in sequence. Keep phase names independent from external roadmap labels.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Just-in-time task creation   | Generate `plan/task-NN-<slug>.md` files only for the active phase. Do not generate tasks for future phases before earlier decisions close.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Strategy definition boundary | Execute the backtest engine on structured Zod strategy definitions (MA, RSI, Bollinger Bands, Support/Resistance, and Composite). Keep natural-language and URL extraction on controlled stubs or deterministic templates until Phase 2 resolves `OQ-021`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Pure engine boundary         | Keep `packages/engine` free of I/O, system clock reads, database access, network calls, and unseeded randomness.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -41,7 +41,7 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 - Dependency boundaries: Put shared Zod contracts in `packages/shared`. Put zero-I/O computation in `packages/engine`. Never import `apps/api` or `apps/worker` source inside `apps/web`.
 - Scoped verification: Run ESLint, workspace typecheck, targeted tests, `pnpm exec prettier --check <changed-files>`, and `pnpm check:docs` for changed docs. Do not run `pnpm check` unless a person asks for it.
 - Rule enforcement: Never add `eslint-disable`, `@ts-expect-error`, or warning comments (`todo`, `fixme`, `hack`, `xxx`).
-- Git delivery: Phase 1b tasks invoke `$review-change` after scoped checks. Invoke `$commit-push` after findings close. Earlier task history stays unchanged.
+- Git delivery: Phase 1b and 1c tasks invoke `$review-change` after scoped checks. Invoke `$commit-push` after findings close. Earlier task history stays unchanged.
 - Language rules: Write plan files and task reports in English using short active sentences and strict ASD-STE100 rules. Write repository docs under `docs/UCs/` and `docs/architecture/` in Vietnamese per `docs/conventions/docs.md`.
 - Plan integrity: Do not change the phase order in this file without user approval.
 
@@ -61,6 +61,7 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 | ----- | ------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | Scope and Stubbed UI                             | Done    | Lock the initial user flow across Strategy Engine, Strategy Library, and Backtest. Implement interactive views in `apps/web` with stubs for loading, empty, error, validation, draft recovery, and active-run conflict states. Draft observable user behavior in `docs/UCs/`.                                                                                                                                                                                                                                                                                                                                                                   |
 | 1b    | Composite Builder Stubbed UI                     | Planned | Build the Composite Builder in `apps/web` with stateful MSW stubs on its own workspace route (`/composite`). Cover block selection, Majority vote and Weighted, weight adjustment, save, edit, draft recovery, and Backtest handoff. Display SMC and Wyckoff as unsupported. Update `docs/UCs/strategy-engine.md` and `docs/UCs/backtest.md` so Composite Builder is in scope.                                                                                                                                                                                                                                                                  |
+| 1c    | UI Review and Refinement                         | Pending | After Phase 1b, audit the four screens in the running app. Get approval for visual proposals. Implement approved refinements and check behavior and before/after evidence. See Phase 1c Scope and Execution.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 2     | Requirements and Domain Rules                    | Pending | Review the delegated agent rules from 2026-11-28. These include `Confirmed` rules with an agent source in `docs/UCs/strategy-engine.md` and `docs/UCs/backtest.md`, and the `OQ-001` to `OQ-099` entries that moved to Resolved. The product owner approves, changes, or rejects each rule. Complete use cases in `docs/UCs/` and quality targets in `docs/UCs/quality-attributes.md`. Check that the High and Medium open questions that block the engine, database schema, and job lifecycle stay resolved (`OQ-001` to `OQ-010`, `OQ-021` to `OQ-026`, `OQ-066`, `OQ-067`). Record requirement gap analysis against an independent baseline. |
 | 3     | Pure Engine Design and Core                      | Pending | Write architecture docs `11-strategy.md` to `14-evaluation.md` and ADRs in `30-decisions.md`. Define shared contracts in `packages/shared`. Implement zero-I/O indicators, strategy plugin registry (MA, RSI, Bollinger Bands, Support/Resistance), composite combiner, trade simulator, and evaluator in `packages/engine`. Pass golden tests and property tests for determinism, zero look-ahead bias, and P/L accounting.                                                                                                                                                                                                                    |
 | 4     | Persistence, API, and Async Worker Design        | Pending | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md`. Define versioned library tables, immutable run snapshots, REST endpoints, WebSocket progress events, run state transitions, cooperative cancellation, authorization limits, observability fields, and integration test scenarios.                                                                                                                                                                                                                                                                                               |
@@ -82,11 +83,14 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 7    | 1     | Done    | [Browser Verification Suite and Production Build Check](plan/task-07-browser-verification-suite.md)                     | [Task 7 report](reports/task-07-browser-verification-suite.md)      |
 | 8    | 1     | Done    | [Prototype Parity for Strategy Engine, Strategy Library, and Backtest](plan/task-08-prototype-parity.md)                | [Task 8 report](reports/task-08-prototype-parity.md)                |
 | 9    | 1     | Done    | [Draft Observable Use Cases in `docs/UCs/`](plan/task-09-draft-use-cases.md)                                            | [Task 9 report](reports/task-09-draft-use-cases.md)                 |
-| 10   | 1b    | Pending | [Composite contracts and stubs](plan/task-10-composite-contracts-and-stubs.md)                                          | —                                                                   |
+| 10   | 1b    | Done    | [Composite contracts and stubs](plan/task-10-composite-contracts-and-stubs.md)                                          | [Task 10 report](reports/task-10-composite-contracts-and-stubs.md)  |
 | 11   | 1b    | Pending | [Composite Builder view](plan/task-11-composite-builder-view.md)                                                        | —                                                                   |
 | 12   | 1b    | Pending | [Save, edit, and drafts](plan/task-12-composite-save-edit-and-drafts.md)                                                | —                                                                   |
 | 13   | 1b    | Pending | [Library and Backtest integration](plan/task-13-composite-library-and-backtest.md)                                      | —                                                                   |
 | 14   | 1b    | Pending | [Use cases and phase exit](plan/task-14-composite-use-cases-and-exit.md)                                                | —                                                                   |
+| 15   | 1c    | Pending | [Strategy Engine and Library UI review](plan/task-15-strategy-library-ui-review.md)                                     | —                                                                   |
+| 16   | 1c    | Pending | [Composite Builder UI review](plan/task-16-composite-builder-ui-review.md)                                              | —                                                                   |
+| 17   | 1c    | Pending | [Backtest UI review](plan/task-17-backtest-ui-review.md)                                                                | —                                                                   |
 
 ## Phase 1b Decisions
 
@@ -149,6 +153,68 @@ Paths refer to `docs/design/prototype/screens/`.
 - Dirty edit handed off as saved rules: Task 13 request payload assertion.
 - Missing prototype controls and mobile overflow: Task 11 browser evidence and Task 14 matrix audit.
 
+## Phase 1c Scope and Execution
+
+**Approval:** The product owner approved this phase on 2026-11-30.
+
+**Goal:** Improve layout, readability, visual consistency, and responsive behavior without losing approved features.
+
+**Entry gate:** Phase 1b has status Done. The four screens run through MSW with their approved interactions.
+
+**Scope:** Strategy Engine, Composite Builder, Strategy Library, Backtest, and the workspace shell visible on those routes.
+
+Prototype code remains the inventory of features and interactions. Phase 1c can change presentation after design approval.
+It can change column proportions, spacing, content grouping, typography, and action placement.
+Feature removal and behavior changes require separate approval. Backend work, Discovery Search, and unrelated screens remain outside this phase.
+
+### Review dimensions and evidence
+
+Use `.agents/skills/ui-design-review/SKILL.md` for the audit.
+Use `.agents/skills/playwright-cli/SKILL.md` to drive the running app.
+
+| Dimension              | Check                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| Layout                 | Page width, column proportions, chart space, frame height, alignment, and unused space |
+| Hierarchy              | Main content, current state, next action, and primary versus secondary actions         |
+| Visual consistency     | Spacing, typography, borders, cards, control heights, and semantic colors              |
+| Density                | Long text, large tables, nested frames, competing content, and scroll burden           |
+| Responsive behavior    | Window resize, overflow, wrapping, hidden controls, and drawer/dialog fit              |
+| Interaction and access | Keyboard order, visible focus, labels, dialogs, loading, errors, and disabled controls |
+
+Use 1366x768, 1440x900, and 390x844 viewports.
+The product owner approved these review sizes to cover laptop height, desktop width, and mobile reflow.
+Capture viewport and full-page images. Inspect screenshots visually, not only DOM snapshots.
+Use consistent data, state, viewport, and zoom for each before/after comparison.
+Check default, long-content, loading, empty, error, and open-dialog states where each state exists.
+Record inapplicable states with a reason. Do not invent missing functionality for the audit.
+
+Each finding contains route, viewport, state, screenshot, observation, user impact, severity, proposed change, and verification method.
+Separate observable defects from aesthetic judgments. Do not write unsupported statements such as "the layout looks bad".
+Measure contrast before reporting a contrast failure. Check standard references against their primary sources.
+Automated accessibility tools supplement browser review. Their output does not prove full accessibility or visual quality.
+Use the existing axe dependency when its checks add evidence. Do not install external tools without a concrete need.
+
+### Execution gates
+
+| Stage           | Required output                                                                                    | Gate                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Audit           | Tasks 15 to 17 produce screenshots, coverage, findings, and visual proposals                       | No product edits. Each task ends with STOP for report approval                       |
+| Design approval | One coherent direction for layout, tokens, typography, grouping, and actions, with visual examples | Product owner approves changes before the planner writes implementation tasks        |
+| UI update       | Exact file scopes and approved expected results in a new plan revision                             | Shared presentation first, then affected screens. No temporary implementation probes |
+| Verification    | Same-state before/after evidence, affected flow checks, and independent review                     | Invoke review-change, fix findings, then invoke commit-push                          |
+
+Tasks 15 to 17 are executable audit tasks. They do not authorize product changes.
+Their proposals must display the intended arrangement through annotated images or diagrams alongside current screenshots.
+After audit approval, consolidate proposals and get design approval.
+Then use write-implementation-plan to generate concrete UI update and verification tasks in this folder.
+Do not invent code edits before the audit identifies them.
+
+**Exit gate:** All approved refinements have evidence. All affected flows retain approved behavior.
+No unresolved layout defect blocks a core action at the review sizes.
+The product owner accepts the visual result. Record remaining minor findings with their disposition.
+Do not mark Phase 1c Done from audit completion, test results, or a Lighthouse score alone.
+Phase 2 remains Pending until this gate passes.
+
 ## Cross-Feature Dependencies
 
 Each row names a link between this plan and another feature. The owner column is a proposal. The product owner has not approved it. Rule IDs refer to `docs/UCs/strategy-engine.md` and `docs/UCs/backtest.md`.
@@ -168,4 +234,6 @@ Each row names a link between this plan and another feature. The owner column is
 
 ## Next Phase
 
-- **Phase 2 (Requirements and Domain Rules):** After Phase 1b closes, run a baseline gap analysis. Check the resolved engine blockers (`OQ-001` to `OQ-010`, `OQ-021` to `OQ-026`, `OQ-066`, `OQ-067`). Then generate Phase 2 task files.
+- **Phase 1c (UI Review and Refinement):** After Phase 1b closes, execute Tasks 15 to 17. Get design approval before UI updates.
+
+- **Phase 2 (Requirements and Domain Rules):** After Phase 1c closes, run a baseline gap analysis. Check the resolved engine blockers (`OQ-001` to `OQ-010`, `OQ-021` to `OQ-026`, `OQ-066`, `OQ-067`). Then generate Phase 2 task files.
