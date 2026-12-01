@@ -47,7 +47,7 @@ Read this file to implement the dedicated `/api/backtests/ws` WebSocket gateway 
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing WebSocket integration tests**
+- [x] **Step 1: Write failing WebSocket integration tests**
 
 Create `apps/api/test/strategy-backtest/backtest-ws.test.ts` testing:
 1. Invalid `Origin` gets HTTP `403`. Missing session cookie gets HTTP `401`.
@@ -59,11 +59,11 @@ Create `apps/api/test/strategy-backtest/backtest-ws.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/backtest-ws.test.ts`.
 Expected: FAIL with exit 1 on missing `backtest.ws.ts`.
 
-- [ ] **Step 2: Implement `attachBacktestWs` and wire `apps/api/src/index.ts`**
+- [x] **Step 2: Implement `attachBacktestWs` and wire `apps/api/src/index.ts`**
 
 Create `apps/api/src/api/ws/backtest.ws.ts` and attach it in `apps/api/src/index.ts` alongside `attachMarketDataWs`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/backtest-ws.test.ts`.
 Expected: PASS with exit 0.
@@ -80,6 +80,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

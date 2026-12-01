@@ -1,5 +1,6 @@
 import { lookup } from 'node:dns/promises';
 import { createApp } from './app';
+import { attachBacktestWs } from './api/ws/backtest.ws';
 import { attachMarketDataWs } from './api/ws/market-data.ws';
 import { createAuth, isGoogleEnabled } from './configs/auth';
 import { env } from './configs/env';
@@ -134,8 +135,20 @@ const wsGateway = attachMarketDataWs({
   logger,
   now: Date.now,
 });
+const backtestWsGateway = attachBacktestWs({
+  server,
+  auth,
+  wsSessionService,
+  progressBus,
+  allowedOrigin: env.BETTER_AUTH_URL,
+  requireTls: env.NODE_ENV === 'production',
+  maxConnectionsPerUser: env.WS_BACKTEST_MAX_CONNECTIONS_PER_USER,
+  logger,
+  now: Date.now,
+});
 revokeRef.current = (sessionId) => {
   wsGateway.revokeSession(sessionId);
+  backtestWsGateway.revokeSession(sessionId);
 };
 
 async function closeServer(): Promise<Error | undefined> {
@@ -151,6 +164,9 @@ function shutdown(signal: NodeJS.Signals) {
   void (async () => {
     await wsGateway.close().catch((wsError: unknown) => {
       logger.error({ err: wsError }, 'Failed to close WebSocket gateway');
+    });
+    await backtestWsGateway.close().catch((wsError: unknown) => {
+      logger.error({ err: wsError }, 'Failed to close Backtest WebSocket gateway');
     });
     await streamHub.close().catch((hubError: unknown) => {
       logger.error({ err: hubError }, 'Failed to close stream hub');
