@@ -31,9 +31,33 @@ Read this file to connect `apps/web` to the real Strategy and Backtest HTTP endp
 - Change: `apps/web/app/hooks/useBacktests.ts` (subscribe to `/api/backtests/ws`, sync active run on reconnect `BT-89`, handle `4401` revalidation).
 - Change: `apps/web/app/hooks/useBacktestFinishNotice.ts` (react to `backtest_completed`, `backtest_failed`, and `backtest_cancelled` WS events).
 - Change: `apps/web/app/hooks/useAuth.ts` (clear user-scoped Strategy and Composite drafts on successful Sign out per `SE-48`, `SE-54` to `SE-56`, and expose active-run Sign-out warning guard `BT-24`).
-- Change: `apps/web/app/routes/backtest.tsx` (add `'1d'` timeframe option `BT-02`, server-paginated trades table `BT-30`, and display `score`, `profitFactor`, `sharpeRatio`, `engineVersion`, `candleRange`).
-- Change: `apps/web/app/routes/library.tsx` (wire `Set as signal source` action `SL-10` and `GET /api/strategies/:id` drawer recent runs `SL-05`).
+- Change: `apps/web/app/pages/Backtest/BacktestPage.tsx`.
+- Change: `apps/web/app/pages/Backtest/components/BacktestResultsSection.tsx`.
+- Change: `apps/web/app/pages/Backtest/components/BacktestSetupForm.tsx`.
+- Change: `apps/web/app/pages/Backtest/components/BacktestTradesTable.tsx`.
+- Change: `apps/web/app/pages/StrategyLibrary/StrategyLibraryPage.tsx`.
+- Change: `apps/web/app/pages/StrategyLibrary/components/StrategyDetailDrawer.tsx`.
+- Change: `apps/web/app/pages/StrategyEngine/StrategyEnginePage.tsx`.
+- Change: `apps/web/app/pages/CompositeBuilder/CompositeBuilderPage.tsx`.
+- Change: `apps/web/app/layouts/workspace/AppHeader.tsx`.
+- Change: `apps/web/app/hooks/useBacktestCharts.ts`.
+- Change: `apps/web/app/utils/strategy-draft.ts`.
+- Change: `apps/web/vitest.config.ts`.
+- Change: `apps/api/src/services/backtest.service.ts`.
+- Change: `apps/api/test/strategy-backtest/backtest-service.test.ts`.
+- Change: `apps/api/test/strategy-backtest/http-contracts.test.ts`.
+- Change: `packages/shared/src/schemas/backtest.schema.ts`.
+- Change: `packages/shared/src/schemas/backtest.schema.test.ts`.
+- Change: `apps/worker/src/repositories/worker-backtest.repository.ts`.
+- Change: `apps/worker/test/backtest-worker.test.ts`.
 - Create: `apps/web/app/hooks/useAuth.signout-guards.test.tsx`.
+- Create: `apps/web/app/hooks/useStrategies.revision.test.tsx`.
+- Create: `apps/web/app/hooks/useBacktests.rerun.test.tsx`.
+
+The user approved these expanded files.
+The user also authorized further fixes found during this task.
+The existing route wrappers need no code change.
+The Backtest setup already includes `1d` through the shared timeframe schema.
 
 **Interfaces:**
 
@@ -56,7 +80,7 @@ Read this file to connect `apps/web` to the real Strategy and Backtest HTTP endp
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing unit tests**
+- [x] **Step 1: Write failing unit tests**
 
 Create `apps/web/app/api/backtest-ws.test.ts` testing:
 1. Valid `backtest_progress`, `backtest_completed`, and `backtest_failed` frames invoke `onEvent`.
@@ -71,11 +95,11 @@ Create `apps/web/app/hooks/useAuth.signout-guards.test.tsx` testing:
 Run: `pnpm --filter @crypto-force/web test -- app/api/backtest-ws.test.ts app/hooks/useAuth.signout-guards.test.tsx`.
 Expected: FAIL with exit 1 on missing modules or unimplemented draft cleanup.
 
-- [ ] **Step 2: Implement WebSocket client, API updates, hooks, and screen wiring**
+- [x] **Step 2: Implement WebSocket client, API updates, hooks, and screen wiring**
 
 Implement all listed files under `apps/web/app/`. Keep all `useEffect` calls inside `apps/web/app/hooks/`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/web test -- app/api/backtest-ws.test.ts app/hooks/useAuth.signout-guards.test.tsx`.
 Expected: PASS with exit 0.
@@ -89,6 +113,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

@@ -4,11 +4,13 @@ import {
   backtestRunDetailSchema,
   backtestRunListResponseSchema,
   backtestRunSchema,
+  backtestTradesPageSchema,
   createBacktestInputSchema,
   type ActiveBacktestResponse,
   type BacktestRun,
   type BacktestRunDetail,
   type BacktestRunListResponse,
+  type BacktestTradesPage,
   type CreateBacktestInput,
 } from '@crypto-force/shared';
 import { z } from 'zod';
@@ -86,6 +88,28 @@ export async function listBacktestRuns(signal?: AbortSignal): Promise<BacktestRu
   if (!parsed.success) {
     throw new BacktestApiError('INVALID_RESPONSE', 'Unexpected server response.', result.status);
   }
+  return parsed.data;
+}
+
+export async function listBacktestTrades(
+  id: string,
+  page: number,
+  pageSize: number,
+  signal?: AbortSignal,
+): Promise<BacktestTradesPage> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  const result = await request(
+    `/api/backtests/${encodeURIComponent(id)}/trades?${params}`,
+    jsonRequest('GET'),
+    { signal },
+  );
+  const parsed = backtestTradesPageSchema.safeParse(result.body);
+  if (!parsed.success)
+    throw new BacktestApiError(
+      'INVALID_RESPONSE',
+      'The server response is invalid.',
+      result.status,
+    );
   return parsed.data;
 }
 

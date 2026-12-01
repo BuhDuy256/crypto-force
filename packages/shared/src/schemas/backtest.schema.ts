@@ -37,8 +37,8 @@ export const backtestTradeSchema = z.strictObject({
   pnlPercent: z.number(),
   entryPrice: z.number().positive(),
   exitPrice: z.number().positive(),
-  stopLoss: z.number().positive(),
-  takeProfit: z.number().positive(),
+  stopLoss: z.number().positive().nullable(),
+  takeProfit: z.number().positive().nullable(),
   feeUsd: z.number().nonnegative(),
   slippageUsd: z.number().nonnegative(),
   heldDuration: z.string().min(1),
@@ -125,6 +125,7 @@ export const backtestCandleRangeSchema = z
   });
 
 export const backtestRunDetailSchema = backtestRunSchema.extend({
+  executableDefinition: executableStrategyDefinitionSchema.nullable().optional(),
   drift: z.strictObject({
     deletedFromLibrary: z.boolean(),
     currentName: z.string().nullable(),

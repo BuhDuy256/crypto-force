@@ -6,6 +6,7 @@
 // Expected results: implementation/plan/task-32-worker-backtest-job-and-sweeper.md and ADR-018.
 // Faults in the candle source and controlled thread result made the execution and cancellation tests fail.
 // Product mutations broke transactions, monotonic progress, snapshot rules, cancellation, and orphan recovery.
+// A UTC+7 DATE parser reproduced the calendar shift when SQL date formatting was removed.
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -122,6 +123,36 @@ function candles(startTimeMs: number): EngineCandle[] {
 }
 
 describe('Backtest worker', () => {
+  it('preserves calendar dates in snapshots, run reads, and orphan reads', async () => {
+    await events();
+    const payload = await running();
+    const localPool = new pg.Pool({
+      connectionString: testUrl.toString(),
+      types: {
+        getTypeParser(oid) {
+          return oid === pg.types.builtins.DATE
+            ? (value: string) => new Date(`${value}T00:00:00+07:00`)
+            : (pg.types.getTypeParser(oid, 'text') as (value: string) => unknown);
+        },
+      },
+    });
+    try {
+      const localRepository = createWorkerBacktestRepository(localPool);
+      const snapshot = await localRepository.loadRunningSnapshot(payload.runId, payload.userId);
+      const run = await localRepository.loadRun(payload.runId);
+      const orphans = await localRepository.findOrphanedRunningRuns(
+        new Date('2026-02-04T00:00:00Z'),
+        new Date('2026-02-04T00:00:00Z'),
+      );
+      for (const stored of [snapshot?.run, run, orphans[0]?.run]) {
+        expect(stored?.from).toBe('2026-01-01');
+        expect(stored?.to).toBe('2026-01-02');
+      }
+    } finally {
+      await localPool.end();
+    }
+  });
+
   it('preserves a run whose heartbeat refreshes during an orphan check', async () => {
     await events();
     const payload = await running();

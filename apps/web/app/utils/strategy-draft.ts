@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 const DRAFT_STORAGE_KEY = 'cf.draftStrategy';
+function draftStorageKey(ownerId?: string): string {
+  return ownerId === undefined ? DRAFT_STORAGE_KEY : `${DRAFT_STORAGE_KEY}:${ownerId}`;
+}
 
 const MONTH_NAMES = [
   'Jan',
@@ -44,8 +47,16 @@ export interface StrategyDraftSnapshot {
 }
 
 /** Reads a stored draft. Malformed JSON and payloads outside the schema count as no draft. */
-export function readStrategyDraft(storage: Pick<Storage, 'getItem'>): StrategyDraftSnapshot | null {
-  const raw = storage.getItem(DRAFT_STORAGE_KEY);
+export function readStrategyDraft(
+  storage: Pick<Storage, 'getItem'>,
+  ownerId?: string,
+): StrategyDraftSnapshot | null {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(draftStorageKey(ownerId));
+  } catch {
+    return null;
+  }
   if (raw === null) return null;
   let parsed: unknown;
   try {
@@ -60,12 +71,13 @@ export function readStrategyDraft(storage: Pick<Storage, 'getItem'>): StrategyDr
 export function writeStrategyDraft(
   storage: Pick<Storage, 'setItem'>,
   draft: StrategyDraftSnapshot,
+  ownerId?: string,
 ): void {
-  storage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  storage.setItem(draftStorageKey(ownerId), JSON.stringify(draft));
 }
 
-export function clearStrategyDraft(storage: Pick<Storage, 'removeItem'>): void {
-  storage.removeItem(DRAFT_STORAGE_KEY);
+export function clearStrategyDraft(storage: Pick<Storage, 'removeItem'>, ownerId?: string): void {
+  storage.removeItem(draftStorageKey(ownerId));
 }
 
 /** Whether the form differs from the state captured when the draft was last saved. */

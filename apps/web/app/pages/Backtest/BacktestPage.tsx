@@ -1,6 +1,7 @@
 import { useState, type JSX } from 'react';
 import {
   backtestRunSchema,
+  executableStrategyDefinitionSchema,
   type BacktestRun,
   type BacktestRunDetail,
   type CreateBacktestInput,
@@ -39,6 +40,7 @@ interface BacktestRouteState {
   from?: string | undefined;
   strategyName?: string | undefined;
   unsavedRules?: string[] | undefined;
+  unsavedDefinition?: CreateBacktestInput['unsavedDefinition'];
 }
 
 interface PendingConflict {
@@ -75,10 +77,12 @@ function readStringArray(value: unknown): string[] | undefined {
 function readRouteState(value: unknown): BacktestRouteState {
   if (typeof value !== 'object' || value === null) return {};
   const record = value as Record<string, unknown>;
+  const definition = executableStrategyDefinitionSchema.safeParse(record.unsavedDefinition);
   return {
     from: typeof record.from === 'string' ? record.from : undefined,
     strategyName: typeof record.strategyName === 'string' ? record.strategyName : undefined,
     unsavedRules: readStringArray(record.unsavedRules),
+    unsavedDefinition: definition.success ? definition.data : undefined,
   };
 }
 
@@ -103,7 +107,21 @@ function latestCompletedRunId(runs: BacktestRun[]): string | null {
   return latest?.id ?? null;
 }
 
-function inputsMatchRun(values: Partial<BacktestFormValues>, run: BacktestRunDetail): boolean {
+function inputsMatchRun(
+  values: Pick<
+    Partial<BacktestFormValues>,
+    | 'pair'
+    | 'timeframe'
+    | 'from'
+    | 'to'
+    | 'capitalUsd'
+    | 'strategyName'
+    | 'strategyId'
+    | 'feePercent'
+    | 'slippageBps'
+  >,
+  run: BacktestRunDetail,
+): boolean {
   return (
     values.pair === run.pair &&
     values.timeframe === run.timeframe &&
@@ -223,14 +241,20 @@ function BacktestWorkspace({
     strategyParam === null ? undefined : items.find((item) => item.id === strategyParam);
   const handoffUnsaved =
     handoffItem === undefined && routeState.unsavedRules !== undefined
-      ? { name: routeState.strategyName ?? 'Unsaved strategy', rules: routeState.unsavedRules }
+      ? {
+          name: routeState.strategyName ?? 'Unsaved strategy',
+          rules: routeState.unsavedRules,
+          definition: routeState.unsavedDefinition,
+        }
       : null;
 
   const form = useBacktestForm({
     ...DEFAULT_VALUES,
     strategyName: handoffItem?.name ?? handoffUnsaved?.name ?? DEFAULT_VALUES.strategyName,
     strategyId: handoffItem?.id ?? null,
-    ...(handoffUnsaved === null ? {} : { unsavedRules: handoffUnsaved.rules }),
+    ...(handoffUnsaved === null
+      ? {}
+      : { unsavedRules: handoffUnsaved.rules, unsavedDefinition: handoffUnsaved.definition }),
   });
 
   const latestCompletedId = latestCompletedRunId(runsQuery.data?.runs ?? []);
@@ -326,8 +350,13 @@ function BacktestWorkspace({
 
   function handleCancel(id: string): void {
     cancelBacktest.mutate(id, {
-      onSuccess: () => {
-        toast('Backtest cancelled. Nothing was kept from it.');
+      onSuccess: (run) => {
+        const options = { id: `backtest-terminal:${run.id}` };
+        if (run.status === 'cancelled') toast('Backtest cancelled. No result was saved.', options);
+        else if (run.status === 'completed')
+          toast.info('The backtest completed before cancellation.', options);
+        else if (run.status === 'failed')
+          toast.error(run.failureReason ?? 'The backtest failed before cancellation.', options);
       },
       onError: (error) => {
         toast.error(error.message);
@@ -358,9 +387,15 @@ function BacktestWorkspace({
   } {
     const item =
       run.strategyId === null ? undefined : items.find((entry) => entry.id === run.strategyId);
-    const isBuiltIn = run.strategyId === null && run.strategyName === MA_CROSSOVER;
+    const isBuiltIn = run.strategyKind === 'builtin';
     const unsaved =
-      item === undefined && !isBuiltIn ? { name: run.strategyName, rules: run.rules } : null;
+      item === undefined && !isBuiltIn
+        ? {
+            name: run.strategyName,
+            rules: run.rules,
+            definition: run.executableDefinition ?? undefined,
+          }
+        : null;
     return {
       values: {
         pair: run.pair,
@@ -372,7 +407,9 @@ function BacktestWorkspace({
         strategyId: item?.id ?? null,
         feePercent: run.feePercent,
         slippageBps: run.slippageBps,
-        ...(unsaved === null ? {} : { unsavedRules: unsaved.rules }),
+        ...(unsaved === null
+          ? {}
+          : { unsavedRules: unsaved.rules, unsavedDefinition: unsaved.definition }),
       },
       unsaved,
     };

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   backtestTimeframeSchema,
   createBacktestInputSchema,
+  executableStrategyDefinitionSchema,
   marketPairSchema,
   type CreateBacktestInput,
   type StrategyLibraryItem,
@@ -26,11 +27,13 @@ export interface BacktestFormValues {
   feePercent: number;
   slippageBps: number;
   unsavedRules?: string[] | undefined;
+  unsavedDefinition?: CreateBacktestInput['unsavedDefinition'];
 }
 
 export interface UnsavedStrategy {
   name: string;
   rules: string[];
+  definition?: CreateBacktestInput['unsavedDefinition'];
 }
 
 const MA_CROSSOVER = 'MA Crossover';
@@ -62,6 +65,11 @@ function createBacktestFormSchema(todayIsoDate: string) {
         .min(0, 'Whole number, 0 to 100.')
         .max(100, 'Whole number, 0 to 100.'),
       unsavedRules: z.array(z.string().min(1)).optional(),
+      unsavedDefinition: z
+        .custom<NonNullable<CreateBacktestInput['unsavedDefinition']>>(
+          (value) => executableStrategyDefinitionSchema.safeParse(value).success,
+        )
+        .optional(),
     })
     .refine((value) => value.to > value.from, {
       path: ['to'],
@@ -98,7 +106,11 @@ export function toCreateBacktestInput(values: BacktestFormValues): CreateBacktes
     slippageBps: values.slippageBps,
   };
   if (values.unsavedRules === undefined) return input;
-  return { ...input, unsavedRules: values.unsavedRules };
+  return {
+    ...input,
+    unsavedRules: values.unsavedRules,
+    unsavedDefinition: values.unsavedDefinition,
+  };
 }
 
 function FieldError({ id, message }: { id: string; message?: string | undefined }) {
@@ -218,6 +230,13 @@ export function BacktestSetupForm({
     form.setValue('strategyName', option.name, { shouldValidate: true, shouldDirty: true });
     form.setValue('strategyId', option.strategyId, { shouldValidate: true, shouldDirty: true });
     form.setValue('unsavedRules', option.rules, { shouldDirty: true });
+    form.setValue(
+      'unsavedDefinition',
+      key === 'unsaved' ? unsavedStrategy?.definition : undefined,
+      {
+        shouldDirty: true,
+      },
+    );
     onStrategyChange?.();
   }
 

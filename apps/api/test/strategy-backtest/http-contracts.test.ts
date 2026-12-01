@@ -528,6 +528,30 @@ it('rejects an invalid body, query, and path id with 400 INVALID_BODY or INVALID
   expect(errorCode(badId.body)).toBe('INVALID_BODY');
 });
 
+it('returns the stored executable definition in run detail for an unsaved rerun', async () => {
+  const account = await newAccount(104);
+  const definition = {
+    kind: 'ma_crossover',
+    maType: 'sma',
+    fastPeriod: 20,
+    slowPeriod: 50,
+    signalMode: 'crossover',
+    allowShort: true,
+    stopLossPercent: null,
+    takeProfitPercent: null,
+  };
+  const created = await send('/api/backtests', {
+    method: 'POST',
+    cookie: account.cookie,
+    body: backtestBody({ unsavedDefinition: definition }),
+  });
+  expect(created.status).toBe(201);
+  const { id } = created.body as { id: string };
+  const detail = await send(`/api/backtests/${id}`, { cookie: account.cookie });
+  expect(detail.status).toBe(200);
+  expect(detail.body).toMatchObject({ executableDefinition: definition });
+});
+
 it('starts one run and answers the concurrent create with 409 BACKTEST_ALREADY_RUNNING and its activeRun', async () => {
   const account = await newAccount(99);
 

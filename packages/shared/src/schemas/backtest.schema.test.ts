@@ -95,6 +95,22 @@ describe('backtest schemas', () => {
       heldDuration: '1h 0m',
     };
     expect(
+      backtestTradesPageSchema.parse({
+        items: [{ ...trade, stopLoss: null, takeProfit: null }],
+        page: 1,
+        pageSize: 10,
+        total: 1,
+      }).items[0],
+    ).toMatchObject({ stopLoss: null, takeProfit: null });
+    expect(
+      backtestTradesPageSchema.safeParse({
+        items: [{ ...trade, stopLoss: 0, takeProfit: null }],
+        page: 1,
+        pageSize: 10,
+        total: 1,
+      }).success,
+    ).toBe(false);
+    expect(
       backtestTradesPageSchema.safeParse({ items: [trade], page: 1, pageSize: 50, total: 1 })
         .success,
     ).toBe(true);

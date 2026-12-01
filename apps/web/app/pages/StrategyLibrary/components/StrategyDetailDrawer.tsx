@@ -22,17 +22,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from '~/components/ui/sheet';
-import { useBacktestRuns } from '~/hooks/useBacktests';
 import {
   useDeleteStrategy,
   useDuplicateStrategy,
   useRenameStrategy,
   useRestoreStrategy,
+  useStrategyDetail,
 } from '~/hooks/useStrategies';
 import { cn } from '~/utils/cn';
 
 const TOAST_DURATION_MS = 8000;
-const RECENT_RUN_LIMIT = 5;
 
 interface StrategyDetailDrawerProps {
   item: StrategyLibraryItem;
@@ -74,7 +73,7 @@ export function StrategyDetailDrawer({
   }
   const item = pendingCopy ?? savedItem;
   const isSignalSource = savedIsSignalSource && pendingCopy === null;
-  const runsQuery = useBacktestRuns();
+  const runsQuery = useStrategyDetail(item.id);
   const renameMutation = useRenameStrategy();
   const duplicateMutation = useDuplicateStrategy();
   const deleteMutation = useDeleteStrategy();
@@ -82,12 +81,11 @@ export function StrategyDetailDrawer({
 
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(item.name);
+  const [renameRevision, setRenameRevision] = useState(item.revision);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const recentRuns = (runsQuery.data?.runs ?? [])
-    .filter((run) => run.strategyId === item.id)
-    .slice(0, RECENT_RUN_LIMIT);
+  const recentRuns = runsQuery.data?.recentRuns ?? [];
   const editHref =
     item.kind === 'composite'
       ? `/composite?edit=${encodeURIComponent(item.id)}`
@@ -97,6 +95,7 @@ export function StrategyDetailDrawer({
 
   function startRename(): void {
     setRenameValue(item.name);
+    setRenameRevision(item.revision);
     setRenameError(null);
     setRenaming(true);
   }
@@ -120,7 +119,10 @@ export function StrategyDetailDrawer({
       return;
     }
     try {
-      const renamed = await renameMutation.mutateAsync({ id: item.id, input: { name } });
+      const renamed = await renameMutation.mutateAsync({
+        id: item.id,
+        input: { name, expectedRevision: renameRevision },
+      });
       setRenaming(false);
       setRenameValue(renamed.name);
       setRenameError(null);
@@ -148,6 +150,7 @@ export function StrategyDetailDrawer({
       const copy = await duplicateMutation.mutateAsync(item.id);
       setPendingCopy(copy);
       setRenameValue(copy.name);
+      setRenameRevision(copy.revision);
       setRenameError(null);
       setRenaming(true);
       onOpenItem(copy);
@@ -160,15 +163,26 @@ export function StrategyDetailDrawer({
   async function handleDelete(): Promise<void> {
     const deleted = item;
     try {
-      await deleteMutation.mutateAsync(deleted.id);
+      const deletion = await deleteMutation.mutateAsync(deleted.id);
       setDeleteDialogOpen(false);
       onClose();
       toast(`Deleted ${deleted.name}.`, {
-        duration: TOAST_DURATION_MS,
+        duration: Math.min(
+          TOAST_DURATION_MS,
+          Math.max(0, Date.parse(deletion.undoExpiresAt) - Date.now()),
+        ),
         action: {
           label: 'Undo',
           onClick: () => {
-            restoreMutation.mutate(deleted.id);
+            if (Date.now() >= Date.parse(deletion.undoExpiresAt)) {
+              toast.error('The Undo period expired.');
+              return;
+            }
+            restoreMutation.mutate(deleted.id, {
+              onError(error) {
+                toast.error(error.message);
+              },
+            });
           },
         },
       });

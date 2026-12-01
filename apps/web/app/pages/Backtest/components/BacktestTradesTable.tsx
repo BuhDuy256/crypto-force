@@ -9,6 +9,8 @@ import {
   rowSortingFeature,
   tableFeatures,
   useTable,
+  type PaginationState,
+  type Updater,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '~/components/ui/button';
@@ -49,8 +51,8 @@ function formatPercent(value: number): string {
   return signed(value, `${percent.format(Math.abs(value))}%`);
 }
 
-function formatPrice(value: number): string {
-  return usd.format(value);
+function formatPrice(value: number | null): string {
+  return value === null ? '—' : usd.format(value);
 }
 
 /** Page buttons in the order the prototype shows them, for example 1 2 3 … 18. */
@@ -190,15 +192,46 @@ function MobileCard({ trade }: { trade: BacktestTrade }) {
   );
 }
 
-export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JSX.Element {
+export function BacktestTradesTable({
+  trades,
+  serverPagination,
+  isLoading = false,
+}: {
+  trades: BacktestTrade[];
+  serverPagination?: {
+    page: number;
+    pageSize: number;
+    total: number;
+    onChange: (page: number, pageSize: number) => void;
+  };
+  isLoading?: boolean;
+}): JSX.Element {
+  const controlled =
+    serverPagination === undefined
+      ? undefined
+      : {
+          pageIndex: serverPagination.page - 1,
+          pageSize: serverPagination.pageSize,
+        };
   const table = useTable({
     features,
     columns,
     data: trades,
     initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
+    ...(controlled && serverPagination
+      ? {
+          manualPagination: true,
+          rowCount: serverPagination.total,
+          state: { pagination: controlled },
+          onPaginationChange(updater: Updater<PaginationState>) {
+            const next = typeof updater === 'function' ? updater(controlled) : updater;
+            serverPagination.onChange(next.pageIndex + 1, next.pageSize);
+          },
+        }
+      : {}),
   });
   const pagination = table.state.pagination;
-  const total = trades.length;
+  const total = serverPagination?.total ?? trades.length;
   const start = total === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
   const end = Math.min(total, (pagination.pageIndex + 1) * pagination.pageSize);
   const rows = table.getRowModel().rows;
@@ -206,6 +239,7 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
   return (
     <section
       aria-labelledby="backtest-trades-heading"
+      aria-busy={isLoading}
       className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -240,6 +274,7 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
                       {header.isPlaceholder ? null : (
                         <button
                           type="button"
+                          title={serverPagination ? 'Sort this page' : undefined}
                           className="inline-flex items-center gap-1 hover:text-foreground"
                           onClick={header.column.getToggleSortingHandler()}
                         >
@@ -261,7 +296,7 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="py-6 text-center text-muted-foreground">
-                  No trades in this run.
+                  {isLoading ? 'Loading trades…' : 'No trades in this run.'}
                 </td>
               </tr>
             ) : (
@@ -287,7 +322,7 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
         <ul className="flex flex-col gap-2 sm:hidden">
           {rows.length === 0 ? (
             <li className="py-4 text-center text-sm text-muted-foreground">
-              No trades in this run.
+              {isLoading ? 'Loading trades…' : 'No trades in this run.'}
             </li>
           ) : (
             rows.map((row) => <MobileCard key={row.id} trade={row.original} />)
@@ -303,9 +338,14 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
           Rows
           <select
             aria-label="Rows per page"
+            disabled={isLoading}
             className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
             value={pagination.pageSize}
             onChange={(event) => {
+              if (serverPagination) {
+                serverPagination.onChange(1, Number(event.target.value));
+                return;
+              }
               table.setPageSize(Number(event.target.value));
               table.setPageIndex(0);
             }}
@@ -322,7 +362,7 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
           variant="ghost"
           size="icon-sm"
           aria-label="Previous page"
-          disabled={!table.getCanPreviousPage()}
+          disabled={isLoading || !table.getCanPreviousPage()}
           onClick={() => {
             table.previousPage();
           }}
@@ -347,6 +387,7 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
                 variant={item === pagination.pageIndex + 1 ? 'default' : 'ghost'}
                 aria-label={`Page ${String(item)}`}
                 aria-current={item === pagination.pageIndex + 1 ? 'page' : undefined}
+                disabled={isLoading}
                 className="min-w-8 px-2"
                 onClick={() => {
                   table.setPageIndex(item - 1);
@@ -361,7 +402,7 @@ export function BacktestTradesTable({ trades }: { trades: BacktestTrade[] }): JS
           variant="ghost"
           size="icon-sm"
           aria-label="Next page"
-          disabled={!table.getCanNextPage()}
+          disabled={isLoading || !table.getCanNextPage()}
           onClick={() => {
             table.nextPage();
           }}

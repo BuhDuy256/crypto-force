@@ -9,6 +9,9 @@ import {
   backtestRunDetailSchema,
   backtestRunListResponseSchema,
   backtestRunSchema,
+  backtestResultSummarySchema,
+  engineBacktestOutputSchema,
+  executableStrategyDefinitionSchema,
   backtestTradesPageSchema,
   type ActiveBacktestResponse,
   type BacktestBusEvent,
@@ -17,6 +20,7 @@ import {
   type BacktestJobQueue,
   type BacktestProgressBus,
   type BacktestRun,
+  type BacktestResultSummary,
   type BacktestRunDetail,
   type BacktestRunListResponse,
   type BacktestTrade,
@@ -227,16 +231,74 @@ function candleRangeOf(row: BacktestRunRow): BacktestCandleRange | null {
   };
 }
 
+function resultOf(detail: BacktestRunDetailRow): BacktestResultSummary | null {
+  const { run, series } = detail;
+  if (run.status !== 'completed' || series === null) return null;
+  const required = [
+    run.netReturnUsd,
+    run.netReturnPercent,
+    run.maxDrawdownUsd,
+    run.maxDrawdownPercent,
+    run.winRatePercent,
+    run.winningTrades,
+    run.totalTrades,
+    run.buyAndHoldPercent,
+    run.grossPnlUsd,
+    run.totalFeeUsd,
+    run.totalSlippageUsd,
+    run.netPnlUsd,
+  ];
+  if (required.some((value) => value === null)) return null;
+  const equity = engineBacktestOutputSchema.shape.equityCurve.safeParse(series.equityCurveJson);
+  if (!equity.success) return null;
+  const total = Number(run.totalTrades);
+  const fee = Number(run.totalFeeUsd);
+  const slippage = Number(run.totalSlippageUsd);
+  const gross = Number(run.grossPnlUsd);
+  const parsed = backtestResultSummarySchema.safeParse({
+    netReturnUsd: Number(run.netReturnUsd),
+    netReturnPercent: Number(run.netReturnPercent),
+    maxDrawdownUsd: Number(run.maxDrawdownUsd),
+    maxDrawdownPercent: Number(run.maxDrawdownPercent),
+    winRatePercent: Number(run.winRatePercent),
+    winningTrades: run.winningTrades,
+    totalTrades: total,
+    avgNetPerTradeUsd: total > 0 ? Number(run.netPnlUsd) / total : 0,
+    avgCostPerTradeUsd: total > 0 ? (fee + slippage) / total : 0,
+    buyAndHoldPercent: Number(run.buyAndHoldPercent),
+    vsBuyAndHoldPts: Number(run.netReturnPercent) - Number(run.buyAndHoldPercent),
+    grossPnlUsd: gross,
+    totalFeeUsd: fee,
+    totalSlippageUsd: slippage,
+    netPnlUsd: Number(run.netPnlUsd),
+    costShareOfGrossPercent: gross > 0 ? ((fee + slippage) / gross) * 100 : 0,
+    supportLevel: Number(series.supportLevel),
+    resistanceLevel: Number(series.resistanceLevel),
+    score: run.score === null ? undefined : Number(run.score),
+    profitFactor: run.profitFactor === null ? null : Number(run.profitFactor),
+    sharpeRatio: run.sharpeRatio === null ? null : Number(run.sharpeRatio),
+    assumptions: series.assumptionsJson,
+    priceSeries: series.priceSeriesJson,
+    equityCurve: equity.data.map((point) => ({
+      timeSec: Math.floor(point.timeMs / 1000),
+      accountValueUsd: point.accountValueUsd,
+      buyAndHoldUsd: point.buyAndHoldUsd,
+      drawdownUsd: point.drawdownUsd,
+    })),
+    trades: [],
+  });
+  return parsed.success ? parsed.data : null;
+}
+
 function toRunDetail(detail: BacktestRunDetailRow): BacktestRunDetail {
   const { run } = detail;
   const candleRange = candleRangeOf(run);
+  const definition = executableStrategyDefinitionSchema.safeParse(run.executableDefinitionSnapshot);
   return backtestRunDetailSchema.parse({
     ...toBacktestRun(run),
     drift: detail.drift,
-    // `backtest_run_series` stores the equity curve but not the price candles or the per-trade
-    // averages that `backtestResultSummarySchema` requires. Until those columns exist, the detail
-    // returns the run snapshot and its Library drift without a result summary.
-    result: null,
+    result: resultOf(detail),
+    executableDefinition: definition.success ? definition.data : null,
     engineVersion: run.engineVersion,
     currentEngineVersion: ENGINE_VERSION,
     ...(candleRange === null ? {} : { candleRange }),
@@ -268,10 +330,8 @@ function toBacktestTrade(row: BacktestTradeRow): BacktestTrade {
     pnlPercent: Number(row.pnlPercent),
     entryPrice: Number(row.entryPrice),
     exitPrice: Number(row.exitPrice),
-    // The shared trade contract has no nullable level, so a run without a risk setting shows the
-    // entry price for both levels; the stored column keeps the real absence.
-    stopLoss: Number(row.stopLoss ?? row.entryPrice),
-    takeProfit: Number(row.takeProfit ?? row.entryPrice),
+    stopLoss: row.stopLoss === null ? null : Number(row.stopLoss),
+    takeProfit: row.takeProfit === null ? null : Number(row.takeProfit),
     feeUsd: Number(row.feeUsd),
     slippageUsd: Number(row.slippageUsd),
     heldDuration: heldDurationLabel(row.openedTimeSec, row.closedTimeSec),
@@ -328,10 +388,13 @@ export function createBacktestService({
     }
 
     const unsaved = input.unsavedDefinition !== undefined || input.unsavedRules !== undefined;
+    const builtin = !unsaved && input.strategyName === 'MA Crossover';
     const rules =
       input.unsavedRules !== undefined && input.unsavedRules.length > 0
         ? input.unsavedRules
-        : [input.strategyName];
+        : builtin
+          ? ['LONG when MA(20) crosses above MA(50)', 'SHORT when MA(20) crosses below MA(50)']
+          : [input.strategyName];
     const kind =
       input.unsavedDefinition?.kind === 'composite'
         ? 'composite'
@@ -346,7 +409,20 @@ export function createBacktestService({
       strategyVersionSnapshot: unsaved ? 'unsaved' : 'built-in',
       strategyKindSnapshot: kind,
       rulesSnapshot: rules,
-      executableDefinitionSnapshot: input.unsavedDefinition ?? null,
+      executableDefinitionSnapshot:
+        input.unsavedDefinition ??
+        (builtin
+          ? {
+              kind: 'ma_crossover',
+              maType: 'sma',
+              fastPeriod: 20,
+              slowPeriod: 50,
+              signalMode: 'crossover',
+              allowShort: true,
+              stopLossPercent: null,
+              takeProfitPercent: null,
+            }
+          : null),
       ...runSettings,
     };
   }
@@ -497,7 +573,18 @@ export function createBacktestService({
     async getRunDetail(userId, runId) {
       const detail = await backtestRepository.findDetailByIdForUser(userId, runId);
       if (detail === null) throw runNotFound();
-      return toRunDetail(detail);
+      const mapped = toRunDetail(detail);
+      if (mapped.result !== null && mapped.result.totalTrades > 0) {
+        const trades = await backtestRepository.listTradesPage(
+          userId,
+          runId,
+          1,
+          mapped.result.totalTrades,
+        );
+        if (trades === null) throw runNotFound();
+        mapped.result.trades = trades.items.map(toBacktestTrade);
+      }
+      return mapped;
     },
 
     async listTrades(userId, runId, page, pageSize) {

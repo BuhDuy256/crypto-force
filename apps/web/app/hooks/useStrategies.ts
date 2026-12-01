@@ -9,6 +9,7 @@ import type {
   StrategyPreviewRequest,
   StrategyPreviewResponse,
   UpdateStrategyInput,
+  DeleteStrategyResponse,
 } from '@crypto-force/shared';
 import {
   clearCompositeDraft,
@@ -33,6 +34,8 @@ import {
   restoreStrategy,
   updateComposite,
   updateStrategy,
+  getStrategyDetail,
+  setSignalSource,
 } from '~/api/strategies';
 
 type StrategyListFilters = { kind?: 'all' | 'strategy' | 'composite'; q?: string };
@@ -40,7 +43,20 @@ type StrategyListFilters = { kind?: 'all' | 'strategy' | 'composite'; q?: string
 const strategyKeys = {
   all: ['strategies'] as const,
   list: (filters?: StrategyListFilters) => [...strategyKeys.all, 'list', filters ?? {}] as const,
+  detail: (id: string) => [...strategyKeys.all, 'detail', id] as const,
 };
+
+export function useStrategyDetail(id: string) {
+  return useQuery({
+    queryKey: strategyKeys.detail(id),
+    queryFn: ({ signal }) => getStrategyDetail(id, signal),
+  });
+}
+
+export function useSetSignalSource() {
+  const invalidate = useInvalidateStrategyLibrary();
+  return useMutation({ mutationFn: setSignalSource, onSuccess: invalidate });
+}
 
 export function useStrategyList(filters?: StrategyListFilters) {
   return useQuery<StrategyListResponse>({
@@ -72,7 +88,11 @@ export function useCreateStrategy() {
 
 export function useUpdateStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
-  return useMutation<StrategyLibraryItem, Error, { id: string; input: UpdateStrategyInput }>({
+  return useMutation<
+    StrategyLibraryItem,
+    Error,
+    { id: string; input: UpdateStrategyInput & { expectedRevision: number | undefined } }
+  >({
     mutationFn: ({ id, input }) => updateStrategy(id, input),
     onSuccess: invalidate,
   });
@@ -80,7 +100,11 @@ export function useUpdateStrategy() {
 
 export function useRenameStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
-  return useMutation<StrategyLibraryItem, Error, { id: string; input: RenameStrategyInput }>({
+  return useMutation<
+    StrategyLibraryItem,
+    Error,
+    { id: string; input: RenameStrategyInput & { expectedRevision: number | undefined } }
+  >({
     mutationFn: ({ id, input }) => renameStrategy(id, input),
     onSuccess: invalidate,
   });
@@ -96,7 +120,7 @@ export function useDuplicateStrategy() {
 
 export function useDeleteStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
-  return useMutation<{ deletedId: string }, Error, string>({
+  return useMutation<DeleteStrategyResponse, Error, string>({
     mutationFn: (id) => deleteStrategy(id),
     onSuccess: invalidate,
   });
@@ -120,7 +144,11 @@ export function useCreateComposite() {
 
 export function useUpdateComposite() {
   const invalidate = useInvalidateStrategyLibrary();
-  return useMutation<StrategyLibraryItem, Error, { id: string; input: CompositeInput }>({
+  return useMutation<
+    StrategyLibraryItem,
+    Error,
+    { id: string; input: CompositeInput & { expectedRevision: number | undefined } }
+  >({
     mutationFn: ({ id, input }) => updateComposite(id, input),
     onSuccess: invalidate,
   });
@@ -138,10 +166,12 @@ function formatClockTime(date: Date): string {
  * Blocked or full browser storage leaves the page working without draft recovery.
  */
 export function useStrategyDraftSync({
+  ownerId,
   current,
   baseline,
   enabled,
 }: {
+  ownerId: string;
   current: Omit<StrategyDraftSnapshot, 'savedAt'>;
   baseline: Omit<StrategyDraftSnapshot, 'savedAt'>;
   enabled: boolean;
@@ -149,21 +179,26 @@ export function useStrategyDraftSync({
   const currentKey = JSON.stringify(current);
   const baselineKey = JSON.stringify(baseline);
   useEffect(() => {
+    if (ownerId === '') return;
     const currentDraft = JSON.parse(currentKey) as Omit<StrategyDraftSnapshot, 'savedAt'>;
     const baselineDraft = JSON.parse(baselineKey) as Omit<StrategyDraftSnapshot, 'savedAt'>;
     try {
       if (enabled && isStrategyDraftDirty(currentDraft, baselineDraft)) {
-        writeStrategyDraft(window.localStorage, {
-          ...currentDraft,
-          savedAt: formatClockTime(new Date()),
-        });
+        writeStrategyDraft(
+          window.localStorage,
+          {
+            ...currentDraft,
+            savedAt: formatClockTime(new Date()),
+          },
+          ownerId,
+        );
         return;
       }
-      clearStrategyDraft(window.localStorage);
+      clearStrategyDraft(window.localStorage, ownerId);
     } catch {
       // The draft is a convenience. A blocked or full storage must not stop the page.
     }
-  }, [currentKey, baselineKey, enabled]);
+  }, [ownerId, currentKey, baselineKey, enabled]);
 }
 
 /**

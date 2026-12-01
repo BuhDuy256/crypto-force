@@ -6,7 +6,7 @@ export default defineConfig({
   resolve: { alias: { '~': fileURLToPath(new URL('./app', import.meta.url)) } },
   // A test without an assertion cannot fail; Vitest fails it.
   test: {
-    include: ['app/**/*.test.ts', 'mocks/**/*.test.ts'],
+    include: ['app/**/*.test.ts', 'app/**/*.test.tsx', 'mocks/**/*.test.ts'],
     expect: { requireAssertions: true },
   },
 });

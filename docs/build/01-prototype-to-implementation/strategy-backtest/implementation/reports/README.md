@@ -36,3 +36,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 30   | [Strategy, Composite, and Backtest HTTP routes](task-30-strategy-and-backtest-http-routes.md)               |
 | 31 | [Backtest WebSocket gateway](task-31-backtest-ws-gateway.md) |
 | 32 | [Worker job consumer](task-32-worker-job-consumer.md) |
+| 33 | [Web API, Backtest WebSocket, and Sign out](task-33-web-real-api-ws-and-signout.md) |

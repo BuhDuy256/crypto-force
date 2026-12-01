@@ -1,5 +1,6 @@
 import { useState, type JSX } from 'react';
 import type { CompositeInput, StrategyLibraryItem } from '@crypto-force/shared';
+import { toCompositeStrategyDefinition } from '@crypto-force/shared';
 import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
@@ -151,7 +152,10 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
 
   const ownerId = layoutData?.user.id ?? '';
   const items = listQuery.data?.items ?? [];
-  const editItem = editId === null ? null : (items.find((item) => item.id === editId) ?? null);
+  const currentItem = editId === null ? null : (items.find((item) => item.id === editId) ?? null);
+  const [editSnapshot, setEditSnapshot] = useState<StrategyLibraryItem | null>(currentItem);
+  if (editSnapshot === null && currentItem !== null) setEditSnapshot(currentItem);
+  const editItem = editSnapshot ?? currentItem;
   const editLoading =
     editId !== null &&
     (listQuery.isPending ||
@@ -286,10 +290,14 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
       const saved =
         editItem === null
           ? await createMutation.mutateAsync(input)
-          : await updateMutation.mutateAsync({ id: editItem.id, input });
+          : await updateMutation.mutateAsync({
+              id: editItem.id,
+              input: { ...input, expectedRevision: editItem.revision },
+            });
       await listQuery.refetch();
 
       setFormOverride(formFromItem(saved));
+      setEditSnapshot(saved);
       setRecoveryIgnored(true);
       setNoticeHidden(true);
       clearOwnerDraft();
@@ -338,6 +346,7 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
         from: 'the Composite builder (current settings)',
         strategyName: editItem?.name ?? autoCompositeName(input.blocks),
         unsavedRules: compositeRules(input),
+        unsavedDefinition: toCompositeStrategyDefinition(input),
       },
     });
   }

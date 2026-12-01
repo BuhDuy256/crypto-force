@@ -8,6 +8,8 @@ import type {
 import { Check, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { useEquityDrawdownChart, usePriceTradesChart } from '~/hooks/useBacktestCharts';
+import { useBacktestTrades } from '~/hooks/useBacktests';
+import { Alert, AlertDescription } from '~/components/ui/alert';
 import { cn } from '~/utils/cn';
 import { formatRunPeriod } from '~/utils/strategy-draft';
 import { BacktestTradesTable } from './BacktestTradesTable';
@@ -510,6 +512,8 @@ function BacktestResultsContent({
   onRunAgain,
   onRevertInputs,
 }: BacktestResultsContentProps) {
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 10 });
+  const tradesQuery = useBacktestTrades(run.id, pagination.page, pagination.pageSize);
   return (
     <div className="flex flex-col gap-4">
       {isStale ? (
@@ -538,6 +542,34 @@ function BacktestResultsContent({
 
       <div className={cn('flex flex-col gap-4', isStale && 'opacity-60')}>
         <Summary run={run} result={result} metaPrefix={metaPrefix} />
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border p-4 text-sm">
+          <div>
+            <dt className="text-muted-foreground">Score</dt>
+            <dd>{result.score?.toFixed(1) ?? 'Unavailable'}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Profit factor</dt>
+            <dd>{result.profitFactor?.toFixed(2) ?? 'Unavailable'}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Sharpe ratio</dt>
+            <dd>{result.sharpeRatio?.toFixed(2) ?? 'Unavailable'}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Engine version</dt>
+            <dd>{run.engineVersion ?? 'Unavailable'}</dd>
+          </div>
+          {run.candleRange ? (
+            <div>
+              <dt className="text-muted-foreground">Candle range</dt>
+              <dd>
+                {new Date(run.candleRange.firstTimeSec * 1000).toISOString()} →{' '}
+                {new Date(run.candleRange.lastTimeSec * 1000).toISOString()} ·{' '}
+                {run.candleRange.candleCount} candles · {run.candleRange.missingCandleCount} missing
+              </dd>
+            </div>
+          ) : null}
+        </dl>
         <div className="flex flex-wrap gap-4">
           <div className="min-w-0 flex-[1.3] basis-80">
             <CostsCard run={run} result={result} />
@@ -548,7 +580,32 @@ function BacktestResultsContent({
         </div>
         <EquityCard result={result} />
         <PriceCard run={run} result={result} />
-        <BacktestTradesTable trades={result.trades} />
+        {tradesQuery.isError ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              Trades could not load.{' '}
+              <Button
+                variant="link"
+                onClick={() => {
+                  void tradesQuery.refetch();
+                }}
+              >
+                Try again
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        <BacktestTradesTable
+          trades={tradesQuery.data?.items ?? []}
+          isLoading={tradesQuery.isFetching}
+          serverPagination={{
+            ...pagination,
+            total: tradesQuery.data?.total ?? result.totalTrades,
+            onChange(page, pageSize) {
+              setPagination({ page, pageSize });
+            },
+          }}
+        />
       </div>
     </div>
   );
@@ -572,9 +629,20 @@ export function BacktestResultsSection({
   onRevertInputs?: () => void;
 }): JSX.Element {
   const result = run.result;
-  if (result === null) return <></>;
+  if (result === null)
+    return run.status === 'completed' ? (
+      <Alert>
+        <AlertDescription>
+          Stored chart data is unavailable for this run. Engine version:{' '}
+          {run.engineVersion ?? 'Unavailable'}.
+        </AlertDescription>
+      </Alert>
+    ) : (
+      <></>
+    );
   return (
     <BacktestResultsContent
+      key={run.id}
       metaPrefix={metaPrefix}
       run={run}
       result={result}

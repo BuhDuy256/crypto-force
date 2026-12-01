@@ -70,7 +70,9 @@ export function createWorkerBacktestRepository(pool: Pool) {
       userId: string,
     ): Promise<WorkerBacktestSnapshot | null> {
       const result = await pool.query<Record<string, unknown>>(
-        "SELECT * FROM backtest_runs WHERE id = $1 AND user_id = $2 AND status = 'running'",
+        `SELECT *, to_char(from_date, 'YYYY-MM-DD') AS from_date,
+        to_char(to_date, 'YYYY-MM-DD') AS to_date
+        FROM backtest_runs WHERE id = $1 AND user_id = $2 AND status = 'running'`,
         [runId, userId],
       );
       const row = result.rows[0];
@@ -84,7 +86,8 @@ export function createWorkerBacktestRepository(pool: Pool) {
     },
     async loadRun(runId: string): Promise<BacktestRun | null> {
       const result = await pool.query<Record<string, unknown>>(
-        'SELECT * FROM backtest_runs WHERE id = $1',
+        `SELECT *, to_char(from_date, 'YYYY-MM-DD') AS from_date,
+        to_char(to_date, 'YYYY-MM-DD') AS to_date FROM backtest_runs WHERE id = $1`,
         [runId],
       );
       return result.rows[0] ? runFromRow(result.rows[0]) : null;
@@ -223,7 +226,8 @@ export function createWorkerBacktestRepository(pool: Pool) {
       maxStartedBefore: Date,
     ): Promise<OrphanCandidate[]> {
       const result = await pool.query<Record<string, unknown>>(
-        `SELECT *,
+        `SELECT *, to_char(from_date, 'YYYY-MM-DD') AS from_date,
+        to_char(to_date, 'YYYY-MM-DD') AS to_date,
         (last_heartbeat_at IS NOT NULL AND last_heartbeat_at < $1) AS heartbeat_stale, started_at < $2 AS runtime_exceeded
         FROM backtest_runs WHERE status = 'running' AND (started_at < $1 OR started_at < $2)`,
         [staleBefore, maxStartedBefore],

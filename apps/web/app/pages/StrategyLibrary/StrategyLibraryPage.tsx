@@ -9,31 +9,13 @@ import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useReturnFocus } from '~/hooks/useReturnFocus';
-import { useStrategyList } from '~/hooks/useStrategies';
+import { useStrategyList, useSetSignalSource } from '~/hooks/useStrategies';
 import { cn } from '~/utils/cn';
 import { StrategyDetailDrawer } from './components/StrategyDetailDrawer';
 
 type LibraryFilter = 'all' | 'strategy' | 'composite';
 
-const SIGNAL_SOURCE_STORAGE_KEY = 'cf.signal-source-id';
 const SKELETON_ROWS = [0, 1, 2, 3];
-
-function readSignalSourceId(): string | null {
-  try {
-    return window.localStorage.getItem(SIGNAL_SOURCE_STORAGE_KEY);
-  } catch {
-    // A blocked storage only keeps the signal source for this visit.
-    return null;
-  }
-}
-
-function writeSignalSourceId(id: string): void {
-  try {
-    window.localStorage.setItem(SIGNAL_SOURCE_STORAGE_KEY, id);
-  } catch {
-    // A blocked storage only keeps the signal source for this visit.
-  }
-}
 
 function matchesSearch(item: StrategyLibraryItem, query: string): boolean {
   if (query === '') return true;
@@ -57,7 +39,7 @@ export function StrategyLibraryPage(): JSX.Element {
   const items = query.data?.items ?? [];
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [search, setSearch] = useState('');
-  const [signalSourceId, setSignalSourceId] = useState<string | null>(readSignalSourceId);
+  const signalSource = useSetSignalSource();
   const [duplicatedItem, setDuplicatedItem] = useState<StrategyLibraryItem | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -68,7 +50,7 @@ export function StrategyLibraryPage(): JSX.Element {
   const visibleItems = items.filter(
     (item) => (filter === 'all' || item.kind === filter) && matchesSearch(item, normalizedSearch),
   );
-  const signalSourceItem = items.find((item) => item.id === signalSourceId) ?? null;
+  const signalSourceItem = items.find((item) => item.isSignalSource === true) ?? null;
   const signalSourceLabel = signalSourceItem?.name ?? 'MA Crossover (built-in)';
 
   const openId = searchParams.get('open');
@@ -110,14 +92,19 @@ export function StrategyLibraryPage(): JSX.Element {
   }
 
   function handleUseAsSignalSource(item: StrategyLibraryItem): void {
-    setSignalSourceId(item.id);
-    writeSignalSourceId(item.id);
-    toast(`${item.name} is now the Realtime signal source.`, {
-      action: {
-        label: 'Open Realtime',
-        onClick: () => {
-          void navigate('/realtime');
-        },
+    signalSource.mutate(item.id, {
+      onError(error) {
+        toast.error(error.message);
+      },
+      onSuccess() {
+        toast(`${item.name} is now the Realtime signal source.`, {
+          action: {
+            label: 'Open Realtime',
+            onClick: () => {
+              void navigate('/realtime');
+            },
+          },
+        });
       },
     });
   }

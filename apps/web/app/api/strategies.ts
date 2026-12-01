@@ -7,6 +7,8 @@ import {
   strategyPreviewRequestSchema,
   strategyPreviewResponseSchema,
   updateStrategyInputSchema,
+  deleteStrategyResponseSchema,
+  strategyDetailResponseSchema,
   type CompositeInput,
   type CreateStrategyInput,
   type RenameStrategyInput,
@@ -15,14 +17,14 @@ import {
   type StrategyPreviewRequest,
   type StrategyPreviewResponse,
   type UpdateStrategyInput,
+  type DeleteStrategyResponse,
+  type StrategyDetailResponse,
 } from '@crypto-force/shared';
 import { z } from 'zod';
 
 const errorEnvelopeSchema = z.strictObject({
   error: z.strictObject({ code: z.string().min(1), message: z.string().min(1) }),
 });
-
-const deleteStrategyResponseSchema = z.strictObject({ deletedId: z.string().min(1) });
 
 /**
  * Failed Strategy request. `code` is the API error code, `INVALID_RESPONSE` when the response
@@ -146,7 +148,32 @@ export async function duplicateStrategy(id: string): Promise<StrategyLibraryItem
   );
 }
 
-export async function deleteStrategy(id: string): Promise<{ deletedId: string }> {
+export async function getStrategyDetail(
+  id: string,
+  signal?: AbortSignal,
+): Promise<StrategyDetailResponse> {
+  const result = await request(
+    `/api/strategies/${encodeURIComponent(id)}`,
+    jsonRequest('GET'),
+    signal,
+  );
+  const parsed = strategyDetailResponseSchema.safeParse(result.body);
+  if (!parsed.success)
+    throw new StrategyApiError(
+      'INVALID_RESPONSE',
+      'The server response is invalid.',
+      result.status,
+    );
+  return parsed.data;
+}
+
+export async function setSignalSource(id: string): Promise<StrategyLibraryItem> {
+  return readItem(
+    await request(`/api/strategies/${encodeURIComponent(id)}/signal-source`, jsonRequest('POST')),
+  );
+}
+
+export async function deleteStrategy(id: string): Promise<DeleteStrategyResponse> {
   const result = await request(`/api/strategies/${encodeURIComponent(id)}`, jsonRequest('DELETE'));
   const parsed = deleteStrategyResponseSchema.safeParse(result.body);
   if (!parsed.success) {

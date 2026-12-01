@@ -24,6 +24,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Changed
 
+- Strategy Library và Backtest dùng API thật, cập nhật tiến độ qua WebSocket, tải trades theo trang và xóa draft theo user khi Sign out.
 - UI Strategy Engine, Library, Composite và Backtest: hoàn thành Phase 1c (review UI trên ba kích thước và xử lý toàn bộ findings đã ghi nhận).
 - `pnpm check` gom typecheck, lint, kiểm ranh giới layer và export thừa, testware, tài liệu và formatting. CI chạy cùng bộ kiểm và integration test.
 

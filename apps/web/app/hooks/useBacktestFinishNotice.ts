@@ -1,20 +1,58 @@
-import { useEffect, useRef } from 'react';
-import type { BacktestRun } from '@crypto-force/shared';
+import { useCallback, useEffect, useRef } from 'react';
+import type { BacktestRun, BacktestWsServerEvent } from '@crypto-force/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { getBacktestRun } from '~/api/backtest';
-import { backtestKeys } from './useBacktests';
+import { backtestKeys, useBacktestRealtime } from './useBacktests';
 
 const NOTICE_DURATION_MS = 8000;
 
 /**
  * Shows a toast when the running backtest finishes or fails, on any workspace screen.
- * A cancelled run gets no toast, because the person who cancelled it already sees a message.
+ * WebSocket events and polling share a notice guard for each terminal run.
  */
 export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const noticed = useRef(new Set<string>());
+  const notify = useCallback(
+    (run: BacktestRun) => {
+      if (run.status === 'running' || noticed.current.has(run.id)) return;
+      noticed.current.add(run.id);
+      const options = {
+        id: `backtest-terminal:${run.id}`,
+        duration: NOTICE_DURATION_MS,
+        action: {
+          label: 'View run',
+          onClick: () => {
+            void navigate(`/backtest?view=runs&run=${encodeURIComponent(run.id)}`);
+          },
+        },
+      };
+      if (run.status === 'completed')
+        toast.success(`Backtest ${run.id} finished: ${run.resultLabel}.`, options);
+      else if (run.status === 'failed')
+        toast.error(
+          run.failureReason ?? `Backtest ${run.id} failed. Open the run to see why.`,
+          options,
+        );
+      else toast.info(`Backtest ${run.id} was cancelled.`, options);
+    },
+    [navigate],
+  );
+  const onEvent = useCallback(
+    (event: BacktestWsServerEvent) => {
+      if (
+        event.type === 'backtest_completed' ||
+        event.type === 'backtest_failed' ||
+        event.type === 'backtest_cancelled'
+      )
+        notify(event.run);
+    },
+    [notify],
+  );
+  useBacktestRealtime(onEvent);
   const lastRunningId = useRef<string | null>(null);
   const runningId = activeRun?.status === 'running' ? activeRun.id : null;
 
@@ -23,9 +61,6 @@ export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
     lastRunningId.current = runningId;
     if (previousId === null || previousId === runningId) return;
 
-    const openRun = (id: string): void => {
-      void navigate(`/backtest?view=runs&run=${encodeURIComponent(id)}`);
-    };
     let ignore = false;
     queryClient
       .query({
@@ -35,23 +70,7 @@ export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
       })
       .then((run) => {
         if (ignore) return;
-        const action = {
-          label: 'View run',
-          onClick: () => {
-            openRun(run.id);
-          },
-        };
-        if (run.status === 'completed') {
-          toast.success(`Backtest ${run.id} finished: ${run.resultLabel}.`, {
-            action,
-            duration: NOTICE_DURATION_MS,
-          });
-        } else if (run.status === 'failed') {
-          toast.error(`Backtest ${run.id} failed. Open the run to see why.`, {
-            action,
-            duration: NOTICE_DURATION_MS,
-          });
-        }
+        notify(run);
       })
       .catch(() => {
         // The run list still shows the final status when the detail request fails.
@@ -59,5 +78,5 @@ export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
     return () => {
       ignore = true;
     };
-  }, [runningId, queryClient, navigate]);
+  }, [runningId, queryClient, notify]);
 }

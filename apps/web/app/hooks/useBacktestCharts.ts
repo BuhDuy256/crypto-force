@@ -563,7 +563,7 @@ export function usePriceTradesChart(input: {
       }),
     ];
     const firstTrade = visibleTrades[0];
-    if (firstTrade !== undefined) {
+    if (firstTrade !== undefined && firstTrade.stopLoss !== null) {
       priceLines.current.push(
         current.candles.createPriceLine({
           price: firstTrade.stopLoss,
@@ -573,6 +573,10 @@ export function usePriceTradesChart(input: {
           axisLabelVisible: true,
           title: 'Stop loss',
         }),
+      );
+    }
+    if (firstTrade !== undefined && firstTrade.takeProfit !== null) {
+      priceLines.current.push(
         current.candles.createPriceLine({
           price: firstTrade.takeProfit,
           color: token(style, '--success'),

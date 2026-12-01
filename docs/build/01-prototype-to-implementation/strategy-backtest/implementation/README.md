@@ -106,7 +106,7 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 30   | 5     | Done      | [Strategy, Composite, and Backtest HTTP routes](plan/task-30-strategy-and-backtest-http-routes.md)                      | [Task 30 report](reports/task-30-strategy-and-backtest-http-routes.md)       |
 | 31   | 5     | Done   | [Backtest WebSocket gateway (`/api/backtests/ws`)](plan/task-31-backtest-ws-gateway.md)                                 | [Task 31 report](reports/task-31-backtest-ws-gateway.md) |
 | 32   | 5     | Done | [Worker job consumer, persistence writer, and orphan sweeper](plan/task-32-worker-backtest-job-and-sweeper.md)          | [Task 32 report](reports/task-32-worker-job-consumer.md) |
-| 33   | 5     | Pending   | [Web real API, Backtest WebSocket, and Sign-out integration](plan/task-33-web-real-api-ws-and-signout.md)               | Pending                                                                      |
+| 33 | 5 | Done | [Web real API, Backtest WebSocket, and Sign-out integration](plan/task-33-web-real-api-ws-and-signout.md) | [Report](reports/task-33-web-real-api-ws-and-signout.md) |
 | 34   | 5     | Pending   | [Full-stack Playwright E2E and Phase 5 exit verification](plan/task-34-phase5-e2e-and-exit-verification.md)             | Pending                                                                      |
 
 ## Phase 1b Decisions

@@ -429,7 +429,16 @@ describe('Backtest service', () => {
       strategyOrigin: 'builtin',
       strategyVersionSnapshot: 'built-in',
       strategyKindSnapshot: 'builtin',
-      executableDefinitionSnapshot: null,
+      executableDefinitionSnapshot: {
+        kind: 'ma_crossover',
+        maType: 'sma',
+        fastPeriod: 20,
+        slowPeriod: 50,
+        signalMode: 'crossover',
+        allowShort: true,
+        stopLossPercent: null,
+        takeProfitPercent: null,
+      },
     });
   });
 

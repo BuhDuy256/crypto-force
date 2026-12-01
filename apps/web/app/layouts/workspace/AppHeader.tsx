@@ -19,7 +19,7 @@ import { MobileNav } from './MobileNav';
 import { isTabActive, WORKSPACE_TABS } from './tabs';
 
 interface AppHeaderProps {
-  user: { name: string; email: string };
+  user: { id: string; name: string; email: string };
 }
 
 const tabClass =
@@ -31,7 +31,7 @@ const tabClass =
  */
 export function AppHeader({ user }: AppHeaderProps) {
   const { pathname } = useLocation();
-  const signOut = useSignOut();
+  const signOut = useSignOut(user.id);
   const activeQuery = useActiveBacktest();
   const activeRun = activeQuery.data?.run ?? null;
   const runningRun = activeRun?.status === 'running' ? activeRun : null;
@@ -39,7 +39,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
   const onSignOut = () => {
-    if (runningRun === null) {
+    if (!signOut.requiresConfirmation(activeRun)) {
       signOut.mutate();
       return;
     }

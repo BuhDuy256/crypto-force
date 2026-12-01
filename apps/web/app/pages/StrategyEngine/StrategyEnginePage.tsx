@@ -4,7 +4,12 @@ import type {
   StrategyLibraryItem,
   StrategyPreviewResponse,
 } from '@crypto-force/shared';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import {
+  executableStrategyDefinitionSchema,
+  type ExecutableStrategyDefinition,
+} from '@crypto-force/shared';
+import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router';
+import type { clientLoader as workspaceLayoutLoader } from '~/routes/workspace-layout';
 import { toast } from 'sonner';
 import { Button } from '~/components/ui/button';
 import {
@@ -99,6 +104,25 @@ function rulesForSave(preview: StrategyPreviewResponse, hasShort: boolean): stri
   return preview.rules.filter((rule) => rule.trim() !== preview.shortRuleText.trim());
 }
 
+function definitionForSave(
+  preview: StrategyPreviewResponse,
+  hasShort: boolean,
+): ExecutableStrategyDefinition | null {
+  try {
+    const definition = executableStrategyDefinitionSchema.parse(
+      JSON.parse(preview.definitionJson) as unknown,
+    );
+    return definition.kind === 'composite'
+      ? {
+          ...definition,
+          blocks: definition.blocks.map((block) => ({ ...block, allowShort: hasShort })),
+        }
+      : { ...definition, allowShort: hasShort };
+  } catch {
+    return null;
+  }
+}
+
 /** Returns the name, or the name with the first free number when the library already has it. */
 function freeName(base: string, items: StrategyLibraryItem[], exceptId: string | null): string {
   const taken = new Set(
@@ -133,7 +157,7 @@ function previewFromItem(item: StrategyLibraryItem): StrategyPreviewResponse {
       'No timeframe or pairs are stored with this example preview. Confirm the intended markets.',
     ],
     definitionJson: JSON.stringify(
-      { name: item.name, version: item.version, rules: item.rules },
+      item.executableDefinition ?? { name: item.name, version: item.version, rules: item.rules },
       null,
       2,
     ),
@@ -148,22 +172,33 @@ function previewFromItem(item: StrategyLibraryItem): StrategyPreviewResponse {
 }
 
 export function StrategyEnginePage(): JSX.Element {
+  const workspace = useRouteLoaderData<typeof workspaceLayoutLoader>('routes/workspace-layout');
+  const ownerId = workspace?.user.id ?? '';
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
 
-  return <StrategyEngineContent key={editId ?? 'new'} editId={editId} />;
+  return (
+    <StrategyEngineContent
+      key={`${ownerId}:${editId ?? 'new'}`}
+      editId={editId}
+      ownerId={ownerId}
+    />
+  );
 }
 
-function StrategyEngineContent({ editId }: { editId: string | null }) {
+function StrategyEngineContent({ editId, ownerId }: { editId: string | null; ownerId: string }) {
   const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
   const listQuery = useStrategyList();
   const items = listQuery.data?.items ?? [];
   const totalCount = listQuery.data?.totalCount ?? 0;
-  const editItem = editId === null ? null : (items.find((item) => item.id === editId) ?? null);
+  const currentItem = editId === null ? null : (items.find((item) => item.id === editId) ?? null);
+  const [editSnapshot, setEditSnapshot] = useState<StrategyLibraryItem | null>(currentItem);
+  if (editSnapshot === null && currentItem !== null) setEditSnapshot(currentItem);
+  const editItem = editSnapshot ?? currentItem;
 
   const [initialDraft] = useState<StrategyDraftSnapshot | null>(() => {
-    const draft = readStrategyDraft(window.localStorage);
+    const draft = readStrategyDraft(window.localStorage, ownerId);
     return draft !== null && draft.editId === editId ? draft : null;
   });
   const [draftActive, setDraftActive] = useState(initialDraft !== null);
@@ -192,6 +227,7 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   useStrategyDraftSync({
+    ownerId,
     current: toDraftContent(form, editId),
     baseline: toDraftContent(baseline, editId),
     enabled: editId === null || editItem !== null || draftActive,
@@ -301,7 +337,7 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
   }
 
   function handleDiscardDraft(): void {
-    clearStrategyDraft(window.localStorage);
+    clearStrategyDraft(window.localStorage, ownerId);
     setDraftActive(false);
     setDraftBannerVisible(false);
     setFormOverride(null);
@@ -317,12 +353,12 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
       setStopEditOpen(true);
       return;
     }
-    clearStrategyDraft(window.localStorage);
+    clearStrategyDraft(window.localStorage, ownerId);
     void navigate('/library');
   }
 
   function handleDiscardChanges(): void {
-    clearStrategyDraft(window.localStorage);
+    clearStrategyDraft(window.localStorage, ownerId);
     setStopEditOpen(false);
     void navigate('/library');
   }
@@ -342,6 +378,11 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
       return;
     }
 
+    const executableDefinition = definitionForSave(preview, form.hasShort);
+    if (executableDefinition === null) {
+      toast.error('Generate a new preview before saving this strategy.');
+      return;
+    }
     const input = {
       name: trimmedName,
       inputMode: form.inputMode,
@@ -350,18 +391,23 @@ function StrategyEngineContent({ editId }: { editId: string | null }) {
       tags: form.tags,
       includeShortExample: form.hasShort,
       rules: rulesForSave(preview, form.hasShort),
+      executableDefinition,
     };
 
     try {
       const saved =
         editItem === null
           ? await createMutation.mutateAsync(input)
-          : await updateMutation.mutateAsync({ id: editItem.id, input });
+          : await updateMutation.mutateAsync({
+              id: editItem.id,
+              input: { ...input, expectedRevision: editItem.revision },
+            });
 
-      clearStrategyDraft(window.localStorage);
+      clearStrategyDraft(window.localStorage, ownerId);
       setDraftActive(false);
       setDraftBannerVisible(false);
       setSavedBaseline(formFromItem(saved));
+      setEditSnapshot(saved);
       setFormOverride(formFromItem(saved));
       setPreviewState(undefined);
       setJustSaved(true);
