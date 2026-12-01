@@ -50,7 +50,7 @@ Read this file to implement the Drizzle repository for versioned Strategy Librar
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing repository integration tests**
+- [x] **Step 1: Write failing repository integration tests**
 
 Create `apps/api/test/strategy-backtest/strategy-repository.test.ts` testing:
 1. Create, edit, and rename: edit increments patch version (`1.0.0` to `1.0.1`) and appends a `strategy_versions` row. Rename keeps `1.0.1` unchanged.
@@ -63,11 +63,11 @@ Create `apps/api/test/strategy-backtest/strategy-repository.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-repository.test.ts`.
 Expected: FAIL with exit 1 on missing repository module.
 
-- [ ] **Step 2: Implement `StrategyRepository`**
+- [x] **Step 2: Implement `StrategyRepository`**
 
 Create `apps/api/src/repositories/strategy.repository.ts` using Drizzle transactions, `sql` advisory locks, and PostgreSQL error code `23505` mapping to `STRATEGY_NAME_TAKEN`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-repository.test.ts`.
 Expected: PASS with exit 0.
@@ -81,6 +81,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.
