@@ -74,7 +74,7 @@ Read this file to implement the River AI HTTP adapter with strict Zod validation
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing offline and live extractor tests**
+- [x] **Step 1: Write failing offline and live extractor tests**
 
 Create `apps/api/test/strategy-backtest/river-strategy-extractor.test.ts` with an injected `fetch` double covering:
 1. Missing `apiKey` throws `PREVIEW_PROVIDER_UNAVAILABLE` with zero `fetch` calls.
@@ -95,11 +95,11 @@ Create `apps/api/test/strategy-backtest/river-strategy-extractor.live.test.ts`. 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/river-strategy-extractor.test.ts`.
 Expected: FAIL with exit 1 on missing `river-strategy-extractor`.
 
-- [ ] **Step 2: Implement `river-strategy-extractor.ts`**
+- [x] **Step 2: Implement `river-strategy-extractor.ts`**
 
 Create `apps/api/src/providers/strategy/river-strategy-extractor.ts`.
 
-- [ ] **Step 3: Run offline unit tests and lint**
+- [x] **Step 3: Run offline unit tests and lint**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/river-strategy-extractor.test.ts`.
 Expected: PASS with exit 0.
@@ -110,7 +110,7 @@ Expected: exit 0.
 Run: `pnpm exec eslint apps/api/src/providers/strategy/river-strategy-extractor.ts apps/api/test/strategy-backtest/river-strategy-extractor.test.ts apps/api/test/strategy-backtest/river-strategy-extractor.live.test.ts`.
 Expected: exit 0.
 
-- [ ] **Step 4: Run live River AI integration tests**
+- [x] **Step 4: Run live River AI integration tests**
 
 Run (Git Bash): `RIVER_LIVE_TEST=true pnpm --filter @crypto-force/api test -- test/strategy-backtest/river-strategy-extractor.live.test.ts`.
 Expected: PASS with exit 0 across all 4 live tests. Record model, prompt version, latency, and token usage in the report without printing `RIVER_API_KEY`.
@@ -118,6 +118,6 @@ Expected: PASS with exit 0 across all 4 live tests. Record model, prompt version
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 5: Review, report, commit, and stop**
+- [x] **Step 5: Review, report, commit, and stop**
 
 Do the Phase 5b completion step in `README.md`.
