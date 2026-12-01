@@ -41,3 +41,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 35 | [Shared rule-set, preview, and River AI environment contracts](task-35-shared-ruleset-preview-and-river-env.md) |
 | 36 | [Rule-set strategy plugin and dedicated exit signals in engine](task-36-engine-ruleset-and-exit-signals.md) |
 | 37 | [River AI strategy extractor provider](task-37-river-ai-strategy-extractor.md) |
+| 38 | [Strategy service River AI wiring and HTTP contract tests](task-38-strategy-service-river-ai-wiring.md) |

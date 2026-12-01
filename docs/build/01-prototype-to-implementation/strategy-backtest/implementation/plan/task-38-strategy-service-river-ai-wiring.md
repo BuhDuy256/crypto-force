@@ -58,7 +58,7 @@ Read this file to replace regex preview extraction in `StrategyService` with `St
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing service and HTTP contract tests**
+- [x] **Step 1: Write failing service and HTTP contract tests**
 
 Update `apps/api/test/strategy-backtest/strategy-service.test.ts` and `apps/api/test/strategy-backtest/http-contracts.test.ts` to test:
 1. Prompt preview calls `strategyAiExtractor` and returns `rule_set` `definitionJson`, `longRules`, `exitSummary`, `notConverted`, `timeframeAssumed: false`, `pairsAssumed: true`, `canSave: true`.
@@ -70,11 +70,11 @@ Update `apps/api/test/strategy-backtest/strategy-service.test.ts` and `apps/api/
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-service.test.ts`.
 Expected: FAIL with exit 1 because `createStrategyService` still uses regex extraction and lacks `strategyAiExtractor`.
 
-- [ ] **Step 2: Implement `StrategyService` AI wiring and `apps/api/src/index.ts`**
+- [x] **Step 2: Implement `StrategyService` AI wiring and `apps/api/src/index.ts`**
 
 Update `apps/api/src/services/strategy.service.ts` and `apps/api/src/index.ts`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/`.
 Expected: PASS with exit 0.
@@ -88,6 +88,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5b completion step in `README.md`.

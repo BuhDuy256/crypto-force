@@ -1,37 +1,50 @@
 // Behaviour of the Strategy and Composite service: the per-account preview and backtest rate
-// limits, the URL import boundary, composite weight normalization and naming, and the mapping of
-// repository and fetch errors to the HTTP contract. The rate-limit service runs on the real
-// PostgreSQL test database that `apps/api/test/global-setup.ts` rebuilds from `apps/api/drizzle/`;
-// every other collaborator is a fake passed through the factory parameters. The repository fakes do
-// not model the unique name index, the 200-item capacity, or the row lock; the rate-limit test uses
-// the real repository for the atomic window.
+// limits, AI strategy extraction via `StrategyAiExtractor`, the URL import boundary and shared
+// 60-second deadline, `canSave` blocking checks, structured `strategy.preview_ai` logging without
+// leaking prompt or HTML text, composite weight normalization and naming, and mapping of
+// repository, fetch, and extractor errors to the HTTP contract. The rate-limit service runs on the
+// real PostgreSQL test database that `apps/api/test/global-setup.ts` rebuilds from
+// `apps/api/drizzle/`; every other collaborator is a fake passed through the factory parameters.
+// The repository fakes do not model the unique name index, the 200-item capacity, or the row lock;
+// the rate-limit test uses the real repository for the atomic window.
 //
 // How these tests run: `pnpm db:up`, then
 // `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-service.test.ts`.
 // Expected values come from
 // `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-28-strategy-and-rate-limit-services.md`,
-// the error table in `docs/architecture/22-api-endpoints.md`, the rate-limit decision in
-// `docs/architecture/23-security.md`, and BT-66 and SE-69 in `docs/UCs/backtest.md` and
-// `docs/UCs/strategy-engine.md`.
+// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-38-strategy-service-river-ai-wiring.md`,
+// the error table in `docs/architecture/22-api-endpoints.md`, ADR-021 in
+// `docs/architecture/30-decisions.md`, the rate-limit decision in
+// `docs/architecture/23-security.md`, and BT-66, SE-37 to SE-42, SE-69, and SE-99, SE-100 in
+// `docs/UCs/backtest.md` and `docs/UCs/strategy-engine.md`.
 //
 // Each test failed on a product mutant before the change was accepted: MAX_REQUESTS 10 -> 11, a
 // preview key without the `api:` prefix, and a reset branch that never resets broke the rate-limit
-// test; URL_NOT_PUBLIC 400 -> 422, PREVIEW_UNREADABLE_PAGE 422 -> 500, and PREVIEW_NO_STRATEGY
-// 422 -> 400 broke the URL test; a no-op weight normalizer and no name retry broke the composite
-// tests; STRATEGY_CONFLICT 409 -> 410 and a missing kind guard broke the error-mapping test; and a
-// null summary, an ASCII minus, or a first-run lookup broke the list test. The command and results
-// are in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-28-strategy-and-rate-limit-services.md`.
+// test; URL_NOT_PUBLIC 400 -> 422, PREVIEW_UNREADABLE_PAGE 422 -> 500, and
+// PREVIEW_INVALID_RESPONSE 502 -> 500 broke the error-mapping test; passing `previewTimeoutMs`
+// instead of `remainingMs` and disabling `remainingMs <= 0` broke the URL budget test; forcing
+// `canSave = true` broke the missing-entry/missing-exit test; renaming `strategy.preview_ai` to
+// `strategy.preview` broke the prompt preview log test; a no-op weight normalizer and no name
+// retry broke the composite tests; STRATEGY_CONFLICT 409 -> 410 and a missing kind guard broke the
+// repository error-mapping test; and a null summary, an ASCII minus, or a first-run lookup broke
+// the list test. For the default AI extractor double (`createStrategyAiExtractorStub`), rejecting
+// with `PREVIEW_PROVIDER_UNAVAILABLE` broke `allows ten preview calls, rejects the eleventh, and
+// resets the window`. Results are in
+// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-28-strategy-and-rate-limit-services.md`
+// and
+// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-38-strategy-service-river-ai-wiring.md`.
 import { randomUUID } from 'node:crypto';
 import type {
   CompositeInput,
   CreateStrategyInput,
+  ExecutableStrategyDefinition,
   StrategyPreviewRequest,
   UpdateStrategyInput,
 } from '@crypto-force/shared';
-import { pino } from 'pino';
+import { pino, type Logger } from 'pino';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../../src/database/client';
+import { RiverExtractorError } from '../../src/providers/strategy/river-strategy-extractor';
 import {
   SafeUrlFetchError,
   type SafeUrlFetcher,
@@ -48,11 +61,106 @@ import {
   type StrategyRepository,
 } from '../../src/repositories/strategy.repository';
 import { createRateLimitService, RateLimitError } from '../../src/services/rate-limit.service';
-import { createStrategyService } from '../../src/services/strategy.service';
+import {
+  createStrategyService,
+  type StrategyAiExtractor,
+} from '../../src/services/strategy.service';
 import { getTestDatabaseUrl } from '../test-database';
 
+type StrategyAiExtractionOutput = Awaited<ReturnType<StrategyAiExtractor['extract']>>;
+
 const { db, pool } = createDatabase(getTestDatabaseUrl().testUrl);
-const logger = pino({ level: 'silent' });
+const silentLogger = pino({ level: 'silent' });
+
+interface CapturedLogRecord {
+  level: number;
+  msg: string;
+  [key: string]: unknown;
+}
+
+function createCapturingLogger(): { logger: Logger; records: CapturedLogRecord[] } {
+  const records: CapturedLogRecord[] = [];
+  const logger = pino(
+    { level: 'trace' },
+    {
+      write(line: string) {
+        records.push(JSON.parse(line) as CapturedLogRecord);
+      },
+    },
+  );
+  return { logger, records };
+}
+
+const sampleRuleSetDefinition: ExecutableStrategyDefinition = {
+  kind: 'rule_set',
+  entryLong: {
+    op: 'and',
+    conditions: [
+      { kind: 'rsi_threshold', period: 14, operator: 'lt', threshold: 30 },
+      { kind: 'price_ma', maType: 'ema', period: 50, operator: 'above' },
+    ],
+  },
+  entryShort: null,
+  exitLong: {
+    op: 'or',
+    conditions: [{ kind: 'rsi_threshold', period: 14, operator: 'gt', threshold: 70 }],
+  },
+  exitShort: null,
+  allowShort: false,
+  stopLossPercent: 2,
+  takeProfitPercent: 5,
+};
+
+function makeExtractionOutput(
+  overrides: Partial<StrategyAiExtractionOutput> = {},
+  resultOverrides: Partial<StrategyAiExtractionOutput['result']> = {},
+): StrategyAiExtractionOutput {
+  return {
+    result: {
+      hasStrategy: true,
+      definition: sampleRuleSetDefinition,
+      longRules: ['LONG when RSI(14) is below 30', 'LONG when close is above EMA(50)'],
+      shortRules: [],
+      exitRules: ['Exit LONG when RSI(14) is above 70'],
+      riskSummary: 'Stop loss 2% · take profit 5%',
+      timeframe: '4h',
+      timeframeAssumed: false,
+      pairs: 'BTCUSDT',
+      pairsAssumed: true,
+      assumptions: ['No pair specified, so BTCUSDT is assumed.'],
+      notConverted: ['MACD histogram turns positive'],
+      suggestedName: 'RSI_EMA50_4H_LONG',
+      suggestedTags: [
+        'RSI',
+        'rsi',
+        'EMA',
+        'Long',
+        'Momentum',
+        'Spot',
+        'TagLongerThanTwentyFourCharacters',
+      ],
+      missingEntry: false,
+      missingExit: false,
+      ...resultOverrides,
+    },
+    model: 'deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    promptVersion: 'strategy-extract-v1',
+    durationMs: 420,
+    tokenUsage: {
+      promptTokens: 1200,
+      completionTokens: 250,
+      totalTokens: 1450,
+    },
+    retried: false,
+    ...overrides,
+  };
+}
+
+function createStrategyAiExtractorStub(
+  extract: StrategyAiExtractor['extract'] = () => Promise.resolve(makeExtractionOutput()),
+): StrategyAiExtractor {
+  return { extract };
+}
 
 afterEach(async () => {
   await db.execute("delete from rate_limit where key like 'api:%'");
@@ -202,22 +310,31 @@ function createService({
       text: 'LONG when RSI(14) is below 30. SHORT when RSI(14) is above 70.',
     }),
   ),
+  strategyAiExtractor = createStrategyAiExtractorStub(),
+  previewTimeoutMs,
   now = () => Date.UTC(2026, 0, 1),
+  logger = silentLogger,
 }: {
   strategyRepository?: StrategyRepository;
   backtestRepository?: BacktestRepository;
   safeUrlFetcher?: SafeUrlFetcher;
+  strategyAiExtractor?: StrategyAiExtractor;
+  previewTimeoutMs?: number;
   now?: () => number;
+  logger?: Logger;
 } = {}) {
   return createStrategyService({
     strategyRepository,
     backtestRepository,
     safeUrlFetcher,
+    strategyAiExtractor,
     rateLimitService: createRateLimitService({
       repository: createRateLimitRepository(db),
       now,
     }),
     logger,
+    ...(previewTimeoutMs === undefined ? {} : { previewTimeoutMs }),
+    now,
   });
 }
 
@@ -296,22 +413,211 @@ describe('Strategy service', () => {
     ]);
   });
 
-  it('reads a URL preview through the safe fetcher and maps its failures', async () => {
-    const url = 'https://example.com/strategy';
-    const requested: string[] = [];
+  it('extracts a prompt preview through strategyAiExtractor with rule_set metadata and normalized tags', async () => {
+    const received: {
+      input: Parameters<StrategyAiExtractor['extract']>[0];
+      options: Parameters<StrategyAiExtractor['extract']>[1];
+    }[] = [];
+    const { logger, records } = createCapturingLogger();
+    const promptText = 'SECRET_PROMPT_MARKER Buy on 4h when RSI(14) < 30 and close > EMA(50).';
+    const userId = `prompt-ai-user-${randomUUID()}`;
     const service = createService({
-      safeUrlFetcher: createSafeUrlFetcherStub((value) => {
-        requested.push(value);
-        return Promise.resolve({
-          finalUrl: value,
-          text: '<p>LONG when RSI(14) is below 30. Stop loss 2%, take profit 4%.</p>',
-        });
+      strategyAiExtractor: createStrategyAiExtractorStub((input, options) => {
+        received.push({ input, options });
+        return Promise.resolve(
+          makeExtractionOutput(
+            {},
+            {
+              suggestedTags: [
+                'RSI',
+                'rsi',
+                'EMA',
+                'Long',
+                'VeryLongTagNameThatExceedsTwentyFourCharacters',
+                'FifthTag',
+                'SixthIgnoredTag',
+              ],
+            },
+          ),
+        );
       }),
+      logger,
     });
 
-    const preview = await service.preview(`url-user-${randomUUID()}`, { inputMode: 'url', url });
-    expect(requested).toEqual([url]);
-    expect(preview.rules[0]).toContain('RSI(14)');
+    const preview = await service.preview(userId, {
+      inputMode: 'prompt',
+      prompt: promptText,
+    });
+
+    expect(received).toHaveLength(1);
+    expect(received[0]?.input).toEqual({ inputMode: 'prompt', text: promptText });
+    expect(received[0]?.options?.timeoutMs).toBe(60_000);
+    expect(preview).toMatchObject({
+      inputMode: 'prompt',
+      source: 'Written by you',
+      longRules: ['LONG when RSI(14) is below 30', 'LONG when close is above EMA(50)'],
+      hasShortExample: false,
+      shortRuleText: '',
+      exitSummary: 'Exit LONG when RSI(14) is above 70',
+      rules: [
+        'LONG when RSI(14) is below 30',
+        'LONG when close is above EMA(50)',
+        'Exit LONG when RSI(14) is above 70',
+      ],
+      riskSummary: 'Stop loss 2% · take profit 5%',
+      assumedTimeframe: '4h',
+      timeframeAssumed: false,
+      assumedPairs: 'BTCUSDT',
+      pairsAssumed: true,
+      assumptions: ['No pair specified, so BTCUSDT is assumed.'],
+      notConverted: ['MACD histogram turns positive'],
+      canSave: true,
+      suggestedName: 'RSI_EMA50_4H_LONG',
+      suggestedTags: ['RSI', 'EMA', 'Long', 'VeryLongTagNameThatExcee', 'FifthTag'],
+    });
+    expect(JSON.parse(preview.definitionJson)).toEqual(sampleRuleSetDefinition);
+    expect(preview.checks.map((check) => ({ title: check.title, passed: check.passed }))).toEqual([
+      { title: 'Entry rule', passed: true },
+      { title: 'Exit rule', passed: true },
+      { title: 'Indicators', passed: true },
+    ]);
+    expect(preview.checks.every((check) => check.detail.length > 0)).toBe(true);
+
+    const aiLogs = records.filter((entry) => entry.event === 'strategy.preview_ai');
+    expect(aiLogs).toHaveLength(1);
+    expect(aiLogs[0]).toMatchObject({
+      event: 'strategy.preview_ai',
+      userId,
+      inputMode: 'prompt',
+      model: 'deepseek-ai/DeepSeek-V4.1-Flash-1017',
+      promptVersion: 'strategy-extract-v1',
+      durationMs: 420,
+      tokenUsage: { promptTokens: 1200, completionTokens: 250, totalTokens: 1450 },
+      strategyKind: 'rule_set',
+      notConvertedCount: 1,
+      outcome: 'ok',
+    });
+    expect(JSON.stringify(records)).not.toContain('SECRET_PROMPT_MARKER');
+  });
+
+  it('passes remaining 60-second budget from URL fetch to extractor and throws 504 when budget expires', async () => {
+    const url = 'https://example.com/strategy';
+    const requestedUrls: string[] = [];
+    const extractorCalls: {
+      input: Parameters<StrategyAiExtractor['extract']>[0];
+      options: Parameters<StrategyAiExtractor['extract']>[1];
+    }[] = [];
+    let nowMs = Date.UTC(2026, 0, 1);
+    const { logger, records } = createCapturingLogger();
+    const service = createService({
+      safeUrlFetcher: createSafeUrlFetcherStub((value) => {
+        requestedUrls.push(value);
+        nowMs += 12_500;
+        return Promise.resolve({
+          finalUrl: value,
+          text: '<style>body{color:red}</style><script>alert(1)</script><p>SECRET_HTML_MARKER Buy on RSI(14) &amp; EMA(50).</p>',
+        });
+      }),
+      strategyAiExtractor: createStrategyAiExtractorStub((input, options) => {
+        extractorCalls.push({ input, options });
+        return Promise.resolve(makeExtractionOutput());
+      }),
+      now: () => nowMs,
+      logger,
+    });
+
+    const preview = await service.preview(`url-budget-user-${randomUUID()}`, {
+      inputMode: 'url',
+      url,
+    });
+    expect(requestedUrls).toEqual([url]);
+    expect(extractorCalls).toHaveLength(1);
+    expect(extractorCalls[0]?.input).toEqual({
+      inputMode: 'url',
+      text: 'SECRET_HTML_MARKER Buy on RSI(14) & EMA(50).',
+    });
+    expect(extractorCalls[0]?.options?.timeoutMs).toBe(47_500);
+    expect(preview.source).toBe('Imported from a link');
+    expect(JSON.stringify(records)).not.toContain('SECRET_HTML_MARKER');
+
+    let exhaustedNowMs = Date.UTC(2026, 0, 1);
+    let extractorCalledAfterExpiry = false;
+    const exhausted = createService({
+      safeUrlFetcher: createSafeUrlFetcherStub((value) => {
+        exhaustedNowMs += 60_000;
+        return Promise.resolve({ finalUrl: value, text: '<p>Slow strategy page</p>' });
+      }),
+      strategyAiExtractor: createStrategyAiExtractorStub(() => {
+        extractorCalledAfterExpiry = true;
+        return Promise.resolve(makeExtractionOutput());
+      }),
+      now: () => exhaustedNowMs,
+    });
+
+    await expect(
+      exhausted.preview(`url-exhausted-user-${randomUUID()}`, { inputMode: 'url', url }),
+    ).rejects.toMatchObject({ statusCode: 504, code: 'PREVIEW_TIMEOUT' });
+    expect(extractorCalledAfterExpiry).toBe(false);
+  });
+
+  it('returns canSave false, empty JSON, and failing checks when entry or exit is missing', async () => {
+    const missingEntryService = createService({
+      strategyAiExtractor: createStrategyAiExtractorStub(() =>
+        Promise.resolve(
+          makeExtractionOutput(
+            {},
+            {
+              definition: null,
+              longRules: [],
+              shortRules: [],
+              exitRules: ['Exit LONG when RSI(14) is above 70'],
+              missingEntry: true,
+              missingExit: false,
+            },
+          ),
+        ),
+      ),
+    });
+
+    const missingEntry = await missingEntryService.preview(
+      `missing-entry-${randomUUID()}`,
+      promptRequest,
+    );
+    expect(missingEntry.canSave).toBe(false);
+    expect(missingEntry.definitionJson).toBe('{}');
+    expect(missingEntry.checks[0]?.passed).toBe(false);
+    expect(missingEntry.checks[1]?.passed).toBe(true);
+
+    const missingExitService = createService({
+      strategyAiExtractor: createStrategyAiExtractorStub(() =>
+        Promise.resolve(
+          makeExtractionOutput(
+            {},
+            {
+              definition: null,
+              longRules: ['LONG when RSI(14) is below 30'],
+              shortRules: [],
+              exitRules: [],
+              missingEntry: false,
+              missingExit: true,
+            },
+          ),
+        ),
+      ),
+    });
+
+    const missingExit = await missingExitService.preview(
+      `missing-exit-${randomUUID()}`,
+      promptRequest,
+    );
+    expect(missingExit.canSave).toBe(false);
+    expect(missingExit.definitionJson).toBe('{}');
+    expect(missingExit.checks[0]?.passed).toBe(true);
+    expect(missingExit.checks[1]?.passed).toBe(false);
+  });
+
+  it('maps URL fetch failures and AI extractor errors to exact HTTP statuses', async () => {
+    const url = 'https://example.com/strategy';
 
     const blocked = createService({
       safeUrlFetcher: createSafeUrlFetcherStub(() =>
@@ -322,13 +628,13 @@ describe('Strategy service', () => {
       blocked.preview(`blocked-user-${randomUUID()}`, { inputMode: 'url', url }),
     ).rejects.toMatchObject({ statusCode: 400, code: 'URL_NOT_PUBLIC' });
 
-    const timedOut = createService({
+    const fetchTimedOut = createService({
       safeUrlFetcher: createSafeUrlFetcherStub(() =>
         Promise.reject(new SafeUrlFetchError('PREVIEW_TIMEOUT')),
       ),
     });
     await expect(
-      timedOut.preview(`timeout-user-${randomUUID()}`, { inputMode: 'url', url }),
+      fetchTimedOut.preview(`fetch-timeout-user-${randomUUID()}`, { inputMode: 'url', url }),
     ).rejects.toMatchObject({ statusCode: 504, code: 'PREVIEW_TIMEOUT' });
 
     const unreadable = createService({
@@ -340,14 +646,32 @@ describe('Strategy service', () => {
       unreadable.preview(`unreadable-user-${randomUUID()}`, { inputMode: 'url', url }),
     ).rejects.toMatchObject({ statusCode: 422, code: 'PREVIEW_UNREADABLE_PAGE' });
 
-    const noStrategy = createService({
-      safeUrlFetcher: createSafeUrlFetcherStub(() =>
-        Promise.resolve({ finalUrl: url, text: '<p>Welcome to my blog.</p>' }),
-      ),
-    });
-    await expect(
-      noStrategy.preview(`empty-user-${randomUUID()}`, { inputMode: 'url', url }),
-    ).rejects.toMatchObject({ statusCode: 422, code: 'PREVIEW_NO_STRATEGY' });
+    const extractorCases = [
+      { code: 'PREVIEW_NO_STRATEGY', statusCode: 422 },
+      { code: 'PREVIEW_INVALID_RESPONSE', statusCode: 502 },
+      { code: 'PREVIEW_PROVIDER_UNAVAILABLE', statusCode: 503 },
+      { code: 'PREVIEW_TIMEOUT', statusCode: 504 },
+    ] as const;
+
+    for (const testCase of extractorCases) {
+      const { logger, records } = createCapturingLogger();
+      const failing = createService({
+        strategyAiExtractor: createStrategyAiExtractorStub(() =>
+          Promise.reject(new RiverExtractorError(testCase.code)),
+        ),
+        logger,
+      });
+      await expect(
+        failing.preview(`extractor-err-${randomUUID()}`, promptRequest),
+      ).rejects.toMatchObject({ statusCode: testCase.statusCode, code: testCase.code });
+
+      const aiLog = records.find((entry) => entry.event === 'strategy.preview_ai');
+      expect(aiLog).toMatchObject({
+        event: 'strategy.preview_ai',
+        inputMode: 'prompt',
+        outcome: testCase.code,
+      });
+    }
   });
 
   it('normalizes weighted composite weights, names it uniquely, and rejects a strategy id', async () => {

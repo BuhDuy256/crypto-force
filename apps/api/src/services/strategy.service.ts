@@ -1,13 +1,14 @@
-// Domain service for the Strategy Library and Composite Builder (ADR-016). It applies the preview
-// and backtest rate limits, turns free text or a public page into deterministic rules for the four
-// supported indicators, normalizes composite weights and names, and maps repository and fetch
-// errors to the HTTP contract in `docs/architecture/22-api-endpoints.md`. Data access stays in the
-// repositories; this module returns plain shared-contract objects.
+// Domain service for the Strategy Library and Composite Builder (ADR-016, ADR-021). It applies the
+// preview and backtest rate limits, delegates strategy preview extraction to `StrategyAiExtractor`
+// within a shared 60-second deadline, normalizes composite weights and names, and maps repository,
+// fetch, and extractor errors to the HTTP contract in `docs/architecture/22-api-endpoints.md`. Data
+// access stays in the repositories; this module returns plain shared-contract objects.
 import {
   backtestRunSchema,
   executableStrategyDefinitionSchema,
   strategyLibraryItemSchema,
   strategyListResponseSchema,
+  strategyPreviewResponseSchema,
   toCompositeStrategyDefinition,
   type BacktestRun,
   type CompositeInput,
@@ -15,7 +16,6 @@ import {
   type DeleteStrategyResponse,
   type ExecutableStrategyDefinition,
   type RenameStrategyInput,
-  type SingleStrategyDefinition,
   type StrategyDetailResponse,
   type StrategyKind,
   type StrategyLibraryItem,
@@ -44,8 +44,14 @@ const LIBRARY_LIMIT_MESSAGE = 'Your library is full (200 items). Delete an item 
 const RESTORE_EXPIRED_MESSAGE = 'The undo window for this strategy has passed.';
 const UNREADABLE_PAGE_MESSAGE = 'The page cannot be read.';
 const NO_STRATEGY_MESSAGE =
-  'We could not find a supported strategy on that page. Check the link points to the write-up itself, or paste the text into Describe it.';
+  'The input has no supported trading strategy. Check the link or revise the description.';
+const PREVIEW_TIMEOUT_MESSAGE = 'The strategy preview timed out. Try again.';
+const PREVIEW_INVALID_RESPONSE_MESSAGE = 'The analysis service returned invalid rules. Try again.';
+const PREVIEW_PROVIDER_UNAVAILABLE_MESSAGE =
+  'The strategy analysis service is unavailable. Try again later.';
 
+/** SE-40: the whole preview, including the page read and AI extraction, answers within 60 seconds. */
+const DEFAULT_PREVIEW_TIMEOUT_MS = 60_000;
 const RECENT_RUN_LIMIT = 5;
 // No requirement sets this bound. Three attempts cover concurrent saves that take the generated
 // name; each retry adds the failed name to the local set, so the next attempt asks for a new suffix.
@@ -58,18 +64,6 @@ const COMPOSITE_SHORT_LABELS: Record<CompositeInput['blocks'][number], string> =
   'Support / Resistance': 'S/R',
 };
 
-const COMPOSITE_TAGS: Record<CompositeInput['blocks'][number], string> = {
-  MA: 'MA',
-  RSI: 'RSI',
-  'Bollinger Bands': 'Bollinger',
-  'Support / Resistance': 'Support / Resistance',
-};
-
-interface RiskSettings {
-  stopLossPercent: number | null;
-  takeProfitPercent: number | null;
-}
-
 /**
  * The service owns this port instead of importing the provider module, because API services may
  * only import the market data provider. The SSRF adapter in `providers/strategy/` satisfies it.
@@ -78,11 +72,47 @@ export interface StrategyPreviewFetcher {
   fetchText(url: string, signal?: AbortSignal): Promise<{ finalUrl: string; text: string }>;
 }
 
-interface ExtractedBlock {
-  block: CompositeInput['blocks'][number];
-  definition: SingleStrategyDefinition;
-  longRule: string;
-  shortRule: string;
+interface StrategyAiExtractionResult {
+  hasStrategy: true;
+  definition: ExecutableStrategyDefinition | null;
+  longRules: string[];
+  shortRules: string[];
+  exitRules: string[];
+  riskSummary: string;
+  timeframe: string;
+  timeframeAssumed: boolean;
+  pairs: string;
+  pairsAssumed: boolean;
+  assumptions: string[];
+  notConverted: string[];
+  suggestedName: string;
+  suggestedTags: string[];
+  missingEntry: boolean;
+  missingExit: boolean;
+}
+
+interface StrategyAiExtractionOutput {
+  result: StrategyAiExtractionResult;
+  model: string;
+  promptVersion: string;
+  durationMs: number;
+  tokenUsage: {
+    promptTokens: number | null;
+    completionTokens: number | null;
+    totalTokens: number | null;
+  };
+  retried: boolean;
+}
+
+/**
+ * The service owns this port instead of importing the provider module, because API services may
+ * only import the market data provider. The River AI adapter in `providers/strategy/` satisfies it.
+ */
+export interface StrategyAiExtractor {
+  extract(
+    input: { inputMode: 'prompt' | 'url'; text: string },
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<StrategyAiExtractionOutput>;
 }
 
 export interface StrategyService {
@@ -130,14 +160,14 @@ function mapRepositoryError(error: unknown): unknown {
   }
 }
 
-function fetchErrorCode(error: unknown): string | null {
+function errorCodeOf(error: unknown): string | null {
   if (typeof error !== 'object' || error === null || !('code' in error)) return null;
   const { code } = error as { code?: unknown };
   return typeof code === 'string' ? code : null;
 }
 
 function mapFetchError(error: unknown): unknown {
-  switch (fetchErrorCode(error)) {
+  switch (errorCodeOf(error)) {
     case 'URL_NOT_PUBLIC':
       return new AppError(400, 'URL_NOT_PUBLIC', 'Enter a public link.', { cause: error });
     case 'PREVIEW_UNREADABLE_PAGE':
@@ -148,6 +178,28 @@ function mapFetchError(error: unknown): unknown {
       return new AppError(504, 'PREVIEW_TIMEOUT', 'The page took too long to answer.', {
         cause: error,
       });
+    default:
+      return error;
+  }
+}
+
+function mapExtractorError(error: unknown): unknown {
+  switch (errorCodeOf(error)) {
+    case 'PREVIEW_NO_STRATEGY':
+      return new AppError(422, 'PREVIEW_NO_STRATEGY', NO_STRATEGY_MESSAGE, { cause: error });
+    case 'PREVIEW_INVALID_RESPONSE':
+      return new AppError(502, 'PREVIEW_INVALID_RESPONSE', PREVIEW_INVALID_RESPONSE_MESSAGE, {
+        cause: error,
+      });
+    case 'PREVIEW_PROVIDER_UNAVAILABLE':
+      return new AppError(
+        503,
+        'PREVIEW_PROVIDER_UNAVAILABLE',
+        PREVIEW_PROVIDER_UNAVAILABLE_MESSAGE,
+        { cause: error },
+      );
+    case 'PREVIEW_TIMEOUT':
+      return new AppError(504, 'PREVIEW_TIMEOUT', PREVIEW_TIMEOUT_MESSAGE, { cause: error });
     default:
       return error;
   }
@@ -168,194 +220,77 @@ function readableText(value: string): string {
     .trim();
 }
 
-function percentFrom(text: string, pattern: RegExp): number | null {
-  const match = pattern.exec(text);
-  if (!match) return null;
-  const value = Number(match[1]);
-  if (!Number.isFinite(value) || value <= 0 || value >= 100) return null;
-  return value;
+function normalizeSuggestedTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const raw of tags) {
+    const trimmed = raw.trim().slice(0, 24).trim();
+    if (trimmed === '') continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    normalized.push(trimmed);
+    if (normalized.length === 5) break;
+  }
+  return normalized;
 }
 
-function formatPercent(value: number): string {
-  return Number.isInteger(value) ? `${value}%` : `${value.toFixed(2)}%`;
-}
-
-function extractRisk(text: string): RiskSettings {
-  const stopLossPercent = percentFrom(text, /stop[\s-]*loss[^0-9%]{0,16}(\d+(?:\.\d+)?)\s*%/i);
-  const takeProfitPercent = percentFrom(
-    text,
-    /(?:take[\s-]*profit|profit[\s-]*target)[^0-9%]{0,16}(\d+(?:\.\d+)?)\s*%/i,
-  );
-  return { stopLossPercent, takeProfitPercent };
-}
-
-function extractBlocks(text: string, risk: RiskSettings): ExtractedBlock[] {
-  const blocks: ExtractedBlock[] = [];
-  const lower = text.toLowerCase();
-
-  if (/\b(?:sma|ema|ma|moving average)\b/i.test(lower)) {
-    blocks.push({
-      block: 'MA',
-      definition: {
-        kind: 'ma_crossover',
-        maType: 'sma',
-        fastPeriod: 20,
-        slowPeriod: 50,
-        signalMode: 'crossover',
-        allowShort: true,
-        stopLossPercent: risk.stopLossPercent,
-        takeProfitPercent: risk.takeProfitPercent,
-      },
-      longRule: 'LONG when MA(20) crosses above MA(50)',
-      shortRule: 'SHORT when MA(20) crosses below MA(50)',
-    });
-  }
-
-  if (/\brsi\b|relative strength index/i.test(lower)) {
-    blocks.push({
-      block: 'RSI',
-      definition: {
-        kind: 'rsi',
-        period: 14,
-        oversold: 30,
-        overbought: 70,
-        allowShort: true,
-        stopLossPercent: risk.stopLossPercent,
-        takeProfitPercent: risk.takeProfitPercent,
-      },
-      longRule: 'LONG when RSI(14) is below 30',
-      shortRule: 'SHORT when RSI(14) is above 70',
-    });
-  }
-
-  if (/bollinger/i.test(lower)) {
-    blocks.push({
-      block: 'Bollinger Bands',
-      definition: {
-        kind: 'bollinger_bands',
-        period: 20,
-        stdDevMultiplier: 2,
-        mode: 'reversion',
-        allowShort: true,
-        stopLossPercent: risk.stopLossPercent,
-        takeProfitPercent: risk.takeProfitPercent,
-      },
-      longRule: 'LONG when the close is under the lower Bollinger Band (20, 2)',
-      shortRule: 'SHORT when the close is over the upper Bollinger Band (20, 2)',
-    });
-  }
-
-  if (/\bsupport\b|\bresistance\b/i.test(lower)) {
-    blocks.push({
-      block: 'Support / Resistance',
-      definition: {
-        kind: 'support_resistance',
-        lookback: 20,
-        tolerancePercent: 0.5,
-        mode: 'reversion',
-        allowShort: true,
-        stopLossPercent: risk.stopLossPercent,
-        takeProfitPercent: risk.takeProfitPercent,
-      },
-      longRule: 'LONG when the close turns up at support',
-      shortRule: 'SHORT when the close turns down at resistance',
-    });
-  }
-
-  return blocks;
-}
-
-function buildDefinition(
-  blocks: ExtractedBlock[],
-  risk: RiskSettings,
-): ExecutableStrategyDefinition {
-  const [only] = blocks;
-  if (blocks.length === 1 && only !== undefined) return only.definition;
-
-  const weight = 1 / blocks.length;
-  return {
-    kind: 'composite',
-    voteMethod: 'majority',
-    blocks: blocks.map((entry) => entry.definition),
-    weights: blocks.map(() => weight),
-    stopLossPercent: risk.stopLossPercent,
-    takeProfitPercent: risk.takeProfitPercent,
-  };
-}
-
-function buildPreview(inputMode: 'prompt' | 'url', text: string): StrategyPreviewResponse | null {
-  const risk = extractRisk(text);
-  const blocks = extractBlocks(text, risk);
-  if (blocks.length === 0) return null;
-
-  const longRules = blocks.map((entry) => entry.longRule);
-  const shortRules = blocks.map((entry) => entry.shortRule);
-  const riskRules: string[] = [];
-  if (risk.stopLossPercent !== null) {
-    riskRules.push(`Stop loss ${formatPercent(risk.stopLossPercent)} below entry`);
-  }
-  if (risk.takeProfitPercent !== null) {
-    riskRules.push(`Take profit ${formatPercent(risk.takeProfitPercent)} above entry`);
-  }
-
-  const definition = buildDefinition(blocks, risk);
+function buildPreviewResponse(
+  inputMode: 'prompt' | 'url',
+  result: StrategyAiExtractionResult,
+): StrategyPreviewResponse {
+  const canSave = !result.missingEntry && !result.missingExit && result.definition !== null;
   const source: StrategySource = inputMode === 'url' ? 'Imported from a link' : 'Written by you';
-  const riskSummary =
-    risk.stopLossPercent !== null && risk.takeProfitPercent !== null
-      ? `Stop loss ${formatPercent(risk.stopLossPercent)} · take profit ${formatPercent(risk.takeProfitPercent)}`
-      : risk.stopLossPercent !== null
-        ? `Stop loss ${formatPercent(risk.stopLossPercent)}`
-        : risk.takeProfitPercent !== null
-          ? `Take profit ${formatPercent(risk.takeProfitPercent)}`
-          : 'No stop loss or take profit in the text.';
-
-  const assumptions = [
-    'No timeframe given, so we used 1h.',
-    'No pairs specified. This demo assumes all USDT spot pairs; confirm the intended markets before testing.',
-    'Indicator settings not in the text use standard defaults: MA 20/50, RSI 14 with 30/70, Bollinger 20 and 2, Support / Resistance lookback 20.',
-  ];
-  if (risk.stopLossPercent === null && risk.takeProfitPercent === null) {
-    assumptions.push('No stop loss or take profit found; positions exit on the opposite signal.');
-  }
-
-  const tags = [
-    ...new Set([...blocks.map((entry) => COMPOSITE_TAGS[entry.block]), 'Long', 'Short']),
-  ]
-    .slice(0, 5)
-    .map((tag) => tag.slice(0, 24));
-
+  const hasShortExample = result.shortRules.length > 0;
+  const shortRuleText = result.shortRules.join(' · ');
+  const exitSummary = result.exitRules.length > 0 ? result.exitRules.join(' · ') : null;
+  const rules = [...result.longRules, ...result.shortRules, ...result.exitRules];
+  const definitionJson =
+    canSave && result.definition !== null ? JSON.stringify(result.definition, null, 2) : '{}';
   const checks = [
     {
-      title: 'Required fields',
-      detail:
-        risk.stopLossPercent === null && risk.takeProfitPercent === null
-          ? 'Entry and exit rules found. No stop loss or take profit in the text.'
-          : 'Entry and exit rules found',
-      passed: true,
+      title: 'Entry rule',
+      detail: result.missingEntry ? 'Add an entry rule before saving.' : 'Entry rule found.',
+      passed: !result.missingEntry,
     },
-    { title: 'Logic', detail: 'Rules use only supported indicators', passed: true },
+    {
+      title: 'Exit rule',
+      detail: result.missingExit
+        ? 'Add an exit rule, stop loss, or take profit before saving.'
+        : 'Exit rule, stop loss, or take profit found.',
+      passed: !result.missingExit,
+    },
     {
       title: 'Indicators',
-      detail: `Supported: ${blocks.map((entry) => entry.block).join(', ')}`,
+      detail:
+        result.notConverted.length > 0
+          ? `Rules use only supported indicators. ${result.notConverted.length} unsupported item(s) moved to Not converted.`
+          : 'Rules use only supported indicators.',
       passed: true,
     },
   ];
 
-  return {
+  return strategyPreviewResponseSchema.parse({
     inputMode,
     source,
-    rules: [...longRules, ...shortRules, ...riskRules],
-    hasShortExample: true,
-    shortRuleText: shortRules.join(' '),
-    riskSummary,
-    assumedTimeframe: '1h',
-    assumedPairs: 'All USDT spot pairs',
-    assumptions,
-    definitionJson: JSON.stringify(definition, null, 2),
+    rules,
+    longRules: result.longRules,
+    hasShortExample,
+    shortRuleText,
+    exitSummary,
+    riskSummary: result.riskSummary,
+    assumedTimeframe: result.timeframe,
+    timeframeAssumed: result.timeframeAssumed,
+    assumedPairs: result.pairs,
+    pairsAssumed: result.pairsAssumed,
+    assumptions: result.assumptions,
+    notConverted: result.notConverted,
+    canSave,
+    definitionJson,
     checks,
-    suggestedName: `${blocks.map((entry) => COMPOSITE_SHORT_LABELS[entry.block]).join('_')}_LONG`,
-    suggestedTags: tags,
-  };
+    suggestedName: result.suggestedName.trim().slice(0, 60),
+    suggestedTags: normalizeSuggestedTags(result.suggestedTags),
+  });
 }
 
 function sourceOf(value: string): StrategySource {
@@ -481,14 +416,20 @@ export function createStrategyService({
   strategyRepository,
   backtestRepository,
   safeUrlFetcher,
+  strategyAiExtractor,
   rateLimitService,
   logger,
+  previewTimeoutMs = DEFAULT_PREVIEW_TIMEOUT_MS,
+  now = Date.now,
 }: {
   strategyRepository: StrategyRepository;
   backtestRepository: BacktestRepository;
   safeUrlFetcher: StrategyPreviewFetcher;
+  strategyAiExtractor: StrategyAiExtractor;
   rateLimitService: RateLimitService;
   logger: Logger;
+  previewTimeoutMs?: number;
+  now?: () => number;
 }): StrategyService {
   async function readPreviewText(
     request: StrategyPreviewRequest,
@@ -507,24 +448,74 @@ export function createStrategyService({
     async preview(userId, request, signal) {
       await rateLimitService.assertWithinLimit('preview', userId);
 
+      const startedAtMs = now();
       const text = await readPreviewText(request, signal);
-      const preview = buildPreview(request.inputMode, text);
-      if (preview === null) {
+      const elapsedBeforeExtractMs = Math.max(0, now() - startedAtMs);
+      const remainingMs = previewTimeoutMs - elapsedBeforeExtractMs;
+      if (remainingMs <= 0) {
         logger.info(
-          { event: 'strategy.preview_no_strategy', userId, inputMode: request.inputMode },
-          'The preview found no supported indicator.',
+          {
+            event: 'strategy.preview_ai',
+            userId,
+            inputMode: request.inputMode,
+            model: null,
+            promptVersion: null,
+            durationMs: elapsedBeforeExtractMs,
+            tokenUsage: null,
+            strategyKind: null,
+            notConvertedCount: 0,
+            outcome: 'PREVIEW_TIMEOUT',
+          },
+          'The preview budget expired before AI extraction.',
         );
-        throw new AppError(422, 'PREVIEW_NO_STRATEGY', NO_STRATEGY_MESSAGE);
+        throw new AppError(504, 'PREVIEW_TIMEOUT', PREVIEW_TIMEOUT_MESSAGE);
       }
 
+      let extraction: StrategyAiExtractionOutput;
+      try {
+        extraction = await strategyAiExtractor.extract(
+          { inputMode: request.inputMode, text },
+          {
+            ...(signal === undefined ? {} : { signal }),
+            timeoutMs: remainingMs,
+          },
+        );
+      } catch (error) {
+        const mapped = mapExtractorError(error);
+        const outcome = errorCodeOf(mapped) ?? errorCodeOf(error) ?? 'INTERNAL_ERROR';
+        logger.info(
+          {
+            event: 'strategy.preview_ai',
+            userId,
+            inputMode: request.inputMode,
+            model: null,
+            promptVersion: null,
+            durationMs: Math.max(0, now() - startedAtMs),
+            tokenUsage: null,
+            strategyKind: null,
+            notConvertedCount: 0,
+            outcome,
+          },
+          'AI strategy preview failed.',
+        );
+        throw mapped;
+      }
+
+      const preview = buildPreviewResponse(request.inputMode, extraction.result);
       logger.info(
         {
-          event: 'strategy.preview',
+          event: 'strategy.preview_ai',
           userId,
           inputMode: request.inputMode,
-          ruleCount: preview.rules.length,
+          model: extraction.model,
+          promptVersion: extraction.promptVersion,
+          durationMs: extraction.durationMs,
+          tokenUsage: extraction.tokenUsage,
+          strategyKind: extraction.result.definition?.kind ?? null,
+          notConvertedCount: extraction.result.notConverted.length,
+          outcome: preview.canSave === true ? 'ok' : 'blocked',
         },
-        'The preview extracted supported indicator rules.',
+        'AI strategy preview completed.',
       );
       return preview;
     },

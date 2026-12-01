@@ -1,31 +1,38 @@
 // HTTP contract of the Strategy, Composite, and Backtest routes: session-first access, Library
 // versioning and optimistic locking, ownership isolation, the delete/restore Undo window, the
-// URL-import SSRF boundary, the single active run guard, the backtest rate limit, input
-// validation, and the safe request log path.
+// URL-import SSRF boundary, AI strategy preview responses, 60-second URL budget forwarding,
+// save-blocking checks, extractor error statuses, the single active run guard, the backtest rate
+// limit, input validation, and the safe request/AI log path.
 //
 // How these tests run: `pnpm db:up`, then
 // `pnpm --filter @crypto-force/api test -- test/strategy-backtest/http-contracts.test.ts`.
 // The server is the real Express app from `src/app.ts` on a loopback port, with the real Better
-// Auth, the real Drizzle repositories, and the `POSTGRES_DB>_test` database that
-// `apps/api/test/global-setup.ts` rebuilds from `apps/api/drizzle/`. The job queue and the
-// progress bus are fakes because no Worker runs in this test; the page fetcher is the real
-// SSRF-safe fetcher with a fake DNS lookup and a fake HTTP response, so no request leaves the
-// machine. The Library repository and the rate limiter take an injected clock, so the Undo window
-// and the one-minute rate-limit window do not depend on wall-clock time.
+// Auth, the real Drizzle repositories, and the `<POSTGRES_DB>_test` database that
+// `apps/api/test/global-setup.ts` rebuilds from `apps/api/drizzle/`. The job queue, progress bus,
+// and AI extractor (`extractorStub`) are fakes because no Worker or external River AI call runs in
+// this test; the page fetcher is the real SSRF-safe fetcher with a fake DNS lookup and a fake HTTP
+// response, so no request leaves the machine. The Library repository, rate limiter, and
+// `StrategyService` take an injected clock, so the Undo window, one-minute rate-limit window, and
+// 60-second preview budget do not depend on wall-clock time.
 //
 // Faults in the doubles, each of which made the named test fail before the double was accepted:
 // a job queue that rejects `enqueue` (`starts one run and answers the concurrent create ...` and
 // the two later create tests); a Library clock that is not advanced (`deletes with an Undo
 // deadline ...`); a DNS lookup that answers `127.0.0.1` for every host (`rejects a loopback URL and
 // a redirect ...`); a progress bus that rejects `subscribe` (`answers a cancel that the Worker
-// never confirms ...`). The product mutants for each test are in the report
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-30-strategy-and-backtest-http-routes.md`.
+// never confirms ...`); and an `extractorStub` that rejects with `PREVIEW_PROVIDER_UNAVAILABLE`
+// (`returns AI rule_set preview ...` and `passes remaining 60s URL budget ...`). The product
+// mutants for Phase 5 routes are in
+// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-30-strategy-and-backtest-http-routes.md`;
+// pre-implementation failures and the `extractorStub` double-fault for the four AI preview tests
+// are in
+// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-38-strategy-service-river-ai-wiring.md`.
 //
 // Expected values come from the endpoint tables in `docs/architecture/22-api-endpoints.md`,
-// SE-49, SE-53, SL-19, SL-25, SL-28, SE-84 in `docs/UCs/strategy-engine.md`, BT-18, BT-19, BT-30,
-// BT-77, BT-86, BT-90 in `docs/UCs/backtest.md`, and the rate-limit decision in
-// `docs/architecture/23-security.md`. Error messages are not part of those tables, so the tests
-// check the `code`, not the text.
+// ADR-021 in `docs/architecture/30-decisions.md`, SE-37 to SE-42, SE-49, SE-53, SE-99, SE-100,
+// SL-19, SL-25, SL-28, SE-84 in `docs/UCs/strategy-engine.md`, BT-18, BT-19, BT-30, BT-77, BT-86,
+// BT-90 in `docs/UCs/backtest.md`, and the rate-limit decision in `docs/architecture/23-security.md`.
+// Error messages are not part of those tables, so the tests check the `code`, not the text.
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -47,7 +54,13 @@ import { createRateLimitRepository } from '../../src/repositories/rate-limit.rep
 import { createStrategyRepository } from '../../src/repositories/strategy.repository';
 import { createBacktestService } from '../../src/services/backtest.service';
 import { createRateLimitService } from '../../src/services/rate-limit.service';
-import { createStrategyService } from '../../src/services/strategy.service';
+import {
+  createStrategyService,
+  type StrategyAiExtractor,
+} from '../../src/services/strategy.service';
+import { RiverExtractorError } from '../../src/providers/strategy/river-strategy-extractor';
+
+type StrategyAiExtractionOutput = Awaited<ReturnType<StrategyAiExtractor['extract']>>;
 import {
   createHarness,
   createIpPool,
@@ -81,7 +94,56 @@ interface Fixture {
   clock: TestClock;
   enqueued: BacktestJobPayload[];
   fetchStub: ReturnType<typeof createFetchStub>;
+  extractorStub: ReturnType<typeof createExtractorStub>;
   close: () => Promise<void>;
+}
+
+const sampleAiExtractionOutput: StrategyAiExtractionOutput = {
+  result: {
+    hasStrategy: true,
+    definition: {
+      kind: 'rule_set',
+      entryLong: {
+        op: 'and',
+        conditions: [
+          { kind: 'rsi_threshold', period: 14, operator: 'lt', threshold: 30 },
+          { kind: 'price_ma', maType: 'ema', period: 50, operator: 'above' },
+        ],
+      },
+      entryShort: null,
+      exitLong: {
+        op: 'or',
+        conditions: [{ kind: 'rsi_threshold', period: 14, operator: 'gt', threshold: 70 }],
+      },
+      exitShort: null,
+      allowShort: false,
+      stopLossPercent: 2,
+      takeProfitPercent: 5,
+    },
+    longRules: ['LONG when RSI(14) is below 30', 'LONG when close is above EMA(50)'],
+    shortRules: [],
+    exitRules: ['Exit LONG when RSI(14) is above 70'],
+    riskSummary: 'Stop loss 2% · take profit 5%',
+    timeframe: '4h',
+    timeframeAssumed: false,
+    pairs: 'BTCUSDT',
+    pairsAssumed: true,
+    assumptions: ['No pair specified, so BTCUSDT is assumed.'],
+    notConverted: ['MACD histogram turns positive'],
+    suggestedName: 'RSI_EMA50_4H_LONG',
+    suggestedTags: ['RSI', 'EMA', 'Long'],
+    missingEntry: false,
+    missingExit: false,
+  },
+  model: 'deepseek-ai/DeepSeek-V4.1-Flash-1017',
+  promptVersion: 'strategy-extract-v1',
+  durationMs: 310,
+  tokenUsage: { promptTokens: 1100, completionTokens: 220, totalTokens: 1320 },
+  retried: false,
+};
+
+function createExtractorStub() {
+  return vi.fn<StrategyAiExtractor['extract']>(() => Promise.resolve(sampleAiExtractionOutput));
 }
 
 /** Answers every page request with a redirect to `metadata.example`, a host that resolves to a link-local address. */
@@ -123,6 +185,7 @@ async function startFixture(): Promise<Fixture> {
   const clock = createClock();
   const enqueued: BacktestJobPayload[] = [];
   const fetchStub = createFetchStub();
+  const extractorStub = createExtractorStub();
   const safeUrlFetcher = createSafeUrlFetcher({
     lookup: (hostname) =>
       Promise.resolve(
@@ -145,8 +208,10 @@ async function startFixture(): Promise<Fixture> {
     strategyRepository,
     backtestRepository,
     safeUrlFetcher,
+    strategyAiExtractor: { extract: extractorStub },
     rateLimitService,
     logger: h.logger,
+    now: () => clock.now().getTime(),
   });
   const backtestService = createBacktestService({
     backtestRepository,
@@ -181,6 +246,7 @@ async function startFixture(): Promise<Fixture> {
     clock,
     enqueued,
     fetchStub,
+    extractorStub,
     close: () =>
       new Promise<void>((resolve, reject) =>
         server.close((error) => {
@@ -685,4 +751,178 @@ it('logs the route template instead of the raw Strategy and Backtest path', asyn
   const logs = JSON.stringify(h.logs);
   expect(logs).not.toContain(strategyId);
   expect(logs).not.toContain(runId);
+});
+
+it('returns AI rule_set preview on POST /api/strategies/preview and logs strategy.preview_ai without prompt text', async () => {
+  const account = await newAccount(105);
+  const promptText = 'HTTP_SECRET_PROMPT_TEXT Buy on 4h when RSI(14) < 30 and close > EMA(50).';
+
+  const result = await send('/api/strategies/preview', {
+    method: 'POST',
+    cookie: account.cookie,
+    body: { inputMode: 'prompt', prompt: promptText },
+  });
+
+  expect(result.status).toBe(200);
+  expect(result.body).toMatchObject({
+    inputMode: 'prompt',
+    source: 'Written by you',
+    longRules: ['LONG when RSI(14) is below 30', 'LONG when close is above EMA(50)'],
+    hasShortExample: false,
+    shortRuleText: '',
+    exitSummary: 'Exit LONG when RSI(14) is above 70',
+    assumedTimeframe: '4h',
+    timeframeAssumed: false,
+    assumedPairs: 'BTCUSDT',
+    pairsAssumed: true,
+    notConverted: ['MACD histogram turns positive'],
+    canSave: true,
+  });
+  expect(JSON.parse((result.body as { definitionJson: string }).definitionJson)).toEqual(
+    sampleAiExtractionOutput.result.definition,
+  );
+  expect(fixture.extractorStub).toHaveBeenCalledTimes(1);
+
+  const aiLog = h.logs.find((entry) => entry.event === 'strategy.preview_ai');
+  expect(aiLog).toMatchObject({
+    event: 'strategy.preview_ai',
+    inputMode: 'prompt',
+    model: 'deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    promptVersion: 'strategy-extract-v1',
+    durationMs: 310,
+    strategyKind: 'rule_set',
+    notConvertedCount: 1,
+    outcome: 'ok',
+  });
+  expect(JSON.stringify(h.logs)).not.toContain('HTTP_SECRET_PROMPT_TEXT');
+});
+
+it('passes remaining 60s URL budget to extractor, returns 504 when budget expires, and omits HTML body from logs', async () => {
+  const account = await newAccount(106);
+
+  fixture.fetchStub.mockImplementationOnce(() => {
+    fixture.clock.advance(15_000);
+    return Promise.resolve({
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      body: Readable.from([
+        Buffer.from(
+          '<html><body><p>HTTP_SECRET_HTML_BODY Buy on RSI(14) below 30.</p></body></html>',
+        ),
+      ]),
+    });
+  });
+
+  const okResult = await send('/api/strategies/preview', {
+    method: 'POST',
+    cookie: account.cookie,
+    body: { inputMode: 'url', url: 'https://public.example/rsi-strategy' },
+  });
+  expect(okResult.status).toBe(200);
+  expect(fixture.extractorStub).toHaveBeenCalledWith(
+    { inputMode: 'url', text: 'HTTP_SECRET_HTML_BODY Buy on RSI(14) below 30.' },
+    expect.objectContaining({ timeoutMs: 45_000 }),
+  );
+  expect(JSON.stringify(h.logs)).not.toContain('HTTP_SECRET_HTML_BODY');
+
+  fixture.extractorStub.mockClear();
+  fixture.fetchStub.mockImplementationOnce(() => {
+    fixture.clock.advance(60_000);
+    return Promise.resolve({
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      body: Readable.from([Buffer.from('<p>Slow page</p>')]),
+    });
+  });
+
+  const timedOut = await send('/api/strategies/preview', {
+    method: 'POST',
+    cookie: account.cookie,
+    body: { inputMode: 'url', url: 'https://public.example/slow-strategy' },
+  });
+  expect(timedOut.status).toBe(504);
+  expect(errorCode(timedOut.body)).toBe('PREVIEW_TIMEOUT');
+  expect(fixture.extractorStub).not.toHaveBeenCalled();
+});
+
+it('returns 200 with canSave false and failing checks when entry or exit is missing', async () => {
+  const account = await newAccount(107);
+
+  fixture.extractorStub.mockResolvedValueOnce({
+    ...sampleAiExtractionOutput,
+    result: {
+      ...sampleAiExtractionOutput.result,
+      definition: null,
+      longRules: [],
+      shortRules: [],
+      missingEntry: true,
+      missingExit: false,
+    },
+  });
+
+  const missingEntry = await send('/api/strategies/preview', {
+    method: 'POST',
+    cookie: account.cookie,
+    body: { inputMode: 'prompt', prompt: 'Only exit when RSI is above 70.' },
+  });
+  expect(missingEntry.status).toBe(200);
+  expect(missingEntry.body).toMatchObject({
+    canSave: false,
+    definitionJson: '{}',
+  });
+  expect(
+    (missingEntry.body as { checks: { title: string; passed: boolean }[] }).checks.map(
+      (check) => check.passed,
+    ),
+  ).toEqual([false, true, true]);
+
+  fixture.extractorStub.mockResolvedValueOnce({
+    ...sampleAiExtractionOutput,
+    result: {
+      ...sampleAiExtractionOutput.result,
+      definition: null,
+      exitRules: [],
+      missingEntry: false,
+      missingExit: true,
+    },
+  });
+
+  const missingExit = await send('/api/strategies/preview', {
+    method: 'POST',
+    cookie: account.cookie,
+    body: { inputMode: 'prompt', prompt: 'Buy when RSI is below 30.' },
+  });
+  expect(missingExit.status).toBe(200);
+  expect(missingExit.body).toMatchObject({
+    canSave: false,
+    definitionJson: '{}',
+  });
+  expect(
+    (missingExit.body as { checks: { title: string; passed: boolean }[] }).checks.map(
+      (check) => check.passed,
+    ),
+  ).toEqual([true, false, true]);
+});
+
+it('maps AI extractor errors to 422, 502, 503, and 504 on POST /api/strategies/preview', async () => {
+  const account = await newAccount(108);
+  const cases = [
+    { code: 'PREVIEW_NO_STRATEGY', status: 422 },
+    { code: 'PREVIEW_INVALID_RESPONSE', status: 502 },
+    { code: 'PREVIEW_PROVIDER_UNAVAILABLE', status: 503 },
+    { code: 'PREVIEW_TIMEOUT', status: 504 },
+  ] as const;
+
+  for (const testCase of cases) {
+    fixture.extractorStub.mockRejectedValueOnce(new RiverExtractorError(testCase.code));
+    const response = await send('/api/strategies/preview', {
+      method: 'POST',
+      cookie: account.cookie,
+      body: { inputMode: 'prompt', prompt: 'Buy on EMA crossover.' },
+    });
+    expect({ status: response.status, code: errorCode(response.body) }).toEqual({
+      status: testCase.status,
+      code: testCase.code,
+    });
+  }
 });

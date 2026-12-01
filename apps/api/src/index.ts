@@ -11,6 +11,7 @@ import { createBinanceStreamProvider } from './providers/market-data/binance-str
 import { createCachedMarketDataProvider } from './providers/market-data/cached-market-data.provider';
 import { createPgBossBacktestJobQueue } from './providers/backtest/pg-boss-queue';
 import { createPgNotifyBacktestProgressBus } from './providers/backtest/pg-notify-bus';
+import { createRiverStrategyExtractor } from './providers/strategy/river-strategy-extractor';
 import { createSafeUrlFetcher } from './providers/strategy/safe-url-fetcher';
 import { createBacktestRepository } from './repositories/backtest.repository';
 import { createRateLimitRepository } from './repositories/rate-limit.repository';
@@ -21,7 +22,7 @@ import { createBacktestService } from './services/backtest.service';
 import { createMailer } from './services/mailer';
 import { createMarketDataStreamHub } from './services/market-data-stream.service';
 import { createRateLimitService } from './services/rate-limit.service';
-import { createStrategyService } from './services/strategy.service';
+import { createStrategyService, type StrategyAiExtractor } from './services/strategy.service';
 import { createWsSessionService } from './services/ws-session.service';
 
 /** SE-40: the whole preview, including the page read, must answer within 60 seconds. */
@@ -90,12 +91,22 @@ const safeUrlFetcher = createSafeUrlFetcher({
   maxRedirects: PREVIEW_MAX_REDIRECTS,
   maxBytes: PREVIEW_MAX_BYTES,
 });
+const riverStrategyExtractor: StrategyAiExtractor = createRiverStrategyExtractor({
+  apiKey: env.RIVER_API_KEY,
+  baseUrl: env.RIVER_BASE_URL,
+  model: env.RIVER_MODEL,
+  fetch: globalThis.fetch,
+  now: Date.now,
+});
 const strategyService = createStrategyService({
   strategyRepository,
   backtestRepository,
   safeUrlFetcher,
+  strategyAiExtractor: riverStrategyExtractor,
   rateLimitService,
   logger,
+  previewTimeoutMs: PREVIEW_TIMEOUT_MS,
+  now: Date.now,
 });
 const jobQueue = createPgBossBacktestJobQueue({ connectionString: env.DATABASE_URL, logger });
 const progressBus = createPgNotifyBacktestProgressBus({
