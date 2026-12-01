@@ -29,3 +29,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 23   | [Queue and Progress Bus ports and adapters](task-23-queue-and-progress-bus-adapters.md)                        |
 | 24   | [SSRF-safe URL fetcher and historical candle loader](task-24-ssrf-fetcher-and-candle-loader.md)              |
 | 25   | [Strategy Library repository](task-25-strategy-repository.md)                                               |
+| 26   | [Backtest runs, trades, and series repository](task-26-backtest-repository.md)                              |

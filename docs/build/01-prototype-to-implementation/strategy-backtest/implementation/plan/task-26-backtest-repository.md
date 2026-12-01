@@ -49,7 +49,7 @@ Read this file to implement the Drizzle repository for Backtest runs, immutable 
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing repository integration tests**
+- [x] **Step 1: Write failing repository integration tests**
 
 Create `apps/api/test/strategy-backtest/backtest-repository.test.ts` testing:
 1. Active-run guard: two concurrent `createRunningRun` calls for one user yield one created run and one `BACKTEST_ALREADY_RUNNING` carrying `activeRun`.
@@ -60,11 +60,11 @@ Create `apps/api/test/strategy-backtest/backtest-repository.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/backtest-repository.test.ts`.
 Expected: FAIL with exit 1 on missing repository module.
 
-- [ ] **Step 2: Implement `BacktestRepository`**
+- [x] **Step 2: Implement `BacktestRepository`**
 
 Create `apps/api/src/repositories/backtest.repository.ts`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/backtest-repository.test.ts`.
 Expected: PASS with exit 0.
@@ -78,6 +78,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

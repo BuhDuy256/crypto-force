@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Backtest: Drizzle repository cho run snapshot bất biến, một run thủ công đang chạy mỗi tài khoản, phát hiện strategy bị xóa khỏi Library, phân trang trades và cờ hủy.
 - Strategy Library: Drizzle repository lưu version bất biến, khóa lạc quan bằng `revision`, giới hạn 200 item dưới advisory lock, cửa sổ Undo 15 giây và một signal source mỗi tài khoản.
 - Backtest: bộ tải nến lịch sử theo lô 1.000 nến gồm nến khởi động trước ngày From và loại bỏ trùng biên; fetcher trang Strategy chặn SSRF, kiểm lại IP mỗi redirect, giới hạn 5 redirect, 2 MB và thời hạn đọc.
 - Backtest: cổng `BacktestJobQueue`/`BacktestProgressBus` với adapter `pg-boss` (`retryLimit` 0) và `LISTEN/NOTIFY`, kiểm payload/event bằng Zod, giới hạn payload 7.500 byte và tự `LISTEN` lại khi mất kết nối.
