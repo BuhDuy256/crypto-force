@@ -30,3 +30,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 24   | [SSRF-safe URL fetcher and historical candle loader](task-24-ssrf-fetcher-and-candle-loader.md)              |
 | 25   | [Strategy Library repository](task-25-strategy-repository.md)                                               |
 | 26   | [Backtest runs, trades, and series repository](task-26-backtest-repository.md)                              |
+| 27   | [Worker-thread engine runner](task-27-worker-thread-engine-runner.md)                                        |

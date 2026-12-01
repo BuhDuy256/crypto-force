@@ -13,11 +13,13 @@
   "dependencies": {
     "@crypto-force/engine": "workspace:^",
     "@crypto-force/shared": "workspace:^",
+    "pg": "^8.23.1",
     "pg-boss": "^12.38.2",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "vitest": "^5.1.0"
   }
 }

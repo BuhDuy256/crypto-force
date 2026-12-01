@@ -50,7 +50,7 @@ Read this file to build the `worker_threads` execution harness for `@crypto-forc
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing runner tests**
+- [x] **Step 1: Write failing runner tests**
 
 Create `apps/worker/src/services/backtest-thread-runner.test.ts` testing:
 1. Valid MA crossover definition and synthetic candles complete in `worker_threads`, emit monotonic progress, and return `status: 'completed'` with `output.engineVersion`.
@@ -60,12 +60,12 @@ Create `apps/worker/src/services/backtest-thread-runner.test.ts` testing:
 Run: `pnpm --filter @crypto-force/worker test -- src/services/backtest-thread-runner.test.ts`.
 Expected: FAIL with exit 1 on missing runner module.
 
-- [ ] **Step 2: Implement worker thread entry and runner**
+- [x] **Step 2: Implement worker thread entry and runner**
 
 Create `apps/worker/src/services/backtest-worker-thread.ts` and `apps/worker/src/services/backtest-thread-runner.ts`.
 Update `apps/worker/tsup.config.ts` so `pnpm --filter @crypto-force/worker build` emits both `dist/index.js` and `dist/services/backtest-worker-thread.js`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/worker test -- src/services/backtest-thread-runner.test.ts`.
 Expected: PASS with exit 0.
@@ -79,6 +79,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.
