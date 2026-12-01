@@ -490,37 +490,43 @@ Kiểu `number | null` giữ ranh giới sạch giữa tính toán thuần (engi
 
 ## ADR-015: Mở rộng Strategy bằng plugin `rule_set` có điều kiện AND/OR thay vì chỉ một indicator
 
-**Status:** Proposed
+**Status:** Accepted (2026-12-01)
 
 ### Bối cảnh
 
-Project Brief nói cùng một indicator sinh ra nhiều strategy, kể cả kiểu breakout, và nêu ví dụ `MA + RSI + News Sentiment` [[3]](#ref-3). Tên mẫu `RSI_BB_LB_LONG_SL2_TP4` của Strategy Engine cho thấy một strategy có nhiều điều kiện cùng lúc. Strategy chỉ lưu được khi có rule vào lệnh và cách thoát lệnh [[20, Tạo và lưu strategy]](#ref-20). Sau ADR-012, mỗi plugin chỉ đọc một indicator và `simulateTrades` thoát lệnh bằng tín hiệu ngược chiều, stop loss hoặc take profit. Hai điểm khác nhau còn lại giữa Brief và engine là điều kiện kết hợp trong một strategy và rule thoát lệnh tách khỏi rule vào lệnh.
+Project Brief nói cùng một indicator sinh ra nhiều strategy, kể cả kiểu breakout, và nêu ví dụ `MA + RSI + News Sentiment` [[3]](#ref-3). Tên mẫu `RSI_BB_LB_LONG_SL2_TP4` của Strategy Engine cho thấy một strategy có nhiều điều kiện cùng lúc. Strategy chỉ lưu được khi có rule vào lệnh (SE-41) và cách thoát lệnh (SE-42) [[20, Tạo và lưu strategy]](#ref-20). Sau ADR-012, mỗi plugin chỉ đọc một indicator và `simulateTrades` thoát lệnh bằng tín hiệu ngược chiều, stop loss hoặc take profit. Khi nối AI tạo strategy từ mô tả tự nhiên hoặc URL công khai, giới hạn một indicator mỗi plugin khiến người dùng không biểu diễn được điều kiện kết hợp AND/OR hoặc rule thoát lệnh riêng mà phải rơi về danh sách không chuyển đổi được (SE-39), còn `composite` lại bị ép hỗ trợ cả SHORT (BT-71).
 
 ### Phương án đã xét
 
 | Phương án | Dễ hơn | Khó hơn |
 | --- | --- | --- |
-| A. Giữ hiện trạng: mỗi plugin một indicator, kết hợp chỉ qua Composite | Không đổi code. Hành vi dễ kiểm chứng. | Không biểu diễn được "RSI < 30 VÀ giá chạm Lower Band". Không có rule thoát riêng. |
-| B. Thêm plugin `rule_set`: `entry` và `exit` là cây điều kiện AND/OR độ sâu tối đa 2, lá là điều kiện trên indicator (so với ngưỡng, so với indicator khác, cắt lên, cắt xuống, breakout) | Là một plugin đăng ký thêm một dòng, bốn plugin cũ không đổi (QA-01). Schema Zod chặn được cây sai. Dùng lại indicator hiện có. | Cần thêm `exitSignals` vào `StrategyPlugin` và vào `simulateTrades`. Cần thêm schema và test cho cây điều kiện. |
+| A. Giữ hiện trạng: mỗi plugin một indicator, kết hợp chỉ qua Composite | Không đổi code engine. Hành vi dễ kiểm chứng. | Không biểu diễn được "RSI < 30 VÀ giá chạm Lower Band" với LONG-only. Không có rule thoát riêng. AI chỉ đóng vai trò điền tham số cho bốn template cố định. |
+| B. Thêm plugin `rule_set`: `entryLong`, `entryShort`, `exitLong`, `exitShort` là cây điều kiện AND/OR độ sâu tối đa 2 trên bốn indicator MVP | Là một plugin đăng ký trong `StrategyRegistry`, bốn plugin cũ và combiner không đổi (QA-01). Schema Zod chặn được cây sai và bảo đảm đủ điều kiện vào/thoát lệnh (SE-41, SE-42). Dùng lại các hàm indicator hiện có. | Cần thêm `generateExitSignals` tùy chọn vào `StrategyPlugin` và cập nhật thứ tự xử lý trong `simulateTrades` (ADR-020). Cần thêm schema và test cho cây điều kiện. |
 | C. Biểu thức tự do (DSL hoặc AST tổng quát) | Biểu diễn được mọi strategy kỹ thuật. | Phải thiết kế trình phân tích, kiểm tra kiểu và giới hạn tài nguyên. Khó đảm bảo tính tất định. Vượt quá bốn indicator của MVP (SE-37). |
 
 ### Quyết định
 
-Đề xuất phương án B. Plugin `rule_set` có `entry` cho tín hiệu vào lệnh và `exit` cho tín hiệu đóng lệnh. `StrategyPlugin` có thêm hàm tùy chọn `generateExitSignals`. Plugin không có hàm này giữ hành vi hiện tại: tín hiệu ngược chiều đóng lệnh.
+Chọn phương án B:
+
+- Thêm nhánh `rule_set` vào `executableStrategyDefinitionSchema` trong `packages/shared/src/schemas/engine.schema.ts` gồm bốn mệnh đề tùy chọn `entryLong`, `entryShort`, `exitLong`, `exitShort`, cờ `allowShort`, `stopLossPercent` và `takeProfitPercent`.
+- Mỗi mệnh đề không `null` là cây nhóm `{ op: 'and' | 'or', conditions }` độ sâu tối đa **2** (nhóm gốc chứa lá hoặc nhóm con chỉ chứa lá), tối đa **6 điều kiện mỗi nhóm** (agent đề xuất để giới hạn kích thước JSON sinh từ LLM và giữ độ phức tạp đánh giá tuyến tính).
+- Tập lá điều kiện chỉ dùng đúng bốn indicator hỗ trợ trong MVP (SE-37): `ma_compare` (so sánh hoặc cắt nhau giữa hai MA), `price_ma` (giá đóng cửa so với MA), `rsi_threshold` (RSI so với ngưỡng hoặc cắt ngưỡng), `bollinger_band` (giá đóng cửa so với dải trên/giữa/dưới) và `support_resistance` (chạm hoặc phá biên hỗ trợ/kháng cự trên cửa sổ liền trước).
+- Schema Zod `.superRefine` bắt buộc `rule_set` có ít nhất một điều kiện vào lệnh (SE-41) và mỗi chiều có thể mở lệnh đều có ít nhất một cơ chế thoát (rule thoát riêng, điều kiện ngược chiều, stop loss hoặc take profit, SE-42).
+- `ruleSetStrategy` cài `StrategyPlugin` với `generateSignals` (trả `HOLD` nếu cả `entryLong` và `entryShort` cùng đúng trên cùng một nến) và hàm tùy chọn `generateExitSignals` (ADR-020).
 
 ### Lý do
 
-Phương án B đáp ứng điều kiện kết hợp và rule thoát riêng mà Brief nêu, trong khi giữ QA-01: thêm khả năng mới mà không sửa bốn plugin, combiner hay evaluator. Phương án C chưa có yêu cầu nào cần đến.
+Phương án B đáp ứng điều kiện kết hợp AND/OR và rule thoát riêng cho cả mô tả tự nhiên lẫn import từ URL, giữ nguyên bốn plugin cũ, combiner và evaluator (QA-01), đồng thời giữ không gian JSON đủ chặt để LLM sinh đầu ra hợp lệ và xác thực được bằng Zod.
 
 ### Rủi ro chấp nhận
 
-`simulateTrades` đổi thứ tự xử lý tín hiệu thoát nên phải cập nhật ADR-013 bằng một ADR mới và nâng `ENGINE_VERSION`. Cây AND/OR độ sâu 2 chưa biểu diễn được điều kiện theo chuỗi thời gian (ví dụ "RSI dưới 30 trong 3 nến liền").
+Cây AND/OR độ sâu 2 chưa biểu diễn được điều kiện theo chuỗi nhiều nến liên tiếp (ví dụ "RSI dưới 30 trong 3 nến liền"). Những điều kiện này được liệt kê vào danh sách "Not converted" (SE-39).
 
 ### Hệ quả
 
-- Chờ product owner duyệt trước khi sửa `packages/shared` và `packages/engine`.
-- Nếu duyệt, `ExecutableStrategyDefinition` có thêm một nhánh `rule_set`, snapshot của run ở Phase 4 lưu nhánh này như các nhánh khác.
-- Xét lại khi cần điều kiện theo chuỗi thời gian hoặc khi thêm Sentiment Strategy.
+- Cập nhật thứ tự khớp tín hiệu thoát trong `simulateTrades` và nâng `ENGINE_VERSION` trong quyết định tín hiệu thoát riêng (ADR-020).
+- Bốn plugin cũ (`ma_crossover`, `rsi`, `bollinger_bands`, `support_resistance`) và `composite` giữ nguyên hành vi.
+- Xét lại khi cần điều kiện theo chuỗi thời gian hoặc khi bổ sung indicator/sentiment mới ở increment sau.
 
 ## ADR-016: Tách bảng `strategies` và `strategy_versions` bất biến kèm khóa lạc quan và cửa sổ Undo ngắn hạn
 
@@ -656,6 +662,82 @@ Tách kênh WebSocket giữ nguyên đặc tính tải đã kiểm chứng của
 - `apps/api/src/index.ts` điều phối sự kiện HTTP `upgrade` theo pathname (`/api/market-data/ws` và `/api/backtests/ws`) và đóng cả hai gateway trong bước graceful shutdown.
 - Phase 5 cần integration test cho cả URL trỏ thẳng tới `127.0.0.1` lẫn URL công khai trả `302` chuyển hướng tới địa chỉ nội bộ (SE-53).
 - Xét lại nếu sản phẩm thêm trung tâm thông báo đa tính năng (Notification panel) cần gộp nhiều loại sự kiện người dùng vào một kênh `/api/events/ws` duy nhất.
+
+## ADR-020: Bổ sung bước tín hiệu thoát riêng trong `simulateTrades` và nâng `ENGINE_VERSION` lên `1.1.0`
+
+**Status:** Accepted (2026-12-01)
+
+### Bối cảnh
+
+ADR-015 bổ sung plugin `rule_set` có điều kiện thoát lệnh tách riêng khỏi điều kiện vào lệnh (`exitLong`, `exitShort`). Trong thứ tự khớp lệnh hiện tại (ADR-013), `simulateTrades` chỉ xử lý một chuỗi tín hiệu `BUY | SELL | HOLD` nên chỉ đóng lệnh bằng tín hiệu ngược chiều hoặc SL/TP. Cần quy định rõ thứ tự ưu tiên khi nến trước phát đồng thời tín hiệu thoát và tín hiệu vào lệnh để bảo toàn tính nhân quả (BT-48), khớp ở giá mở nến kế tiếp (BT-93), bất biến chi phí và vốn (BT-31, BT-109) và phản ánh thay đổi thuật toán qua `ENGINE_VERSION` (BT-91, BT-92, ADR-014) [[21]](#ref-21).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Xử lý `pendingExitSignal` trước `pendingSignal` tại giá mở nến `i`, cấm mở lại cùng chiều vừa đóng trên cùng nến, giữ nguyên mọi bước SL/TP và kế toán của ADR-013 | Không đổi hành vi của bốn plugin cũ và `composite` (vì không có `generateExitSignals`); đóng lệnh thoát bảo thủ, không tạo vòng lặp đóng-rồi-mở lại cùng chiều ở cùng giá mở; giữ nguyên `closeReason = 'SIGNAL'` nên không cần migration DB | Cần bổ sung kiểm tra `closedSideThisBar` và nâng `ENGINE_VERSION` lên `1.1.0` |
+| B. Cho `pendingSignal` chạy trước `pendingExitSignal` | — | Nếu nến `i - 1` thỏa cả vào và thoát cùng chiều, lệnh vẫn giữ mở thay vì thoát theo điều kiện bảo vệ |
+
+### Quyết định
+
+Chọn phương án A, mở rộng bước xử lý tín hiệu chờ của ADR-013 (giữ nguyên toàn bộ công thức kế toán `float64`, open-gap SL/TP, intrabar SL trước TP và sàn vốn 0 USD của ADR-013):
+
+- Thêm kiểu `EngineExitSignal = 'EXIT_LONG' | 'EXIT_SHORT' | 'EXIT_BOTH' | 'NONE'` trong `packages/shared` và phương thức tùy chọn `generateExitSignals?(candles, definition): EngineExitSignal[]` trên `StrategyPlugin`.
+- Tại bước khớp ở giá mở của nến `i`, ngay sau bước open-gap SL/TP (BT-74) và trước bước khớp `pendingSignal`:
+  1. Nếu đang giữ `LONG` và `pendingExitSignal` là `EXIT_LONG` hoặc `EXIT_BOTH`, đóng vị thế tại `candles[i].open` với `closeReason = 'SIGNAL'` và ghi nhớ chiều vừa đóng `closedSideThisBar = 'LONG'`. Tương tự với `SHORT` và `EXIT_SHORT`/`EXIT_BOTH`.
+  2. Khi khớp `pendingSignal` (`BUY`/`SELL`), nếu chiều sắp mở trùng `closedSideThisBar`, bỏ qua mở mới trên nến `i`; chiều ngược lại vẫn được phép mở nếu thỏa `allowShort` và còn vốn dương.
+- Cuối nến `i` (nếu không phải nến cuối), lưu cả `pendingSignal = signals[i]` và `pendingExitSignal = exitSignals?.[i] ?? 'NONE'` cho nến `i + 1` (BT-48).
+- Nâng `ENGINE_VERSION` từ `'1.0.0'` lên `'1.1.0'` (ADR-014).
+
+### Lý do
+
+Đặt tín hiệu thoát trước tín hiệu vào và không mở lại cùng chiều trên cùng giá mở tránh giao dịch giả (churn) khi hai điều kiện trùng thời điểm, đồng thời giữ nguyên 100 % kết quả của bốn plugin và `composite` hiện có vì chúng không sinh `exitSignals`.
+
+### Hệ quả
+
+- Các run cũ lưu `engineVersion = '1.0.0'` sẽ hiển thị ghi chú đổi phiên bản engine khi xem lại theo quy tắc phiên bản engine (BT-92).
+- Không cần migration database vì `backtest_trades.close_reason` tiếp tục dùng `'SIGNAL'` và snapshot lưu dạng `jsonb`.
+- Golden tests hiện có cần cập nhật kỳ vọng `engineVersion: '1.1.0'` có chủ đích và bổ sung golden + property tests cho `rule_set` và `exitSignals`.
+
+## ADR-021: Trích xuất Strategy từ mô tả và URL qua River AI bằng HTTP `fetch` và kiểm chặt bằng Zod
+
+**Status:** Accepted (2026-12-01)
+
+### Bối cảnh
+
+`POST /api/strategies/preview` ở Phase 5 mới dùng template bắt từ khóa regex nên bỏ qua tham số người dùng nhập và không tạo được danh sách phần không chuyển được (SE-39) hay đánh giá đúng giả định (SE-38). Product owner chọn dịch vụ River AI (endpoint tương thích OpenAI `POST /v1/chat/completions`, mặc định model `deepseek-ai/DeepSeek-V4.1-Flash-1017`) để trích xuất mô tả tự nhiên hoặc nội dung trang công khai sang `ExecutableStrategyDefinition` (gồm bốn plugin đơn, `composite` và `rule_set` của ADR-015). Hệ thống phải giữ tổng thời gian preview trong giới hạn chờ (SE-40), chống prompt injection từ nội dung không tin cậy (SE-101), báo rõ lỗi khi dịch vụ không khả dụng hoặc chưa cấu hình thay vì trả rules giả (SE-99, SE-100), và hỗ trợ hai lớp kiểm thử: test tất định cho các kịch bản lỗi/timeout khó tạo trên mạng thật và test tích hợp/E2E chạy trực tiếp với API River AI thật (đọc `RIVER_API_KEY` từ `.env`).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Gọi thẳng River AI bằng `fetch` chuẩn của Node 22 trong adapter `apps/api/src/providers/strategy/river-strategy-extractor.ts` sau port `StrategyAiExtractor`, ép JSON mode + validate Zod strict + tối đa 1 lần retry sửa lỗi | Không thêm dependency ngoài (`openai` SDK); truyền thẳng `AbortSignal` dùng chung ngân sách thời hạn chờ tạo preview (SE-40) giữa URL fetch và LLM call; dễ inject test double và chạy local HTTP stub trong Playwright E2E giống `BinanceMarketDataProvider` | Tự xử lý phân tích cấu trúc response Chat Completions và map HTTP status |
+| B. Cài SDK `openai` chính thức | Có sẵn type cho toàn bộ bề mặt OpenAI API | Kéo thêm gói lớn chỉ cho một endpoint non-streaming; vẫn phải viết wrapper, Zod validation và retry theo nghiệp vụ riêng |
+| C. Tự động rơi về regex template khi thiếu `RIVER_API_KEY` | Chạy local không cần cấu hình key | Làm người dùng và tester nhầm giữa rules do AI sinh và rules giả, trái yêu cầu minh bạch (SE-99) |
+
+### Quyết định
+
+Chọn phương án A:
+
+- **Cấu hình môi trường (`packages/shared/src/schemas/env.schema.ts`):** thêm `RIVER_API_KEY` (bắt buộc khi `NODE_ENV=production`, tùy chọn ở `development`/`test`), `RIVER_BASE_URL` (mặc định `https://api.river.ai/v1`) và `RIVER_MODEL` (mặc định `deepseek-ai/DeepSeek-V4.1-Flash-1017`). Khi `RIVER_API_KEY` trống lúc gọi preview, API trả `503 PREVIEW_PROVIDER_UNAVAILABLE` (SE-99).
+- **Ranh giới layer:** `StrategyService` sở hữu port `StrategyAiExtractor` (giống `StrategyPreviewFetcher` để tuân thủ rule `app-boundaries/provider-layers`); composition root `apps/api/src/index.ts` khởi tạo `createRiverStrategyExtractor` với `fetch`, `apiKey`, `baseUrl`, `model` và truyền vào service.
+- **Ngân sách thời gian và kích thước văn bản:** một mốc thời gian chung cho toàn bộ request preview (SE-40). Với `inputMode: "url"`, văn bản thuần sau khi loại thẻ HTML được cắt tối đa **12.000 ký tự** trước khi gửi lên River AI (agent đề xuất để giữ đủ nội dung bài viết chiến lược trong khi giới hạn chi phí token và độ trễ). Phần thời gian còn lại sau khi tải trang được truyền vào `AbortSignal` của lời gọi LLM.
+- **Chống prompt injection và kiểm chặt đầu ra:** nội dung mô tả hoặc trang web được bọc trong thẻ phân tách `<untrusted_strategy_source>` và system prompt chỉ thị bỏ qua mọi mệnh lệnh bên trong thẻ này (SE-101). Gọi với `temperature: 0`, `max_tokens: 2048` (agent đề xuất: đủ cho định nghĩa JSON `rule_set` độ sâu 2 kèm danh sách giả định và phần không chuyển được mà chặn phản hồi kéo dài gây quá hạn hoặc tốn token), `response_format: { type: "json_object" }`. Response được kiểm bằng Zod strict (`executableStrategyDefinitionSchema` cùng danh sách `assumptions`, `notConverted`, `timeframeAssumed`, `pairsAssumed`, `suggestedName`, `suggestedTags`). Nếu lần đầu sai schema, adapter thực hiện tối đa **1 lần thử sửa** trong ngân sách thời gian còn lại bằng cách gửi lại thông báo lỗi Zod (agent đề xuất: cho mô hình một cơ hội sửa lỗi cấu trúc mà không nhân nhiều vòng lặp làm vượt thời hạn chờ tạo preview SE-40); nếu vẫn sai thì trả `502 PREVIEW_INVALID_RESPONSE` (SE-100).
+- **Ánh xạ lỗi và bảo mật log:** lỗi mạng, HTTP 401/403/429/5xx từ River AI trả `503 PREVIEW_PROVIDER_UNAVAILABLE`; quá hạn trả `504 PREVIEW_TIMEOUT`; kết quả không có strategy hỗ trợ trả `422 PREVIEW_NO_STRATEGY` (SE-13). Log `pino` chỉ ghi `event`, `userId`, `inputMode`, `model`, `promptVersion`, `durationMs`, `tokenUsage`, `strategyKind`, `notConvertedCount`, `outcome`; không ghi `RIVER_API_KEY`, nội dung prompt hay văn bản trang web.
+
+### Lý do
+
+Dùng `fetch` chuẩn giữ bề mặt phụ thuộc tối giản, kiểm soát chính xác `AbortSignal` cho thời hạn chờ tạo preview (SE-40) dùng chung với SSRF fetcher, và tách ranh giới provider rõ ràng để chạy test tích hợp và Playwright E2E trên local stub mà không tiêu tốn token hay gây flaky.
+
+### Rủi ro chấp nhận
+
+Đầu ra của mô hình ngôn ngữ có thể biến thiên nhẹ giữa các lần gọi hoặc khi River AI cập nhật snapshot model; rủi ro này được kiểm soát bằng `temperature: 0`, phiên bản prompt cố định (`promptVersion`), kiểm chặt Zod và hiển thị đầy đủ rules/giả định/JSON để người dùng duyệt trước khi lưu (SE-52).
+
+### Hệ quả
+
+- Bổ sung trường `longRules`, `notConverted`, `timeframeAssumed`, `pairsAssumed`, `canSave`, `exitSummary` và `shortRuleText` cho phép chuỗi rỗng khi không có chiều SHORT vào `strategyPreviewResponseSchema` trong `packages/shared`.
+- Kiểm thử tách hai lớp: (1) unit/contract test với `fetch` giả lập (gồm `504` timeout bằng đồng hồ/timeout ngắn tiêm vào) và Playwright E2E qua local HTTP stub tại `RIVER_BASE_URL` cho các lỗi tất định (`503`, `502` sau retry sửa lỗi, `422`, chặn lưu thiếu exit); (2) bộ live test tích hợp và Playwright E2E bật bằng `RIVER_LIVE_TEST=true` gọi trực tiếp API River AI thật qua `RIVER_API_KEY` trong `.env`, kiểm chứng trích xuất `rule_set` đa điều kiện, tiếng Việt, từ chối prompt không phải strategy (SE-13), phòng thủ prompt injection (SE-101) và chạy backtest thật trên Worker.
+- Xét lại nếu sản phẩm cần streaming từng phần câu trả lời lên UI hoặc hỗ trợ người dùng tự chọn nhiều nhà cung cấp LLM khác nhau.
 
 ## References
 

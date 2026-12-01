@@ -9,7 +9,7 @@
 | Thêm Strategy mới dùng được ngay trong backtest, composite và Search mà không sửa code của backtest, evaluation, Search, API hay UI (QA-01) [[1, Modifiability]](#ref-1) | Giao diện `StrategyPlugin` và `StrategyRegistry` tách định nghĩa tham số và sinh tín hiệu của từng strategy khỏi backtester và combiner [[4, ADR-012]](#ref-4) |
 | Chỉ tạo rules từ các indicator được hỗ trợ trong MVP (SE-37) và chặn lưu hoặc chạy khi thiếu điều kiện vào/thoát lệnh (SE-41, SE-42, BT-97) [[2, Quy tắc dùng chung]](#ref-2) [[3, Cấu hình và chạy backtest thủ công]](#ref-3) | Schema Zod có phân biệt theo `kind` trong `packages/shared` kiểm tra tham số từng loại strategy trước khi thực thi |
 | Tín hiệu tại một nến chỉ dùng dữ liệu tới hết nến đó, không dùng nến tương lai (BT-48) [[3, Cấu hình và chạy backtest thủ công]](#ref-3) | Mọi indicator và `StrategyPlugin.generateSignals` tính tuần tự theo chỉ số `0..t`; không truy cập phần tử sau `t` |
-| Chiều lệnh đi theo rules của strategy khi không có rule SHORT (BT-70) [[3, Quy tắc dùng chung]](#ref-3) | Cờ `allowShort` trên `SingleStrategyDefinition` quyết định simulator có mở SHORT từ tín hiệu `SELL` hay chỉ đóng LONG |
+| Chiều lệnh đi theo rules của strategy khi không có rule SHORT (BT-70) [[3, Quy tắc dùng chung]](#ref-3) | Cờ `allowShort` trên `SingleStrategyDefinition` và `RuleSetStrategyDefinition` (Phase 5b) quyết định simulator có mở SHORT từ tín hiệu `SELL` hay chỉ đóng LONG |
 | Nến phẳng hoặc khối lượng bằng 0 không tạo `NaN` hay lỗi run (BT-106) [[3, Quy tắc dùng chung]](#ref-3) | Indicator trả giá trị hữu hạn khi mẫu số bằng 0 (RSI trả `50`, độ lệch chuẩn Bollinger trả `0`, Support/Resistance trả `HOLD` khi hai biên trùng nhau) |
 | Chạy lại cùng đầu vào và phiên bản engine luôn cho kết quả khớp nhau (BT-111) [[3, Quy tắc dùng chung]](#ref-3) | Toàn bộ hàm trong `packages/engine` không I/O, không đọc đồng hồ hệ thống, không đọc biến môi trường và không dùng ngẫu nhiên không có seed [[5, Shared và Engine]](#ref-5) |
 
@@ -18,8 +18,9 @@
 `packages/engine` tổ chức phần Strategy thành ba nhóm thuần túy không I/O:
 
 - **`indicators/`**: Các hàm tính chuỗi chỉ báo từ mảng nến OHLCV bằng `float64`: `calculateSma`, `calculateEma`, `calculateRsi`, `calculateBollingerBands` và `calculateSupportResistance`. Mỗi hàm trả mảng cùng độ dài với mảng nến đầu vào; vị trí chưa đủ nến khởi động mang giá trị `null`.
-- **`strategies/`**: Định nghĩa giao diện `StrategyPlugin`, sổ đăng ký `StrategyRegistry` và 4 plugin của MVP (`maCrossoverStrategy`, `rsiStrategy`, `bollingerBandsStrategy`, `supportResistanceStrategy`). Mỗi plugin khai báo `kind`, hàm tính số nến khởi động tối thiểu (`getWarmupBars`) và hàm sinh chuỗi tín hiệu (`generateSignals`).
-- **`packages/shared` (`engine.schema.ts`)**: Giữ hợp đồng dữ liệu Zod dùng chung (`SingleStrategyDefinition`, `CompositeStrategyDefinition`, `ExecutableStrategyDefinition`) để Web, API, Worker và Engine dùng chung một cấu trúc kiểm tra dữ liệu [[4, ADR-012]](#ref-4).
+- **`strategies/`**: Định nghĩa giao diện `StrategyPlugin` (`kind`, `getWarmupBars`, `generateSignals`), sổ đăng ký `StrategyRegistry` và 4 plugin đơn đã triển khai ở Phase 3–5 (`maCrossoverStrategy`, `rsiStrategy`, `bollingerBandsStrategy`, `supportResistanceStrategy`). Thiết kế mục tiêu Phase 5b bổ sung hàm tùy chọn `generateExitSignals` (ADR-020) và plugin `ruleSetStrategy` cho điều kiện kết hợp AND/OR cùng rule thoát riêng [[4, ADR-015]](#ref-4).
+- **`packages/shared` (`engine.schema.ts`)**: Giữ hợp đồng dữ liệu Zod dùng chung (`SingleStrategyDefinition`, `CompositeStrategyDefinition`, `ExecutableStrategyDefinition` đã triển khai; Phase 5b bổ sung `RuleSetStrategyDefinition` và `EngineExitSignal`) để Web, API, Worker và Engine dùng chung một cấu trúc kiểm tra dữ liệu [[4, ADR-012]](#ref-4) [[4, ADR-015]](#ref-4).
+- **Ranh giới trích xuất AI ngoài engine (`apps/api/src/providers/strategy/`)**: `SafeUrlFetcher` đã triển khai ở Phase 5 (ADR-019); `RiverStrategyExtractor` thuộc thiết kế Phase 5b (ADR-021), chuyển mô tả tự nhiên hoặc nội dung trang công khai sang `ExecutableStrategyDefinition` đã qua kiểm tra Zod rồi mới lưu hoặc chuyển cho Backtest; lớp này nằm hoàn toàn ở `apps/api` vì thực hiện I/O mạng [[4, ADR-021]](#ref-4).
 
 ```mermaid
 flowchart LR
@@ -29,14 +30,18 @@ flowchart LR
     REG --> P2["RSI Plugin"]
     REG --> P3["Bollinger Bands Plugin"]
     REG --> P4["Support / Resistance Plugin"]
+    REG --> P5["Rule Set Plugin (AND/OR + Exit)"]
     IND --> P1
     IND --> P2
     IND --> P3
     IND --> P4
+    IND --> P5
     P1 --> SIG["Signal Series (BUY | SELL | HOLD)"]
     P2 --> SIG
     P3 --> SIG
     P4 --> SIG
+    P5 --> SIG
+    P5 --> EX["Exit Signal Series (EXIT_LONG | EXIT_SHORT | EXIT_BOTH | NONE)"]
 ```
 
 ## Cơ chế chỉ báo và sinh tín hiệu
@@ -62,7 +67,7 @@ Số nến khởi động (`getWarmupBars`) là số nến tối thiểu trướ
 2. Tạo file plugin mới trong `packages/engine/src/strategies/` cài giao diện `StrategyPlugin` (`kind`, `getWarmupBars`, `generateSignals`).
 3. Đăng ký plugin vào `defaultStrategyRegistry` trong `packages/engine/src/strategies/registry.ts`.
 
-Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc qua `StrategyRegistry` và chuỗi `Signal`, nên không cần chỉnh sửa khi thêm strategy thứ năm (ví dụ MACD).
+Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc qua `StrategyRegistry` và chuỗi `Signal`, nên không cần chỉnh sửa khi thêm một strategy mới (ví dụ MACD ở Phase 6).
 
 ## Quyết định
 
@@ -71,12 +76,14 @@ Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc 
 | Tách contract thực thi khỏi mô tả chữ của UI | `packages/engine` nhận `ExecutableStrategyDefinition` có cấu trúc Zod chặt, không phân tích chuỗi mô tả tự nhiên [[4, ADR-012]](#ref-4) |
 | Chuẩn làm mượt RSI và độ lệch chuẩn Bollinger | Dùng Wilder smoothing cho RSI và độ lệch chuẩn tổng thể cho Bollinger Bands, khớp cách tính mặc định của TradingView và TA-Lib |
 | Cửa sổ Support / Resistance | Tính trên `lookback` nến đóng liền trước `[i - lookback .. i - 1]` để loại trừ tự tham chiếu và bảo đảm không dùng dữ liệu tương lai (BT-48) |
+| Điều kiện kết hợp AND/OR và rule thoát riêng | Plugin `rule_set` biểu diễn cây AND/OR độ sâu tối đa 2 trên bốn indicator MVP và xuất thêm chuỗi tín hiệu thoát qua `generateExitSignals` [[4, ADR-015]](#ref-4) [[4, ADR-020]](#ref-4) |
+| Trích xuất mô tả và URL bằng AI | Gọi River AI qua adapter trong `apps/api/src/providers/strategy/`, xác thực chặt bằng Zod trước khi trả preview [[4, ADR-021]](#ref-4) |
 
 ## Rủi ro và giới hạn
 
-- Mỗi plugin hiện chỉ đọc một indicator. Điều kiện kết hợp AND/OR trong một strategy và rule thoát lệnh riêng chưa có; thiết kế đề xuất nằm ở ADR-015 (Proposed) trong [Architectural Decisions](30-decisions.md#adr-015-mở-rộng-strategy-bằng-plugin-rule_set-có-điều-kiện-andor-thay-vì-chỉ-một-indicator).
-- Các plugin trong MVP sinh tín hiệu từ dữ liệu OHLCV thuần; điều kiện sentiment từ News chưa thuộc phạm vi hiện tại và sẽ được nối qua một loại input mở rộng ở increment sau.
-- Quá trình chuyển đổi mô tả tự nhiên hoặc nội dung URL sang `ExecutableStrategyDefinition` nằm ngoài `packages/engine` vì phụ thuộc I/O và dịch vụ phân tích bên ngoài.
+- Cây điều kiện AND/OR của `rule_set` giới hạn ở độ sâu 2 trên bốn indicator MVP (SE-37) và chưa biểu diễn được điều kiện theo chuỗi nhiều nến liên tiếp; phần không chuyển đổi được liệt kê trong "Not converted" (SE-39).
+- Các plugin hiện tại sinh tín hiệu từ dữ liệu OHLCV thuần; điều kiện sentiment từ News chưa thuộc phạm vi hiện tại và sẽ được nối qua một loại input mở rộng ở increment sau.
+- Quá trình chuyển đổi mô tả tự nhiên hoặc nội dung URL sang `ExecutableStrategyDefinition` phụ thuộc dịch vụ River AI bên ngoài nên nằm hoàn toàn ngoài `packages/engine` [[4, ADR-021]](#ref-4).
 
 ## References
 

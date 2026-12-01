@@ -15,7 +15,7 @@
 | Lỗi theo nhóm, không lộ chi tiết upstream (MK-12, MK-18, MK-39, MK-45, MK-130) | [Lỗi Market Data](#lỗi-market-data) và thông điệp `error`/`status` WebSocket |
 | Cập nhật trực tiếp nến và summary, đổi kênh độc lập, tín hiệu sống và trạng thái đồng bộ (MK-93 đến MK-99, MK-104 đến MK-106, MK-110, MK-111) | [Kênh WebSocket Market Data](#kênh-websocket-market-data) |
 | Xác thực, kiểm `Origin`, `WSS` production, cưỡng chế phiên và giới hạn số tab đồng thời (MK-118 đến MK-121, MK-142) | Bắt tay HTTP upgrade tại `/api/market-data/ws` và mã đóng `4401`, `4429` ([Kênh WebSocket Market Data](#kênh-websocket-market-data), [Security](23-security.md)) |
-| Xem trước từ mô tả hoặc link, lưu/sửa/đổi tên/nhân bản/xóa có Undo, giới hạn số item, khóa lạc quan và chọn signal source (SE-01 đến SE-09, SE-19, SE-32, SE-40 đến SE-42, SE-45 đến SE-53, SE-57, SE-67 đến SE-71, SE-82 đến SE-94, SL-01 đến SL-28) | [Endpoint Strategy Library và Composite Builder](#endpoint-strategy-library-và-composite-builder-thiết-kế-phase-4) (thiết kế Phase 4, ADR-016) [[11]](#ref-11) [[13]](#ref-13) |
+| Xem trước từ mô tả hoặc link, lưu/sửa/đổi tên/nhân bản/xóa có Undo, giới hạn số item, khóa lạc quan và chọn signal source (SE-01 đến SE-09, SE-19, SE-32, SE-37 đến SE-42, SE-45 đến SE-53, SE-57, SE-67 đến SE-71, SE-82 đến SE-94, SE-99 đến SE-101, SL-01 đến SL-28) | [Endpoint Strategy Library và Composite Builder](#endpoint-strategy-library-và-composite-builder-thiết-kế-phase-4) (ADR-015, ADR-016, ADR-021) [[11]](#ref-11) [[13]](#ref-13) |
 | Chạy backtest thủ công, chặn chạy song song, hủy hợp tác, xem danh sách/chi tiết/trades, đồng bộ tiến độ giữa các tab và lưu phiên bản engine (BT-01 đến BT-35, BT-47, BT-77 đến BT-92, BT-97, BT-101 đến BT-104, BT-112, QA-04, QA-07, QA-19) | [Endpoint Backtest](#endpoint-backtest-thiết-kế-phase-4), [Kênh WebSocket tiến độ Backtest](#kênh-websocket-tiến-độ-backtest-thiết-kế-phase-4) và [Cổng hàng đợi và bus tiến độ](#cổng-hàng-đợi-và-bus-tiến-độ-thiết-kế-phase-4) (ADR-017 đến ADR-019) [[12]](#ref-12) [[13]](#ref-13) |
 
 ## Thành phần
@@ -31,7 +31,8 @@
 | Google/hộp thư → API qua trình duyệt | Callback OAuth hoặc link kiểm token | Đã triển khai dưới `/api/auth/*`, sau đó chuyển về route Web |
 | API → PostgreSQL | Drizzle adapter và connection pool | Đã triển khai cho Auth và truy vấn đọc phiên theo lô của WebSocket (`SessionRepository`) |
 | API ↔ Binance | HTTPS REST và WSS combined stream | Đã triển khai; chỉ qua `MarketDataProvider` và `MarketDataStreamProvider` [[9]](#ref-9) |
-| Worker → PostgreSQL | pg-boss và `LISTEN/NOTIFY` | Hiện trạng: queue bootstrap trên `pg-boss@12.38.2` (`apps/worker/package.json`); chưa có `pg-boss` trong `apps/api/package.json` và chưa đăng ký handler nghiệp vụ. Thiết kế Phase 4 định nghĩa `BacktestJobQueue` và `BacktestProgressBus` (ADR-018) |
+| API → River AI | HTTPS REST (`POST ${RIVER_BASE_URL}/chat/completions`, tương thích OpenAI) | Thiết kế Phase 5b (ADR-021); chỉ qua `RiverStrategyExtractor` sau port `StrategyAiExtractor` |
+| Worker → PostgreSQL | pg-boss và `LISTEN/NOTIFY` | Đã triển khai `BacktestJobQueue` (`pg-boss@12.38.2`) và `BacktestProgressBus` (`LISTEN/NOTIFY`) ở Phase 5 (ADR-018) |
 
 Web gọi API qua module `app/api/`; contract Auth hiện nằm trong `apps/web/app/api/auth.ts`. `AuthConfig` và các schema Market Data được kiểm bằng Zod từ `packages/shared`; kết quả Auth lấy type từ Better Auth client [[3]](#ref-3).
 
@@ -74,11 +75,11 @@ Body theo envelope của router ứng dụng: `{ "error": { "code": string, "mes
 
 ### Endpoint Strategy Library và Composite Builder (thiết kế Phase 4)
 
-Trạng thái: thiết kế mục tiêu (ADR-016), chưa có route thật trong `apps/api`; Web hiện gọi 10 endpoint (`POST /api/strategies/preview`, `GET /api/strategies`, `POST /api/strategies`, `PATCH /api/strategies/:id`, `PATCH /api/strategies/:id/rename`, `POST /api/strategies/:id/duplicate`, `DELETE /api/strategies/:id`, `POST /api/strategies/:id/restore`, `POST /api/composites`, `PATCH /api/composites/:id`) qua `apps/web/app/api/strategies.ts` với MSW stub ở Phase 1–1c [[14]](#ref-14). Hai endpoint `GET /api/strategies/:id` và `POST /api/strategies/:id/signal-source` được bổ sung trong thiết kế Phase 4 (SL-05, SL-10, SL-22, SL-28). Mọi endpoint dưới đây chạy sau middleware `requireSession` (trả `401 UNAUTHENTICATED` trước khi kiểm input) và cô lập dữ liệu theo `session.user.id` (trả `404 STRATEGY_NOT_FOUND` giống nhau cho item không tồn tại và item của tài khoản khác, SL-28).
+Trạng thái: đã triển khai 12 endpoint Strategy và Composite ở Phase 5 (ADR-016) trong `apps/api/src/api/routes/strategy.route.ts` và nối với Web tại `apps/web/app/api/strategies.ts` [[14]](#ref-14). Riêng `POST /api/strategies/preview` ở Phase 5 mới chạy bộ trích từ khóa cố định; Phase 5b nâng cấp endpoint này sang River AI (`ADR-021`) hỗ trợ cả nhánh `rule_set` (`ADR-015`), thêm trường `notConverted`, `timeframeAssumed`, `pairsAssumed`, `canSave`, `exitSummary`, `longRules`, cho phép `shortRuleText` là chuỗi rỗng khi không có chiều SHORT, và bổ sung lỗi `502 PREVIEW_INVALID_RESPONSE` cùng `503 PREVIEW_PROVIDER_UNAVAILABLE`. Mọi endpoint dưới đây chạy sau middleware `requireSession` (trả `401 UNAUTHENTICATED` trước khi kiểm input) và cô lập dữ liệu theo `session.user.id` (trả `404 STRATEGY_NOT_FOUND` giống nhau cho item không tồn tại và item của tài khoản khác, SL-28).
 
 | Method | Path | Input chính | Response thành công | Lỗi nghiệp vụ chính |
 | --- | --- | --- | --- | --- |
-| POST | `/api/strategies/preview` | `StrategyPreviewRequest` (`prompt` theo độ dài mô tả SE-01 hoặc `url` công khai SE-02, SE-45) | 200 `StrategyPreviewResponse` gồm rules, giả định có nhãn (SE-38), danh sách phần không chuyển được (SE-39), `definitionJson` (SE-04) và gợi ý tên/tag (SE-10, SE-15) | `400 INVALID_BODY`, `400 URL_NOT_PUBLIC` (SE-53), `422 PREVIEW_UNREADABLE_PAGE` (SE-46), `422 PREVIEW_NO_STRATEGY` (SE-13), `429 RATE_LIMITED` (kèm `X-Retry-After`), `504 PREVIEW_TIMEOUT` (SE-40) |
+| POST | `/api/strategies/preview` | `StrategyPreviewRequest` (`prompt` theo độ dài mô tả SE-01 hoặc `url` công khai SE-02, SE-45) | 200 `StrategyPreviewResponse` gồm rules, `longRules`/`shortRuleText`/`exitSummary`, giả định có nhãn cùng cờ `timeframeAssumed`/`pairsAssumed` (SE-05, SE-38), danh sách `notConverted` (SE-39), `canSave` và `checks` (SE-41 đến SE-43), `definitionJson` (SE-04) và gợi ý tên/tag (SE-10, SE-15) | `400 INVALID_BODY`, `400 URL_NOT_PUBLIC` (SE-53), `422 PREVIEW_UNREADABLE_PAGE` (SE-46), `422 PREVIEW_NO_STRATEGY` (SE-13), `429 RATE_LIMITED` (kèm `X-Retry-After`), `502 PREVIEW_INVALID_RESPONSE` (SE-100), `503 PREVIEW_PROVIDER_UNAVAILABLE` (SE-99), `504 PREVIEW_TIMEOUT` (SE-40) |
 | GET | `/api/strategies` | Query tùy chọn `kind` (`all \| strategy \| composite`), `q` (khớp tên hoặc tag không phân biệt hoa thường, SL-03) | 200 `StrategyListResponse` sắp xếp `updatedAt DESC` (SL-04) kèm tổng số theo loại (SL-02) và `isSignalSource` (SL-10) | `400 INVALID_QUERY` |
 | GET | `/api/strategies/:id` | Path `id` (UUID) | 200 `StrategyLibraryItem` kèm danh sách các run gần nhất của item (SL-05) và `revision` | `404 STRATEGY_NOT_FOUND` (SL-28, SE-84) |
 | POST | `/api/strategies` | `CreateStrategyInput` (tên SE-07/SE-35, tag SE-94, rules có entry và exit SE-41/SE-42, `executableDefinition`, tùy chọn header `Idempotency-Key` chống tạo trùng SE-32) | 201 `StrategyLibraryItem` với version khởi tạo (SE-09) | `400 INVALID_BODY`, `409 STRATEGY_NAME_TAKEN` (SE-08), `409 LIBRARY_LIMIT_REACHED` (SL-26, SL-27) |
@@ -91,11 +92,11 @@ Trạng thái: thiết kế mục tiêu (ADR-016), chưa có route thật trong 
 | POST | `/api/composites` | `CompositeInput` (tối thiểu số block yêu cầu SE-67, block thuộc tập hỗ trợ SE-57, không lặp block SE-92, weight hữu hạn SE-93, tổng weight dương cho Weighted SE-83/BT-66) | 201 `StrategyLibraryItem` loại `composite`, chuẩn hóa tổng weight bằng 1 (BT-66), đặt tên tự động không trùng (SE-69) và version khởi tạo (SE-70) | `400 INVALID_BODY`, `409 LIBRARY_LIMIT_REACHED` (SL-26, SL-27) |
 | PATCH | `/api/composites/:id` | `CompositeInput` kèm `expectedRevision` | 200 `StrategyLibraryItem` giữ `id` và tên (SE-71, SE-88), tăng patch version (SE-89) | `400 INVALID_BODY`, `404 STRATEGY_NOT_FOUND` (SE-50), `409 STRATEGY_CONFLICT` (SE-49) |
 
-**Đồng bộ schema ở Phase 5:** Kiểm tra thực tế tại `packages/shared/src/schemas/strategy.schema.ts` cho thấy schema Phase 1 chưa có `expectedRevision`, `isSignalSource`, `executableDefinition`, và độ dài tối đa của mỗi tag hiện chưa khớp giới hạn trong quy tắc tag (SE-94). Phase 5 cập nhật `packages/shared` để khớp quy tắc độ dài và số lượng tag (SE-94), khóa lạc quan (SE-49) và `ExecutableStrategyDefinition` (ADR-012).
+**Đồng bộ schema:** Phase 5 đã đồng bộ `expectedRevision`, `isSignalSource`, `executableDefinition` và quy tắc tag (SE-94) trong `packages/shared/src/schemas/strategy.schema.ts`. Phase 5b bổ sung `longRules`, `exitSummary`, `timeframeAssumed`, `pairsAssumed`, `notConverted`, `canSave` và cho phép `shortRuleText` rỗng khi không có chiều SHORT (ADR-021).
 
 ### Endpoint Backtest (thiết kế Phase 4)
 
-Trạng thái: thiết kế mục tiêu (ADR-017, ADR-018), chưa có route thật trong `apps/api`; Web hiện gọi năm endpoint (`GET /api/backtests`, `GET /api/backtests/active`, `GET /api/backtests/:id`, `POST /api/backtests`, `POST /api/backtests/:id/cancel`) qua `apps/web/app/api/backtest.ts` với MSW stub [[14]](#ref-14), còn `GET /api/backtests/:id/trades` là endpoint bổ sung trong thiết kế Phase 4 cho phân trang bảng Trades phía server (BT-30). Mọi endpoint yêu cầu `requireSession`, cô lập theo `session.user.id` (trả `404 RUN_NOT_FOUND` cho run không tồn tại hoặc của người dùng khác, BT-90) và đặt `Cache-Control: no-store`. Không cung cấp endpoint xóa run (BT-87).
+Trạng thái: đã triển khai toàn bộ 6 endpoint Backtest trong `apps/api/src/api/routes/backtest.route.ts` ở Phase 5 (ADR-017, ADR-018) và nối với Web tại `apps/web/app/api/backtest.ts` [[14]](#ref-14), gồm cả `GET /api/backtests/:id/trades` cho phân trang bảng Trades phía server (BT-30). Mọi endpoint yêu cầu `requireSession`, cô lập theo `session.user.id` (trả `404 RUN_NOT_FOUND` cho run không tồn tại hoặc của người dùng khác, BT-90) và đặt `Cache-Control: no-store`. Không cung cấp endpoint xóa run (BT-87).
 
 | Method | Path | Input chính | Response thành công | Lỗi nghiệp vụ chính |
 | --- | --- | --- | --- | --- |
@@ -106,7 +107,7 @@ Trạng thái: thiết kế mục tiêu (ADR-017, ADR-018), chưa có route th�
 | POST | `/api/backtests` | `CreateBacktestInput` (`pair` BT-01, `timeframe` BT-02, `from`/`to` UTC BT-03/BT-04, vốn BT-05, phí BT-06, slippage BT-07, `strategyId` hoặc cấu hình chưa lưu `unsavedDefinition`/`unsavedRules` BT-14/BT-102, tùy chọn `Idempotency-Key` BT-47) | 201 `BacktestRun` ở trạng thái `running`, đã lưu snapshot bất biến và enqueue job vào `BacktestJobQueue` | `400 INVALID_BODY`, `400 CANDLE_LIMIT_EXCEEDED` (BT-77), `404 STRATEGY_NOT_FOUND`, `409 BACKTEST_ALREADY_RUNNING` kèm `{ error, activeRun }` (BT-18, BT-19), `429 RATE_LIMITED` (kèm `X-Retry-After`) |
 | POST | `/api/backtests/:id/cancel` | Path `id` | 200 `BacktestRun` (trạng thái thực tế sau khi chờ Worker dừng: `cancelled`, hoặc `completed`/`failed` nếu run kịp kết thúc trước khi hủy có hiệu lực BT-85) | `404 RUN_NOT_FOUND` (BT-90), `504 CANCEL_TIMEOUT` khi quá thời hạn hủy (BT-86) |
 
-**Đồng bộ schema ở Phase 5:** Kiểm tra thực tế tại `packages/shared/src/schemas/backtest.schema.ts` cho thấy `backtestTimeframeSchema` hiện chỉ có `['1m', '5m', '15m', '1h', '4h']` (thiếu `1d` trong tập timeframe của Backtest, BT-02), và `backtestRunDetailSchema` chưa có `engineVersion`, `currentEngineVersion`, `candleRange` (BT-91, BT-92), `score`, `profitFactor`, `sharpeRatio` (BT-64, ADR-014). Phase 5 đồng bộ đầy đủ các trường này trong `packages/shared` cùng `BacktestRunDetail`.
+**Đồng bộ schema:** Phase 5 đã bổ sung `'1d'` vào `backtestTimeframeSchema` (BT-02) cùng `engineVersion`, `currentEngineVersion`, `candleRange` (BT-91, BT-92), `score`, `profitFactor`, `sharpeRatio` (BT-64, ADR-014) trong `packages/shared/src/schemas/backtest.schema.ts`.
 
 ### Endpoint Auth đang dùng trong ứng dụng
 
@@ -162,11 +163,11 @@ Header chung do middleware API đặt; các thuộc tính cookie, origin, cache 
 
 API khởi động `WebSocketServer` cho Market Data qua `attachMarketDataWs` trong `apps/api/src/index.ts`; tùy chọn `ws: true` của Vite cho phép proxy chuyển tiếp WebSocket cùng origin trong development [[2]](#ref-2) [[6]](#ref-6). Mục [Kênh WebSocket Market Data](#kênh-websocket-market-data) dưới đây mô tả contract đã triển khai của vòng WebSocket (ADR-009 đến ADR-011).
 
-Worker mới khởi động pg-boss, chưa có job handler hoặc payload schema nghiệp vụ. HTTP response, event realtime và payload job là ba contract khác nhau; thiết kế Phase 4 dưới đây định nghĩa đầy đủ ba lớp contract cho Backtest (ADR-018, ADR-019) để triển khai ở Phase 5 [[7]](#ref-7) [[13]](#ref-13).
+HTTP response, event realtime và payload job là ba contract tách biệt; Phase 5 đã triển khai đầy đủ ba lớp contract cho Backtest (`BacktestJobQueue`, `BacktestProgressBus`, `/api/backtests/ws` và job consumer trong `apps/worker`, ADR-018, ADR-019) [[7]](#ref-7) [[13]](#ref-13).
 
 ### Kênh WebSocket tiến độ Backtest (thiết kế Phase 4)
 
-Trạng thái: thiết kế mục tiêu (ADR-019), chưa triển khai trong `apps/api`. Kênh này tách biệt với `/api/market-data/ws` để mọi tab workspace (Strategy, Library, Backtest) nhận tiến độ và thông báo kết thúc run (BT-12, BT-16, BT-88) mà không mở kết nối Market Data.
+Trạng thái: đã triển khai trong `apps/api/src/api/ws/backtest.ws.ts` ở Phase 5 (ADR-019). Kênh này tách biệt với `/api/market-data/ws` để mọi tab workspace (Strategy, Library, Backtest) nhận tiến độ và thông báo kết thúc run (BT-12, BT-16, BT-88) mà không mở kết nối Market Data.
 
 - **Endpoint và bắt tay:** `GET /api/backtests/ws` (`Upgrade: websocket`), tái sử dụng toàn bộ kiểm tra lúc upgrade và cưỡng chế thu hồi phiên của ADR-010 (kiểm `Origin` khớp `BETTER_AUTH_URL`, bắt buộc `WSS` trên production, xác thực cookie phiên qua `auth.api.getSession`, thu hồi phiên qua hook + kiểm tra theo lô `4401`). Giới hạn kết nối mỗi tài khoản dùng bộ đếm riêng `WS_BACKTEST_MAX_CONNECTIONS_PER_USER` (cùng giá trị mặc định với `WS_MAX_CONNECTIONS_PER_USER`, tách độc lập khỏi `/api/market-data/ws` để người dùng mở nhiều tab Realtime vẫn mở được tab Backtest mà không cạn quota lẫn nhau; agent đề xuất theo ủy quyền của product owner; vượt ngưỡng trả `CONNECTION_LIMIT_EXCEEDED` và đóng `4429`).
 - **Hướng truyền:** Chỉ server đẩy sự kiện thuộc chính `session.user.id` xuống client (client không cần gửi `subscribe`); mọi khung client gửi lên ngoài ping giao thức đều trả `error` `UNSUPPORTED_MESSAGE`.
@@ -187,7 +188,7 @@ Mã đóng kết nối dùng cùng bộ quy ước với Market Data (`1000`, `1
 Để dịch vụ nghiệp vụ không phụ thuộc trực tiếp vào `pg-boss` hay PostgreSQL `LISTEN/NOTIFY` và sẵn sàng đổi sang Redis (`BullMQ` + Pub/Sub) khi Discovery mở rộng, Phase 4 định nghĩa hai interface trong `apps/api` và `apps/worker` (ADR-018) [[13]](#ref-13):
 
 - **`BacktestJobQueue`:**
-  - `enqueue(payload: BacktestJobPayload): Promise<{ jobId: string }>` (chạy ở `apps/api`; Phase 5 cần thêm dependency `pg-boss` vào `apps/api/package.json`).
+  - `enqueue(payload: BacktestJobPayload): Promise<{ jobId: string }>` (đã triển khai ở `apps/api` dùng `pg-boss`).
   - `consume(handler: (job: BacktestJobPayload) => Promise<void>, options: { concurrency: number }): Promise<void>` (chạy ở `apps/worker`).
   - `BacktestJobPayload` (Zod strict): `{ runId: string, userId: string, origin: 'manual', enqueuedAt: string }`. Payload chỉ mang `runId` gọn nhẹ; Worker đọc toàn bộ snapshot cấu hình và `executableDefinition` từ bảng `backtest_runs` để bảo đảm nguồn sự thật duy nhất và tránh giới hạn kích thước payload.
 - **`BacktestProgressBus`:**
@@ -207,6 +208,8 @@ Mọi log của API, `BacktestJobQueue`, Worker và `worker_threads` dùng `pino
 | `candleCount`, `missingCandleCount` | `candles_loaded`, `completed`, `failed` | Theo dõi tải dữ liệu và chẩn đoán lỗi thiếu nến (BT-77, BT-79, BT-80) |
 | `queueWaitMs`, `candleFetchMs`, `workerThreadMs`, `durationMs` | `completed`, `failed`, `cancelled` | Tách thời gian chờ hàng đợi, thời gian tải nến, thời gian tính thuần engine (QA-18) và tổng thời gian chạy |
 | `status`, `failureCode` | `completed`, `failed`, `cancelled` | Theo dõi tỷ lệ lỗi theo nhóm (QA-07) |
+
+Với lời gọi trích xuất AI của `POST /api/strategies/preview` (Phase 5b, ADR-021), log `pino` ghi `event` (`strategy.preview_ai`), `userId`, `inputMode`, `model`, `promptVersion`, `durationMs`, `tokenUsage`, `strategyKind`, `notConvertedCount` và `outcome`; không ghi `RIVER_API_KEY`, nguyên văn prompt hay văn bản trang web tải từ URL.
 
 ### Kênh WebSocket Market Data
 
@@ -271,8 +274,7 @@ Tốc độ thông điệp đến từ mỗi kết nối chịu giới hạn t�
 ## Rủi ro
 
 - Khi nâng Better Auth, cần đối chiếu lại route, error shape và wrapper Web; bảng endpoint không thay thế schema/runtime validation của thư viện.
-- Các endpoint Strategy Library, Composite Builder, Backtest và kênh `/api/backtests/ws` là thiết kế Phase 4, chưa có route thật trong `apps/api`; các tab workspace hiện chạy trên MSW stub cho tới Phase 5.
-- Một số schema Phase 1 trong `packages/shared` (`backtestTimeframeSchema` chưa có `1d` của BT-02, `strategy.schema.ts` chưa có `expectedRevision` và chưa khớp giới hạn tag của SE-94) cần được đồng bộ ở đầu Phase 5 trước khi nối API thật.
+- Các endpoint Strategy Library, Composite Builder, Backtest và kênh `/api/backtests/ws` đã triển khai ở Phase 5; riêng phần trích xuất AI qua River AI cùng các trường preview mới (`notConverted`, `timeframeAssumed`, `pairsAssumed`, `canSave`, `exitSummary`, `longRules`) và mã lỗi `502`/`503` thuộc thiết kế Phase 5b (ADR-021), chưa có trong code cho tới khi hoàn tất Phase 5b.
 - Surface mặc định của thư viện rộng hơn các route mà Web đang dùng; khi đổi cấu hình hoặc nâng version cần kiểm cả route kế thừa, không chỉ wrapper frontend.
 - Trình duyệt ẩn mã HTTP khi HTTP upgrade WebSocket bị từ chối (chỉ báo mã đóng `1006` trong JavaScript); vì vậy từ chối `401` lúc mở kết nối cần Web kiểm lại phiên để chuyển màn chặn đăng nhập thay vì lặp reconnect vô ích.
 

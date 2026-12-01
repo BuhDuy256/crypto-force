@@ -46,23 +46,28 @@ sequenceDiagram
 
 ## Thứ tự xử lý trong mỗi nến
 
-Tại mỗi nến `i` từ `tradingStartIndex` tới `candles.length - 1`, `simulateTrades` thực hiện đúng thứ tự cố định để loại trừ mơ hồ và bảo vệ bất biến kế toán [[2, ADR-013]](#ref-2):
+Tại mỗi nến `i` từ `tradingStartIndex` tới `candles.length - 1`, `simulateTrades` thực hiện đúng thứ tự cố định để loại trừ mơ hồ và bảo vệ bất biến kế toán [[2, ADR-013]](#ref-2) [[2, ADR-020]](#ref-2):
 
 1. **Kiểm tra giá mở vượt mức Stop Loss / Take Profit (BT-74)**:
    - Với vị thế đang mở từ các nến trước, nếu `candles[i].open` đã vượt qua mức Stop Loss hoặc Take Profit, đóng ngay tại `candles[i].open` kèm slippage bất lợi (BT-99).
-2. **Khớp tín hiệu chờ ở giá mở của nến `i` (BT-93)**:
+2. **Khớp tín hiệu thoát riêng chờ ở giá mở của nến `i` (ADR-020, BT-93)**:
+   - Nếu plugin cung cấp `generateExitSignals` và đang có vị thế khớp với `pendingExitSignal` sinh ở cuối nến `i - 1` (`EXIT_LONG` / `EXIT_BOTH` cho `LONG`, `EXIT_SHORT` / `EXIT_BOTH` cho `SHORT`), đóng vị thế tại `candles[i].open` kèm phí và slippage với `closeReason = 'SIGNAL'` và ghi nhớ chiều vừa đóng `closedSideThisBar`.
+3. **Khớp tín hiệu vào/đảo chiều chờ ở giá mở của nến `i` (BT-93)**:
    - Tín hiệu `pendingSignal` sinh ở cuối nến `i - 1` được xử lý tại `candles[i].open` (áp slippage bất lợi).
+   - Nếu chiều sắp mở trùng `closedSideThisBar` vừa đóng bởi tín hiệu thoát riêng trên cùng nến `i` → bỏ qua mở lại cùng chiều (ADR-020).
    - Nếu đang có vị thế cùng chiều → bỏ qua (BT-68).
    - Nếu đang có vị thế ngược chiều → đóng vị thế hiện tại tại `candles[i].open` kèm phí và slippage; nếu còn vốn dương và chiều mới được phép (BT-69, BT-70, BT-71) thì mở ngay vị thế mới ở cùng mức giá mở này.
    - Nếu chưa có vị thế và chiều mới được phép và vốn dương → mở vị thế mới với toàn bộ vốn sau phí vào lệnh (BT-67).
-3. **Kiểm tra chạm Stop Loss / Take Profit trong thân nến (BT-73)**:
+4. **Kiểm tra chạm Stop Loss / Take Profit trong thân nến (BT-73)**:
    - Nếu vị thế vẫn đang mở, kiểm tra `low`/`high` của nến `i`. Nếu cả hai mức đều bị chạm trong cùng nến, đóng ở mức Stop Loss để giữ nguyên tắc bảo thủ (BT-73), kèm slippage bất lợi (BT-99).
-4. **Đóng lệnh cuối kỳ (BT-75) và cập nhật đường equity cùng sàn vốn (BT-108)**:
+5. **Đóng lệnh cuối kỳ (BT-75) và cập nhật đường equity cùng sàn vốn (BT-108)**:
    - Nếu `i === candles.length - 1` và còn vị thế đang mở, đóng ở `candles[i].close` kèm phí và slippage, gắn nhãn lý do đóng `"Closed at end of period"` (BT-75).
    - Ghi điểm equity mark-to-market tại `candles[i].close` (hoặc vốn tiền mặt khi không giữ vị thế hay tại nến cuối), cùng giá trị Buy & Hold tham chiếu.
    - Nếu sau khi đóng lệnh tài khoản chạm `0` hoặc âm, đặt vốn về `0`, dừng mở mọi lệnh mới và ghi chú vào `assumptions` (BT-108).
-5. **Tạo tín hiệu cho nến kế tiếp (BT-48)**:
-   - Nếu `i < candles.length - 1`, lưu `signals[i]` làm `pendingSignal` cho nến `i + 1`.
+6. **Tạo tín hiệu cho nến kế tiếp (BT-48)**:
+   - Nếu `i < candles.length - 1`, lưu `signals[i]` làm `pendingSignal` và `exitSignals?.[i] ?? 'NONE'` làm `pendingExitSignal` cho nến `i + 1`.
+
+Khi triển khai bước tín hiệu thoát riêng (Phase 5b), `ENGINE_VERSION` tăng từ `'1.0.0'` lên `'1.1.0'` để các run cũ ghi nhận thay đổi thuật toán (BT-91, BT-92, ADR-020).
 
 ## Kế toán giao dịch và bất biến
 

@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Thiết kế và kế hoạch Phase 5b cho tạo strategy bằng River AI, plugin `rule_set` AND/OR với tín hiệu thoát riêng (`ADR-015`, `ADR-020`, `ADR-021`) và bộ test tích hợp/E2E chạy API River AI thật.
 - Bộ kiểm thử E2E Playwright toàn ngăn xếp cho Strategy Engine, Composite Builder, Library, Backtest, WebSocket tiến độ, drift snapshot và bảo vệ Sign out, chạy trên API, Worker, PostgreSQL thật và stub nến lịch sử cục bộ không dùng MSW.
 - Strategy Library và Backtest: 12 endpoint Strategy/Composite và 6 endpoint Backtest sau `requireSession`, kiểm body/query/UUID bằng Zod, trả `activeRun` cho 409 và `X-Retry-After` cho 429, đặt `no-store` và ghi log theo route template.
 - Strategy Library: dịch vụ rate limit theo tài khoản cho bucket `preview` và `backtest` (10 request một phút, khóa `api:` tách khỏi khóa Better Auth) và dịch vụ Strategy/Composite áp giới hạn, chuẩn hóa weight, đặt tên composite tự động và ánh xạ lỗi repository/fetch sang HTTP.
@@ -15,7 +16,6 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 - Backtest: bộ tải nến lịch sử theo lô 1.000 nến gồm nến khởi động trước ngày From và loại bỏ trùng biên; fetcher trang Strategy chặn SSRF, kiểm lại IP mỗi redirect, giới hạn 5 redirect, 2 MB và thời hạn đọc.
 - Backtest: cổng `BacktestJobQueue`/`BacktestProgressBus` với adapter `pg-boss` (`retryLimit` 0) và `LISTEN/NOTIFY`, kiểm payload/event bằng Zod, giới hạn payload 7.500 byte và tự `LISTEN` lại khi mất kết nối.
 - Schema PostgreSQL cho Strategy Library và Backtest: năm bảng Drizzle cho strategy/version và backtest run/trade/series, partial unique index cho tên, signal source và run thủ công đang chạy, kèm migration `0001`.
-- Kế hoạch triển khai Phase 5 cho Strategy Library và Backtest (14 task tách lớp từ contract, DB schema, ports/adapters độc lập tới nối API, WebSocket, Worker và E2E).
 - Market Data: REST tải lịch sử và cập nhật trực tiếp qua WebSocket, có cache theo pair/timeframe, chia sẻ subscription và phục hồi sau lỗi.
 - Thiết kế backend Strategy Library và Backtest (`20`–`23`, `ADR-016`–`ADR-019`): schema versioned/snapshot, khóa 1 run đang chạy, REST & `/api/backtests/ws`, cổng `pg-boss`/`LISTEN/NOTIFY` + `worker_threads` và chống SSRF cho Import URL.
 - Pure Strategy & Backtest Engine (`packages/engine`, `packages/shared`): chỉ báo không I/O, 4 plugin strategy MVP, `StrategyRegistry`, composite combiner (Majority/Weighted), trade simulator tất định, evaluator với công thức Score và tài liệu kiến trúc `11`–`14` kèm `ADR-012`–`ADR-014`.
