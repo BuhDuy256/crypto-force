@@ -54,12 +54,12 @@ Read this file to declare the `BacktestJobQueue` and `BacktestProgressBus` ports
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Add `pg-boss` to `apps/api`**
+- [x] **Step 1: Add `pg-boss` to `apps/api`**
 
 Run: `pnpm --filter @crypto-force/api add pg-boss@^12.38.2`.
 Expected: exit 0. Both `apps/api/package.json` and `apps/worker/package.json` use `pg-boss` `^12.38.2`.
 
-- [ ] **Step 2: Write failing integration tests**
+- [x] **Step 2: Write failing integration tests**
 
 Create `apps/api/test/strategy-backtest/queue-and-bus.test.ts` testing:
 1. `PgNotifyBacktestProgressBus` publishes a `progress` event and a `cancel_requested` event and delivers parsed payloads to subscribers.
@@ -69,12 +69,12 @@ Create `apps/api/test/strategy-backtest/queue-and-bus.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/queue-and-bus.test.ts`.
 Expected: FAIL with exit 1 on missing adapter modules.
 
-- [ ] **Step 3: Implement ports and adapters**
+- [x] **Step 3: Implement ports and adapters**
 
 Create `packages/shared/src/types/backtest-ports.ts` and export from `packages/shared/src/index.ts`.
 Create `apps/api/src/providers/backtest/pg-boss-queue.ts` and `apps/api/src/providers/backtest/pg-notify-bus.ts`.
 
-- [ ] **Step 4: Run scoped checks**
+- [x] **Step 4: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/queue-and-bus.test.ts`.
 Expected: PASS with exit 0.
@@ -91,6 +91,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 5: Review, report, commit, and stop**
+- [x] **Step 5: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

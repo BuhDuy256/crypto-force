@@ -116,6 +116,8 @@ export type {
   BacktestJobPayload,
   BacktestBusEvent,
 } from './schemas/backtest-realtime.schema';
+export { BACKTEST_QUEUE_NAME, BACKTEST_EVENTS_CHANNEL } from './types/backtest-ports';
+export type { BacktestJobQueue, BacktestProgressBus } from './types/backtest-ports';
 export {
   engineCandleSchema,
   singleStrategyDefinitionSchema,
