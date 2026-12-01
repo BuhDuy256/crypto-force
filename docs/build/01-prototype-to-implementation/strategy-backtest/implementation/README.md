@@ -116,7 +116,7 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 36   | 5b    | Done      | [Rule-set strategy plugin and dedicated exit signals in engine](plan/task-36-engine-ruleset-and-exit-signals.md)        | [Task 36 report](reports/task-36-engine-ruleset-and-exit-signals.md)        |
 | 37   | 5b    | Done      | [River AI strategy extractor provider](plan/task-37-river-ai-strategy-extractor.md)                                     | [Task 37 report](reports/task-37-river-ai-strategy-extractor.md)             |
 | 38   | 5b    | Done      | [Strategy service River AI wiring and HTTP contract tests](plan/task-38-strategy-service-river-ai-wiring.md)            | [Task 38 report](reports/task-38-strategy-service-river-ai-wiring.md)        |
-| 39   | 5b    | Pending   | [Strategy Engine UI for AI previews, Not converted, and save blocking](plan/task-39-web-ai-preview-and-validation-ui.md) | —                                                                           |
+| 39   | 5b    | Done      | [Strategy Engine UI for AI previews, Not converted, and save blocking](plan/task-39-web-ai-preview-and-validation-ui.md) | [Task 39 report](reports/task-39-web-ai-preview-and-validation-ui.md)        |
 | 40   | 5b    | Pending   | [Full-stack Playwright E2E with River AI and Phase 5b exit](plan/task-40-phase5b-e2e-and-exit-verification.md)          | —                                                                            |
 
 ## Phase 1b Decisions

@@ -42,3 +42,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 36 | [Rule-set strategy plugin and dedicated exit signals in engine](task-36-engine-ruleset-and-exit-signals.md) |
 | 37 | [River AI strategy extractor provider](task-37-river-ai-strategy-extractor.md) |
 | 38 | [Strategy service River AI wiring and HTTP contract tests](task-38-strategy-service-river-ai-wiring.md) |
+| 39 | [Strategy Engine UI for AI previews, Not converted, and save blocking](task-39-web-ai-preview-and-validation-ui.md) |

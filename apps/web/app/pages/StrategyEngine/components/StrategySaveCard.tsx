@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { StrategyPreviewResponse } from '@crypto-force/shared';
-import { Check, X } from 'lucide-react';
+import type { StrategyPreviewResponse, StrategyValidationCheck } from '@crypto-force/shared';
+import { AlertCircle, AlertTriangle, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '~/components/ui/card';
@@ -11,6 +11,8 @@ import { WorkspaceStatus } from './WorkspaceStatus';
 
 interface StrategySaveCardProps {
   preview: StrategyPreviewResponse | null;
+  canSave: boolean;
+  checks?: readonly StrategyValidationCheck[];
   versionLabel: string;
   name: string;
   nameError: string | null;
@@ -28,6 +30,8 @@ interface StrategySaveCardProps {
 
 export function StrategySaveCard({
   preview,
+  canSave,
+  checks,
   versionLabel,
   name,
   nameError,
@@ -42,8 +46,29 @@ export function StrategySaveCard({
   statusLabel,
   className,
 }: StrategySaveCardProps) {
-  const [showChecks, setShowChecks] = useState(false);
+  const [checksToggle, setChecksToggle] = useState<{
+    preview: StrategyPreviewResponse | null;
+    blocked: boolean;
+    expanded: boolean;
+  } | null>(null);
   const [tagDraft, setTagDraft] = useState('');
+
+  const effectiveChecks = checks ?? preview?.checks ?? [];
+  const isSaveBlocked = preview !== null && (!canSave || preview.canSave === false);
+  const hasFailedChecks = isSaveBlocked || effectiveChecks.some((check) => !check.passed);
+  const showChecks =
+    checksToggle !== null &&
+    checksToggle.preview === preview &&
+    checksToggle.blocked === isSaveBlocked
+      ? checksToggle.expanded
+      : hasFailedChecks;
+  const hasWarnings =
+    preview !== null &&
+    (preview.assumptions.length > 0 ||
+      preview.timeframeAssumed !== false ||
+      preview.pairsAssumed !== false ||
+      (preview.notConverted?.length ?? 0) > 0 ||
+      /no stop loss/i.test(preview.riskSummary));
 
   function removeTag(tag: string): void {
     const previousTags = tags;
@@ -74,7 +99,7 @@ export function StrategySaveCard({
           <WorkspaceStatus label={statusLabel} />
         </div>
         <CardDescription>
-          Check the example rules, then name and save your strategy.
+          Review validation checks, then name and save your strategy.
         </CardDescription>
       </CardHeader>
       <CardContent className="min-w-0">
@@ -85,18 +110,46 @@ export function StrategySaveCard({
           >
             <strong className="text-base">Awaiting a strategy preview</strong>
             <p className="text-muted-foreground">
-              Review the sample rules first. Validation and save controls will appear here
-              afterward.
+              Run Strategy preview first. Validation and save controls appear here afterward.
             </p>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            <div className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm">
+            <div
+              role={isSaveBlocked ? 'alert' : 'status'}
+              className={cn(
+                'rounded-lg border p-3 text-sm',
+                isSaveBlocked
+                  ? 'border-destructive/40 bg-destructive/10'
+                  : hasWarnings
+                    ? 'border-warning/40 bg-warning/10'
+                    : 'border-success/40 bg-success/10',
+              )}
+            >
               <div className="flex flex-wrap items-center gap-2">
-                <Check className="size-4 text-success" aria-hidden="true" />
+                {isSaveBlocked ? (
+                  <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+                ) : hasWarnings ? (
+                  <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
+                ) : (
+                  <Check className="size-4 shrink-0 text-success" aria-hidden="true" />
+                )}
                 <span className="flex-1">
-                  <strong>Example validation checks.</strong> These values illustrate the review UI;
-                  this prototype does not run rule validation.
+                  {isSaveBlocked ? (
+                    <>
+                      <strong>Cannot save strategy yet.</strong> Include required entry and exit
+                      rules before saving.
+                    </>
+                  ) : hasWarnings ? (
+                    <>
+                      <strong>Ready to save with warnings.</strong> Review the assumptions above, or
+                      save as shown.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Validation passed.</strong> Entry, exit, and indicator checks passed.
+                    </>
+                  )}
                 </span>
                 <Button
                   type="button"
@@ -105,7 +158,11 @@ export function StrategySaveCard({
                   className="h-auto p-0 text-info underline"
                   aria-expanded={showChecks}
                   onClick={() => {
-                    setShowChecks((current) => !current);
+                    setChecksToggle({
+                      preview,
+                      blocked: isSaveBlocked,
+                      expanded: !showChecks,
+                    });
                   }}
                 >
                   {showChecks ? 'Hide checks' : 'Show checks'}
@@ -113,11 +170,22 @@ export function StrategySaveCard({
               </div>
               {showChecks ? (
                 <ul className="mt-2 flex flex-col gap-2">
-                  {preview.checks.map((check) => (
-                    <li key={check.title} className="flex items-center gap-2">
-                      <Check className="size-4 text-success" aria-hidden="true" />
+                  {effectiveChecks.map((check) => (
+                    <li key={check.title} className="flex items-start gap-2">
+                      {check.passed ? (
+                        <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                      ) : (
+                        <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+                      )}
                       <span className="font-semibold">{check.title}</span>
-                      <span className="text-muted-foreground">{check.detail}</span>
+                      <span
+                        className={cn(
+                          'wrap-anywhere',
+                          check.passed ? 'text-muted-foreground' : 'text-destructive',
+                        )}
+                      >
+                        {check.detail}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -200,7 +268,7 @@ export function StrategySaveCard({
               type="button"
               size="lg"
               className="w-full"
-              disabled={isPending}
+              disabled={isPending || isSaveBlocked}
               aria-busy={isPending}
               onClick={onSave}
             >

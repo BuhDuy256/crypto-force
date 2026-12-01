@@ -28,6 +28,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Changed
 
+- UI Strategy Engine (`apps/web`): đổi nút sang `Analyze strategy`, hiển thị nhiều `longRules`, dòng `Exit`, mục `Not converted`, nhãn `(assumed)` có điều kiện, chặn `Save strategy` khi thiếu entry/exit (gồm trường hợp bỏ `Short` làm mất exit của `rule_set`) và đồng bộ fixture MSW.
 - `StrategyService` và `apps/api/src/index.ts` dùng `StrategyAiExtractor` (River AI) cho `POST /api/strategies/preview` với ngân sách chung 60 giây, kiểm `canSave`/checks, mã lỗi `422`/`502`/`503`/`504` và log `strategy.preview_ai` không rò rỉ nội dung.
 - Strategy Library và Backtest dùng API thật, cập nhật tiến độ qua WebSocket, tải trades theo trang và xóa draft theo user khi Sign out.
 - UI Strategy Engine, Library, Composite và Backtest: hoàn thành Phase 1c (review UI trên ba kích thước và xử lý toàn bộ findings đã ghi nhận).

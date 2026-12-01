@@ -64,7 +64,7 @@ Read this file to update the Strategy Engine UI and MSW fixtures for AI rules, `
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing Strategy Engine UI tests**
+- [x] **Step 1: Write failing Strategy Engine UI tests**
 
 Create `apps/web/app/pages/StrategyEngine/StrategyEnginePage.ai-preview.test.tsx` testing:
 1. Clicking `Analyze strategy` renders all `longRules`, dedicated `Exit` row, `Not converted` items (`SE-39`), and omits `(assumed)` when `timeframeAssumed: false` (`SE-05`).
@@ -75,11 +75,11 @@ Create `apps/web/app/pages/StrategyEngine/StrategyEnginePage.ai-preview.test.tsx
 Run: `pnpm --filter @crypto-force/web test -- app/pages/StrategyEngine/StrategyEnginePage.ai-preview.test.tsx`.
 Expected: FAIL with exit 1 on missing `Analyze strategy` button, missing `Not converted` section, and enabled Save button.
 
-- [ ] **Step 2: Implement Strategy Engine UI updates and mock fixture sync**
+- [x] **Step 2: Implement Strategy Engine UI updates and mock fixture sync**
 
 Update `StrategyInputCard.tsx`, `StrategyPreviewCard.tsx`, `StrategySaveCard.tsx`, `StrategyEnginePage.tsx`, and `apps/web/mocks/fixtures/strategy-backtest.ts`.
 
-- [ ] **Step 3: Run scoped checks and browser check**
+- [x] **Step 3: Run scoped checks and browser check**
 
 Run: `pnpm --filter @crypto-force/web test`.
 Expected: PASS with exit 0.
@@ -95,6 +95,6 @@ Check the updated Strategy Engine UI in a browser with `playwright-cli` and reco
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5b completion step in `README.md`.

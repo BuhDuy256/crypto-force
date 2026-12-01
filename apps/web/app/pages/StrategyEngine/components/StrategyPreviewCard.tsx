@@ -50,7 +50,7 @@ export function StrategyPreviewCard({
 
   function removeShort(): void {
     onHasShortChange(false);
-    toast('Short example removed.', {
+    toast('Short rule removed.', {
       duration: 8000,
       action: {
         label: 'Undo',
@@ -61,14 +61,31 @@ export function StrategyPreviewCard({
     });
   }
 
+  const statusLabel =
+    preview === null ? 'Not analyzed' : preview.canSave === false ? 'Needs revision' : 'Ready';
+  const longRules =
+    preview === null
+      ? []
+      : preview.longRules !== undefined
+        ? preview.longRules
+        : preview.rules[0] !== undefined
+          ? [preview.rules[0]]
+          : [];
+  const showShort = preview !== null && hasShort && preview.shortRuleText.trim() !== '';
+  const exitSummary = preview?.exitSummary?.trim() ?? '';
+  const notConverted = preview?.notConverted ?? [];
+  const showAssumptions = preview !== null && (preview.assumptions.length > 0 || showShort);
+
   return (
     <Card className={cn('min-w-0', className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="text-lg font-semibold">Strategy preview</h2>
-          <WorkspaceStatus label={preview === null ? 'Not analyzed' : 'Example ready'} />
+          <WorkspaceStatus label={statusLabel} />
         </div>
-        <CardDescription>Inspect rules, assumptions and the example definition.</CardDescription>
+        <CardDescription>
+          Inspect generated rules, assumptions, and the strategy definition.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-4">
         {isPending ? (
@@ -95,18 +112,12 @@ export function StrategyPreviewCard({
           >
             <strong className="text-base">No preview yet</strong>
             <p className="text-muted-foreground">
-              Use <strong>Preview example rules</strong> to inspect an illustrative rule set. This
-              prototype does not analyze the text you entered.
+              Use <strong>Analyze strategy</strong> or <strong>Extract from page</strong> to inspect
+              generated rules, assumptions, and the strategy definition.
             </p>
           </div>
         ) : (
           <>
-            <div className="rounded-lg border border-info/40 bg-info/10 p-3 text-sm leading-relaxed">
-              <strong>Illustrative example only.</strong> These sample rules are not generated from
-              the current input. Confirm the rules and assumptions before applying them to any
-              backtest.
-            </div>
-
             <table className="w-full border-collapse text-sm">
               <tbody>
                 <tr className="border-b align-top">
@@ -120,10 +131,20 @@ export function StrategyPreviewCard({
                     </span>
                   </th>
                   <td className="py-3 wrap-anywhere">
-                    {preview.rules[0] ?? 'No long rule recorded.'}
+                    {longRules.length === 0 ? (
+                      'No long rule recorded.'
+                    ) : longRules.length === 1 ? (
+                      longRules[0]
+                    ) : (
+                      <ul className="flex list-disc flex-col gap-1 pl-5">
+                        {longRules.map((rule) => (
+                          <li key={rule}>{rule}</li>
+                        ))}
+                      </ul>
+                    )}
                   </td>
                 </tr>
-                {hasShort ? (
+                {showShort ? (
                   <tr className="border-b align-top">
                     <th
                       scope="row"
@@ -131,10 +152,18 @@ export function StrategyPreviewCard({
                     >
                       <span className="inline-flex items-center gap-2">
                         <Triangle className="size-2.5 rotate-180 fill-current" aria-hidden="true" />
-                        Short condition (example)
+                        Short
                       </span>
                     </th>
                     <td className="py-3 wrap-anywhere">{preview.shortRuleText}</td>
+                  </tr>
+                ) : null}
+                {exitSummary !== '' ? (
+                  <tr className="border-b align-top">
+                    <th scope="row" className="w-[32%] py-3 pr-4 text-left font-semibold">
+                      Exit
+                    </th>
+                    <td className="py-3 wrap-anywhere">{exitSummary}</td>
                   </tr>
                 ) : null}
                 <tr className="border-b">
@@ -149,7 +178,7 @@ export function StrategyPreviewCard({
                   </th>
                   <td className="py-3">
                     {preview.assumedTimeframe}
-                    <Assumed />
+                    {preview.timeframeAssumed !== false ? <Assumed /> : null}
                   </td>
                 </tr>
                 <tr>
@@ -158,37 +187,55 @@ export function StrategyPreviewCard({
                   </th>
                   <td className="py-3">
                     {preview.assumedPairs}
-                    <Assumed />
+                    {preview.pairsAssumed !== false ? <Assumed /> : null}
                   </td>
                 </tr>
               </tbody>
             </table>
 
-            <div className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/10 p-4">
-              <h3 className="text-sm font-semibold text-warning">Review the assumptions</h3>
-              <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
-                {preview.assumptions.map((assumption) => (
-                  <li key={assumption}>{assumption}</li>
-                ))}
-                {hasShort ? (
-                  <li>
-                    A mirrored SHORT rule is shown as an example. Confirm whether short positions
-                    belong in this strategy.{' '}
-                    <button
-                      type="button"
-                      onClick={removeShort}
-                      className="text-info underline underline-offset-4 hover:text-info/80"
-                    >
-                      Remove short example
-                    </button>
-                  </li>
-                ) : null}
-              </ul>
-              <p className="text-xs text-muted-foreground">
-                Confirm these assumptions before saving. Edit your description and analyze again to
-                change them.
-              </p>
-            </div>
+            {showAssumptions ? (
+              <div className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/10 p-4">
+                <h3 className="text-sm font-semibold text-warning">Review the assumptions</h3>
+                <ul className="flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed">
+                  {preview.assumptions.map((assumption) => (
+                    <li key={assumption}>{assumption}</li>
+                  ))}
+                  {showShort ? (
+                    <li>
+                      This preview includes a SHORT rule. Decide whether short positions belong in
+                      this strategy.{' '}
+                      <button
+                        type="button"
+                        onClick={removeShort}
+                        className="text-info underline underline-offset-4 hover:text-info/80"
+                      >
+                        Remove short rule
+                      </button>
+                    </li>
+                  ) : null}
+                </ul>
+                <p className="text-xs text-muted-foreground">
+                  Confirm these assumptions before saving. Edit your description and analyze again
+                  to change them.
+                </p>
+              </div>
+            ) : null}
+
+            {notConverted.length > 0 ? (
+              <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-4">
+                <h3 className="text-sm font-semibold">Not converted</h3>
+                <p className="text-xs text-muted-foreground">
+                  Crypto Force did not convert these parts of your input into executable rules.
+                </p>
+                <ul className="flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed">
+                  {notConverted.map((item) => (
+                    <li key={item} className="wrap-anywhere">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             <div className="min-w-0 rounded-lg border">
               <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">

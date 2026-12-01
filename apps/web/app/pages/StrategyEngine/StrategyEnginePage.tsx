@@ -3,6 +3,7 @@ import type {
   StrategyInputMode,
   StrategyLibraryItem,
   StrategyPreviewResponse,
+  StrategyValidationCheck,
 } from '@crypto-force/shared';
 import {
   executableStrategyDefinitionSchema,
@@ -101,26 +102,107 @@ function isValidStrategyUrl(value: string): boolean {
 
 function rulesForSave(preview: StrategyPreviewResponse, hasShort: boolean): string[] {
   if (hasShort) return preview.rules;
-  return preview.rules.filter((rule) => rule.trim() !== preview.shortRuleText.trim());
+  const shortParts = new Set(
+    preview.shortRuleText
+      .split(' · ')
+      .map((part) => part.trim())
+      .filter((part) => part !== ''),
+  );
+  return preview.rules.filter((rule) => {
+    const trimmed = rule.trim();
+    return !shortParts.has(trimmed) && !trimmed.toUpperCase().startsWith('SHORT');
+  });
+}
+
+function validationTitleForPath(path: readonly PropertyKey[]): string {
+  const first = path[0];
+  if (first === 'exitLong' || first === 'exitShort') return 'Exit rule';
+  if (first === 'entryLong' || first === 'entryShort') return 'Entry rule';
+  return 'Strategy definition';
+}
+
+function parseDefinitionForSave(
+  preview: StrategyPreviewResponse,
+  hasShort: boolean,
+): { definition: ExecutableStrategyDefinition | null; issues: StrategyValidationCheck[] } {
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(preview.definitionJson) as unknown;
+  } catch {
+    return {
+      definition: null,
+      issues: [
+        {
+          title: 'Strategy definition',
+          detail: 'Generate a new preview before saving this strategy.',
+          passed: false,
+        },
+      ],
+    };
+  }
+
+  const initial = executableStrategyDefinitionSchema.safeParse(parsedJson);
+  if (!initial.success) {
+    return {
+      definition: null,
+      issues: initial.error.issues.map((issue) => ({
+        title: validationTitleForPath(issue.path),
+        detail: issue.message,
+        passed: false,
+      })),
+    };
+  }
+
+  const definition = initial.data;
+  const candidate =
+    definition.kind === 'composite'
+      ? {
+          ...definition,
+          blocks: definition.blocks.map((block) => ({ ...block, allowShort: hasShort })),
+        }
+      : definition.kind === 'rule_set'
+        ? hasShort
+          ? { ...definition, allowShort: true }
+          : { ...definition, allowShort: false, entryShort: null, exitShort: null }
+        : { ...definition, allowShort: hasShort };
+
+  const reparsed = executableStrategyDefinitionSchema.safeParse(candidate);
+  if (!reparsed.success) {
+    return {
+      definition: null,
+      issues: reparsed.error.issues.map((issue) => ({
+        title: validationTitleForPath(issue.path),
+        detail: issue.message,
+        passed: false,
+      })),
+    };
+  }
+  return { definition: reparsed.data, issues: [] };
 }
 
 function definitionForSave(
   preview: StrategyPreviewResponse,
   hasShort: boolean,
 ): ExecutableStrategyDefinition | null {
-  try {
-    const definition = executableStrategyDefinitionSchema.parse(
-      JSON.parse(preview.definitionJson) as unknown,
-    );
-    return definition.kind === 'composite'
-      ? {
-          ...definition,
-          blocks: definition.blocks.map((block) => ({ ...block, allowShort: hasShort })),
-        }
-      : { ...definition, allowShort: hasShort };
-  } catch {
-    return null;
+  return parseDefinitionForSave(preview, hasShort).definition;
+}
+
+function mergeValidationChecks(
+  preview: StrategyPreviewResponse | null,
+  issues: readonly StrategyValidationCheck[],
+): StrategyValidationCheck[] {
+  if (preview === null) return [];
+  if (preview.canSave === false || issues.length === 0) return preview.checks;
+  const merged = [...preview.checks];
+  for (const issue of issues) {
+    const existingIndex = merged.findIndex((check) => check.title === issue.title);
+    if (existingIndex >= 0) {
+      merged[existingIndex] = issue;
+    } else {
+      merged.push(issue);
+    }
   }
+  return merged;
 }
 
 /** Returns the name, or the name with the first free number when the library already has it. */
@@ -138,33 +220,46 @@ function freeName(base: string, items: StrategyLibraryItem[], exceptId: string |
 
 function previewFromItem(item: StrategyLibraryItem): StrategyPreviewResponse {
   const shortRule = item.rules.find((rule) => rule.trim().toUpperCase().startsWith('SHORT'));
+  const exitRules = item.rules.filter((rule) => /^exit\b/i.test(rule.trim()));
   const riskRules = item.rules.filter((rule) => /stop loss|take profit/i.test(rule));
+  const longRules = item.rules.filter(
+    (rule) =>
+      !rule.trim().toUpperCase().startsWith('SHORT') &&
+      !/^exit\b/i.test(rule.trim()) &&
+      !/stop loss|take profit/i.test(rule),
+  );
 
   return {
     inputMode: item.inputMode ?? 'prompt',
     source: item.source,
     rules: item.rules,
+    longRules: longRules.length > 0 ? longRules : item.rules.slice(0, 1),
     hasShortExample: shortRule !== undefined,
-    shortRuleText: shortRule ?? 'No SHORT rule in this example.',
+    shortRuleText: shortRule ?? '',
+    exitSummary: exitRules.length > 0 ? exitRules.join(' · ') : null,
     riskSummary:
       riskRules.length === 0
         ? 'Risk settings come from the saved strategy.'
         : riskRules.join(' · '),
     assumedTimeframe: '1h',
+    timeframeAssumed: true,
     assumedPairs: 'All USDT pairs, spot',
+    pairsAssumed: true,
     assumptions: [
       'These rules come from your saved strategy. Confirm them before testing.',
-      'No timeframe or pairs are stored with this example preview. Confirm the intended markets.',
+      'No timeframe or pairs are stored with this saved strategy. Confirm the intended markets.',
     ],
+    notConverted: [],
+    canSave: true,
     definitionJson: JSON.stringify(
       item.executableDefinition ?? { name: item.name, version: item.version, rules: item.rules },
       null,
       2,
     ),
     checks: [
-      { title: 'Required fields', detail: 'None missing', passed: true },
-      { title: 'Logic', detail: 'Consistent', passed: true },
-      { title: 'Indicators', detail: 'All supported', passed: true },
+      { title: 'Entry rule', detail: 'Entry rule found.', passed: true },
+      { title: 'Exit rule', detail: 'Exit rule, stop loss, or take profit found.', passed: true },
+      { title: 'Indicators', detail: 'Rules use only supported indicators.', passed: true },
     ],
     suggestedName: item.name,
     suggestedTags: [...item.tags],
@@ -224,6 +319,10 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   const form = formOverride ?? (draftActive && draftForm !== null ? draftForm : baseline);
   const derivedPreview = editItem === null ? null : previewFromItem(editItem);
   const preview = previewState === undefined ? derivedPreview : previewState;
+  const saveValidation = preview === null ? null : parseDefinitionForSave(preview, form.hasShort);
+  const effectiveCanSave =
+    preview !== null && preview.canSave !== false && saveValidation?.definition !== null;
+  const effectiveChecks = mergeValidationChecks(preview, saveValidation?.issues ?? []);
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   useStrategyDraftSync({
@@ -377,10 +476,14 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
       toast.error('Open a strategy preview before saving.');
       return;
     }
+    if (!effectiveCanSave) {
+      toast.error('Include entry and exit rules before saving.');
+      return;
+    }
 
     const executableDefinition = definitionForSave(preview, form.hasShort);
     if (executableDefinition === null) {
-      toast.error('Generate a new preview before saving this strategy.');
+      toast.error('Include entry and exit rules before saving.');
       return;
     }
     const input = {
@@ -437,8 +540,8 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
         <div className="mr-auto flex flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight">Strategy Engine</h1>
           <p className="text-sm text-muted-foreground">
-            Describe a trading idea or add a public link. Review example rules, confirm assumptions,
-            and refine your strategy.
+            Describe a trading idea or add a public link. Review generated rules, confirm
+            assumptions, and refine your strategy.
           </p>
         </div>
         <Link to="/library" className="text-sm font-semibold">
@@ -514,9 +617,17 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
           <StrategySaveCard
             className="min-w-0"
             statusLabel={
-              justSaved ? 'Saved' : preview === null ? 'Waiting for preview' : 'Example available'
+              justSaved
+                ? 'Saved'
+                : preview === null
+                  ? 'Waiting for preview'
+                  : effectiveCanSave
+                    ? 'Ready to save'
+                    : 'Needs revision'
             }
             preview={preview}
+            canSave={effectiveCanSave}
+            checks={effectiveChecks}
             versionLabel={
               editItem === null ? '1.0.0 auto' : `${bumpPatchVersion(editItem.version)} on save`
             }

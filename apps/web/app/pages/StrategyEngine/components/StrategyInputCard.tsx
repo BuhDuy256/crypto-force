@@ -149,7 +149,7 @@ export function StrategyInputCard({
                 ) : (
                   <Sparkles aria-hidden="true" />
                 )}
-                {isPending ? 'Preparing preview…' : 'Preview example rules'}
+                {isPending ? 'Analyzing strategy…' : 'Analyze strategy'}
               </Button>
               <Button type="button" variant="outline" onClick={onClear}>
                 Clear

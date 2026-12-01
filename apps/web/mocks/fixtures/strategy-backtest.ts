@@ -4,6 +4,7 @@ import type {
   BacktestResultSummary,
   BacktestRun,
   BacktestTrade,
+  RuleSetStrategyDefinition,
   StrategyLibraryItem,
   StrategyPreviewResponse,
   StrategySource,
@@ -105,38 +106,59 @@ export function buildStrategyPreview(
     'LONG when RSI(14) is below 30 and the close is under the lower Bollinger Band (20, 2)';
   const shortRule =
     'SHORT when RSI(14) is above 70 and the close is over the upper Bollinger Band (20, 2)';
+  const exitRule = 'Exit LONG when RSI(14) crosses above 50';
   const rules = [
     longRule,
     ...(includeShort ? [shortRule] : []),
+    exitRule,
     'Stop loss 2% below entry',
     'Take profit 4% above entry',
   ];
-  const definition = {
-    name: 'RSI_BB_LB_LONG_SL2_TP4',
-    version: '1.0.0',
-    description: 'LONG when RSI < 30 and price below Bollinger Lower Band. SL 2%, TP 4%.',
-    indicators: [
-      { name: 'RSI', period: 14 },
-      { name: 'BollingerBands', period: 20, stdDev: 2 },
-    ],
-    conditions: {
-      long: [
-        { indicator: 'RSI', operator: '<', value: 30 },
-        { indicator: 'Close', position: '<', indicatorRef: 'BB_Lower' },
+  const definition: RuleSetStrategyDefinition = {
+    kind: 'rule_set',
+    entryLong: {
+      op: 'and',
+      conditions: [
+        { kind: 'rsi_threshold', period: 14, operator: 'lt', threshold: 30 },
+        {
+          kind: 'bollinger_band',
+          period: 20,
+          stdDevMultiplier: 2,
+          band: 'lower',
+          operator: 'below_or_equal',
+        },
       ],
-      short: includeShort
-        ? [
-            { indicator: 'RSI', operator: '>', value: 70 },
-            { indicator: 'Close', position: '>', indicatorRef: 'BB_Upper' },
-          ]
-        : [],
     },
-    riskManagement: {
-      stopLoss: { type: 'percent', value: 2 },
-      takeProfit: { type: 'percent', value: 4 },
+    entryShort: includeShort
+      ? {
+          op: 'and',
+          conditions: [
+            { kind: 'rsi_threshold', period: 14, operator: 'gt', threshold: 70 },
+            {
+              kind: 'bollinger_band',
+              period: 20,
+              stdDevMultiplier: 2,
+              band: 'upper',
+              operator: 'above_or_equal',
+            },
+          ],
+        }
+      : null,
+    exitLong: {
+      op: 'and',
+      conditions: [{ kind: 'rsi_threshold', period: 14, operator: 'cross_above', threshold: 50 }],
     },
-    timeframe: '1h',
-    applicability: { pairs: 'USDT_ALL', market: 'spot' },
+    exitShort: includeShort
+      ? {
+          op: 'and',
+          conditions: [
+            { kind: 'rsi_threshold', period: 14, operator: 'cross_below', threshold: 50 },
+          ],
+        }
+      : null,
+    allowShort: includeShort,
+    stopLossPercent: 2,
+    takeProfitPercent: 4,
   };
   const source: StrategySource = inputMode === 'url' ? 'Imported from a link' : 'Written by you';
 
@@ -144,20 +166,26 @@ export function buildStrategyPreview(
     inputMode,
     source,
     rules,
+    longRules: [longRule],
     hasShortExample: includeShort,
-    shortRuleText: includeShort ? shortRule : 'No SHORT rule in this example.',
+    shortRuleText: includeShort ? shortRule : '',
+    exitSummary: exitRule,
     riskSummary: 'Stop loss 2% · take profit 4%',
     assumedTimeframe: '1h',
+    timeframeAssumed: true,
     assumedPairs: 'All USDT pairs, spot',
+    pairsAssumed: true,
     assumptions: [
-      'No timeframe given, so we used 1h.',
-      'No pairs specified. This demo assumes all USDT spot pairs; confirm the intended markets before testing.',
+      'No timeframe given, so 1h is assumed.',
+      'No pairs specified, so all USDT spot pairs are assumed.',
     ],
+    notConverted: [],
+    canSave: true,
     definitionJson: JSON.stringify(definition, null, 2),
     checks: [
-      { title: 'Required fields', detail: 'None missing', passed: true },
-      { title: 'Logic', detail: 'Consistent', passed: true },
-      { title: 'Indicators', detail: 'All supported', passed: true },
+      { title: 'Entry rule', detail: 'Entry rule found.', passed: true },
+      { title: 'Exit rule', detail: 'Exit rule, stop loss, or take profit found.', passed: true },
+      { title: 'Indicators', detail: 'Rules use only supported indicators.', passed: true },
     ],
     suggestedName: 'RSI_BB_LB_LONG_SL2_TP4',
     suggestedTags: ['RSI', 'Bollinger', 'Mean Reversion', 'Long'],
