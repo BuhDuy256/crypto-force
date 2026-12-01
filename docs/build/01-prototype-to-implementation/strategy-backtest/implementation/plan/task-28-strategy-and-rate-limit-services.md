@@ -48,7 +48,7 @@ Read this file to implement PostgreSQL-backed API rate limiting and the Strategy
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing service tests**
+- [x] **Step 1: Write failing service tests**
 
 Create `apps/api/test/strategy-backtest/strategy-service.test.ts` testing:
 1. Rate limit allows 10 preview calls for `user-1` and throws `429 RATE_LIMITED` with positive `retryAfterSec` on call 11 while `user-2` stays allowed.
@@ -59,11 +59,11 @@ Create `apps/api/test/strategy-backtest/strategy-service.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-service.test.ts`.
 Expected: FAIL with exit 1 on missing service modules.
 
-- [ ] **Step 2: Implement rate-limit repository, rate-limit service, and strategy service**
+- [x] **Step 2: Implement rate-limit repository, rate-limit service, and strategy service**
 
 Create `apps/api/src/repositories/rate-limit.repository.ts`, `apps/api/src/services/rate-limit.service.ts`, and `apps/api/src/services/strategy.service.ts`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-service.test.ts`.
 Expected: PASS with exit 0.
@@ -77,6 +77,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

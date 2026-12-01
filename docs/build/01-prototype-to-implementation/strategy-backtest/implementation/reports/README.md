@@ -31,3 +31,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 25   | [Strategy Library repository](task-25-strategy-repository.md)                                               |
 | 26   | [Backtest runs, trades, and series repository](task-26-backtest-repository.md)                              |
 | 27   | [Worker-thread engine runner](task-27-worker-thread-engine-runner.md)                                        |
+| 28   | [Rate-limit service and Strategy Library service](task-28-strategy-and-rate-limit-services.md)               |
