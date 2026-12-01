@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { executableStrategyDefinitionSchema } from './engine.schema';
 import { marketPairSchema } from './market-data.schema';
 
-export const backtestTimeframeSchema = z.enum(['1m', '5m', '15m', '1h', '4h']);
+export const backtestTimeframeSchema = z.enum(['1m', '5m', '15m', '1h', '4h', '1d']);
 export const backtestRunStatusSchema = z.enum(['running', 'completed', 'failed', 'cancelled']);
 export const backtestTradeSideSchema = z.enum(['LONG', 'SHORT']);
 
@@ -19,6 +20,7 @@ export const createBacktestInputSchema = z
     feePercent: z.number().min(0).max(1),
     slippageBps: z.number().int().min(0).max(100),
     unsavedRules: z.array(z.string().min(1)).optional(),
+    unsavedDefinition: executableStrategyDefinitionSchema.optional(),
   })
   .refine((value) => value.to > value.from, {
     path: ['to'],
@@ -79,6 +81,9 @@ export const backtestResultSummarySchema = z.strictObject({
   costShareOfGrossPercent: z.number().nonnegative(),
   supportLevel: z.number().positive(),
   resistanceLevel: z.number().positive(),
+  score: z.number().min(0).max(100).optional(),
+  profitFactor: z.number().nullable().optional(),
+  sharpeRatio: z.number().nullable().optional(),
   assumptions: z.array(z.string().min(1)),
   equityCurve: z.array(backtestEquityPointSchema).min(2),
   priceSeries: z.array(backtestPriceCandleSchema).min(2),
@@ -107,6 +112,18 @@ export const backtestRunSchema = z.strictObject({
   failureReason: z.string().nullable(),
 });
 
+export const backtestCandleRangeSchema = z
+  .strictObject({
+    firstTimeSec: z.number().int().nonnegative(),
+    lastTimeSec: z.number().int().nonnegative(),
+    candleCount: z.number().int().nonnegative(),
+    missingCandleCount: z.number().int().nonnegative(),
+  })
+  .refine((range) => range.firstTimeSec <= range.lastTimeSec, {
+    path: ['lastTimeSec'],
+    message: 'The last candle must not be before the first candle.',
+  });
+
 export const backtestRunDetailSchema = backtestRunSchema.extend({
   drift: z.strictObject({
     deletedFromLibrary: z.boolean(),
@@ -114,6 +131,16 @@ export const backtestRunDetailSchema = backtestRunSchema.extend({
     currentVersion: z.string().nullable(),
   }),
   result: backtestResultSummarySchema.nullable(),
+  engineVersion: z.string().min(1).optional(),
+  currentEngineVersion: z.string().min(1).optional(),
+  candleRange: backtestCandleRangeSchema.optional(),
+});
+
+export const backtestTradesPageSchema = z.strictObject({
+  items: z.array(backtestTradeSchema),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
 });
 
 export const backtestRunListResponseSchema = z.strictObject({
@@ -142,6 +169,8 @@ export type BacktestPriceCandle = z.infer<typeof backtestPriceCandleSchema>;
 export type BacktestResultSummary = z.infer<typeof backtestResultSummarySchema>;
 export type BacktestRun = z.infer<typeof backtestRunSchema>;
 export type BacktestRunDetail = z.infer<typeof backtestRunDetailSchema>;
+export type BacktestCandleRange = z.infer<typeof backtestCandleRangeSchema>;
+export type BacktestTradesPage = z.infer<typeof backtestTradesPageSchema>;
 export type BacktestRunListResponse = z.infer<typeof backtestRunListResponseSchema>;
 export type ActiveBacktestResponse = z.infer<typeof activeBacktestResponseSchema>;
 export type BacktestConflictError = z.infer<typeof backtestConflictErrorSchema>;

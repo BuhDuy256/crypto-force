@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { backtestRunSchema } from './backtest.schema';
+import { executableStrategyDefinitionSchema } from './engine.schema';
 
 export const strategyKindSchema = z.enum(['strategy', 'composite']);
 export const strategyInputModeSchema = z.enum(['prompt', 'url']);
@@ -7,6 +9,9 @@ export const strategySourceSchema = z.enum([
   'Imported from a link',
   'Built in Discovery',
 ]);
+
+/** SE-94: at most 5 tags, each at most 24 characters. */
+export const strategyTagsSchema = z.array(z.string().trim().min(1).max(24)).max(5);
 
 export const strategyValidationCheckSchema = z.strictObject({
   title: z.string().min(1),
@@ -38,7 +43,7 @@ export const strategyPreviewResponseSchema = z.strictObject({
   definitionJson: z.string().min(2),
   checks: z.array(strategyValidationCheckSchema).min(1),
   suggestedName: z.string().trim().min(1).max(60),
-  suggestedTags: z.array(z.string().trim().min(1).max(32)),
+  suggestedTags: strategyTagsSchema,
 });
 
 export const strategyLibraryItemSchema = z.strictObject({
@@ -49,8 +54,10 @@ export const strategyLibraryItemSchema = z.strictObject({
   inputMode: strategyInputModeSchema.nullable(),
   prompt: z.string().nullable(),
   url: z.string().nullable(),
-  tags: z.array(z.string().trim().min(1).max(32)),
+  tags: strategyTagsSchema,
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
+  revision: z.number().int().positive().optional(),
+  isSignalSource: z.boolean().optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
   rules: z.array(z.string().min(1)).min(1),
@@ -58,6 +65,7 @@ export const strategyLibraryItemSchema = z.strictObject({
   voteMethod: z.enum(['majority', 'weighted']).nullable(),
   weights: z.array(z.number().nonnegative()).nullable(),
   lastRunSummary: z.string().nullable(),
+  executableDefinition: executableStrategyDefinitionSchema.nullable().optional(),
 });
 
 const strategyInputShape = {
@@ -65,21 +73,37 @@ const strategyInputShape = {
   inputMode: strategyInputModeSchema,
   prompt: z.string().nullable(),
   url: z.string().nullable(),
-  tags: z.array(z.string().trim().min(1).max(32)),
+  tags: strategyTagsSchema,
   includeShortExample: z.boolean(),
   rules: z.array(z.string().min(1)).min(1),
+  executableDefinition: executableStrategyDefinitionSchema.nullable().optional(),
 };
 
+const expectedRevisionSchema = z.number().int().positive().optional();
+
 export const createStrategyInputSchema = z.strictObject(strategyInputShape);
-export const updateStrategyInputSchema = z.strictObject(strategyInputShape);
+export const updateStrategyInputSchema = z.strictObject({
+  ...strategyInputShape,
+  expectedRevision: expectedRevisionSchema,
+});
 
 export const renameStrategyInputSchema = z.strictObject({
   name: z.string().trim().min(1).max(60),
+  expectedRevision: expectedRevisionSchema,
 });
 
 export const strategyListResponseSchema = z.strictObject({
   items: z.array(strategyLibraryItemSchema),
   totalCount: z.number().int().nonnegative(),
+});
+
+export const deleteStrategyResponseSchema = z.strictObject({
+  deletedId: z.string().min(1),
+  undoExpiresAt: z.string().min(1),
+});
+
+export const strategyDetailResponseSchema = strategyLibraryItemSchema.extend({
+  recentRuns: z.array(backtestRunSchema),
 });
 
 export type StrategyKind = z.infer<typeof strategyKindSchema>;
@@ -90,6 +114,8 @@ export type StrategyPreviewRequest = z.infer<typeof strategyPreviewRequestSchema
 export type StrategyPreviewResponse = z.infer<typeof strategyPreviewResponseSchema>;
 export type StrategyLibraryItem = z.infer<typeof strategyLibraryItemSchema>;
 export type StrategyListResponse = z.infer<typeof strategyListResponseSchema>;
+export type DeleteStrategyResponse = z.infer<typeof deleteStrategyResponseSchema>;
+export type StrategyDetailResponse = z.infer<typeof strategyDetailResponseSchema>;
 export type CreateStrategyInput = z.infer<typeof createStrategyInputSchema>;
 export type UpdateStrategyInput = z.infer<typeof updateStrategyInputSchema>;
 export type RenameStrategyInput = z.infer<typeof renameStrategyInputSchema>;

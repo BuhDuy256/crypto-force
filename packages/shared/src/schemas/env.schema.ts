@@ -33,6 +33,8 @@ export const apiEnvSchema = backendEnvSchema
     GOOGLE_CLIENT_SECRET: optionalString,
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(20),
     WS_MAX_CONNECTIONS_PER_USER: z.coerce.number().int().min(1).default(4),
+    /** Separate quota for `/api/backtests/ws` (ADR-019). */
+    WS_BACKTEST_MAX_CONNECTIONS_PER_USER: z.coerce.number().int().min(1).default(4),
     BINANCE_WS_URL: z.url({ protocol: /^wss?$/ }).default('wss://stream.binance.com:9443/stream'),
   })
   .superRefine((env, ctx) => {
@@ -59,7 +61,10 @@ export const apiEnvSchema = backendEnvSchema
     }
   });
 
-export const workerEnvSchema = backendEnvSchema;
+export const workerEnvSchema = backendEnvSchema.extend({
+  BACKTEST_WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(2),
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(10),
+});
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;

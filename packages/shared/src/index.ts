@@ -47,10 +47,13 @@ export {
   strategyPreviewRequestSchema,
   strategyPreviewResponseSchema,
   strategyLibraryItemSchema,
+  strategyTagsSchema,
   strategyListResponseSchema,
   createStrategyInputSchema,
   updateStrategyInputSchema,
   renameStrategyInputSchema,
+  deleteStrategyResponseSchema,
+  strategyDetailResponseSchema,
 } from './schemas/strategy.schema';
 export type {
   StrategyKind,
@@ -61,6 +64,8 @@ export type {
   StrategyPreviewResponse,
   StrategyLibraryItem,
   StrategyListResponse,
+  DeleteStrategyResponse,
+  StrategyDetailResponse,
   CreateStrategyInput,
   UpdateStrategyInput,
   RenameStrategyInput,
@@ -78,6 +83,8 @@ export {
   backtestResultSummarySchema,
   backtestRunSchema,
   backtestRunDetailSchema,
+  backtestCandleRangeSchema,
+  backtestTradesPageSchema,
   backtestRunListResponseSchema,
   activeBacktestResponseSchema,
   backtestConflictErrorSchema,
@@ -93,10 +100,22 @@ export type {
   BacktestResultSummary,
   BacktestRun,
   BacktestRunDetail,
+  BacktestCandleRange,
+  BacktestTradesPage,
   BacktestRunListResponse,
   ActiveBacktestResponse,
   BacktestConflictError,
 } from './schemas/backtest.schema';
+export {
+  backtestWsServerEventSchema,
+  backtestJobPayloadSchema,
+  backtestBusEventSchema,
+} from './schemas/backtest-realtime.schema';
+export type {
+  BacktestWsServerEvent,
+  BacktestJobPayload,
+  BacktestBusEvent,
+} from './schemas/backtest-realtime.schema';
 export {
   engineCandleSchema,
   singleStrategyDefinitionSchema,

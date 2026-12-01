@@ -52,6 +52,7 @@ export const compositeInputSchema = z
     blocks: z.array(compositeBlockSchema).min(2).max(4),
     voteMethod: compositeVoteMethodSchema,
     weights: z.array(z.number().min(0).max(1)).min(2).max(4),
+    expectedRevision: z.number().int().positive().optional(),
   })
   .superRefine((input, context) => {
     if (new Set(input.blocks).size !== input.blocks.length) {

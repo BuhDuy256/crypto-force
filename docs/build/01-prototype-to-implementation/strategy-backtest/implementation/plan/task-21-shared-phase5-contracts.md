@@ -51,12 +51,12 @@ Read this file to sync shared Zod contracts, WebSocket event schemas, job payloa
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 - Run `pnpm check` without user permission.
 
-- [ ] **Step 1: Check shared symbol impact**
+- [x] **Step 1: Check shared symbol impact**
 
 Run: `graphify affected "strategyLibraryItemSchema"` and `graphify affected "backtestTimeframeSchema"`.
 Expected: exit 0. Record affected consumers in the task report.
 
-- [ ] **Step 2: Write failing schema tests**
+- [x] **Step 2: Write failing schema tests**
 
 Add unit tests before editing schema source files:
 
@@ -101,11 +101,11 @@ Also add tests in `strategy.schema.test.ts` (tag limit 5 and max 24 chars, `expe
 Run: `pnpm --filter @crypto-force/shared test -- src/schemas/backtest-realtime.schema.test.ts`.
 Expected: FAIL with exit 1 on missing `./backtest-realtime.schema`.
 
-- [ ] **Step 3: Implement shared schemas and exports**
+- [x] **Step 3: Implement shared schemas and exports**
 
 Update `strategy.schema.ts`, `composite.schema.ts`, `backtest.schema.ts`, `env.schema.ts`, create `backtest-realtime.schema.ts`, and export all new schemas and inferred types from `packages/shared/src/index.ts`.
 
-- [ ] **Step 4: Run scoped checks**
+- [x] **Step 4: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/shared test`.
 Expected: PASS with exit 0.
@@ -125,6 +125,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 5: Review, report, commit, and stop**
+- [x] **Step 5: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

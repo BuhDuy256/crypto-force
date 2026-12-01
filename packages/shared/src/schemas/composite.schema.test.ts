@@ -51,3 +51,10 @@ test('rejects unknown fields and accepts a zero total for Majority vote', () => 
   expect(compositeInputSchema.safeParse({ ...input, weights: [1.1, 0] }).success).toBe(false);
   expect(compositeInputSchema.safeParse({ ...input, weights: [0.5] }).success).toBe(false);
 });
+
+test('accepts an optional positive expectedRevision on composite edits', () => {
+  const input = { blocks: ['MA', 'RSI'], voteMethod: 'weighted', weights: [0.4, 0.3] };
+  expect(compositeInputSchema.safeParse({ ...input, expectedRevision: 3 }).success).toBe(true);
+  expect(compositeInputSchema.safeParse({ ...input, expectedRevision: 0 }).success).toBe(false);
+  expect(compositeInputSchema.safeParse({ ...input, expectedRevision: 1.5 }).success).toBe(false);
+});
