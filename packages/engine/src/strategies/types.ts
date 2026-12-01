@@ -1,4 +1,4 @@
-import type { EngineCandle, EngineSignal } from '@crypto-force/shared';
+import type { EngineCandle, EngineExitSignal, EngineSignal } from '@crypto-force/shared';
 
 export interface StrategyDefinitionLike {
   readonly kind: string;
@@ -11,4 +11,5 @@ export interface StrategyPlugin<TDef extends StrategyDefinitionLike = StrategyDe
   readonly kind: TDef['kind'];
   getWarmupBars(definition: TDef): number;
   generateSignals(candles: readonly EngineCandle[], definition: TDef): EngineSignal[];
+  generateExitSignals?(candles: readonly EngineCandle[], definition: TDef): EngineExitSignal[];
 }

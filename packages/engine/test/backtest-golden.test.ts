@@ -76,7 +76,7 @@ describe('Golden trade simulation and accounting', () => {
     const expectedFee = 1 + expectedExitFee;
     const expectedNet = expectedGross - expectedFee - expectedSlippage;
 
-    expect(execute().engineVersion).toBe('1.0.0');
+    expect(execute().engineVersion).toBe('1.1.0');
     expect(execute().trades).toHaveLength(1);
     expect(execute().trades[0]?.entryPrice).toBeCloseTo(100.1, 8);
     expect(execute().trades[0]?.exitPrice).toBeCloseTo(109.89, 8);

@@ -2,6 +2,7 @@ import type {
   EngineBacktestConfig,
   EngineCandle,
   EngineEquityPoint,
+  EngineExitSignal,
   EngineSignal,
   EngineTrade,
   EngineTradeCloseReason,
@@ -28,11 +29,13 @@ interface SimulationState {
   bankrupt: boolean;
   openPosition: OpenPosition | null;
   pendingSignal: EngineSignal;
+  pendingExitSignal: EngineExitSignal;
 }
 
 export interface SimulateTradesInput {
   candles: readonly EngineCandle[];
   signals: readonly EngineSignal[];
+  exitSignals?: readonly EngineExitSignal[] | undefined;
   config: EngineBacktestConfig;
   tradingStartIndex: number;
   allowShort: boolean;
@@ -55,6 +58,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
   const {
     candles,
     signals,
+    exitSignals,
     config,
     tradingStartIndex,
     allowShort,
@@ -73,6 +77,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
     bankrupt: false,
     openPosition: null,
     pendingSignal: 'HOLD',
+    pendingExitSignal: 'NONE',
   };
 
   const trades: EngineTrade[] = [];
@@ -235,25 +240,42 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
       }
     }
 
-    // 2. Execute pending signal from bar i-1 at bar i's open (BT-93).
+    // 2. Execute pending dedicated exit signal from bar i-1 at bar i's open (ADR-020, BT-93).
+    let closedSideThisBar: 'LONG' | 'SHORT' | null = null;
+    if (
+      state.openPosition?.side === 'LONG' &&
+      (state.pendingExitSignal === 'EXIT_LONG' || state.pendingExitSignal === 'EXIT_BOTH')
+    ) {
+      closeCurrentPosition(bar.open, bar.openTime, 'SIGNAL');
+      closedSideThisBar = 'LONG';
+    } else if (
+      state.openPosition?.side === 'SHORT' &&
+      (state.pendingExitSignal === 'EXIT_SHORT' || state.pendingExitSignal === 'EXIT_BOTH')
+    ) {
+      closeCurrentPosition(bar.open, bar.openTime, 'SIGNAL');
+      closedSideThisBar = 'SHORT';
+    }
+    state.pendingExitSignal = 'NONE';
+
+    // 3. Execute pending signal from bar i-1 at bar i's open (BT-93).
     if (state.pendingSignal === 'BUY') {
       if (state.openPosition?.side === 'SHORT') {
         closeCurrentPosition(bar.open, bar.openTime, 'SIGNAL');
       }
-      if (!state.openPosition && !state.bankrupt) {
+      if (!state.openPosition && !state.bankrupt && closedSideThisBar !== 'LONG') {
         openNewPosition('LONG', bar);
       }
     } else if (state.pendingSignal === 'SELL') {
       if (state.openPosition?.side === 'LONG') {
         closeCurrentPosition(bar.open, bar.openTime, 'SIGNAL');
       }
-      if (!state.openPosition && !state.bankrupt && allowShort) {
+      if (!state.openPosition && !state.bankrupt && allowShort && closedSideThisBar !== 'SHORT') {
         openNewPosition('SHORT', bar);
       }
     }
     state.pendingSignal = 'HOLD';
 
-    // 3. Check intrabar SL/TP (BT-73: stop loss takes priority if both hit in the same candle).
+    // 4. Check intrabar SL/TP (BT-73: stop loss takes priority if both hit in the same candle).
     const activePos = state.openPosition;
     if (activePos) {
       if (activePos.side === 'LONG') {
@@ -275,13 +297,13 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
       }
     }
 
-    // 4. Close any remaining position at the close of the final candle (BT-75).
+    // 5. Close any remaining position at the close of the final candle (BT-75).
     const isLastBar = i === candles.length - 1;
     if (isLastBar && state.openPosition) {
       closeCurrentPosition(bar.close, bar.openTime, 'END_OF_PERIOD');
     }
 
-    // 5. Record equity curve point and drawdown.
+    // 6. Record equity curve point and drawdown.
     const accountValueUsd = isLastBar ? state.cashEquity : computeMarkToMarketEquity(bar.close);
     if (accountValueUsd > state.peakEquity) {
       state.peakEquity = accountValueUsd;
@@ -301,9 +323,10 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
       drawdownPercent,
     });
 
-    // 6. Queue causal signal from bar i for execution on bar i+1 (BT-48).
+    // 7. Queue causal signals from bar i for execution on bar i+1 (BT-48).
     if (!isLastBar) {
       state.pendingSignal = signals[i] ?? 'HOLD';
+      state.pendingExitSignal = exitSignals?.[i] ?? 'NONE';
     }
 
     reportProgress(i);

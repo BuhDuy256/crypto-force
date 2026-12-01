@@ -10,6 +10,7 @@ export { maCrossoverStrategy } from './strategies/ma-crossover.strategy';
 export { rsiStrategy } from './strategies/rsi.strategy';
 export { bollingerBandsStrategy } from './strategies/bollinger-bands.strategy';
 export { supportResistanceStrategy } from './strategies/support-resistance.strategy';
+export { ruleSetStrategy } from './strategies/rule-set.strategy';
 export {
   StrategyRegistry,
   createDefaultStrategyRegistry,

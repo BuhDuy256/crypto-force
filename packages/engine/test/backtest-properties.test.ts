@@ -124,6 +124,51 @@ const strategiesToTest: ExecutableStrategyDefinition[] = [
     stopLossPercent: 3,
     takeProfitPercent: 6,
   },
+  {
+    kind: 'rule_set',
+    entryLong: {
+      op: 'and',
+      conditions: [
+        { kind: 'rsi_threshold', period: 8, operator: 'lt', threshold: 40 },
+        {
+          op: 'or',
+          conditions: [
+            {
+              kind: 'bollinger_band',
+              period: 10,
+              stdDevMultiplier: 1.5,
+              band: 'lower',
+              operator: 'below_or_equal',
+            },
+            { kind: 'price_ma', maType: 'ema', period: 8, operator: 'below' },
+          ],
+        },
+      ],
+    },
+    entryShort: {
+      op: 'and',
+      conditions: [
+        {
+          kind: 'ma_compare',
+          maType: 'ema',
+          fastPeriod: 4,
+          slowPeriod: 12,
+          operator: 'cross_below',
+        },
+      ],
+    },
+    exitLong: {
+      op: 'and',
+      conditions: [{ kind: 'rsi_threshold', period: 8, operator: 'gt', threshold: 62 }],
+    },
+    exitShort: {
+      op: 'and',
+      conditions: [{ kind: 'rsi_threshold', period: 8, operator: 'lt', threshold: 38 }],
+    },
+    allowShort: true,
+    stopLossPercent: 4,
+    takeProfitPercent: 8,
+  },
 ];
 
 function computeSignals(candles: readonly EngineCandle[], strategy: ExecutableStrategyDefinition) {
@@ -132,8 +177,18 @@ function computeSignals(candles: readonly EngineCandle[], strategy: ExecutableSt
     : defaultStrategyRegistry.require(strategy.kind).generateSignals(candles, strategy);
 }
 
+function computeExitSignals(
+  candles: readonly EngineCandle[],
+  strategy: ExecutableStrategyDefinition,
+) {
+  if (strategy.kind === 'composite') {
+    return undefined;
+  }
+  return defaultStrategyRegistry.require(strategy.kind).generateExitSignals?.(candles, strategy);
+}
+
 describe('Engine property invariants', () => {
-  it('guarantees zero look-ahead bias: mutating future candles never alters signals at index t (BT-48)', () => {
+  it('guarantees zero look-ahead bias: mutating future candles never alters signals or exitSignals at index t (BT-48)', () => {
     const baseCandles = generateSyntheticCandles(42, 80, 0.001, 0.04);
     const pivot = 45;
     const mutatedCandles = baseCandles.map((candle, index) =>
@@ -157,11 +212,23 @@ describe('Engine property invariants', () => {
       if (basePrefix !== mutatedPrefix) {
         allPrefixesIdentical = false;
       }
+
+      const baseExits = computeExitSignals(baseCandles, strategy);
+      const mutatedExits = computeExitSignals(mutatedCandles, strategy);
+      if (strategy.kind === 'rule_set' && (!baseExits || !mutatedExits)) {
+        allPrefixesIdentical = false;
+      }
+      if (
+        JSON.stringify(baseExits?.slice(0, pivot + 1)) !==
+        JSON.stringify(mutatedExits?.slice(0, pivot + 1))
+      ) {
+        allPrefixesIdentical = false;
+      }
     }
     expect(allPrefixesIdentical).toBe(true);
   });
 
-  it('guarantees determinism (BT-111) and exact accounting invariance (BT-31, BT-109) across 25 seeded regimes', () => {
+  it('guarantees determinism (BT-111) and exact accounting invariance (BT-31, BT-109) across 30 seeded regimes', () => {
     let maxAccountingError = 0;
     let maxCapitalError = 0;
     let allDeterministic = true;

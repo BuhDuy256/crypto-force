@@ -8,6 +8,7 @@ import type {
   EngineBacktestConfig,
   EngineBacktestOutput,
   EngineCandle,
+  EngineExitSignal,
   EngineSignal,
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
@@ -19,7 +20,7 @@ import type { StrategyDefinitionLike } from '../strategies/types';
 import { simulateTrades } from './simulate-trades';
 import { BacktestEngineError, validateCandles } from './validate-candles';
 
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';
 
 export interface RunBacktestInput {
   candles: readonly EngineCandle[];
@@ -58,7 +59,9 @@ export function runBacktest(
   const isCustomPlugin =
     !isCompositeDefinition(input.strategy) &&
     registry.get(input.strategy.kind) !== undefined &&
-    !['ma_crossover', 'rsi', 'bollinger_bands', 'support_resistance'].includes(input.strategy.kind);
+    !['ma_crossover', 'rsi', 'bollinger_bands', 'support_resistance', 'rule_set'].includes(
+      input.strategy.kind,
+    );
 
   let strategy: ExecutableStrategyDefinition | StrategyDefinitionLike = input.strategy;
   if (!isCustomPlugin) {
@@ -75,6 +78,7 @@ export function runBacktest(
   const validated = validateCandles(input.candles, config);
 
   let signals: EngineSignal[];
+  let exitSignals: EngineExitSignal[] | undefined;
   let requiredWarmup: number;
   let allowShort: boolean;
   let stopLossPercent: number | null;
@@ -92,6 +96,7 @@ export function runBacktest(
     const plugin = registry.require(strategy.kind);
     requiredWarmup = plugin.getWarmupBars(strategy);
     signals = plugin.generateSignals(input.candles, strategy);
+    exitSignals = plugin.generateExitSignals?.(input.candles, strategy);
     allowShort = strategy.allowShort ?? false;
     stopLossPercent = strategy.stopLossPercent ?? null;
     takeProfitPercent = strategy.takeProfitPercent ?? null;
@@ -149,6 +154,7 @@ export function runBacktest(
     simulation = simulateTrades({
       candles: input.candles,
       signals,
+      exitSignals,
       config,
       tradingStartIndex,
       allowShort,

@@ -74,7 +74,7 @@ Read this file to implement `ruleSetStrategy`, dedicated `generateExitSignals` i
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing rule-set and exit-signal tests**
+- [x] **Step 1: Write failing rule-set and exit-signal tests**
 
 Create `packages/engine/test/rule-set.test.ts` testing:
 1. Combined AND entry (`rsi_threshold` < 30 AND `bollinger_band` close <= lower) opens LONG only when both hold on the same bar. Dedicated `exitLong` (`rsi_threshold` > 60) closes LONG at the next bar open with `closeReason = 'SIGNAL'`.
@@ -88,11 +88,11 @@ Create `packages/engine/test/rule-set.test.ts` testing:
 Run: `pnpm --filter @crypto-force/engine test -- test/rule-set.test.ts`.
 Expected: FAIL with exit 1 on missing `rule-set.strategy.ts`.
 
-- [ ] **Step 2: Implement `ruleSetStrategy`, exit signals, and `ENGINE_VERSION = '1.1.0'`**
+- [x] **Step 2: Implement `ruleSetStrategy`, exit signals, and `ENGINE_VERSION = '1.1.0'`**
 
 Create `packages/engine/src/strategies/rule-set.strategy.ts` and update `types.ts`, `registry.ts`, `simulate-trades.ts`, `run-backtest.ts`, and `packages/engine/src/index.ts`. Update `engineVersion` expectations in `backtest-golden.test.ts` and add a `rule_set` property test in `backtest-properties.test.ts`.
 
-- [ ] **Step 3: Run scoped validation**
+- [x] **Step 3: Run scoped validation**
 
 Run: `pnpm --filter @crypto-force/engine test`.
 Expected: PASS with exit 0.
@@ -109,6 +109,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5b completion step in `README.md`.

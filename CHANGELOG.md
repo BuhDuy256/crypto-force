@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Engine thuần (`packages/engine`): thêm plugin `ruleSetStrategy` (cây điều kiện AND/OR độ sâu 2 trên MA, RSI, Bollinger Bands, Support/Resistance), hỗ trợ tín hiệu thoát riêng `generateExitSignals` trong `simulateTrades` (chặn mở lại cùng chiều trên cùng nến) và nâng `ENGINE_VERSION` lên `1.1.0`.
 - Contract Zod dùng chung trong `packages/shared` cho strategy `rule_set` AND/OR, `EngineExitSignal`, metadata preview AI (`notConverted`, `canSave`, cờ assumed) và biến môi trường River AI (`RIVER_API_KEY`, `RIVER_BASE_URL`, `RIVER_MODEL`).
 - Thiết kế và kế hoạch Phase 5b cho tạo strategy bằng River AI, plugin `rule_set` AND/OR với tín hiệu thoát riêng (`ADR-015`, `ADR-020`, `ADR-021`) và bộ test tích hợp/E2E chạy API River AI thật.
 - Bộ kiểm thử E2E Playwright toàn ngăn xếp cho Strategy Engine, Composite Builder, Library, Backtest, WebSocket tiến độ, drift snapshot và bảo vệ Sign out, chạy trên API, Worker, PostgreSQL thật và stub nến lịch sử cục bộ không dùng MSW.
