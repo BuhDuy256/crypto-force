@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Backtest: bộ tải nến lịch sử theo lô 1.000 nến gồm nến khởi động trước ngày From và loại bỏ trùng biên; fetcher trang Strategy chặn SSRF, kiểm lại IP mỗi redirect, giới hạn 5 redirect, 2 MB và thời hạn đọc.
 - Backtest: cổng `BacktestJobQueue`/`BacktestProgressBus` với adapter `pg-boss` (`retryLimit` 0) và `LISTEN/NOTIFY`, kiểm payload/event bằng Zod, giới hạn payload 7.500 byte và tự `LISTEN` lại khi mất kết nối.
 - Schema PostgreSQL cho Strategy Library và Backtest: năm bảng Drizzle cho strategy/version và backtest run/trade/series, partial unique index cho tên, signal source và run thủ công đang chạy, kèm migration `0001`.
 - Kế hoạch triển khai Phase 5 cho Strategy Library và Backtest (14 task tách lớp từ contract, DB schema, ports/adapters độc lập tới nối API, WebSocket, Worker và E2E).

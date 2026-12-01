@@ -47,7 +47,7 @@ Read this file to build the SSRF-safe URL fetcher for Strategy preview and the b
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 - Log raw fetched web page bodies.
 
-- [ ] **Step 1: Write failing unit tests**
+- [x] **Step 1: Write failing unit tests**
 
 Create `apps/api/test/strategy-backtest/safe-url-fetcher.test.ts` testing:
 1. Direct `http://127.0.0.1/test` rejects with `URL_NOT_PUBLIC` without opening a socket.
@@ -64,12 +64,12 @@ Create `apps/worker/src/services/candle-loader.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/safe-url-fetcher.test.ts`.
 Expected: FAIL with exit 1 on missing module.
 
-- [ ] **Step 2: Implement adapters**
+- [x] **Step 2: Implement adapters**
 
 Create `apps/api/src/providers/strategy/safe-url-fetcher.ts` and `apps/worker/src/services/candle-loader.ts`.
 Ensure `apps/worker/package.json` has `"test": "vitest run"` and `vitest` in `devDependencies`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/safe-url-fetcher.test.ts`.
 Expected: PASS with exit 0.
@@ -86,6 +86,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

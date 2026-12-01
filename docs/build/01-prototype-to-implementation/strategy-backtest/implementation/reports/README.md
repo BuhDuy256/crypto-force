@@ -27,3 +27,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 21   | [Shared Phase 5 contracts and schemas](task-21-shared-phase5-contracts.md)                                     |
 | 22   | [Database schema and migration](task-22-database-schema-and-migration.md)                                      |
 | 23   | [Queue and Progress Bus ports and adapters](task-23-queue-and-progress-bus-adapters.md)                        |
+| 24   | [SSRF-safe URL fetcher and historical candle loader](task-24-ssrf-fetcher-and-candle-loader.md)              |
