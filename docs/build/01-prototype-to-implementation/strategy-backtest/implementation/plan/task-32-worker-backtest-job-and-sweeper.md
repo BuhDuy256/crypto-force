@@ -26,6 +26,9 @@ Read this file to wire the `apps/worker` job handler, Backtest result writer, Po
 - Create: `apps/worker/src/jobs/backtest.handler.ts`.
 - Change: `apps/worker/src/index.ts`.
 - Create: `apps/worker/test/backtest-worker.test.ts`.
+- Change: `apps/worker/tsconfig.json` (user-approved test directory).
+- Change: `apps/api/src/database/schema/backtest.ts` (user-approved price series storage).
+- Create: `apps/api/drizzle/0002_early_banshee.sql` and its generated Drizzle metadata.
 
 **Interfaces:**
 
@@ -51,7 +54,7 @@ Read this file to wire the `apps/worker` job handler, Backtest result writer, Po
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing worker integration tests**
+- [x] **Step 1: Write failing worker integration tests**
 
 Create `apps/worker/test/backtest-worker.test.ts` testing:
 1. Full job execution: inserts a `running` snapshot into test DB, runs `handleJob` with a synthetic `CandleBatchSource`, and verifies `status = 'completed'`, `backtest_trades` rows, `backtest_run_series` row, and `backtest_completed` bus event.
@@ -62,11 +65,11 @@ Create `apps/worker/test/backtest-worker.test.ts` testing:
 Run: `pnpm --filter @crypto-force/worker test -- test/backtest-worker.test.ts`.
 Expected: FAIL with exit 1 on missing worker handler modules.
 
-- [ ] **Step 2: Implement repository, progress bus, sweeper, job handler, and worker bootstrap**
+- [x] **Step 2: Implement repository, progress bus, sweeper, job handler, and worker bootstrap**
 
 Create the four worker modules and wire them into `apps/worker/src/index.ts` (register `boss.work('backtest.manual', { localConcurrency: env.BACKTEST_WORKER_CONCURRENCY }, ...)`, run startup sweep, start 30 s interval, and close all resources on `SIGINT`/`SIGTERM`).
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/worker test`.
 Expected: PASS with exit 0.
@@ -80,6 +83,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

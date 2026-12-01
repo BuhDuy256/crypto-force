@@ -3,6 +3,7 @@
 // chart payload outside the list queries. Prices, fees, and P/L use unbounded `numeric` so the
 // engine result keeps its precision until display time.
 import { sql } from 'drizzle-orm';
+import type { BacktestPriceCandle } from '@crypto-force/shared';
 import {
   bigint,
   check,
@@ -127,6 +128,7 @@ export const backtestRunSeries = pgTable('backtest_run_series', {
     .primaryKey()
     .references(() => backtestRuns.id, { onDelete: 'cascade' }),
   equityCurveJson: jsonb().$type<unknown[]>().notNull(),
+  priceSeriesJson: jsonb().$type<BacktestPriceCandle[]>().notNull().default([]),
   assumptionsJson: jsonb().$type<string[]>().notNull(),
   supportLevel: numeric().notNull(),
   resistanceLevel: numeric().notNull(),

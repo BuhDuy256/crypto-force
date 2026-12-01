@@ -35,3 +35,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 29   | [Backtest orchestration service](task-29-backtest-service.md)                                               |
 | 30   | [Strategy, Composite, and Backtest HTTP routes](task-30-strategy-and-backtest-http-routes.md)               |
 | 31 | [Backtest WebSocket gateway](task-31-backtest-ws-gateway.md) |
+| 32 | [Worker job consumer](task-32-worker-job-consumer.md) |
