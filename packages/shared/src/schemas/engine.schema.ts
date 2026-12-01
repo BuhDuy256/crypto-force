@@ -101,12 +101,136 @@ export const compositeStrategyDefinitionSchema = z
     }
   });
 
+export const engineExitSignalSchema = z.enum(['EXIT_LONG', 'EXIT_SHORT', 'EXIT_BOTH', 'NONE']);
+
+const maCompareConditionSchema = z
+  .strictObject({
+    kind: z.literal('ma_compare'),
+    maType: z.enum(['sma', 'ema']),
+    fastPeriod: z.number().int().min(1).max(500),
+    slowPeriod: z.number().int().min(2).max(1000),
+    operator: z.enum(['above', 'below', 'cross_above', 'cross_below']),
+  })
+  .refine((value) => value.fastPeriod < value.slowPeriod, {
+    path: ['fastPeriod'],
+    message: 'fastPeriod must be smaller than slowPeriod.',
+  });
+
+const priceMaConditionSchema = z.strictObject({
+  kind: z.literal('price_ma'),
+  maType: z.enum(['sma', 'ema']),
+  period: z.number().int().min(1).max(500),
+  operator: z.enum(['above', 'below', 'cross_above', 'cross_below']),
+});
+
+const rsiThresholdConditionSchema = z.strictObject({
+  kind: z.literal('rsi_threshold'),
+  period: z.number().int().min(2).max(500),
+  operator: z.enum(['lt', 'lte', 'gt', 'gte', 'cross_above', 'cross_below']),
+  threshold: z.number().gt(0).lt(100),
+});
+
+const bollingerBandConditionSchema = z.strictObject({
+  kind: z.literal('bollinger_band'),
+  period: z.number().int().min(2).max(500),
+  stdDevMultiplier: z.number().gt(0).max(10),
+  band: z.enum(['lower', 'middle', 'upper']),
+  operator: z.enum(['below_or_equal', 'above_or_equal', 'cross_below', 'cross_above']),
+});
+
+const supportResistanceConditionSchema = z.strictObject({
+  kind: z.literal('support_resistance'),
+  lookback: z.number().int().min(2).max(500),
+  tolerancePercent: z.number().min(0).max(10),
+  condition: z.enum([
+    'near_support',
+    'break_below_support',
+    'near_resistance',
+    'break_above_resistance',
+  ]),
+});
+
+export const ruleConditionLeafSchema = z.discriminatedUnion('kind', [
+  maCompareConditionSchema,
+  priceMaConditionSchema,
+  rsiThresholdConditionSchema,
+  bollingerBandConditionSchema,
+  supportResistanceConditionSchema,
+]);
+
+const ruleInnerGroupSchema = z.strictObject({
+  op: z.enum(['and', 'or']),
+  conditions: z.array(ruleConditionLeafSchema).min(1).max(6),
+});
+
+/** Max depth 2: outer group accepts leaves or one level of leaf-only inner groups (ADR-015). */
+export const ruleGroupSchema = z.strictObject({
+  op: z.enum(['and', 'or']),
+  conditions: z
+    .array(z.union([ruleConditionLeafSchema, ruleInnerGroupSchema]))
+    .min(1)
+    .max(6),
+});
+
+export const ruleSetStrategySchema = z
+  .strictObject({
+    kind: z.literal('rule_set'),
+    entryLong: ruleGroupSchema.nullable(),
+    entryShort: ruleGroupSchema.nullable(),
+    exitLong: ruleGroupSchema.nullable(),
+    exitShort: ruleGroupSchema.nullable(),
+    ...riskParamsShape,
+  })
+  .superRefine((input, context) => {
+    const hasLongEntry = input.entryLong !== null;
+    const hasShortEntry = input.allowShort && input.entryShort !== null;
+
+    if (!hasLongEntry && !hasShortEntry) {
+      context.addIssue({
+        code: 'custom',
+        path: ['entryLong'],
+        message: 'Add at least one entry rule.',
+      });
+    }
+
+    if (
+      hasLongEntry &&
+      input.exitLong === null &&
+      input.entryShort === null &&
+      input.stopLossPercent === null &&
+      input.takeProfitPercent === null
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['exitLong'],
+        message:
+          'Add an exit rule, an opposite entry rule, a stop loss, or a take profit for LONG trades.',
+      });
+    }
+
+    if (
+      hasShortEntry &&
+      input.exitShort === null &&
+      input.entryLong === null &&
+      input.stopLossPercent === null &&
+      input.takeProfitPercent === null
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['exitShort'],
+        message:
+          'Add an exit rule, an opposite entry rule, a stop loss, or a take profit for SHORT trades.',
+      });
+    }
+  });
+
 export const executableStrategyDefinitionSchema = z.discriminatedUnion('kind', [
   maCrossoverStrategySchema,
   rsiStrategySchema,
   bollingerBandsStrategySchema,
   supportResistanceStrategySchema,
   compositeStrategyDefinitionSchema,
+  ruleSetStrategySchema,
 ]);
 
 export const engineBacktestConfigSchema = z.strictObject({
@@ -196,7 +320,11 @@ export const engineBacktestOutputSchema = z.strictObject({
 });
 
 export type EngineSignal = 'BUY' | 'SELL' | 'HOLD';
+export type EngineExitSignal = z.infer<typeof engineExitSignalSchema>;
 export type EngineCandle = z.infer<typeof engineCandleSchema>;
+export type RuleConditionLeaf = z.infer<typeof ruleConditionLeafSchema>;
+export type RuleGroup = z.infer<typeof ruleGroupSchema>;
+export type RuleSetStrategyDefinition = z.infer<typeof ruleSetStrategySchema>;
 export type MaCrossoverStrategyDefinition = z.infer<typeof maCrossoverStrategySchema>;
 export type RsiStrategyDefinition = z.infer<typeof rsiStrategySchema>;
 export type BollingerBandsStrategyDefinition = z.infer<typeof bollingerBandsStrategySchema>;

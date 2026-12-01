@@ -1,17 +1,20 @@
 /**
- * Verifies shared engine Zod contracts for candles, single and composite strategies,
- * backtest configuration, and backtest output.
+ * Verifies shared engine Zod contracts for candles, single, composite, and rule_set strategies,
+ * exit signals, and backtest configuration.
  * Environment: pure Vitest unit test with no external dependencies.
  * Run: `pnpm --filter @crypto-force/shared test`
- * Expected results: derived from docs/UCs/backtest.md (BT-02, BT-05..BT-07, BT-66, BT-77, BT-100, BT-107, BT-110)
- * and docs/UCs/strategy-engine.md (SE-37, SE-57, SE-67).
+ * Expected results: derived from docs/UCs/backtest.md (BT-02, BT-05..BT-07, BT-66, BT-77, BT-100),
+ * docs/UCs/strategy-engine.md (SE-37, SE-41, SE-42, SE-57, SE-67, SE-102), and ADR-015 / ADR-020.
  */
 import { describe, expect, it } from 'vitest';
 import {
   compositeStrategyDefinitionSchema,
   engineBacktestConfigSchema,
   engineCandleSchema,
+  engineExitSignalSchema,
   executableStrategyDefinitionSchema,
+  ruleGroupSchema,
+  ruleSetStrategySchema,
 } from './engine.schema';
 
 describe('engineCandleSchema', () => {
@@ -164,6 +167,213 @@ describe('executableStrategyDefinitionSchema', () => {
         takeProfitPercent: null,
       }).success,
     ).toBe(false);
+  });
+
+  const rsiBelow30 = {
+    kind: 'rsi_threshold' as const,
+    period: 14,
+    operator: 'lt' as const,
+    threshold: 30,
+  };
+  const closeAtLowerBand = {
+    kind: 'bollinger_band' as const,
+    period: 20,
+    stdDevMultiplier: 2,
+    band: 'lower' as const,
+    operator: 'below_or_equal' as const,
+  };
+  const priceAboveEma = {
+    kind: 'price_ma' as const,
+    maType: 'ema' as const,
+    period: 50,
+    operator: 'above' as const,
+  };
+  const nearSupport = {
+    kind: 'support_resistance' as const,
+    lookback: 20,
+    tolerancePercent: 0.5,
+    condition: 'near_support' as const,
+  };
+  const rsiAbove60 = {
+    kind: 'rsi_threshold' as const,
+    period: 14,
+    operator: 'gt' as const,
+    threshold: 60,
+  };
+
+  it('accepts a rule_set with depth-2 AND/OR entryLong and dedicated exitLong', () => {
+    const validRuleSet = {
+      kind: 'rule_set' as const,
+      entryLong: {
+        op: 'and' as const,
+        conditions: [
+          rsiBelow30,
+          closeAtLowerBand,
+          {
+            op: 'or' as const,
+            conditions: [priceAboveEma, nearSupport],
+          },
+        ],
+      },
+      entryShort: null,
+      exitLong: {
+        op: 'and' as const,
+        conditions: [rsiAbove60],
+      },
+      exitShort: null,
+      allowShort: false,
+      stopLossPercent: 2,
+      takeProfitPercent: 4,
+    };
+
+    expect(ruleSetStrategySchema.safeParse(validRuleSet).success).toBe(true);
+    expect(executableStrategyDefinitionSchema.safeParse(validRuleSet).success).toBe(true);
+  });
+
+  it('rejects depth-3 nested conditions and groups with 7 conditions', () => {
+    expect(
+      ruleGroupSchema.safeParse({
+        op: 'and',
+        conditions: [
+          {
+            op: 'or',
+            conditions: [
+              {
+                op: 'and',
+                conditions: [rsiBelow30],
+              },
+            ],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      ruleGroupSchema.safeParse({
+        op: 'and',
+        conditions: [
+          rsiBelow30,
+          closeAtLowerBand,
+          priceAboveEma,
+          nearSupport,
+          rsiAbove60,
+          rsiBelow30,
+          closeAtLowerBand,
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('enforces entry and exit requirements on rule_set strategies', () => {
+    const entryGroup = { op: 'and' as const, conditions: [rsiBelow30] };
+
+    // SE-41: no entry rule at all
+    expect(
+      ruleSetStrategySchema.safeParse({
+        kind: 'rule_set',
+        entryLong: null,
+        entryShort: null,
+        exitLong: null,
+        exitShort: null,
+        allowShort: false,
+        stopLossPercent: 2,
+        takeProfitPercent: 4,
+      }).success,
+    ).toBe(false);
+
+    // SE-41: entryShort does not satisfy entry when allowShort is false
+    expect(
+      ruleSetStrategySchema.safeParse({
+        kind: 'rule_set',
+        entryLong: null,
+        entryShort: entryGroup,
+        exitLong: null,
+        exitShort: null,
+        allowShort: false,
+        stopLossPercent: 2,
+        takeProfitPercent: 4,
+      }).success,
+    ).toBe(false);
+
+    // SE-42: LONG-only without exitLong, entryShort, stopLossPercent, or takeProfitPercent
+    expect(
+      ruleSetStrategySchema.safeParse({
+        kind: 'rule_set',
+        entryLong: entryGroup,
+        entryShort: null,
+        exitLong: null,
+        exitShort: null,
+        allowShort: false,
+        stopLossPercent: null,
+        takeProfitPercent: null,
+      }).success,
+    ).toBe(false);
+
+    // SE-42: SHORT-only without exitShort, entryLong, stopLossPercent, or takeProfitPercent
+    expect(
+      ruleSetStrategySchema.safeParse({
+        kind: 'rule_set',
+        entryLong: null,
+        entryShort: entryGroup,
+        exitLong: null,
+        exitShort: null,
+        allowShort: true,
+        stopLossPercent: null,
+        takeProfitPercent: null,
+      }).success,
+    ).toBe(false);
+
+    // SE-42: SHORT-only with stopLossPercent is accepted
+    expect(
+      ruleSetStrategySchema.safeParse({
+        kind: 'rule_set',
+        entryLong: null,
+        entryShort: entryGroup,
+        exitLong: null,
+        exitShort: null,
+        allowShort: true,
+        stopLossPercent: 2,
+        takeProfitPercent: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects ma_compare when fastPeriod is greater than or equal to slowPeriod', () => {
+    const makeRuleSet = (fastPeriod: number, slowPeriod: number) => ({
+      kind: 'rule_set' as const,
+      entryLong: {
+        op: 'and' as const,
+        conditions: [
+          {
+            kind: 'ma_compare' as const,
+            maType: 'ema' as const,
+            fastPeriod,
+            slowPeriod,
+            operator: 'cross_above' as const,
+          },
+        ],
+      },
+      entryShort: null,
+      exitLong: null,
+      exitShort: null,
+      allowShort: false,
+      stopLossPercent: 2,
+      takeProfitPercent: null,
+    });
+
+    expect(ruleSetStrategySchema.safeParse(makeRuleSet(10, 20)).success).toBe(true);
+    expect(ruleSetStrategySchema.safeParse(makeRuleSet(20, 20)).success).toBe(false);
+    expect(ruleSetStrategySchema.safeParse(makeRuleSet(30, 20)).success).toBe(false);
+  });
+});
+
+describe('engineExitSignalSchema', () => {
+  it('accepts all four exit signal literals and rejects unknown values', () => {
+    expect(engineExitSignalSchema.safeParse('EXIT_LONG').success).toBe(true);
+    expect(engineExitSignalSchema.safeParse('EXIT_SHORT').success).toBe(true);
+    expect(engineExitSignalSchema.safeParse('EXIT_BOTH').success).toBe(true);
+    expect(engineExitSignalSchema.safeParse('NONE').success).toBe(true);
+    expect(engineExitSignalSchema.safeParse('EXIT_ALL').success).toBe(false);
   });
 });
 

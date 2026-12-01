@@ -1,9 +1,18 @@
+/**
+ * Verifies shared Strategy Engine and Strategy Library Zod contracts for preview requests,
+ * preview responses, library items, and create/update/rename inputs.
+ * Environment: pure Vitest unit test with no external dependencies.
+ * Run: `pnpm --filter @crypto-force/shared test`
+ * Expected results: derived from docs/UCs/strategy-engine.md (SE-01, SE-02, SE-05, SE-07,
+ * SE-35, SE-39, SE-41, SE-42, SE-94) and ADR-021.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   createStrategyInputSchema,
   renameStrategyInputSchema,
   strategyLibraryItemSchema,
   strategyPreviewRequestSchema,
+  strategyPreviewResponseSchema,
   updateStrategyInputSchema,
 } from './strategy.schema';
 
@@ -169,5 +178,87 @@ describe('strategy schemas', () => {
     expect(renameStrategyInputSchema.safeParse({ name: 'RSI', expectedRevision: -1 }).success).toBe(
       false,
     );
+  });
+
+  const basePreview = {
+    inputMode: 'prompt' as const,
+    source: 'Written by you' as const,
+    rules: ['LONG when RSI(14) < 30', 'Exit when RSI(14) > 60'],
+    longRules: ['LONG when RSI(14) < 30'],
+    hasShortExample: false,
+    shortRuleText: '',
+    exitSummary: 'Exit when RSI(14) > 60',
+    riskSummary: 'No stop loss or take profit.',
+    assumedTimeframe: '4h',
+    assumedPairs: 'All USDT spot pairs',
+    timeframeAssumed: false,
+    pairsAssumed: true,
+    assumptions: ['Pairs assumed to be all USDT spot pairs.'],
+    notConverted: ['MACD'],
+    canSave: true,
+    definitionJson: '{"kind":"rule_set"}',
+    checks: [{ title: 'Entry rule', detail: 'Found LONG entry rule.', passed: true }],
+    suggestedName: 'RSI_LONG_EXIT60',
+    suggestedTags: ['RSI', 'Long'],
+  };
+
+  it('accepts AI preview responses with optional metadata and empty shortRuleText when no short rule exists', () => {
+    expect(strategyPreviewResponseSchema.safeParse(basePreview).success).toBe(true);
+  });
+
+  it('allows empty rules only when canSave is false and rejects blank shortRuleText when hasShortExample is true', () => {
+    expect(
+      strategyPreviewResponseSchema.safeParse({
+        ...basePreview,
+        rules: [],
+        canSave: false,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      strategyPreviewResponseSchema.safeParse({
+        ...basePreview,
+        rules: [],
+        canSave: true,
+      }).success,
+    ).toBe(false);
+
+    const { canSave: _omitted, ...legacyPreview } = basePreview;
+    expect(
+      strategyPreviewResponseSchema.safeParse({
+        ...legacyPreview,
+        rules: [],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      strategyPreviewResponseSchema.safeParse({
+        ...basePreview,
+        hasShortExample: true,
+        shortRuleText: 'SHORT when RSI(14) > 70',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      strategyPreviewResponseSchema.safeParse({
+        ...basePreview,
+        hasShortExample: true,
+        shortRuleText: '   ',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      strategyLibraryItemSchema.safeParse({
+        ...baseItem,
+        rules: [],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      createStrategyInputSchema.safeParse({
+        ...createInput,
+        rules: [],
+      }).success,
+    ).toBe(false);
   });
 });

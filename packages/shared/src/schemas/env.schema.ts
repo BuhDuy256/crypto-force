@@ -36,6 +36,10 @@ export const apiEnvSchema = backendEnvSchema
     /** Separate quota for `/api/backtests/ws` (ADR-019). */
     WS_BACKTEST_MAX_CONNECTIONS_PER_USER: z.coerce.number().int().min(1).default(4),
     BINANCE_WS_URL: z.url({ protocol: /^wss?$/ }).default('wss://stream.binance.com:9443/stream'),
+    /** River AI API key for strategy extraction (ADR-021). Required in production. */
+    RIVER_API_KEY: optionalString,
+    RIVER_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://api.river.ai/v1'),
+    RIVER_MODEL: z.string().trim().min(1).default('deepseek-ai/DeepSeek-V4.1-Flash-1017'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) {
@@ -43,6 +47,13 @@ export const apiEnvSchema = backendEnvSchema
         code: 'custom',
         path: ['RESEND_API_KEY'],
         message: 'RESEND_API_KEY and EMAIL_FROM are required in production.',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.RIVER_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RIVER_API_KEY'],
+        message: 'Set RIVER_API_KEY in production.',
       });
     }
     if (Boolean(env.RESEND_API_KEY) !== Boolean(env.EMAIL_FROM)) {

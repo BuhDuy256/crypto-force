@@ -65,12 +65,12 @@ Read this file to extend the shared Zod contracts for `rule_set` strategies, AI 
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 - Run `pnpm check` without user permission.
 
-- [ ] **Step 1: Check shared symbol impact**
+- [x] **Step 1: Check shared symbol impact**
 
 Run: `graphify affected "executableStrategyDefinitionSchema"` and `graphify affected "strategyPreviewResponseSchema"`.
 Expected: exit 0. Record affected consumers in the task report.
 
-- [ ] **Step 2: Write failing schema tests**
+- [x] **Step 2: Write failing schema tests**
 
 Add tests before editing source schemas:
 
@@ -94,11 +94,11 @@ Add tests before editing source schemas:
 Run: `pnpm --filter @crypto-force/shared test -- src/schemas/env.schema.test.ts`.
 Expected: FAIL with exit 1 on missing `RIVER_API_KEY` validation.
 
-- [ ] **Step 3: Implement shared schemas, exports, and `.env.example`**
+- [x] **Step 3: Implement shared schemas, exports, and `.env.example`**
 
 Update `engine.schema.ts`, `strategy.schema.ts`, `env.schema.ts`, `packages/shared/src/index.ts`, and `.env.example`.
 
-- [ ] **Step 4: Run scoped checks**
+- [x] **Step 4: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/shared test`.
 Expected: PASS with exit 0.
@@ -115,6 +115,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 5: Review, report, commit, and stop**
+- [x] **Step 5: Review, report, commit, and stop**
 
 Do the Phase 5b completion step in `README.md`.

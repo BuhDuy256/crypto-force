@@ -30,21 +30,36 @@ export const strategyPreviewRequestSchema = z.discriminatedUnion('inputMode', [
   }),
 ]);
 
-export const strategyPreviewResponseSchema = z.strictObject({
-  inputMode: strategyInputModeSchema,
-  source: strategySourceSchema,
-  rules: z.array(z.string().min(1)).min(1),
-  hasShortExample: z.boolean(),
-  shortRuleText: z.string().min(1),
-  riskSummary: z.string().min(1),
-  assumedTimeframe: z.string().min(1),
-  assumedPairs: z.string().min(1),
-  assumptions: z.array(z.string().min(1)),
-  definitionJson: z.string().min(2),
-  checks: z.array(strategyValidationCheckSchema).min(1),
-  suggestedName: z.string().trim().min(1).max(60),
-  suggestedTags: strategyTagsSchema,
-});
+export const strategyPreviewResponseSchema = z
+  .strictObject({
+    inputMode: strategyInputModeSchema,
+    source: strategySourceSchema,
+    rules: z.array(z.string().min(1)),
+    longRules: z.array(z.string().min(1)).optional(),
+    hasShortExample: z.boolean(),
+    shortRuleText: z.string(),
+    exitSummary: z.string().min(1).nullable().optional(),
+    riskSummary: z.string().min(1),
+    assumedTimeframe: z.string().min(1),
+    assumedPairs: z.string().min(1),
+    timeframeAssumed: z.boolean().optional(),
+    pairsAssumed: z.boolean().optional(),
+    assumptions: z.array(z.string().min(1)),
+    notConverted: z.array(z.string().min(1)).optional(),
+    canSave: z.boolean().optional(),
+    definitionJson: z.string().min(2),
+    checks: z.array(strategyValidationCheckSchema).min(1),
+    suggestedName: z.string().trim().min(1).max(60),
+    suggestedTags: strategyTagsSchema,
+  })
+  .refine((value) => value.canSave === false || value.rules.length > 0, {
+    path: ['rules'],
+    message: 'Saveable previews require at least one rule.',
+  })
+  .refine((value) => !value.hasShortExample || value.shortRuleText.trim().length > 0, {
+    path: ['shortRuleText'],
+    message: 'Short previews require a non-empty short rule.',
+  });
 
 export const strategyLibraryItemSchema = z.strictObject({
   id: z.string().min(1),

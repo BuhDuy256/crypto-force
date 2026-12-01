@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Contract Zod dùng chung trong `packages/shared` cho strategy `rule_set` AND/OR, `EngineExitSignal`, metadata preview AI (`notConverted`, `canSave`, cờ assumed) và biến môi trường River AI (`RIVER_API_KEY`, `RIVER_BASE_URL`, `RIVER_MODEL`).
 - Thiết kế và kế hoạch Phase 5b cho tạo strategy bằng River AI, plugin `rule_set` AND/OR với tín hiệu thoát riêng (`ADR-015`, `ADR-020`, `ADR-021`) và bộ test tích hợp/E2E chạy API River AI thật.
 - Bộ kiểm thử E2E Playwright toàn ngăn xếp cho Strategy Engine, Composite Builder, Library, Backtest, WebSocket tiến độ, drift snapshot và bảo vệ Sign out, chạy trên API, Worker, PostgreSQL thật và stub nến lịch sử cục bộ không dùng MSW.
 - Strategy Library và Backtest: 12 endpoint Strategy/Composite và 6 endpoint Backtest sau `requireSession`, kiểm body/query/UUID bằng Zod, trả `activeRun` cho 409 và `X-Retry-After` cho 429, đặt `no-store` và ghi log theo route template.

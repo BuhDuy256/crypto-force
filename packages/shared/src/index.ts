@@ -120,6 +120,10 @@ export { BACKTEST_QUEUE_NAME, BACKTEST_EVENTS_CHANNEL } from './types/backtest-p
 export type { BacktestJobQueue, BacktestProgressBus } from './types/backtest-ports';
 export {
   engineCandleSchema,
+  engineExitSignalSchema,
+  ruleConditionLeafSchema,
+  ruleGroupSchema,
+  ruleSetStrategySchema,
   singleStrategyDefinitionSchema,
   compositeStrategyDefinitionSchema,
   executableStrategyDefinitionSchema,
@@ -128,7 +132,11 @@ export {
 } from './schemas/engine.schema';
 export type {
   EngineSignal,
+  EngineExitSignal,
   EngineCandle,
+  RuleConditionLeaf,
+  RuleGroup,
+  RuleSetStrategyDefinition,
   MaCrossoverStrategyDefinition,
   RsiStrategyDefinition,
   BollingerBandsStrategyDefinition,
