@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Bộ kiểm thử E2E Playwright toàn ngăn xếp cho Strategy Engine, Composite Builder, Library, Backtest, WebSocket tiến độ, drift snapshot và bảo vệ Sign out, chạy trên API, Worker, PostgreSQL thật và stub nến lịch sử cục bộ không dùng MSW.
 - Strategy Library và Backtest: 12 endpoint Strategy/Composite và 6 endpoint Backtest sau `requireSession`, kiểm body/query/UUID bằng Zod, trả `activeRun` cho 409 và `X-Retry-After` cho 429, đặt `no-store` và ghi log theo route template.
 - Strategy Library: dịch vụ rate limit theo tài khoản cho bucket `preview` và `backtest` (10 request một phút, khóa `api:` tách khỏi khóa Better Auth) và dịch vụ Strategy/Composite áp giới hạn, chuẩn hóa weight, đặt tên composite tự động và ánh xạ lỗi repository/fetch sang HTTP.
 - Backtest: runner `worker_threads` chạy `packages/engine` với cờ hủy `SharedArrayBuffer`, ép dừng sau 25 giây, timeout run 10 phút và entry build riêng cho worker thread.

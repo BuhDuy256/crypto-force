@@ -37,3 +37,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 31 | [Backtest WebSocket gateway](task-31-backtest-ws-gateway.md) |
 | 32 | [Worker job consumer](task-32-worker-job-consumer.md) |
 | 33 | [Web API, Backtest WebSocket, and Sign out](task-33-web-real-api-ws-and-signout.md) |
+| 34 | [Full-stack Playwright E2E and Phase 5 exit verification](task-34-phase5-e2e-and-exit-verification.md) |

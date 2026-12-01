@@ -45,18 +45,18 @@ Read this file to run full-stack Playwright E2E tests (Web + API + Worker + Post
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing E2E spec**
+- [x] **Step 1: Write failing E2E spec**
 
 Create `apps/web/e2e/strategy-backtest-e2e.spec.ts` covering the 6 end-to-end flows above.
 
 Run: `pnpm --filter @crypto-force/web exec playwright test e2e/strategy-backtest-e2e.spec.ts`.
 Expected: FAIL before `apps/web/e2e/server.ts` starts `apps/worker` with deterministic historical candle fixtures.
 
-- [ ] **Step 2: Wire Worker and deterministic candle stub in `apps/web/e2e/server.ts`**
+- [x] **Step 2: Wire Worker and deterministic candle stub in `apps/web/e2e/server.ts`**
 
 Update `apps/web/e2e/server.ts` so the `main` E2E stack runs API, Worker, Web (`VITE_API_MOCKING=false`), and a local stub server for deterministic klines. Stop all child processes cleanly after Playwright exits.
 
-- [ ] **Step 3: Run full Phase 5 verification suite**
+- [x] **Step 3: Run full Phase 5 verification suite**
 
 Run: `pnpm --filter @crypto-force/shared test`.
 Expected: PASS with exit 0.
@@ -76,6 +76,6 @@ Expected: exit 0 across all workspaces.
 Run: `pnpm exec eslint apps/web/e2e/server.ts apps/web/e2e/strategy-backtest-e2e.spec.ts`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md` and update the Phase 5 row in `README.md` to `Done`.
