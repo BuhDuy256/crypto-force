@@ -25,3 +25,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 19   | [Pure engine design and core](task-19-pure-engine-design-and-core.md)                                         |
 | 20   | [Persistence, API, and async worker design](task-20-persistence-api-and-async-worker-design.md)               |
 | 21   | [Shared Phase 5 contracts and schemas](task-21-shared-phase5-contracts.md)                                     |
+| 22   | [Database schema and migration](task-22-database-schema-and-migration.md)                                      |

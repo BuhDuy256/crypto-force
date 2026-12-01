@@ -49,7 +49,7 @@ Read this file to declare the Strategy Library and Backtest Drizzle tables, gene
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing constraint tests**
+- [x] **Step 1: Write failing constraint tests**
 
 Create `apps/api/test/strategy-backtest/schema-constraints.test.ts` testing:
 1. Case-insensitive duplicate active strategy name fails with PostgreSQL `23505`, while soft-deleted row frees the name.
@@ -61,14 +61,14 @@ Create `apps/api/test/strategy-backtest/schema-constraints.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/schema-constraints.test.ts`.
 Expected: FAIL with exit 1 on missing schema imports or tables.
 
-- [ ] **Step 2: Implement Drizzle schemas and generate migration**
+- [x] **Step 2: Implement Drizzle schemas and generate migration**
 
 Create `apps/api/src/database/schema/strategy.ts` and `apps/api/src/database/schema/backtest.ts`.
 Export both from `apps/api/src/database/schema/index.ts`.
 Run: `pnpm db:generate`.
 Expected: exit 0 and one new migration SQL file in `apps/api/drizzle/`. Inspect the generated SQL to check partial unique indexes, checks, `ON DELETE SET NULL`, and unbounded `numeric`.
 
-- [ ] **Step 3: Run constraint tests and scoped checks**
+- [x] **Step 3: Run constraint tests and scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/schema-constraints.test.ts`.
 Expected: PASS with exit 0.
@@ -82,6 +82,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

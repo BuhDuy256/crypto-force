@@ -8,6 +8,13 @@
       "when": 1794795063721,
       "tag": "0000_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796086809969,
+      "tag": "0001_famous_warstar",
+      "breakpoints": true
     }
   ]
 }
