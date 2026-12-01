@@ -50,7 +50,7 @@ Read this file to declare and wire the Strategy, Composite, and Backtest Express
 - Change files outside Files.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing HTTP integration tests**
+- [x] **Step 1: Write failing HTTP integration tests**
 
 Create `apps/api/test/strategy-backtest/http-contracts.test.ts` testing:
 1. Unauthenticated requests to Strategy and Backtest routes return `401 UNAUTHENTICATED` even when body is invalid.
@@ -63,11 +63,11 @@ Create `apps/api/test/strategy-backtest/http-contracts.test.ts` testing:
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/http-contracts.test.ts`.
 Expected: FAIL with exit 1 on missing routes or `404 NOT_FOUND`.
 
-- [ ] **Step 2: Implement controllers, routes, and app wiring**
+- [x] **Step 2: Implement controllers, routes, and app wiring**
 
 Create the controllers and routes, update `error-handler.middleware.ts`, `api/routes/index.ts`, `app.ts`, and `index.ts`.
 
-- [ ] **Step 3: Run scoped checks**
+- [x] **Step 3: Run scoped checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/http-contracts.test.ts`.
 Expected: PASS with exit 0.
@@ -84,6 +84,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 5 completion step in `README.md`.

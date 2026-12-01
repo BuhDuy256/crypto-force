@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Strategy Library và Backtest: 12 endpoint Strategy/Composite và 6 endpoint Backtest sau `requireSession`, kiểm body/query/UUID bằng Zod, trả `activeRun` cho 409 và `X-Retry-After` cho 429, đặt `no-store` và ghi log theo route template.
 - Strategy Library: dịch vụ rate limit theo tài khoản cho bucket `preview` và `backtest` (10 request một phút, khóa `api:` tách khỏi khóa Better Auth) và dịch vụ Strategy/Composite áp giới hạn, chuẩn hóa weight, đặt tên composite tự động và ánh xạ lỗi repository/fetch sang HTTP.
 - Backtest: runner `worker_threads` chạy `packages/engine` với cờ hủy `SharedArrayBuffer`, ép dừng sau 25 giây, timeout run 10 phút và entry build riêng cho worker thread.
 - Backtest: Drizzle repository cho run snapshot bất biến, một run thủ công đang chạy mỗi tài khoản, phát hiện strategy bị xóa khỏi Library, phân trang trades và cờ hủy.

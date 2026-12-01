@@ -8,29 +8,72 @@ import { securityHeaders } from './api/middlewares/security-headers.middleware';
 import { createApiRouter } from './api/routes/index';
 import type { Auth } from './configs/auth';
 import type { MarketDataProvider } from './providers/market-data/market-data-provider';
+import type { BacktestService } from './services/backtest.service';
 import { createMarketDataService } from './services/market-data.service';
+import type { StrategyService } from './services/strategy.service';
 
 interface AppDependencies {
   logger: Logger;
   auth: Auth;
   authConfig: AuthConfig;
   marketDataProvider: MarketDataProvider;
+  /**
+   * Optional together: the Auth and Market Data test apps mount this app without the Strategy and
+   * Backtest wiring. Production passes both (see `apps/api/src/index.ts`), and the library routes
+   * are mounted only when both exist.
+   */
+  strategyService?: StrategyService;
+  backtestService?: BacktestService;
+}
+
+/** Path templates of the library routes, so the log never holds a raw id. */
+const RESOURCE_PATH_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/api\/strategies$/, '/api/strategies'],
+  [/^\/api\/strategies\/preview$/, '/api/strategies/preview'],
+  [
+    /^\/api\/strategies\/[^/]+\/(rename|duplicate|restore|signal-source)$/,
+    '/api/strategies/:id/$1',
+  ],
+  [/^\/api\/strategies\/[^/]+$/, '/api/strategies/:id'],
+  [/^\/api\/composites$/, '/api/composites'],
+  [/^\/api\/composites\/[^/]+$/, '/api/composites/:id'],
+  [/^\/api\/backtests$/, '/api/backtests'],
+  [/^\/api\/backtests\/active$/, '/api/backtests/active'],
+  [/^\/api\/backtests\/[^/]+\/trades$/, '/api/backtests/:id/trades'],
+  [/^\/api\/backtests\/[^/]+\/cancel$/, '/api/backtests/:id/cancel'],
+  [/^\/api\/backtests\/[^/]+$/, '/api/backtests/:id'],
+];
+
+function resourcePath(path: string): string | undefined {
+  for (const [pattern, template] of RESOURCE_PATH_PATTERNS) {
+    if (pattern.test(path)) return path.replace(pattern, template);
+  }
+  return undefined;
 }
 
 function httpLogPath(req: Request): string {
-  const path = req.originalUrl.split('?')[0];
+  const path = req.originalUrl.split('?')[0] ?? '';
   switch (path) {
     case '/api/health':
     case '/api/auth-config':
     case '/api/market-data/candles':
     case '/api/market-data/summary':
       return path;
-    default:
-      return path?.startsWith('/api/auth/') ? '/api/auth/{*splat}' : '/unmatched';
+    default: {
+      if (path.startsWith('/api/auth/')) return '/api/auth/{*splat}';
+      return resourcePath(path) ?? '/unmatched';
+    }
   }
 }
 
-export function createApp({ logger, auth, authConfig, marketDataProvider }: AppDependencies) {
+export function createApp({
+  logger,
+  auth,
+  authConfig,
+  marketDataProvider,
+  strategyService,
+  backtestService,
+}: AppDependencies) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -61,12 +104,22 @@ export function createApp({ logger, auth, authConfig, marketDataProvider }: AppD
   );
   app.use(securityHeaders);
 
-  // Better Auth parses its own request bodies, so it is mounted before express.json().
+  // Better Auth parses its own request bodies, so it is mounted before the JSON parser.
   app.all('/api/auth/{*splat}', toNodeHandler(auth));
 
-  app.use(express.json());
+  // The JSON parser is mounted per router, after `requireSession`, so an unauthenticated request
+  // with a malformed body still gets 401 before the body is read.
   const marketDataService = createMarketDataService({ provider: marketDataProvider, logger });
-  app.use('/api', createApiRouter({ authConfig, auth, marketDataService }));
+  app.use(
+    '/api',
+    createApiRouter({
+      authConfig,
+      auth,
+      marketDataService,
+      ...(strategyService === undefined ? {} : { strategyService }),
+      ...(backtestService === undefined ? {} : { backtestService }),
+    }),
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);
