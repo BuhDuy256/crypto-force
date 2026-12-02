@@ -76,14 +76,32 @@ const preview = {
   inputMode: 'prompt',
   source: 'Written by you',
   rules: ['LONG when RSI(14) is below 30', 'Stop loss 2% below entry'],
+  longRules: ['LONG when RSI(14) is below 30'],
   hasShortExample: false,
-  shortRuleText: 'No SHORT rule in this example.',
+  shortRuleText: '',
+  exitSummary: null,
   riskSummary: 'Stop loss 2%',
   assumedTimeframe: '1h',
+  timeframeAssumed: true,
   assumedPairs: 'All USDT pairs, spot',
+  pairsAssumed: true,
   assumptions: ['No timeframe given, so we used 1h.'],
-  definitionJson: '{"name":"E2E_Contrast","version":"1.0.0"}',
-  checks: [{ title: 'Required fields', detail: 'None missing', passed: true }],
+  notConverted: [],
+  canSave: true,
+  definitionJson: JSON.stringify({
+    kind: 'rsi',
+    period: 14,
+    oversold: 30,
+    overbought: 70,
+    allowShort: false,
+    stopLossPercent: 2,
+    takeProfitPercent: null,
+  }),
+  checks: [
+    { title: 'Entry rule', detail: 'Entry rule found.', passed: true },
+    { title: 'Exit rule', detail: 'Exit rule, stop loss, or take profit found.', passed: true },
+    { title: 'Indicators', detail: 'Rules use only supported indicators.', passed: true },
+  ],
   suggestedName: 'E2E_Contrast',
   suggestedTags: ['RSI'],
 };
@@ -189,7 +207,7 @@ test('shows a preview error and retries the preview', async ({ page, context }) 
 
   await page.goto('/strategy');
   await page.getByLabel('Describe your trading strategy').fill('LONG when RSI(14) is below 30.');
-  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByText('Preview failed')).toBeVisible();
 
   mode = 'ok';

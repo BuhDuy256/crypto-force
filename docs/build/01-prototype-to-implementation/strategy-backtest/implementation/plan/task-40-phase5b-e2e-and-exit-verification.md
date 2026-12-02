@@ -61,18 +61,18 @@ Read this file to run fault-injection E2E with a local River AI stub, run live R
 - Change product code outside Files without user approval.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Add failing E2E assertions before wiring the River AI stub**
+- [x] **Step 1: Add failing E2E assertions before wiring the River AI stub**
 
 Update `apps/web/e2e/strategy-backtest-e2e.spec.ts` with the Phase 5b assertions and run Playwright once before updating `server.ts`.
 
 Run: `pnpm --filter @crypto-force/web exec playwright test e2e/strategy-backtest-e2e.spec.ts`.
 Expected: FAIL with exit 1 on connection refused to `127.0.0.1:3101` or missing stub controls.
 
-- [ ] **Step 2: Wire the River AI stub, live passthrough, and E2E specs**
+- [x] **Step 2: Wire the River AI stub, live passthrough, and E2E specs**
 
 Update `apps/web/e2e/server.ts`, `apps/web/e2e/strategy-backtest/flows.spec.ts`, `apps/web/e2e/strategy-backtest/states.spec.ts`, and create `apps/web/e2e/strategy-backtest-river-live.spec.ts`.
 
-- [ ] **Step 3: Run offline unit, integration, deterministic E2E, and build suites**
+- [x] **Step 3: Run offline unit, integration, deterministic E2E, and build suites**
 
 Run: `pnpm --filter @crypto-force/shared test`, `pnpm --filter @crypto-force/engine test`, `pnpm --filter @crypto-force/api test -- test/strategy-backtest/`, `pnpm --filter @crypto-force/worker test`, and `pnpm --filter @crypto-force/web test`.
 Expected: PASS with exit 0.
@@ -86,7 +86,7 @@ Expected: PASS with exit 0 across `apps/web`, `apps/api`, and `apps/worker`.
 Run: `pnpm exec eslint apps/web/e2e/server.ts apps/web/e2e/strategy-backtest-e2e.spec.ts apps/web/e2e/strategy-backtest-river-live.spec.ts apps/web/e2e/strategy-backtest/flows.spec.ts apps/web/e2e/strategy-backtest/states.spec.ts`.
 Expected: exit 0.
 
-- [ ] **Step 4: Run live River AI API and Playwright E2E suite (Git Bash)**
+- [x] **Step 4: Run live River AI API and Playwright E2E suite (Git Bash)**
 
 Run: `RIVER_LIVE_TEST=true pnpm --filter @crypto-force/api test -- test/strategy-backtest/river-strategy-extractor.live.test.ts`.
 Expected: PASS with exit 0.
@@ -100,6 +100,6 @@ Expected: no line.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 5: Review, report, mark Phase 5b Done, commit, and stop**
+- [x] **Step 5: Review, report, mark Phase 5b Done, commit, and stop**
 
 Mark Phase 5b and Task 40 as `Done` in `README.md`, then do the Phase 5b completion step in `README.md`.

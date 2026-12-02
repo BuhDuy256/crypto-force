@@ -219,19 +219,19 @@ test('restores a draft, previews rules, and hands a saved strategy to Backtest',
   await prompt.fill(
     'LONG when RSI(14) is below 30 and price closes under the lower Bollinger Band.',
   );
-  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
-  await expect(page.getByRole('rowheader', { name: 'Short condition (example)' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Short', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Remove short example' }).click();
-  await expect(page.getByRole('rowheader', { name: 'Short condition (example)' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Remove short rule' }).click();
+  await expect(page.getByRole('rowheader', { name: 'Short', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('rowheader', { name: 'Short condition (example)' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Short', exact: true })).toBeVisible();
 
   // The preview suggests the prototype name; the library already has it, so a number is added.
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('RSI_BB_LB_LONG_SL2_TP4 2');
   await expect(page.getByRole('button', { name: 'Remove tag Mean Reversion' })).toBeVisible();
-  await expect(page.getByText('A mirrored SHORT rule is shown as an example.')).toHaveCount(1);
+  await expect(page.getByText(/This preview includes a SHORT rule\./)).toHaveCount(1);
   await page.getByLabel('Name', { exact: true }).fill('E2E_RSI_Trend');
   await page.getByRole('button', { name: 'Save strategy' }).click();
   await page.getByRole('button', { name: 'Backtest it' }).click();
@@ -1178,7 +1178,7 @@ test('strategy engine groups review and save on desktop and prevents mobile JSON
     15,
   );
   await page.getByLabel('Describe your trading strategy').fill(longPrompt);
-  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Show checks', exact: true }).click();

@@ -7,12 +7,15 @@
 // 2. For `main`, start a deterministic local Binance kline HTTP stub on `127.0.0.1:<apiPort+100>`
 //    and redirect `apps/worker` historical kline fetches to it so Backtest worker runs never call
 //    live Binance.
-// 3. Start API, Worker (`main`), and Web with `VITE_API_MOCKING=false` and the ports and settings
+// 3. Unless `RIVER_LIVE_TEST === 'true'`, start a deterministic local River AI HTTP stub on
+//    `127.0.0.1:<apiPort+101>` for `main` and point `apps/api` at it. In live mode, load root
+//    `.env` when `RIVER_API_KEY` is unset and pass River AI settings through to `apps/api`.
+// 4. Start API, Worker (`main`), and Web with `VITE_API_MOCKING=false` and the ports and settings
 //    from `E2E_SERVERS` in `environment.ts`. Resend is turned off so emails print to console.
-// 4. Copy the combined console output to `server.consoleLog` and stop all child processes cleanly
-//    on exit.
+// 5. Copy the combined console output to `server.consoleLog` and stop all child processes and stub
+//    servers cleanly on exit.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { createWriteStream, mkdirSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +23,11 @@ import pg from 'pg';
 import { E2E_SERVERS, type E2eServer, e2eDatabase, originOf } from './environment';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
+const rootEnvFile = new URL('../../../.env', import.meta.url);
 const shell = process.platform === 'win32';
+const isRiverLiveMode = process.env.RIVER_LIVE_TEST === 'true';
+const DEFAULT_RIVER_BASE_URL = 'https://api.river.ai/v1';
+const DEFAULT_RIVER_MODEL = 'deepseek-ai/DeepSeek-V4.1-Flash-1017';
 
 const name = process.argv[2] ?? 'main';
 if (!(name in E2E_SERVERS)) {
@@ -225,6 +232,274 @@ async function startCandleStub(port: number): Promise<{ server: Server; origin: 
   return { server: stubServer, origin: `http://127.0.0.1:${String(port)}` };
 }
 
+type RiverStubMode = 'rule_set' | 'missing_exit' | 'no_strategy' | 'invalid_json' | 'unavailable';
+
+function isRiverStubMode(value: unknown): value is RiverStubMode {
+  return (
+    value === 'rule_set' ||
+    value === 'missing_exit' ||
+    value === 'no_strategy' ||
+    value === 'invalid_json' ||
+    value === 'unavailable'
+  );
+}
+
+function readLastUserMessage(body: unknown): string {
+  if (typeof body !== 'object' || body === null || !('messages' in body)) return '';
+  const messages = (body as { messages?: unknown }).messages;
+  if (!Array.isArray(messages)) return '';
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const entry = messages[index] as { role?: unknown; content?: unknown } | undefined;
+    if (entry?.role === 'user' && typeof entry.content === 'string') return entry.content;
+  }
+  return '';
+}
+
+function buildRuleSetPayload(userText: string): Record<string, unknown> {
+  if (/MA\(20\)[\s\S]*MA\(50\)/i.test(userText)) {
+    return {
+      hasStrategy: true,
+      definition: {
+        kind: 'rule_set',
+        entryLong: {
+          op: 'and',
+          conditions: [
+            {
+              kind: 'ma_compare',
+              maType: 'sma',
+              fastPeriod: 20,
+              slowPeriod: 50,
+              operator: 'cross_above',
+            },
+          ],
+        },
+        entryShort: null,
+        exitLong: {
+          op: 'and',
+          conditions: [
+            {
+              kind: 'ma_compare',
+              maType: 'sma',
+              fastPeriod: 20,
+              slowPeriod: 50,
+              operator: 'cross_below',
+            },
+          ],
+        },
+        exitShort: null,
+        allowShort: false,
+        stopLossPercent: 5,
+        takeProfitPercent: 10,
+      },
+      longRules: ['LONG when MA(20) crosses above MA(50)'],
+      shortRules: [],
+      exitRules: ['Exit LONG when MA(20) crosses below MA(50)'],
+      riskSummary: 'Stop loss 5% · take profit 10%',
+      timeframe: '4h',
+      timeframeAssumed: false,
+      pairs: 'All USDT pairs, spot',
+      pairsAssumed: true,
+      assumptions: ['No pairs specified, so all USDT spot pairs are assumed.'],
+      notConverted: [],
+      suggestedName: 'MA20_50_LONG_SL5_TP10',
+      suggestedTags: ['MA', 'Trend'],
+      missingEntry: false,
+      missingExit: false,
+    };
+  }
+
+  return {
+    hasStrategy: true,
+    definition: {
+      kind: 'rule_set',
+      entryLong: {
+        op: 'and',
+        conditions: [
+          { kind: 'rsi_threshold', period: 14, operator: 'lt', threshold: 30 },
+          {
+            op: 'or',
+            conditions: [
+              {
+                kind: 'bollinger_band',
+                period: 20,
+                stdDevMultiplier: 2,
+                band: 'lower',
+                operator: 'below_or_equal',
+              },
+              {
+                kind: 'support_resistance',
+                lookback: 20,
+                tolerancePercent: 1,
+                condition: 'near_support',
+              },
+            ],
+          },
+        ],
+      },
+      entryShort: {
+        op: 'and',
+        conditions: [
+          { kind: 'rsi_threshold', period: 14, operator: 'gt', threshold: 70 },
+          {
+            kind: 'bollinger_band',
+            period: 20,
+            stdDevMultiplier: 2,
+            band: 'upper',
+            operator: 'above_or_equal',
+          },
+        ],
+      },
+      exitLong: {
+        op: 'and',
+        conditions: [{ kind: 'rsi_threshold', period: 14, operator: 'cross_above', threshold: 55 }],
+      },
+      exitShort: {
+        op: 'and',
+        conditions: [{ kind: 'rsi_threshold', period: 14, operator: 'cross_below', threshold: 45 }],
+      },
+      allowShort: true,
+      stopLossPercent: 2,
+      takeProfitPercent: 4,
+    },
+    longRules: [
+      'LONG when RSI(14) is below 30 and (close is under lower Bollinger Band(20, 2) or near support)',
+    ],
+    shortRules: ['SHORT when RSI(14) is above 70 and close is above upper Bollinger Band(20, 2)'],
+    exitRules: [
+      'Exit LONG when RSI(14) crosses above 55',
+      'Exit SHORT when RSI(14) crosses below 45',
+    ],
+    riskSummary: 'Stop loss 2% · take profit 4%',
+    timeframe: '4h',
+    timeframeAssumed: false,
+    pairs: 'All USDT pairs, spot',
+    pairsAssumed: true,
+    assumptions: ['No pairs specified, so all USDT spot pairs are assumed.'],
+    notConverted: ['MACD histogram'],
+    suggestedName: 'RSI_BB_SR_RULESET_SL2_TP4',
+    suggestedTags: ['RSI', 'Bollinger', 'Mean Reversion'],
+    missingEntry: false,
+    missingExit: false,
+  };
+}
+
+function buildMissingExitPayload(): Record<string, unknown> {
+  return {
+    hasStrategy: true,
+    definition: null,
+    longRules: ['LONG when RSI(14) is below 30'],
+    shortRules: [],
+    exitRules: [],
+    riskSummary: 'No stop loss or take profit specified.',
+    timeframe: '1h',
+    timeframeAssumed: true,
+    pairs: 'All USDT pairs, spot',
+    pairsAssumed: true,
+    assumptions: [
+      'No timeframe given, so 1h is assumed.',
+      'No pairs specified, so all USDT spot pairs are assumed.',
+    ],
+    notConverted: [],
+    suggestedName: 'RSI_LONG_NO_EXIT',
+    suggestedTags: ['RSI'],
+    missingEntry: false,
+    missingExit: true,
+  };
+}
+
+function buildChatCompletionEnvelope(content: string): Record<string, unknown> {
+  return {
+    model: DEFAULT_RIVER_MODEL,
+    choices: [{ message: { content } }],
+    usage: { prompt_tokens: 120, completion_tokens: 180, total_tokens: 300 },
+  };
+}
+
+async function startRiverStub(port: number): Promise<{ server: Server; origin: string }> {
+  let mode: RiverStubMode = 'rule_set';
+
+  const stubServer = createServer((req, res) => {
+    void (async () => {
+      const url = new URL(req.url ?? '/', `http://127.0.0.1:${String(port)}`);
+      if (req.method === 'POST' && url.pathname === '/__e2e/river/mode') {
+        const body = (await readJsonBody(req)) as { mode?: unknown } | null;
+        if (!isRiverStubMode(body?.mode)) {
+          sendJson(res, 400, { error: 'Invalid river stub mode.' });
+          return;
+        }
+        mode = body.mode;
+        sendJson(res, 200, { ok: true, mode });
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/__e2e/river/reset') {
+        mode = 'rule_set';
+        sendJson(res, 200, { ok: true, mode });
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
+        const body = await readJsonBody(req);
+        if (mode === 'unavailable') {
+          sendJson(res, 503, { error: { message: 'Injected River AI outage.' } });
+          return;
+        }
+        if (mode === 'invalid_json') {
+          sendJson(res, 200, buildChatCompletionEnvelope('{not valid json'));
+          return;
+        }
+        if (mode === 'no_strategy') {
+          sendJson(res, 200, buildChatCompletionEnvelope(JSON.stringify({ hasStrategy: false })));
+          return;
+        }
+        if (mode === 'missing_exit') {
+          sendJson(
+            res,
+            200,
+            buildChatCompletionEnvelope(JSON.stringify(buildMissingExitPayload())),
+          );
+          return;
+        }
+        const userText = readLastUserMessage(body);
+        sendJson(
+          res,
+          200,
+          buildChatCompletionEnvelope(JSON.stringify(buildRuleSetPayload(userText))),
+        );
+        return;
+      }
+      sendJson(res, 404, { error: 'Not found' });
+    })();
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    stubServer.once('error', reject);
+    stubServer.listen(port, '127.0.0.1', () => {
+      stubServer.off('error', reject);
+      resolve();
+    });
+  });
+
+  return { server: stubServer, origin: `http://127.0.0.1:${String(port)}` };
+}
+
+function resolveLiveRiverEnv(): {
+  RIVER_API_KEY: string;
+  RIVER_BASE_URL: string;
+  RIVER_MODEL: string;
+} {
+  if (!process.env.RIVER_API_KEY?.trim() && existsSync(rootEnvFile)) {
+    process.loadEnvFile(rootEnvFile);
+  }
+  const apiKey = process.env.RIVER_API_KEY?.trim() ?? '';
+  if (apiKey === '') {
+    throw new Error('RIVER_API_KEY is missing in environment and .env for RIVER_LIVE_TEST=true.');
+  }
+  return {
+    RIVER_API_KEY: apiKey,
+    RIVER_BASE_URL: process.env.RIVER_BASE_URL?.trim() || DEFAULT_RIVER_BASE_URL,
+    RIVER_MODEL: process.env.RIVER_MODEL?.trim() || DEFAULT_RIVER_MODEL,
+  };
+}
+
 function buildWorkerPreloadUrl(candleStubOrigin: string): string {
   const source = [
     `const stubOrigin = ${JSON.stringify(candleStubOrigin)};`,
@@ -277,11 +552,20 @@ function killProcessTree(child: ChildProcess): void {
   child.kill('SIGTERM');
 }
 
+const riverEnv = isRiverLiveMode
+  ? resolveLiveRiverEnv()
+  : {
+      RIVER_BASE_URL: `http://127.0.0.1:${String(E2E_SERVERS.main.apiPort + 101)}/v1`,
+      RIVER_API_KEY: 'e2e-test-river-key',
+      RIVER_MODEL: DEFAULT_RIVER_MODEL,
+    };
+
 const databaseUrl = await recreateDatabase();
 mkdirSync(dirname(server.consoleLog), { recursive: true });
 const consoleLog = createWriteStream(server.consoleLog, { flags: 'w' });
 
 const candleStub = isMain ? await startCandleStub(server.apiPort + 100) : null;
+const riverStub = isMain && !isRiverLiveMode ? await startRiverStub(server.apiPort + 101) : null;
 
 const apiOrigin = `http://localhost:${String(server.apiPort)}`;
 // A variable set here wins over the same variable in .env, also when the value is empty.
@@ -299,6 +583,7 @@ const sharedEnv: NodeJS.ProcessEnv = {
   GOOGLE_CLIENT_SECRET: server.google ? 'e2e-google-client-secret' : '',
   RESEND_API_KEY: '',
   EMAIL_FROM: '',
+  ...riverEnv,
 };
 
 const children: ChildProcess[] = [];
@@ -352,6 +637,10 @@ function stop(exitCode = 0): void {
   if (candleStub !== null) {
     candleStub.server.closeAllConnections();
     candleStub.server.close();
+  }
+  if (riverStub !== null) {
+    riverStub.server.closeAllConnections();
+    riverStub.server.close();
   }
   for (const child of children) killProcessTree(child);
   consoleLog.end();

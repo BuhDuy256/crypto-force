@@ -1,29 +1,45 @@
 // Full-stack E2E tests for Strategy Engine, Composite Builder, Strategy Library, Backtest,
-// WebSocket progress, snapshot drift, and Sign-out guards.
+// WebSocket progress, snapshot drift, Sign-out guards, and River AI preview fault injection.
 // Environment: real Web + API + Worker + PostgreSQL (`_e2e` database via `e2e/server.ts`),
-// `VITE_API_MOCKING=false`, and a deterministic local Binance kline HTTP stub on
-// `http://127.0.0.1:3100` so Backtest worker runs never call live Binance.
+// `VITE_API_MOCKING=false`, a deterministic local Binance kline HTTP stub on
+// `http://127.0.0.1:3100`, and a deterministic local River AI HTTP stub on
+// `http://127.0.0.1:3101` so tests never call live Binance or live River AI.
 // Real-time bounds owned by production code: `apps/worker` uses a 10 s kline fetch timeout while
 // held kline requests pause a run, and the Library delete Undo toast closes after 8 s.
 // Run: `pnpm --filter @crypto-force/web exec playwright test e2e/strategy-backtest-e2e.spec.ts`.
-// Expected behavior comes from `docs/UCs/strategy-engine.md`, `docs/UCs/backtest.md`, and
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-34-phase5-e2e-and-exit-verification.md`.
-// Pre-implementation failure evidence: before `e2e/server.ts` wired the Worker and local candle
-// stub, all 6 tests failed with `connect ECONNREFUSED 127.0.0.1:3100`.
+// Expected behavior comes from `docs/UCs/strategy-engine.md` (`SE-04` to `SE-06`, `SE-13`,
+// `SE-14`, `SE-37` to `SE-39`, `SE-42`, `SE-99`, `SE-100`), `docs/UCs/backtest.md`,
+// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-34-phase5-e2e-and-exit-verification.md`,
+// and `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-40-phase5b-e2e-and-exit-verification.md`.
+// Pre-implementation failure evidence:
+// - Phase 5: before `e2e/server.ts` wired the Worker and local candle stub, all 6 tests failed
+//   with `connect ECONNREFUSED 127.0.0.1:3100`.
+// - Phase 5b: before `e2e/server.ts` wired the local River AI stub on `127.0.0.1:3101`, all tests
+//   failed on `connect ECONNREFUSED 127.0.0.1:3101`.
 // Candle-stub fault evidence: making `GET /api/v3/klines` return HTTP 503 made Test 2 fail
 // waiting for `Completed`; `/__e2e/candles/fail` exposes error injection for tests.
-// Product mutant evidence (all 6 failed on the targeted assertion, then passed after restore):
+// River-stub fault evidence: making default `rule_set` mode return HTTP 503 failed Test 7
+// (`Expected: 200, Received: 503`). `/__e2e/river/mode` switches the stub across `rule_set`,
+// `unavailable` (503), `invalid_json` (502), `no_strategy` (422), and `missing_exit` (blocked save).
+// Product mutant evidence (all targeted mutants failed on the exact assertion, then passed):
 // 1) skipping `restoreMutation.mutate` on Undo failed Test 1 restoring the deleted copy;
 // 2) returning unnormalized composite weights failed Test 2 (`MAweight 1.00` vs `weight 0.63`);
 // 3) dropping `progress` frames in `backtest.ws.ts` failed Test 3 on `backtest_progress`;
 // 4) skipping `setConflict` on 409 failed Test 4 on the active-run conflict dialog;
 // 5) hiding `deletedFromLibrary` notice failed Test 5 on the deletion drift banner;
-// 6) skipping `cf.draftStrategy:<ownerId>` removal failed Test 6 after Sign out.
+// 6) skipping `cf.draftStrategy:<ownerId>` removal failed Test 6 after Sign out;
+// 7) hiding `notConverted` in `StrategyPreviewCard.tsx` failed Test 7 on heading `Not converted`;
+// 8) mapping `PREVIEW_PROVIDER_UNAVAILABLE` to HTTP 500 failed Test 8 (`Expected: 503`);
+// 9) mapping `PREVIEW_INVALID_RESPONSE` to HTTP 500 failed Test 9 (`Expected: 502`);
+// 10) dropping `isSaveBlocked` from Save `disabled` failed Test 10 (`Expected: disabled`).
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { query } from './environment';
 import { resetRateLimits, signInNewUser, submitSignIn } from './support';
 
 const CANDLE_STUB_ORIGIN = 'http://127.0.0.1:3100';
+const RIVER_STUB_ORIGIN = 'http://127.0.0.1:3101';
+
+type RiverStubMode = 'rule_set' | 'missing_exit' | 'no_strategy' | 'invalid_json' | 'unavailable';
 
 interface CandleStubState {
   requests: number;
@@ -34,6 +50,18 @@ interface CandleStubState {
 async function resetCandleStub(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${CANDLE_STUB_ORIGIN}/__e2e/candles/reset`);
   expect(response.status(), 'candle stub reset failed').toBe(200);
+}
+
+async function resetRiverStub(request: APIRequestContext): Promise<void> {
+  const response = await request.post(`${RIVER_STUB_ORIGIN}/__e2e/river/reset`);
+  expect(response.status(), 'river stub reset failed').toBe(200);
+}
+
+async function setRiverStubMode(request: APIRequestContext, mode: RiverStubMode): Promise<void> {
+  const response = await request.post(`${RIVER_STUB_ORIGIN}/__e2e/river/mode`, {
+    data: { mode },
+  });
+  expect(response.status(), `river stub mode ${mode} failed`).toBe(200);
 }
 
 async function holdCandleStub(request: APIRequestContext): Promise<void> {
@@ -68,14 +96,21 @@ async function openAccountMenuAndClickSignOut(page: Page, email: string): Promis
   await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
 }
 
+test.skip(
+  process.env.RIVER_LIVE_TEST === 'true',
+  'Deterministic River stub E2E is skipped when RIVER_LIVE_TEST=true.',
+);
+
 test.beforeEach(async ({ request }) => {
   await resetCandleStub(request);
+  await resetRiverStub(request);
 });
 
 test.afterEach(async ({ request }) => {
   const state = await readCandleStubState(request);
   expect(state.unexpectedHosts).toEqual([]);
   await resetCandleStub(request);
+  await resetRiverStub(request);
 });
 
 test('Strategy Engine & Library lifecycle: preview, save, edit, rename, duplicate, signal source, delete, and Undo restore', async ({
@@ -89,9 +124,14 @@ test('Strategy Engine & Library lifecycle: preview, save, edit, rename, duplicat
   await prompt.fill(
     'LONG when RSI(14) is below 30 and price closes under the lower Bollinger Band. Stop loss 2%, take profit 4%.',
   );
-  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
-  await expect(page.getByRole('rowheader', { name: 'Short condition (example)' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Short', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove short rule', exact: true }).click();
+  await expect(page.getByRole('rowheader', { name: 'Short', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.getByRole('rowheader', { name: 'Short', exact: true })).toBeVisible();
 
   await page.getByLabel('Name', { exact: true }).fill('E2E_Alpha_Strategy');
   await page.getByRole('button', { name: 'Save strategy', exact: true }).click();
@@ -101,7 +141,7 @@ test('Strategy Engine & Library lifecycle: preview, save, edit, rename, duplicat
   await expect(page.getByText('Saved "E2E_Alpha_Strategy".')).toBeVisible();
 
   await prompt.fill('LONG when RSI(14) is below 30. Stop loss 3%, take profit 6%.');
-  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(editBanner).toContainText('v1.0.1');
@@ -361,7 +401,7 @@ test('Immutable snapshot isolation: editing and deleting source strategy preserv
   await page
     .getByLabel('Describe your trading strategy')
     .fill('LONG when RSI(14) is below 30. Stop loss 2%, take profit 4%.');
-  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
   await page.getByLabel('Name', { exact: true }).fill('E2E_Snap_Strategy');
   await page.getByRole('button', { name: 'Save strategy', exact: true }).click();
@@ -387,7 +427,7 @@ test('Immutable snapshot isolation: editing and deleting source strategy preserv
   await page
     .getByLabel('Describe your trading strategy')
     .fill('LONG when MA(20) crosses above MA(50). Stop loss 5%, take profit 10%.');
-  await page.getByRole('button', { name: 'Preview example rules' }).click();
+  await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(
@@ -530,4 +570,206 @@ test('Sign-out guards: isolate drafts per account, recover drafts after session 
   await expect(page.getByText(/Restored your unsaved changes from/)).toHaveCount(0);
   await page.goto('/composite');
   await expect(page.getByText(/Restored your unsaved composite changes from/)).toHaveCount(0);
+});
+
+test('Rule-set AI preview: shows Not converted and conditional assumed labels, saves to Library, and runs Worker backtest at engineVersion 1.1.0 with trades', async ({
+  page,
+}) => {
+  await signInNewUser(page);
+  await page.goto('/strategy');
+  expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+
+  await page
+    .getByLabel('Describe your trading strategy')
+    .fill(
+      'On 4h, LONG when RSI(14) is below 30 and (close is under lower Bollinger Band or near support) and MACD histogram turns positive. Exit LONG when RSI(14) crosses above 55. Stop loss 2%, take profit 4%.',
+    );
+  const previewResponsePromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/strategies/preview',
+  );
+  await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
+  const previewResponse = await previewResponsePromise;
+  expect(previewResponse.status()).toBe(200);
+
+  await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Exit', exact: true })).toBeVisible();
+
+  const timeframeCell = page
+    .locator('tr', { has: page.getByRole('rowheader', { name: 'Timeframe', exact: true }) })
+    .locator('td');
+  await expect(timeframeCell).toHaveText('4h');
+  await expect(timeframeCell).not.toContainText('(assumed)');
+
+  const pairsCell = page
+    .locator('tr', { has: page.getByRole('rowheader', { name: 'Pairs', exact: true }) })
+    .locator('td');
+  await expect(pairsCell).toContainText('(assumed)');
+
+  await expect(page.getByRole('heading', { name: 'Not converted', exact: true })).toBeVisible();
+  await expect(page.getByText('MACD histogram', { exact: true })).toBeVisible();
+
+  await page.getByLabel('Name', { exact: true }).fill('E2E_RuleSet_Backtest');
+  await page.getByRole('button', { name: 'Save strategy', exact: true }).click();
+  await expect(page.getByText('Saved "E2E_RuleSet_Backtest".')).toBeVisible();
+  await page.getByRole('button', { name: 'Backtest it', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/backtest\?strategy=/);
+  const createRunPromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/backtests',
+  );
+  await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
+  const createRunResponse = await createRunPromise;
+  expect(createRunResponse.status()).toBe(201);
+  const createdRun = (await createRunResponse.json()) as { id: string };
+
+  await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+
+  const detailResponse = await page.request.get(`/api/backtests/${createdRun.id}`);
+  expect(detailResponse.status()).toBe(200);
+  const detail = (await detailResponse.json()) as {
+    engineVersion?: string;
+    executableDefinition?: { kind?: string } | null;
+    result?: { totalTrades?: number } | null;
+  };
+  expect(detail.engineVersion).toBe('1.1.0');
+  expect(detail.executableDefinition?.kind).toBe('rule_set');
+  expect(detail.result?.totalTrades ?? 0).toBeGreaterThan(0);
+
+  const tradesSection = page.getByRole('region', { name: 'Trades', exact: true });
+  await expect(tradesSection).toBeVisible();
+  await expect.poll(async () => tradesSection.locator('tbody tr').count()).toBeGreaterThan(0);
+});
+
+test('River AI unavailable fault: shows 503 error banner, preserves prompt, and recovers on Retry', async ({
+  page,
+  request,
+}) => {
+  await signInNewUser(page);
+  await page.goto('/strategy');
+
+  await setRiverStubMode(request, 'unavailable');
+  const promptText =
+    'On 4h, LONG when RSI(14) is below 30 and close is under lower Bollinger Band. Stop loss 2%, take profit 4%.';
+  const promptInput = page.getByLabel('Describe your trading strategy');
+  await promptInput.fill(promptText);
+
+  const failedPreviewPromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/strategies/preview',
+  );
+  await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
+  const failedPreviewResponse = await failedPreviewPromise;
+  expect(failedPreviewResponse.status()).toBe(503);
+  const failedBody = (await failedPreviewResponse.json()) as { error?: { code?: string } };
+  expect(failedBody.error?.code).toBe('PREVIEW_PROVIDER_UNAVAILABLE');
+
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Preview failed');
+  await expect(alert).toContainText(
+    'The strategy analysis service is unavailable. Try again later.',
+  );
+  await expect(promptInput).toHaveValue(promptText);
+  await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toHaveCount(0);
+
+  await resetRiverStub(request);
+  const retryPreviewPromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/strategies/preview',
+  );
+  await alert.getByRole('button', { name: 'Retry', exact: true }).click();
+  const retryPreviewResponse = await retryPreviewPromise;
+  expect(retryPreviewResponse.status()).toBe(200);
+
+  await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save strategy', exact: true })).toBeEnabled();
+});
+
+test('River AI invalid_json and no_strategy faults: show 502 and 422 errors without fake rules', async ({
+  page,
+  request,
+}) => {
+  await signInNewUser(page);
+  await page.goto('/strategy');
+
+  const promptInput = page.getByLabel('Describe your trading strategy');
+
+  await setRiverStubMode(request, 'invalid_json');
+  const invalidPrompt = 'LONG when RSI(14) is below 30. Stop loss 2%, take profit 4%.';
+  await promptInput.fill(invalidPrompt);
+  const invalidResponsePromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/strategies/preview',
+  );
+  await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
+  const invalidResponse = await invalidResponsePromise;
+  expect(invalidResponse.status()).toBe(502);
+  const invalidBody = (await invalidResponse.json()) as { error?: { code?: string } };
+  expect(invalidBody.error?.code).toBe('PREVIEW_INVALID_RESPONSE');
+
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Preview failed');
+  await expect(alert).toContainText('The analysis service returned invalid rules. Try again.');
+  await expect(promptInput).toHaveValue(invalidPrompt);
+  await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toHaveCount(0);
+
+  await setRiverStubMode(request, 'no_strategy');
+  const nonStrategyPrompt = 'How to bake sourdough bread at home';
+  await promptInput.fill(nonStrategyPrompt);
+  const noStrategyResponsePromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/strategies/preview',
+  );
+  await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
+  const noStrategyResponse = await noStrategyResponsePromise;
+  expect(noStrategyResponse.status()).toBe(422);
+  const noStrategyBody = (await noStrategyResponse.json()) as { error?: { code?: string } };
+  expect(noStrategyBody.error?.code).toBe('PREVIEW_NO_STRATEGY');
+
+  await expect(alert).toContainText('Preview failed');
+  await expect(alert).toContainText(
+    'The input has no supported trading strategy. Check the link or revise the description.',
+  );
+  await expect(alert.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+  await expect(promptInput).toHaveValue(nonStrategyPrompt);
+  await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toHaveCount(0);
+});
+
+test('River AI missing_exit fault: keeps Save strategy disabled with failed exit validation check', async ({
+  page,
+  request,
+}) => {
+  await signInNewUser(page);
+  await page.goto('/strategy');
+
+  await setRiverStubMode(request, 'missing_exit');
+  await page.getByLabel('Describe your trading strategy').fill('LONG when RSI(14) is below 30.');
+
+  const previewResponsePromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/strategies/preview',
+  );
+  await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
+  const previewResponse = await previewResponsePromise;
+  expect(previewResponse.status()).toBe(200);
+  const previewBody = (await previewResponse.json()) as { canSave?: boolean };
+  expect(previewBody.canSave).toBe(false);
+
+  await expect(page.getByText('Needs revision', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toBeVisible();
+
+  const validationAlert = page.getByRole('alert');
+  await expect(validationAlert).toContainText('Cannot save strategy yet.');
+  await expect(validationAlert).toContainText(
+    'Add an exit rule, stop loss, or take profit before saving.',
+  );
+  await expect(page.getByRole('button', { name: 'Save strategy', exact: true })).toBeDisabled();
 });
