@@ -45,3 +45,4 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 39 | [Strategy Engine UI for AI previews, Not converted, and save blocking](task-39-web-ai-preview-and-validation-ui.md) |
 | 40 | [Full-stack Playwright E2E with River AI and Phase 5b exit](task-40-phase5b-e2e-and-exit-verification.md) |
 | 41 | [MACD strategy plugin and extensibility proof](task-41-macd-plugin-and-extensibility-proof.md) |
+| 42 | [Pure engine CPU throughput benchmark (`QA-18`)](task-42-engine-cpu-throughput-benchmark.md) |

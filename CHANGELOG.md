@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Harness benchmark thông lượng CPU thuần của backtest engine (`apps/api/perf/strategy-backtest/`) chạy trong worker thread cho 50.000 và 100.000 nến trên 7 strategy kèm cold-spawn overhead và bằng chứng `engine-throughput-v1` (toàn bộ 7 strategy đạt `QA-18` với p95 415–861 ms, tất định 100%, sai số kế toán `<= 1.46e-10`).
 - Plugin strategy `macdStrategy` (`packages/engine`, `packages/shared`) chạy đơn, composite và trong worker thread mà không sửa code lõi backtester, combiner, evaluator, worker, API hay web (`QA-01`), kèm bằng chứng `extensibility-macd.json`.
 
 - Provider trích xuất strategy qua River AI (`apps/api/src/providers/strategy/river-strategy-extractor.ts`): gọi `POST /v1/chat/completions` bằng Node `fetch`, bọc thẻ chống prompt injection, cắt nguồn 12.000 ký tự, kiểm Zod strict kèm tối đa 1 lần retry sửa lỗi và bộ test offline + live River AI (`RIVER_LIVE_TEST=true`).

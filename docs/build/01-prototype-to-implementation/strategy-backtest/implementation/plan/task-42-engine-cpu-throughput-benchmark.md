@@ -62,7 +62,7 @@ Read this file to build and run the reproducible 50,000-candle and 100,000-candl
 - Fabricate, smooth, or omit outlier durations from measured iterations.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing unit tests for fixture generation and sample summarization**
+- [x] **Step 1: Write failing unit tests for fixture generation and sample summarization**
 
 Create `apps/api/perf/strategy-backtest/engine-benchmark.test.mjs` using `node:test` and `node:assert/strict` checking:
 1. `generateSeededCandles({ count: 500 })` is deterministic across two calls and obeys `high >= max(open, close)`, `low <= min(open, close)`, `low > 0`, and strictly increasing `openTime`.
@@ -72,14 +72,14 @@ Create `apps/api/perf/strategy-backtest/engine-benchmark.test.mjs` using `node:t
 Run: `node --test apps/api/perf/strategy-backtest/engine-benchmark.test.mjs`.
 Expected: FAIL with exit 1 on missing modules.
 
-- [ ] **Step 2: Implement fixture, worker runner, and benchmark CLI**
+- [x] **Step 2: Implement fixture, worker runner, and benchmark CLI**
 
 Create `apps/api/perf/strategy-backtest/candles-fixture.mjs`, `engine-worker.mjs`, and `engine-benchmark.mjs`.
 
 Run: `node --test apps/api/perf/strategy-backtest/engine-benchmark.test.mjs`.
 Expected: PASS with exit 0 (`# fail 0`).
 
-- [ ] **Step 3: Build worker bundle and run the CPU throughput benchmark**
+- [x] **Step 3: Build worker bundle and run the CPU throughput benchmark**
 
 Run: `pnpm --filter @crypto-force/worker build`.
 Expected: PASS with exit 0.
@@ -90,6 +90,6 @@ Expected: PASS with exit 0. `docs/testing/evidence/strategy-backtest/engine-thro
 Run: `pnpm exec eslint apps/api/perf/strategy-backtest/candles-fixture.mjs apps/api/perf/strategy-backtest/engine-worker.mjs apps/api/perf/strategy-backtest/engine-benchmark.mjs apps/api/perf/strategy-backtest/engine-benchmark.test.mjs`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 6 completion step in `README.md`.
