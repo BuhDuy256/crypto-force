@@ -11,7 +11,11 @@ import {
   updateStrategyInputSchema,
 } from '@crypto-force/shared';
 import { http, HttpResponse } from 'msw';
-import { buildStrategyPreview, seedStrategyLibrary } from './fixtures/strategy-backtest';
+import {
+  buildStrategyPreview,
+  seedBacktestRuns,
+  seedStrategyLibrary,
+} from './fixtures/strategy-backtest';
 
 const ALLOWED_PREVIEW_HOSTS = [
   'tradingview.com',
@@ -147,7 +151,10 @@ export const strategyHandlers = [
     if (!current) {
       return errorResponse(404, 'NOT_FOUND', 'That strategy is no longer in your library.');
     }
-    return HttpResponse.json({ ...current, recentRuns: [] });
+    const recentRuns = seedBacktestRuns()
+      .filter((run) => run.strategyId === id)
+      .slice(0, 5);
+    return HttpResponse.json({ ...current, recentRuns });
   }),
 
   http.post('/api/strategies', async ({ request }) => {

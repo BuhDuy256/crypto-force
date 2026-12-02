@@ -30,7 +30,7 @@ It adds deterministic fault-injection E2E cases, live River AI browser E2E cases
 | `pnpm --filter @crypto-force/web test` | 0 | 13 test files, 63 tests passed. |
 | `pnpm --filter @crypto-force/web typecheck` | 0 | `react-router typegen` and `tsc --noEmit` passed. |
 | `pnpm --filter @crypto-force/web exec playwright test e2e/strategy-backtest-e2e.spec.ts` | 0 | 10 of 10 deterministic full-stack E2E tests passed (2.9 min). |
-| `pnpm --filter @crypto-force/web exec playwright test --config playwright.strategy-backtest.config.ts` | 1 | 39 passed, 2 failed in `flows.spec.ts` (lines 243 and 295) on pre-existing Phase 5 MSW handler gaps (`/api/strategies/st-rsi-bb`, `/api/backtests/R-1042/trades`). All 5 tests in `states.spec.ts` and both edited Strategy Engine tests in `flows.spec.ts` passed. |
+| `pnpm --filter @crypto-force/web exec playwright test --config playwright.strategy-backtest.config.ts` | 0 | 41 of 41 mock-mode tests passed (4.2 min) after adding Phase 5 MSW handlers (`strategy.handlers.ts` and `backtest.handlers.ts`). |
 | `pnpm build` | 0 | `apps/web`, `apps/api`, and `apps/worker` built with no errors. |
 | `pnpm exec eslint <5 Task 40 E2E files>` | 0 | Zero ESLint errors. |
 | `pnpm exec prettier --check <changed code and docs files>` | 0 | All checked files matched Prettier style. |
@@ -69,6 +69,5 @@ An independent `review-change` subagent reviewed all five Task 40 E2E files and 
 
 ## What the checks do not prove
 
-- Two pre-existing mock-mode tests in `apps/web/e2e/strategy-backtest/flows.spec.ts` (lines 243 and 295) still fail under MSW because `apps/web/mocks/handlers/strategy-backtest.ts` lacks Phase 5 handlers for `GET /api/strategies/:id` and `GET /api/backtests/:id/trades`. That handler file is outside Task 40 `Files`, and the real full-stack E2E suite covers both flows in `strategy-backtest-e2e.spec.ts`.
 - Live River AI responses depend on external model availability and latency at `https://api.river.ai/v1`. Deterministic fault-injection coverage stays isolated in `strategy-backtest-e2e.spec.ts`.
 - Unrelated Auth E2E specs did not run in Task 40. Phase 6 plugin extensibility proof and throughput benchmarks remain out of scope for Phase 5b.

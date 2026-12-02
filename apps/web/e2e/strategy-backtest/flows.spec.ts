@@ -387,7 +387,7 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
   await page.getByLabel('From', { exact: true }).fill('2019-06-01');
   await page.getByRole('button', { name: 'Run backtest' }).click();
   await expect(page.getByText('Failed', { exact: true })).toBeVisible();
-  await expect(page.getByText(/11 Aug 2020/)).toBeVisible();
+  await expect(page.getByRole('main').getByText(/11 Aug 2020/)).toBeVisible();
 
   await page
     .getByRole('navigation', { name: 'Main' })

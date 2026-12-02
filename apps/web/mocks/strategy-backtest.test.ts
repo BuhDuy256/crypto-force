@@ -1,11 +1,16 @@
-// Checks the Strategy and Backtest development fixtures and composite endpoints that the MSW
-// handlers serve. Runs in Vitest on the MSW Node server (`msw/node`), not in a browser. The library
-// is an in-memory array in `strategy.handlers.ts`. Each test reloads the module graph
-// (`vi.resetModules`) and installs a fresh server, so no library state crosses tests. The handlers
-// use relative paths, so the test sets `location` to http://localhost:3000 before it loads them.
+// Checks the Strategy and Backtest development fixtures and the MSW HTTP handlers in
+// `strategy.handlers.ts` and `backtest.handlers.ts`. Runs in Vitest on the MSW Node server
+// (`msw/node`), not in a browser. The handlers keep in-memory `library` and `runs` arrays; each
+// test reloads the module graph (`vi.resetModules`) and installs a fresh server so no state
+// crosses tests. The handlers use relative paths, so the test sets `location` to
+// http://localhost:3000 before loading them.
 // Run with `pnpm --filter @crypto-force/web test`. The composite HTTP cases follow the fixed case
 // table in
 // docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-10-composite-contracts-and-stubs.md.
+// Strategy detail, delete `undoExpiresAt`, single signal-source toggle, `executableDefinition`,
+// paginated trades, and active-run conflict contracts follow `docs/architecture/22-api-endpoints.md`,
+// `docs/UCs/strategy-engine.md` (`SL-10`, `SL-22`), `docs/UCs/backtest.md` (`BT-18`), and the
+// shared Zod schemas in `packages/shared/src/schemas/{strategy,backtest}.schema.ts`.
 // Composite rule text, tags, and versions come from the prototype Discovery screen
 // (docs/design/prototype/screens/Discovery.dc.html, `compositeRules` and `actionsCfg`).
 // Expected values for the 0.08% fee and 5 bps run come from the prototype Backtest screen
@@ -19,9 +24,13 @@
 // `onUnhandledFrame`, not `onUnhandledRequest` (apps/web/node_modules/msw/src/core/shared-options.ts).
 // The API answered 404 `NOT_FOUND`, so the non-composite case passed by accident. The server now
 // uses `onUnhandledFrame: 'error'`, and that case failed until the handlers existed.
-// Phase 5 MSW sync failures observed before handler updates: `GET /api/strategies/st-rsi-bb` and
-// the seeded completed run's trades endpoint failed as unhandled requests, and reading the seeded
-// completed run advanced an unrelated active run so the conflict check got 201 instead of 409.
+// Handler failures observed before fixes or via temporary handler mutants:
+// 1) `GET /api/strategies/st-rsi-bb` and the seeded completed run trades endpoint failed as
+//    unhandled MSW requests;
+// 2) reading the seeded completed run advanced an unrelated active run (conflict got 201 vs 409);
+// 3) omitting `undoExpiresAt` on DELETE failed schema parsing (`deleteStrategyResponseSchema`);
+// 4) leaving previous `isSignalSource: true` failed the second toggle assertion;
+// 5) dropping `executableDefinition` on create/update failed the persisted-definition assertions.
 import type {
   BacktestResultSummary,
   BacktestRun,
@@ -377,24 +386,70 @@ describe('composite HTTP stubs', () => {
     expect(restored.voteMethod).toBe('weighted');
     expect(restored.weights).toEqual([0.5, 0.5]);
   });
+});
 
-  it('returns schema-valid strategy detail, delete undoExpiresAt, and single signal-source toggle', async () => {
+describe('strategy HTTP stubs', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    Object.defineProperty(globalThis, 'location', {
+      configurable: true,
+      value: new URL(REQUEST_ORIGIN),
+    });
+    const [{ setupServer }, { strategyHandlers }] = await Promise.all([
+      import('msw/node'),
+      import('./strategy.handlers'),
+    ]);
+    server = setupServer(...strategyHandlers);
+    server.listen({ onUnhandledFrame: 'error' });
+  });
+
+  afterEach(() => {
+    server?.close();
+    server = undefined;
+    if (originalLocation) {
+      Object.defineProperty(globalThis, 'location', originalLocation);
+    } else {
+      Reflect.deleteProperty(globalThis, 'location');
+    }
+  });
+
+  it('returns strategy detail with matching seeded runs and 404 for an unknown ID', async () => {
     const detailResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-rsi-bb`);
     expect(detailResponse.status).toBe(200);
     const detail = await readDetail(detailResponse);
     expect(detail.id).toBe('st-rsi-bb');
-    expect(detail.recentRuns).toEqual([]);
+    expect(detail.recentRuns).toHaveLength(1);
+    expect(detail.recentRuns[0]?.strategyId).toBe('st-rsi-bb');
 
     const missingDetail = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-missing`);
     expect(missingDetail.status).toBe(404);
+  });
 
-    const signalResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-rsi-bb/signal-source`, {
+  it('sets one signal source at a time and clears the previous signal source', async () => {
+    const firstResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-rsi-bb/signal-source`, {
       method: 'POST',
     });
-    expect(signalResponse.status).toBe(200);
-    const signalItem = await readItem(signalResponse);
-    expect(signalItem.isSignalSource).toBe(true);
+    expect(firstResponse.status).toBe(200);
+    const first = await readItem(firstResponse);
+    expect(first.isSignalSource).toBe(true);
 
+    const afterFirst = await readLibrary();
+    expect(afterFirst.find((item) => item.id === 'st-rsi-bb')?.isSignalSource).toBe(true);
+    expect(afterFirst.find((item) => item.id === 'st-macd')?.isSignalSource).toBe(false);
+
+    const secondResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-macd/signal-source`, {
+      method: 'POST',
+    });
+    expect(secondResponse.status).toBe(200);
+    const second = await readItem(secondResponse);
+    expect(second.isSignalSource).toBe(true);
+
+    const afterSecond = await readLibrary();
+    expect(afterSecond.find((item) => item.id === 'st-macd')?.isSignalSource).toBe(true);
+    expect(afterSecond.find((item) => item.id === 'st-rsi-bb')?.isSignalSource).toBe(false);
+  });
+
+  it('returns deletedId and undoExpiresAt when deleting a strategy', async () => {
     const deleteResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-macd`, {
       method: 'DELETE',
     });
@@ -402,6 +457,54 @@ describe('composite HTTP stubs', () => {
     const deleted = await readDeleted(deleteResponse);
     expect(deleted.deletedId).toBe('st-macd');
     expect(Number.isNaN(Date.parse(deleted.undoExpiresAt))).toBe(false);
+  });
+
+  it('persists executableDefinition through strategy create and update', async () => {
+    const initialDefinition = {
+      kind: 'rsi' as const,
+      period: 14,
+      oversold: 30,
+      overbought: 70,
+      allowShort: false,
+      stopLossPercent: 2,
+      takeProfitPercent: 4,
+    };
+    const createResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'RSI_Mock_Def',
+        inputMode: 'prompt',
+        prompt: 'Buy when RSI(14) is below 30.',
+        url: null,
+        tags: ['RSI'],
+        includeShortExample: false,
+        rules: ['LONG when RSI(14) is below 30'],
+        executableDefinition: initialDefinition,
+      }),
+    });
+    expect(createResponse.status).toBe(201);
+    const created = await readItem(createResponse);
+    expect(created.executableDefinition).toEqual(initialDefinition);
+
+    const updatedDefinition = { ...initialDefinition, stopLossPercent: 3, takeProfitPercent: 6 };
+    const updateResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/${created.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'RSI_Mock_Def',
+        inputMode: 'prompt',
+        prompt: 'Buy when RSI(14) is below 30. Stop loss 3%, take profit 6%.',
+        url: null,
+        tags: ['RSI'],
+        includeShortExample: false,
+        rules: ['LONG when RSI(14) is below 30'],
+        executableDefinition: updatedDefinition,
+      }),
+    });
+    expect(updateResponse.status).toBe(200);
+    const updated = await readItem(updateResponse);
+    expect(updated.executableDefinition).toEqual(updatedDefinition);
   });
 });
 
