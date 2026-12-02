@@ -12,7 +12,7 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 
 **Spec:** The Composite Builder scope decision in this file governs Phase 1b. Use prototype code, not prototype requirement documents, for UI evidence.
 
-**Earlier phase sources:** [Knowledge and CV Goals](cv-goal.md), [Project Brief](../../../../UCs/sources/project-brief.md), [Strategy Engine Requirements](../../../../design/prototype/docs/requirements/strategy-engine.md), [Backtest Requirements](../../../../design/prototype/docs/requirements/backtest.md), and [Open Questions](../../../../open-questions.md).
+**Earlier phase sources:** [Knowledge and CV Goals](cv-goal.md), [Demo Guide](demo-guide.md), [Project Brief](../../../../UCs/sources/project-brief.md), [Strategy Engine Requirements](../../../../design/prototype/docs/requirements/strategy-engine.md), [Backtest Requirements](../../../../design/prototype/docs/requirements/backtest.md), and [Open Questions](../../../../open-questions.md).
 
 ## Decisions
 
@@ -72,7 +72,7 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 | 4     | Persistence, API, and Async Worker Design        | Done    | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md`. Define versioned library tables, immutable run snapshots, REST endpoints, WebSocket progress events, run state transitions, cooperative cancellation, authorization limits, observability fields, and integration test scenarios.                                                                                                                                                                                                                                                                                               |
 | 5     | Backend, Worker, and End-to-End Integration      | Done    | Write failing integration and contract tests first. Implement Drizzle migrations, Strategy Library API, historical candle loader, `pg-boss` queue producer, `apps/worker` job handler using `worker_threads`, and WebSocket progress notifications. Connect `apps/web` to real APIs and WebSocket events and pass Playwright E2E tests.                                                                                                                                                                                                                                                                                                         |
 | 5b    | AI Strategy Generation and Rule-Set Engine       | Done    | Approve and implement `rule_set` AND/OR conditions plus dedicated `exitSignals` in `packages/engine` (`ADR-015`, `ADR-020`, `ENGINE_VERSION = '1.1.0'`). Integrate River AI (`POST /v1/chat/completions` via Node `fetch`, `ADR-021`) behind strict Zod validation and a shared 60-second deadline with `SafeUrlFetcher`. Update Strategy Engine UI for real AI previews, `Not converted` items (`SE-39`), conditional `(assumed)` labels (`SE-05`), and save blocking (`SE-41`, `SE-42`), then pass both deterministic fault-injection E2E tests and live River AI API + Playwright E2E tests (`RIVER_LIVE_TEST=true`). |
-| 6     | Extensibility Proof, Benchmarks, and CV Evidence | Active  | Add a new plugin strategy (`macdStrategy`) and prove zero edits to core backtester, combiner, evaluator, worker, API, and web layers (`QA-01`). Run reproducible CPU throughput (`QA-18`), 8-job concurrent API isolation (`QA-19`, `QA-04`), and fault isolation (`QA-07`) benchmarks. Record verified metrics in `cv-goal.md` and write `demo-guide.md`.                                                                                                                                                                                                                                                                                                 |
+| 6     | Extensibility Proof, Benchmarks, and CV Evidence | Done    | Add a new plugin strategy (`macdStrategy`) and prove zero edits to core backtester, combiner, evaluator, worker, API, and web layers (`QA-01`). Run reproducible CPU throughput (`QA-18`), 8-job concurrent API isolation (`QA-19`, `QA-04`), and fault isolation (`QA-07`) benchmarks. Record verified metrics in `cv-goal.md` and write `demo-guide.md`.                                                                                                                                                                                                                                                                                                 |
 
 ## Tasks
 
@@ -125,7 +125,7 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 43   | 6     | Done      | [Concurrent jobs and API isolation benchmark harness (`QA-19`)](plan/task-43-api-isolation-benchmark-harness.md)        | [Task 43 report](reports/task-43-api-isolation-benchmark-harness.md)         |
 | 44   | 6     | Done      | [Run concurrent jobs and API isolation benchmark (`QA-19`, `QA-04`, `QA-07`)](plan/task-44-run-api-isolation-benchmark.md) | [Task 44 report](reports/task-44-run-api-isolation-benchmark.md)             |
 | 44b  | 6     | Done      | [Optimize backtest worker throughput and API isolation hot paths](plan/task-44b-optimize-backtest-isolation-and-throughput.md) | [Task 44b report](reports/task-44b-optimize-backtest-isolation-and-throughput.md) |
-| 45   | 6     | Pending   | [Verified CV evidence, demo guide, and Phase 6 exit](plan/task-45-cv-evidence-demo-guide-and-exit.md)                   | Pending                                                                      |
+| 45   | 6     | Done      | [Verified CV evidence, demo guide, and Phase 6 exit](plan/task-45-cv-evidence-demo-guide-and-exit.md)                   | [Task 45 report](reports/task-45-cv-evidence-demo-guide-and-exit.md)         |
 
 ## Phase 1b Decisions
 
@@ -315,7 +315,7 @@ Each Phase 5b task (Tasks 35 to 40) uses the same completion checklist as [Phase
 
 ## Phase 6 Decisions and Execution
 
-**Status:** Proposed for product-owner approval before Task 41 starts.
+**Status:** Completed (Tasks 41 to 45 Done).
 
 | Topic | Decision |
 | --- | --- |

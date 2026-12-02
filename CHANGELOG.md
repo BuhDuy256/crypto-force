@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Bằng chứng CV đã kiểm chứng (`cv-goal.md`), hướng dẫn demo đầy đủ (`demo-guide.md`) và cập nhật trạng thái triển khai Phase 6 trên tài liệu kiến trúc `11-strategy.md` và `13-backtesting.md`.
 - Bằng chứng benchmark 8 job backtest đồng thời và cô lập API (`docs/testing/evidence/strategy-backtest/api-isolation-v1/`): cả 3 lượt đạt `QA-19`, `QA-04` và `QA-07` (API HTTP p95 trung vị `260,08 ms`, event-loop lag p95 `34,77 ms`, wall time `7,59 s`, `0` lỗi 5xx, `0` sai lệch dữ liệu).
 - Harness benchmark thông lượng CPU thuần của backtest engine (`apps/api/perf/strategy-backtest/`) chạy trong worker thread cho 50.000 và 100.000 nến trên 7 strategy kèm cold-spawn overhead và bằng chứng `engine-throughput-v1` (toàn bộ 7 strategy đạt `QA-18` với p95 415–861 ms, tất định 100%, sai số kế toán `<= 1.46e-10`).
 - Plugin strategy `macdStrategy` (`packages/engine`, `packages/shared`) chạy đơn, composite và trong worker thread mà không sửa code lõi backtester, combiner, evaluator, worker, API hay web (`QA-01`), kèm bằng chứng `extensibility-macd.json`.

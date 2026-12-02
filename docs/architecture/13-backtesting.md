@@ -86,10 +86,11 @@ Mỗi lệnh đóng thỏa đồng thời hai bất biến bằng `float64` (tr�
 
 - Mô hình khớp lệnh giả định thanh khoản vô hạn tại giá mở nến kế tiếp và mức SL/TP kèm slippage cố định theo bps, không mô phỏng sổ lệnh (order book) hay khớp từng phần.
 - Khi tài khoản bị cháy trên lệnh `SHORT` do giá tăng đột biến quá 100%, vốn được chặn ở `0 USD` theo quy tắc sàn vốn (BT-108), bỏ qua cơ chế thanh lý ký quỹ (margin call) của sàn thật.
-- Thông lượng 100.000 nến (QA-18) và tải 8 job đồng thời (QA-19) là mục tiêu kiến trúc; số đo thực tế sẽ được kiểm chứng bằng benchmark lặp lại ở Phase 6.
+- Thông lượng 100.000 nến (QA-18), tải 8 job đồng thời (QA-19, QA-04) và cô lập lỗi job (QA-07) đã được đo kiểm chứng ở Phase 6 trong môi trường benchmark cục bộ có kiểm soát (`docs/testing/evidence/strategy-backtest/engine-throughput-v1/` và `api-isolation-v1/`) [[4, Kết quả đo kiểm chứng]](#ref-4); số đo này dùng bộ nến xác định và kline stub cục bộ, không đại diện cho lưu lượng production hay độ trễ mạng Binance trực tiếp.
 
 ## References
 
 1. <a id="ref-1"></a>[Backtest](../UCs/backtest.md)
 2. <a id="ref-2"></a>[Architectural Decisions](30-decisions.md)
 3. <a id="ref-3"></a>[Quality Attributes](../UCs/quality-attributes.md)
+4. <a id="ref-4"></a>[Mục tiêu Kiến thức và CV cho Strategy và Backtest](../build/01-prototype-to-implementation/strategy-backtest/implementation/cv-goal.md)

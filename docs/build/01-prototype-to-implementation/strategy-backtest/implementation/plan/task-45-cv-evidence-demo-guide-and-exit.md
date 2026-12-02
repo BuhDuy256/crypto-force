@@ -55,21 +55,21 @@ Read this file to record measured Phase 6 evidence in `cv-goal.md`, write `demo-
 - Edit any production source file under `apps/` or `packages/`.
 - Leave stale future-tense Phase 6 claims in updated docs (`LL-007`).
 
-- [ ] **Step 1: Collect exact current test counts and read all three evidence JSON files**
+- [x] **Step 1: Collect exact current test counts and read all three evidence JSON files**
 
 Run: `pnpm --filter @crypto-force/engine test`, `pnpm --filter @crypto-force/worker test`, and `pnpm --filter @crypto-force/api test -- test/strategy-backtest/`.
 Expected: PASS with exit 0. Record exact passed and skipped counts with scope exclusions (`LL-007`).
 
 Read `extensibility-macd.json`, `engine-throughput-v1/manifest.json`, `engine-throughput-v1/summary.json`, and `api-isolation-v1/summary.json`.
 
-- [ ] **Step 2: Update `cv-goal.md`, `11-strategy.md`, `13-backtesting.md`, and create `demo-guide.md`**
+- [x] **Step 2: Update `cv-goal.md`, `11-strategy.md`, `13-backtesting.md`, and create `demo-guide.md`**
 
 Update `cv-goal.md` with exact measured metrics, verified CV bullets, and evidence links.
 Create `demo-guide.md`.
 Update stale Phase 6 sentences in `docs/architecture/11-strategy.md` and `docs/architecture/13-backtesting.md`.
 Link `demo-guide.md` in `README.md`.
 
-- [ ] **Step 3: Check formatting and documentation rules**
+- [x] **Step 3: Check formatting and documentation rules**
 
 Run: `pnpm exec prettier --check docs/build/01-prototype-to-implementation/strategy-backtest/implementation/cv-goal.md docs/build/01-prototype-to-implementation/strategy-backtest/implementation/demo-guide.md docs/build/01-prototype-to-implementation/strategy-backtest/implementation/README.md docs/architecture/11-strategy.md docs/architecture/13-backtesting.md`.
 Expected: PASS with exit 0.
@@ -77,6 +77,6 @@ Expected: PASS with exit 0.
 Run: `pnpm check:docs`.
 Expected: exit 0, or exit 1 with only the 28 pre-existing findings under `docs/knowledge/261125-market-data-deep-dive/self-resolve/`. Zero findings in changed files.
 
-- [ ] **Step 4: Review, report, mark Phase 6 Done, commit, and stop**
+- [x] **Step 4: Review, report, mark Phase 6 Done, commit, and stop**
 
 Mark Phase 6 and Task 45 as `Done` in `README.md`, then do the Phase 6 completion step in `README.md`.

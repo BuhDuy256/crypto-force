@@ -18,9 +18,9 @@
 `packages/engine` tổ chức phần Strategy thành ba nhóm thuần túy không I/O:
 
 - **`indicators/`**: Các hàm tính chuỗi chỉ báo từ mảng nến OHLCV bằng `float64`: `calculateSma`, `calculateEma`, `calculateRsi`, `calculateBollingerBands` và `calculateSupportResistance`. Mỗi hàm trả mảng cùng độ dài với mảng nến đầu vào; vị trí chưa đủ nến khởi động mang giá trị `null`.
-- **`strategies/`**: Định nghĩa giao diện `StrategyPlugin` (`kind`, `getWarmupBars`, `generateSignals`), sổ đăng ký `StrategyRegistry` và 4 plugin đơn đã triển khai ở Phase 3–5 (`maCrossoverStrategy`, `rsiStrategy`, `bollingerBandsStrategy`, `supportResistanceStrategy`). Thiết kế mục tiêu Phase 5b bổ sung hàm tùy chọn `generateExitSignals` (ADR-020) và plugin `ruleSetStrategy` cho điều kiện kết hợp AND/OR cùng rule thoát riêng [[4, ADR-015]](#ref-4).
-- **`packages/shared` (`engine.schema.ts`)**: Giữ hợp đồng dữ liệu Zod dùng chung (`SingleStrategyDefinition`, `CompositeStrategyDefinition`, `ExecutableStrategyDefinition` đã triển khai; Phase 5b bổ sung `RuleSetStrategyDefinition` và `EngineExitSignal`) để Web, API, Worker và Engine dùng chung một cấu trúc kiểm tra dữ liệu [[4, ADR-012]](#ref-4) [[4, ADR-015]](#ref-4).
-- **Ranh giới trích xuất AI ngoài engine (`apps/api/src/providers/strategy/`)**: `SafeUrlFetcher` đã triển khai ở Phase 5 (ADR-019); `RiverStrategyExtractor` thuộc thiết kế Phase 5b (ADR-021), chuyển mô tả tự nhiên hoặc nội dung trang công khai sang `ExecutableStrategyDefinition` đã qua kiểm tra Zod rồi mới lưu hoặc chuyển cho Backtest; lớp này nằm hoàn toàn ở `apps/api` vì thực hiện I/O mạng [[4, ADR-021]](#ref-4).
+- **`strategies/`**: Định nghĩa giao diện `StrategyPlugin` (`kind`, `getWarmupBars`, `generateSignals`, hàm tùy chọn `generateExitSignals` (ADR-020)), sổ đăng ký `StrategyRegistry` và 6 plugin đã triển khai: `maCrossoverStrategy`, `rsiStrategy`, `bollingerBandsStrategy`, `supportResistanceStrategy`, `ruleSetStrategy` (điều kiện kết hợp AND/OR cùng rule thoát riêng) [[4, ADR-015]](#ref-4) và `macdStrategy` (`kind: 'macd'`).
+- **`packages/shared` (`engine.schema.ts`)**: Giữ hợp đồng dữ liệu Zod dùng chung (`SingleStrategyDefinition` gồm cả `MacdStrategyDefinition`, `RuleSetStrategyDefinition`, `CompositeStrategyDefinition`, `ExecutableStrategyDefinition` và `EngineExitSignal`) để Web, API, Worker và Engine dùng chung một cấu trúc kiểm tra dữ liệu [[4, ADR-012]](#ref-4) [[4, ADR-015]](#ref-4).
+- **Ranh giới trích xuất AI ngoài engine (`apps/api/src/providers/strategy/`)**: Gồm `SafeUrlFetcher` (ADR-019) và `RiverStrategyExtractor` (ADR-021), chuyển mô tả tự nhiên hoặc nội dung trang công khai sang `ExecutableStrategyDefinition` đã qua kiểm tra Zod rồi mới lưu hoặc chuyển cho Backtest; lớp này nằm hoàn toàn ở `apps/api` vì thực hiện I/O mạng [[4, ADR-021]](#ref-4).
 
 ```mermaid
 flowchart LR
@@ -67,7 +67,7 @@ Số nến khởi động (`getWarmupBars`) là số nến tối thiểu trướ
 2. Tạo file plugin mới trong `packages/engine/src/strategies/` cài giao diện `StrategyPlugin` (`kind`, `getWarmupBars`, `generateSignals`).
 3. Đăng ký plugin vào `defaultStrategyRegistry` trong `packages/engine/src/strategies/registry.ts`.
 
-Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc qua `StrategyRegistry` và chuỗi `Signal`, nên không cần chỉnh sửa khi thêm một strategy mới (ví dụ MACD ở Phase 6).
+Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc qua `StrategyRegistry` và chuỗi `Signal`, nên không cần chỉnh sửa khi thêm một strategy mới. Ở Phase 6, plugin `macdStrategy` (`kind: 'macd'`) đã được triển khai và kiểm chứng với `0` file lõi bị sửa ở `backtesting/`, `combinations/`, `evaluation/`, `apps/worker/src/`, `apps/api/src/` và `apps/web/app/` (`docs/testing/evidence/strategy-backtest/extensibility-macd.json`) [[6, Kiểm chứng mở rộng strategy không sửa lõi (`extensibility-macd.json`)]](#ref-6).
 
 ## Quyết định
 
@@ -92,3 +92,4 @@ Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc 
 3. <a id="ref-3"></a>[Backtest](../UCs/backtest.md)
 4. <a id="ref-4"></a>[Architectural Decisions](30-decisions.md)
 5. <a id="ref-5"></a>[Project Structure](../conventions/project-structure.md)
+6. <a id="ref-6"></a>[Mục tiêu Kiến thức và CV cho Strategy và Backtest](../build/01-prototype-to-implementation/strategy-backtest/implementation/cv-goal.md)
