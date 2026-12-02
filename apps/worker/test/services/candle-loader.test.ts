@@ -3,7 +3,7 @@
 // the From date, removes duplicate page boundaries, and rejects ranges above the run limit.
 // The tests use an injected batch source, so no test calls Binance.
 //
-// How these tests run: `pnpm --filter @crypto-force/worker test -- src/services/candle-loader.test.ts`.
+// How these tests run: `pnpm --filter @crypto-force/worker test -- test/services/candle-loader.test.ts`.
 // Expected values come from
 // `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-24-ssrf-fetcher-and-candle-loader.md`
 // and the Backtest rules BT-76, BT-77, BT-96 and BT-98 in `docs/UCs/backtest.md`. Mutation
@@ -17,7 +17,7 @@ import {
   createCachedCandleBatchSource,
   loadHistoricalCandles,
   type CandleBatchSource,
-} from './candle-loader';
+} from '../../src/services/candle-loader';
 
 const STEP_MS = 60_000;
 const FROM_MS = Date.parse('2025-01-02T00:00:00.000Z');

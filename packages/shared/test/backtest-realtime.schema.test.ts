@@ -5,12 +5,12 @@
 // docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-21-shared-phase5-contracts.md
 // and from the Backtest WebSocket and queue bus design in docs/architecture/22-api-endpoints.md.
 import { expect, test } from 'vitest';
-import type { BacktestRun } from './backtest.schema';
+import type { BacktestRun } from '../src/schemas/backtest.schema';
 import {
   backtestBusEventSchema,
   backtestJobPayloadSchema,
   backtestWsServerEventSchema,
-} from './backtest-realtime.schema';
+} from '../src/schemas/backtest-realtime.schema';
 
 const terminalRun: BacktestRun = {
   id: 'run-1',

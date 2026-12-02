@@ -58,7 +58,7 @@ const noEffectProperties = ['useEffect', 'useLayoutEffect'].map((property) => ({
 
 // Testware rules (docs/conventions/testware.md).
 const testFiles = [
-  'apps/*/test/**/*.ts',
+  'apps/*/test/**/*.{ts,tsx}',
   'apps/web/e2e/**/*.ts',
   'packages/*/test/**/*.ts',
   '**/*.test.{ts,tsx}',

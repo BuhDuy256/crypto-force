@@ -6,7 +6,7 @@
  * development/test; defaults for RIVER_BASE_URL and RIVER_MODEL).
  */
 import { describe, expect, it } from 'vitest';
-import { apiEnvSchema } from './env.schema';
+import { apiEnvSchema } from '../src/schemas/env.schema';
 
 const baseApiEnv = {
   DATABASE_URL: 'postgres://crypto_force:crypto_force@localhost:5432/crypto_force',

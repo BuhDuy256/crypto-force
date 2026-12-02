@@ -3,14 +3,14 @@
 // A fetch double replaces HTTP. React renders in happy-dom with a real QueryClient and router.
 // An HTTP 500 fault made the successful sign-out test fail.
 // Draft removal mutations made both sign-out tests fail.
-// Run: pnpm --filter @crypto-force/web exec vitest run app/hooks/useAuth.signout-guards.test.tsx.
+// Run: pnpm --filter @crypto-force/web exec vitest run test/hooks/useAuth.signout-guards.test.tsx.
 // Expected results: Task 33, authentication sign-out rules, and Strategy draft ownership rules.
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { useSignOut as SignOutHook } from './useAuth';
+import type { useSignOut as SignOutHook } from '~/hooks/useAuth';
 let useSignOut: typeof SignOutHook;
 
 let failing = false;
@@ -38,7 +38,7 @@ beforeAll(async () => {
       );
     }),
   );
-  ({ useSignOut } = await import('./useAuth'));
+  ({ useSignOut } = await import('~/hooks/useAuth'));
 });
 beforeEach(() => {
   failing = false;
@@ -100,6 +100,7 @@ function drafts() {
   localStorage.setItem('cf.draftComposite:user-A', 'composite-A');
   localStorage.setItem('cf.draftStrategy:user-B', 'strategy-B');
   localStorage.setItem('cf.draftComposite:user-B', 'composite-B');
+  localStorage.setItem('cf.landingIdea', 'MA20 crosses above MA50');
   localStorage.setItem('unrelated', 'keep');
 }
 
@@ -116,6 +117,7 @@ describe('Sign-out draft guards', () => {
     });
     expect(localStorage.getItem('cf.draftStrategy:user-A')).toBeNull();
     expect(localStorage.getItem('cf.draftComposite:user-A')).toBeNull();
+    expect(localStorage.getItem('cf.landingIdea')).toBeNull();
     expect(localStorage.getItem('cf.draftStrategy:user-B')).toBe('strategy-B');
     expect(localStorage.getItem('cf.draftComposite:user-B')).toBe('composite-B');
     expect(localStorage.getItem('unrelated')).toBe('keep');
@@ -136,6 +138,7 @@ describe('Sign-out draft guards', () => {
     });
     expect(localStorage.getItem('cf.draftStrategy:user-A')).toBe('strategy-A');
     expect(localStorage.getItem('cf.draftComposite:user-A')).toBe('composite-A');
+    expect(localStorage.getItem('cf.landingIdea')).toBe('MA20 crosses above MA50');
     expect(queryClient.getQueryData(['private-data'])).toEqual({ secret: 'user-A cache' });
     expect(host.textContent).toBe('Sign out');
     expect(requests).toBe(1);

@@ -8,7 +8,7 @@
 // test calls Binance or PostgreSQL. Breaking `runTimeout` or `replenishIdle` makes those injected
 // double tests fail. The reports record the fault evidence.
 //
-// How these tests run: `pnpm --filter @crypto-force/worker test -- src/services/backtest-thread-runner.test.ts`.
+// How these tests run: `pnpm --filter @crypto-force/worker test -- test/services/backtest-thread-runner.test.ts`.
 // Expected values come from
 // `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-27-worker-thread-engine-runner.md`,
 // Backtest rules BT-81, BT-83, BT-84, BT-85, BT-86, BT-97 and BT-98 in `docs/UCs/backtest.md`,
@@ -20,7 +20,10 @@ import type {
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
 import { describe, expect, it } from 'vitest';
-import { createBacktestThreadPool, startBacktestThread } from './backtest-thread-runner';
+import {
+  createBacktestThreadPool,
+  startBacktestThread,
+} from '../../src/services/backtest-thread-runner';
 
 const STEP_MS = 60_000;
 const START_TIME_MS = Date.parse('2025-01-01T00:00:00.000Z');

@@ -54,7 +54,7 @@ import {
   createMockRunResult,
   seedBacktestRuns,
   seedStrategyLibrary,
-} from './fixtures/strategy-backtest';
+} from '../../mocks/fixtures/strategy-backtest';
 
 function expectValidPreview(preview: StrategyPreviewResponse, hasShortExample: boolean): void {
   expect(strategyPreviewResponseSchema.safeParse(preview).success).toBe(true);
@@ -221,7 +221,7 @@ describe('composite HTTP stubs', () => {
     });
     const [{ setupServer }, { strategyHandlers }] = await Promise.all([
       import('msw/node'),
-      import('./strategy.handlers'),
+      import('../../mocks/strategy.handlers'),
     ]);
     server = setupServer(...strategyHandlers);
     server.listen({ onUnhandledFrame: 'error' });
@@ -397,7 +397,7 @@ describe('strategy HTTP stubs', () => {
     });
     const [{ setupServer }, { strategyHandlers }] = await Promise.all([
       import('msw/node'),
-      import('./strategy.handlers'),
+      import('../../mocks/strategy.handlers'),
     ]);
     server = setupServer(...strategyHandlers);
     server.listen({ onUnhandledFrame: 'error' });
@@ -517,8 +517,8 @@ describe('backtest HTTP stubs', () => {
     });
     const [{ setupServer }, { strategyHandlers }, { backtestHandlers }] = await Promise.all([
       import('msw/node'),
-      import('./strategy.handlers'),
-      import('./backtest.handlers'),
+      import('../../mocks/strategy.handlers'),
+      import('../../mocks/backtest.handlers'),
     ]);
     server = setupServer(...strategyHandlers, ...backtestHandlers);
     server.listen({ onUnhandledFrame: 'error' });

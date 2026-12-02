@@ -1,5 +1,5 @@
 // Checks pure WebSocket candle merge and snapshot-buffer reconciliation in Node (no DOM/I/O).
-// Run: pnpm --filter @crypto-force/web exec vitest run app/utils/market-candle-merge.test.ts.
+// Run: pnpm --filter @crypto-force/web exec vitest run test/utils/market-candle-merge.test.ts.
 // Expected values: docs/testing/test-scopes/TS-002-market-data/websocket-verification.md (seam S7,
 // merge decision table M1-M7 and 50-event buffer overflow boundary).
 // Verified mutations: merge-duplicate-opentime, merge-allow-stale-datatime, and
@@ -7,7 +7,7 @@
 // (apps/api/perf/market-data/ws-mutations.mjs).
 import type { CandleHistory } from '@crypto-force/shared';
 import { describe, expect, it } from 'vitest';
-import { mergeCandleEvent, reconcileSnapshotWithBuffer } from './market-candle-merge';
+import { mergeCandleEvent, reconcileSnapshotWithBuffer } from '~/utils/market-candle-merge';
 
 function historyFixture(count: number, lastClosed: boolean, dataTime: number): CandleHistory {
   return {

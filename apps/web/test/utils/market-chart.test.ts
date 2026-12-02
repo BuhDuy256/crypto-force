@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toChartSeries } from './market-chart';
+import { toChartSeries } from '~/utils/market-chart';
 
 // Checks the pure chart mapper in Node. Run: pnpm --filter @crypto-force/web test.
 // Unix milliseconds become seconds. The sample OHLCV values must remain unchanged.

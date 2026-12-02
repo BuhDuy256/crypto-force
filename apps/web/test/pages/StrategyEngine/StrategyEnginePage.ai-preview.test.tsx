@@ -3,7 +3,7 @@
 // labels, SHORT rule removal and Undo, save blocking, and 503 preview errors through the real
 // StrategyEnginePage, QueryClient, React Router, and Sonner Toaster.
 // A fetch stub replaces the HTTP boundary so tests run offline in happy-dom.
-// Run: pnpm --filter @crypto-force/web test -- app/pages/StrategyEngine/StrategyEnginePage.ai-preview.test.tsx
+// Run: pnpm --filter @crypto-force/web test -- test/pages/StrategyEngine/StrategyEnginePage.ai-preview.test.tsx
 // Expected results: docs/UCs/strategy-engine.md (SE-04 to SE-06, SE-14, SE-39, SE-42, SE-43,
 // SE-99) and Task 39.
 // Faults verified to fail this suite:
@@ -25,7 +25,7 @@ import type {
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '~/components/ui/sonner';
-import { StrategyEnginePage } from './StrategyEnginePage';
+import { StrategyEnginePage } from '~/pages/StrategyEngine/StrategyEnginePage';
 
 const RULE_SET_WITH_SHORT_AND_EXIT: RuleSetStrategyDefinition = {
   kind: 'rule_set',

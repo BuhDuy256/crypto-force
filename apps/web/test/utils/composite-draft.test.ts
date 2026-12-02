@@ -1,6 +1,6 @@
 // Checks composite draft storage: owner isolation, clearing, and malformed or inconsistent data.
 // Runs in Vitest with an in-memory storage fake; no browser storage and no clock are needed.
-// Run with `pnpm --filter @crypto-force/web test -- app/utils/composite-draft.test.ts`.
+// Run with `pnpm --filter @crypto-force/web test -- test/utils/composite-draft.test.ts`.
 // Expected values come from the Task 12 file in
 // docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/.
 // Faults run before this test passed: a no-op write failed the write/read assertion, a reader that
@@ -9,7 +9,11 @@
 // Context removal follows the proposed draft-preservation rule in docs/UCs/strategy-engine.md
 // (SE-91). Removing another context failed the retained-draft assertion before the guard existed.
 import { expect, test } from 'vitest';
-import { readCompositeDraft, writeCompositeDraft, clearCompositeDraft } from './composite-draft';
+import {
+  readCompositeDraft,
+  writeCompositeDraft,
+  clearCompositeDraft,
+} from '~/utils/composite-draft';
 
 test('isolates composite drafts by owner and clears discarded drafts', () => {
   const data = new Map<string, string>();

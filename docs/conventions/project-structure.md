@@ -102,7 +102,7 @@ Luồng thường gặp: Route → Middleware → Controller → Service → Rep
 
 Market Data đi theo luồng Service → `MarketDataProvider` → adapter của API bên ngoài. Service chỉ import `providers/market-data/market-data-provider.ts`. Composition root tạo adapter và cache decorator. Route, Controller, Repository và `database/` không import `providers/` *(lint)*.
 
-Chỉ `apps/api/src/configs/` đọc biến môi trường. Module khác nhận cấu hình qua tham số hoặc import cấu hình đã parse. Code production trong `apps/*/src` và `apps/web/app` không import testware. File test colocate vẫn có thể import fixture của test *(lint)*.
+Chỉ `apps/api/src/configs/` đọc biến môi trường. Module khác nhận cấu hình qua tham số hoặc import cấu hình đã parse. Code production trong `apps/*/src` và `apps/web/app` không import testware *(lint)*. Test của mỗi workspace đặt tại `<package>/test/` (và `apps/web/e2e/` cho system/E2E test), không đặt trộn lẫn với code production trong `src/`, `app/` hay `mocks/`.
 
 ## Worker
 

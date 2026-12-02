@@ -10,5 +10,5 @@
       "~/*": ["./app/*"]
     }
   },
-  "include": ["app", "mocks", "e2e", "*.ts", ".react-router/types/**/*"]
+  "include": ["app", "mocks", "test", "e2e", "*.ts", ".react-router/types/**/*"]
 }

@@ -3,11 +3,11 @@
 // and preserves the exact first point, last point, and monotonic index order.
 // Tests run purely in memory with synthetic arrays and no I/O.
 //
-// How these tests run: `pnpm --filter @crypto-force/worker test -- src/services/chart-series.test.ts`.
+// How these tests run: `pnpm --filter @crypto-force/worker test -- test/services/chart-series.test.ts`.
 // Expected values come from
 // `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-44b-optimize-backtest-isolation-and-throughput.md`.
 import { describe, expect, it } from 'vitest';
-import { downsampleSeries } from './chart-series';
+import { downsampleSeries } from '../../src/services/chart-series';
 
 function sample<T>(items: readonly T[], maxPoints?: number): T[] {
   return downsampleSeries(items, maxPoints);

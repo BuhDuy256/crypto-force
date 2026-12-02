@@ -2,11 +2,11 @@
 // Fake timers control reconnects. The socket double discards the closed connection state.
 // Dropped message and close events made five socket tests fail.
 // Product mutations made all seven socket tests fail.
-// Run: pnpm --filter @crypto-force/web exec vitest run app/api/backtest-ws.test.ts.
+// Run: pnpm --filter @crypto-force/web exec vitest run test/api/backtest-ws.test.ts.
 // Expected results: implementation/plan/task-33-web-real-api-ws-and-signout.md and ADR-019.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BacktestWsServerEvent } from '@crypto-force/shared';
-import { createBacktestWsClient } from './backtest-ws';
+import { createBacktestWsClient } from '~/api/backtest-ws';
 
 class BrowserSocket extends EventTarget {
   static readonly OPEN = 1;

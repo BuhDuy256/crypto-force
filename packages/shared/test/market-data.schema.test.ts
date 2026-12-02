@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { candleHistorySchema } from './market-data.schema';
+import { candleHistorySchema } from '../src/schemas/market-data.schema';
 
 // Checks the REST HTTP boundary in Node. Run: pnpm --filter @crypto-force/shared test.
 // Invalid prices, duplicate times cannot become chart input.

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Checks the public Market Data hooks with React, a real QueryClient and a memory router.
 // Only fetch is replaced. Fake timers control deadlines. No DB is used.
-// Run: pnpm --filter @crypto-force/web exec vitest run app/hooks/useMarketData.polling.test.ts.
+// Run: pnpm --filter @crypto-force/web exec vitest run test/hooks/useMarketData.polling.test.ts.
 // Expected: docs/testing/test-scopes/TS-002-market-data/websocket-verification.md (ADR-009 replaces
 // 5s HTTP polling with WebSocket while preserving monotonic dataTime guards on candles and summary).
 import { act, createElement } from 'react';
@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { useCandleHistory, useMarketSummary } from './useMarketData';
+import { useCandleHistory, useMarketSummary } from '~/hooks/useMarketData';
 
 let root: Root;
 let client: QueryClient;

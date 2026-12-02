@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { candleHistorySchema, marketSummarySchema } from '@crypto-force/shared';
-import { toChartSeries } from '../app/utils/market-chart';
-import { candleFixture, summaryFixture } from './fixtures/market-data';
+import { toChartSeries } from '~/utils/market-chart';
+import { candleFixture, summaryFixture } from '../../mocks/fixtures/market-data';
 
 // Checks development fixtures in Node. Run: pnpm --filter @crypto-force/web test.
 // Closes normalized to 1..20 have a hand-calculated mean of 10.5.

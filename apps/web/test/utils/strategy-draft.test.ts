@@ -18,7 +18,7 @@ import {
   isStrategyDraftDirty,
   readStrategyDraft,
   writeStrategyDraft,
-} from './strategy-draft';
+} from '~/utils/strategy-draft';
 
 function createMemoryStorage() {
   const map = new Map<string, string>();

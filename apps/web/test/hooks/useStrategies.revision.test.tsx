@@ -2,7 +2,7 @@
 // Checks revision ownership through the real Library and Strategy Engine screens.
 // A real QueryClient receives a newer item as a refetch would provide.
 // The HTTP boundary accepts only the server revision and records submitted values.
-// Run: pnpm --filter @crypto-force/web exec vitest run app/hooks/useStrategies.revision.test.tsx.
+// Run: pnpm --filter @crypto-force/web exec vitest run test/hooks/useStrategies.revision.test.tsx.
 // Expected results: Task 33 expectedRevision integration and optimistic concurrency.
 // Old revision and editor snapshot mutations made the regression tests fail.
 // An HTTP 409 fault made the successful Rename test fail.

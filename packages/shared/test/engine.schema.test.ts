@@ -16,7 +16,7 @@ import {
   ruleGroupSchema,
   ruleSetStrategySchema,
   singleStrategyDefinitionSchema,
-} from './engine.schema';
+} from '../src/schemas/engine.schema';
 
 describe('engineCandleSchema', () => {
   it('accepts a valid OHLCV candle including flat candles with zero volume', () => {

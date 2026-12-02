@@ -3,7 +3,7 @@ import {
   backtestRunDetailSchema,
   backtestTradesPageSchema,
   createBacktestInputSchema,
-} from './backtest.schema';
+} from '../src/schemas/backtest.schema';
 
 describe('backtest schemas', () => {
   const validInput = {

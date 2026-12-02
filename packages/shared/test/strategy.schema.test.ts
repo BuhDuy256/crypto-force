@@ -14,7 +14,7 @@ import {
   strategyPreviewRequestSchema,
   strategyPreviewResponseSchema,
   updateStrategyInputSchema,
-} from './strategy.schema';
+} from '../src/schemas/strategy.schema';
 
 describe('strategy schemas', () => {
   it('accepts a valid prompt preview request and rejects blank or overlong prompts', () => {

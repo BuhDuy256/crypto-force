@@ -5,7 +5,7 @@
 // in docs/testing/test-scopes/TS-001-auth/03-design/output/04-test-cases.md. When a test fails, read its
 // test case first: the test checks the requirement, not the current code.
 import { describe, expect, it } from 'vitest';
-import { getSafeNext } from './auth-redirect';
+import { getSafeNext } from '~/utils/auth-redirect';
 
 describe('`next` parameter', () => {
   it('TC-160 keeps a path inside the app', () => {

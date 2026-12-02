@@ -6,7 +6,10 @@
 // The supported block list and the save normalization decision come from the Composite Builder
 // scope in docs/build/01-prototype-to-implementation/strategy-backtest/implementation/README.md.
 import { expect, test } from 'vitest';
-import { compositeInputSchema, toCompositeStrategyDefinition } from './composite.schema';
+import {
+  compositeInputSchema,
+  toCompositeStrategyDefinition,
+} from '../src/schemas/composite.schema';
 
 test('maps Builder blocks to executable definitions with explicit parameters', () => {
   const definitionOf = () =>

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Checks unsaved run recovery through the real Backtest screen and HTTP client.
 // A real QueryClient holds stored detail. The HTTP boundary records the new snapshot.
-// Run: pnpm --filter @crypto-force/web exec vitest run app/hooks/useBacktests.rerun.test.tsx.
+// Run: pnpm --filter @crypto-force/web exec vitest run test/hooks/useBacktests.rerun.test.tsx.
 // Expected results: Task 33 run settings must retain the executable snapshot.
 // Both recovery tests failed when settings omitted the stored executable definition.
 // An HTTP 500 fault made both recovery tests fail at the success assertion.
