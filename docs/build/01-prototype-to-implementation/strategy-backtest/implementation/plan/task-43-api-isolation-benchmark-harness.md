@@ -64,7 +64,7 @@ Read this file to build and unit-test the benchmark harness for 8 concurrent 100
 - Call live Binance or live River AI endpoints.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing unit tests for kline stub and reconciliation helpers**
+- [x] **Step 1: Write failing unit tests for kline stub and reconciliation helpers**
 
 Create `apps/api/perf/strategy-backtest/isolation-run.test.mjs` using `node:test` and `node:assert/strict` checking:
 1. `startKlineStub` returns deterministic sorted kline tuples within `[startTime, endTime]` capped at `limit`, and returns HTTP `500` only for the armed `failPair`.
@@ -75,11 +75,11 @@ Create `apps/api/perf/strategy-backtest/isolation-run.test.mjs` using `node:test
 Run: `node --test apps/api/perf/strategy-backtest/isolation-run.test.mjs`.
 Expected: FAIL with exit 1 on missing modules.
 
-- [ ] **Step 2: Implement event-loop probe, kline stub, and isolation orchestrator**
+- [x] **Step 2: Implement event-loop probe, kline stub, and isolation orchestrator**
 
 Create `apps/api/perf/strategy-backtest/api-event-loop-probe.mjs`, `kline-stub.mjs`, and `isolation-run.mjs`.
 
-- [ ] **Step 3: Run unit tests and ESLint**
+- [x] **Step 3: Run unit tests and ESLint**
 
 Run: `node --test apps/api/perf/strategy-backtest/isolation-run.test.mjs`.
 Expected: PASS with exit 0 (`# fail 0`).
@@ -87,6 +87,6 @@ Expected: PASS with exit 0 (`# fail 0`).
 Run: `pnpm exec eslint apps/api/perf/strategy-backtest/api-event-loop-probe.mjs apps/api/perf/strategy-backtest/kline-stub.mjs apps/api/perf/strategy-backtest/isolation-run.mjs apps/api/perf/strategy-backtest/isolation-run.test.mjs`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 6 completion step in `README.md`.
