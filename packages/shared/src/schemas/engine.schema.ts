@@ -67,11 +67,26 @@ const supportResistanceStrategySchema = z.strictObject({
   ...riskParamsShape,
 });
 
+const macdStrategySchema = z
+  .strictObject({
+    kind: z.literal('macd'),
+    fastPeriod: z.number().int().min(1).max(500),
+    slowPeriod: z.number().int().min(2).max(1000),
+    signalPeriod: z.number().int().min(1).max(200),
+    signalMode: z.enum(['crossover', 'histogram']).default('crossover'),
+    ...riskParamsShape,
+  })
+  .refine((value) => value.fastPeriod < value.slowPeriod, {
+    path: ['fastPeriod'],
+    message: 'fastPeriod must be smaller than slowPeriod.',
+  });
+
 export const singleStrategyDefinitionSchema = z.discriminatedUnion('kind', [
   maCrossoverStrategySchema,
   rsiStrategySchema,
   bollingerBandsStrategySchema,
   supportResistanceStrategySchema,
+  macdStrategySchema,
 ]);
 
 export const compositeStrategyDefinitionSchema = z
@@ -229,6 +244,7 @@ export const executableStrategyDefinitionSchema = z.discriminatedUnion('kind', [
   rsiStrategySchema,
   bollingerBandsStrategySchema,
   supportResistanceStrategySchema,
+  macdStrategySchema,
   compositeStrategyDefinitionSchema,
   ruleSetStrategySchema,
 ]);
@@ -329,6 +345,7 @@ export type MaCrossoverStrategyDefinition = z.infer<typeof maCrossoverStrategySc
 export type RsiStrategyDefinition = z.infer<typeof rsiStrategySchema>;
 export type BollingerBandsStrategyDefinition = z.infer<typeof bollingerBandsStrategySchema>;
 export type SupportResistanceStrategyDefinition = z.infer<typeof supportResistanceStrategySchema>;
+export type MacdStrategyDefinition = z.infer<typeof macdStrategySchema>;
 export type SingleStrategyDefinition = z.infer<typeof singleStrategyDefinitionSchema>;
 export type CompositeStrategyDefinition = z.infer<typeof compositeStrategyDefinitionSchema>;
 export type ExecutableStrategyDefinition = z.infer<typeof executableStrategyDefinitionSchema>;

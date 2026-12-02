@@ -74,7 +74,7 @@ Read this file to add `macdStrategy` with zero edits to core backtester, combine
 - Export unused symbols that fail `pnpm check:exports`.
 - Add `eslint-disable`, `@ts-expect-error`, or warning comments.
 
-- [ ] **Step 1: Write failing tests for MACD schema, engine plugin, and worker execution**
+- [x] **Step 1: Write failing tests for MACD schema, engine plugin, and worker execution**
 
 1. Add tests to `packages/shared/src/schemas/engine.schema.test.ts` checking valid `macd` single definitions, default `signalMode: 'crossover'`, invalid `fastPeriod >= slowPeriod`, and `composite` containing a `macd` block.
 2. Create `packages/engine/test/macd-extensibility.test.ts` checking:
@@ -92,13 +92,13 @@ Expected: FAIL with exit 1 on unknown kind `'macd'`.
 Run: `pnpm --filter @crypto-force/engine test -- test/macd-extensibility.test.ts`.
 Expected: FAIL with exit 1 on missing `macdStrategy`.
 
-- [ ] **Step 2: Implement `macdStrategySchema`, `macdStrategy`, and registry entry**
+- [x] **Step 2: Implement `macdStrategySchema`, `macdStrategy`, and registry entry**
 
 Update `packages/shared/src/schemas/engine.schema.ts` and `packages/shared/src/index.ts`.
 Create `packages/engine/src/strategies/macd.strategy.ts`.
 Register `macdStrategy` in `packages/engine/src/strategies/registry.ts` and export it in `packages/engine/src/index.ts`.
 
-- [ ] **Step 3: Run scoped checks and record extensibility diff evidence**
+- [x] **Step 3: Run scoped checks and record extensibility diff evidence**
 
 Run: `pnpm --filter @crypto-force/shared test`, `pnpm --filter @crypto-force/engine test`, `pnpm --filter @crypto-force/worker test`, and `pnpm --filter @crypto-force/api test -- test/strategy-backtest/`.
 Expected: PASS with exit 0.
@@ -120,6 +120,6 @@ Expected: exit 0.
 Run: `graphify update .`.
 Expected: exit 0.
 
-- [ ] **Step 4: Review, report, commit, and stop**
+- [x] **Step 4: Review, report, commit, and stop**
 
 Do the Phase 6 completion step in `README.md`.

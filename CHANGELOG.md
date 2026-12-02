@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Plugin strategy `macdStrategy` (`packages/engine`, `packages/shared`) chạy đơn, composite và trong worker thread mà không sửa code lõi backtester, combiner, evaluator, worker, API hay web (`QA-01`), kèm bằng chứng `extensibility-macd.json`.
+
 - Provider trích xuất strategy qua River AI (`apps/api/src/providers/strategy/river-strategy-extractor.ts`): gọi `POST /v1/chat/completions` bằng Node `fetch`, bọc thẻ chống prompt injection, cắt nguồn 12.000 ký tự, kiểm Zod strict kèm tối đa 1 lần retry sửa lỗi và bộ test offline + live River AI (`RIVER_LIVE_TEST=true`).
 - Engine thuần (`packages/engine`): thêm plugin `ruleSetStrategy` (cây điều kiện AND/OR độ sâu 2 trên MA, RSI, Bollinger Bands, Support/Resistance), hỗ trợ tín hiệu thoát riêng `generateExitSignals` trong `simulateTrades` (chặn mở lại cùng chiều trên cùng nến) và nâng `ENGINE_VERSION` lên `1.1.0`.
 - Contract Zod dùng chung trong `packages/shared` cho strategy `rule_set` AND/OR, `EngineExitSignal`, metadata preview AI (`notConverted`, `canSave`, cờ assumed) và biến môi trường River AI (`RIVER_API_KEY`, `RIVER_BASE_URL`, `RIVER_MODEL`).

@@ -11,6 +11,7 @@ export { rsiStrategy } from './strategies/rsi.strategy';
 export { bollingerBandsStrategy } from './strategies/bollinger-bands.strategy';
 export { supportResistanceStrategy } from './strategies/support-resistance.strategy';
 export { ruleSetStrategy } from './strategies/rule-set.strategy';
+export { macdStrategy } from './strategies/macd.strategy';
 export {
   StrategyRegistry,
   createDefaultStrategyRegistry,

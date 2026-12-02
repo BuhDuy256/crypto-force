@@ -15,6 +15,7 @@ import {
   executableStrategyDefinitionSchema,
   ruleGroupSchema,
   ruleSetStrategySchema,
+  singleStrategyDefinitionSchema,
 } from './engine.schema';
 
 describe('engineCandleSchema', () => {
@@ -364,6 +365,104 @@ describe('executableStrategyDefinitionSchema', () => {
     expect(ruleSetStrategySchema.safeParse(makeRuleSet(10, 20)).success).toBe(true);
     expect(ruleSetStrategySchema.safeParse(makeRuleSet(20, 20)).success).toBe(false);
     expect(ruleSetStrategySchema.safeParse(makeRuleSet(30, 20)).success).toBe(false);
+  });
+
+  it('accepts valid macd definitions, defaults signalMode to crossover, and rejects invalid periods', () => {
+    const validMacd = {
+      kind: 'macd' as const,
+      fastPeriod: 12,
+      slowPeriod: 26,
+      signalPeriod: 9,
+      allowShort: false,
+      stopLossPercent: 2,
+      takeProfitPercent: 5,
+    };
+
+    const parseDefaultMode = () => {
+      const parsed = singleStrategyDefinitionSchema.safeParse(validMacd);
+      return parsed.success && parsed.data.kind === 'macd' ? parsed.data.signalMode : null;
+    };
+    const parseHistogramMode = () => {
+      const parsed = executableStrategyDefinitionSchema.safeParse({
+        ...validMacd,
+        signalMode: 'histogram',
+      });
+      return parsed.success && parsed.data.kind === 'macd' ? parsed.data.signalMode : null;
+    };
+    const parseEqualPeriodsError = () => {
+      const parsed = singleStrategyDefinitionSchema.safeParse({
+        ...validMacd,
+        fastPeriod: 26,
+        slowPeriod: 26,
+      });
+      return parsed.success
+        ? null
+        : {
+            path: parsed.error.issues[0]?.path,
+            message: parsed.error.issues[0]?.message,
+          };
+    };
+
+    expect(parseDefaultMode()).toBe('crossover');
+    expect(parseHistogramMode()).toBe('histogram');
+    expect(parseEqualPeriodsError()).toEqual({
+      path: ['fastPeriod'],
+      message: 'fastPeriod must be smaller than slowPeriod.',
+    });
+
+    expect(
+      singleStrategyDefinitionSchema.safeParse({
+        ...validMacd,
+        fastPeriod: 30,
+        slowPeriod: 26,
+      }).success,
+    ).toBe(false);
+    expect(
+      singleStrategyDefinitionSchema.safeParse({
+        ...validMacd,
+        fastPeriod: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      singleStrategyDefinitionSchema.safeParse({
+        ...validMacd,
+        signalPeriod: 0,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('accepts a composite strategy containing a macd building block', () => {
+    const compositeWithMacd = {
+      kind: 'composite' as const,
+      voteMethod: 'weighted' as const,
+      blocks: [
+        {
+          kind: 'macd' as const,
+          fastPeriod: 12,
+          slowPeriod: 26,
+          signalPeriod: 9,
+          signalMode: 'crossover' as const,
+          allowShort: true,
+          stopLossPercent: null,
+          takeProfitPercent: null,
+        },
+        {
+          kind: 'rsi' as const,
+          period: 14,
+          oversold: 30,
+          overbought: 70,
+          allowShort: true,
+          stopLossPercent: null,
+          takeProfitPercent: null,
+        },
+      ],
+      weights: [0.6, 0.4],
+      stopLossPercent: 2,
+      takeProfitPercent: 4,
+    };
+
+    expect(compositeStrategyDefinitionSchema.safeParse(compositeWithMacd).success).toBe(true);
+    expect(executableStrategyDefinitionSchema.safeParse(compositeWithMacd).success).toBe(true);
   });
 });
 

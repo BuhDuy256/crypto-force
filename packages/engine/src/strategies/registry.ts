@@ -1,5 +1,6 @@
 import { bollingerBandsStrategy } from './bollinger-bands.strategy';
 import { maCrossoverStrategy } from './ma-crossover.strategy';
+import { macdStrategy } from './macd.strategy';
 import { rsiStrategy } from './rsi.strategy';
 import { ruleSetStrategy } from './rule-set.strategy';
 import { supportResistanceStrategy } from './support-resistance.strategy';
@@ -39,7 +40,8 @@ export function createDefaultStrategyRegistry(): StrategyRegistry {
     .register(rsiStrategy)
     .register(bollingerBandsStrategy)
     .register(supportResistanceStrategy)
-    .register(ruleSetStrategy);
+    .register(ruleSetStrategy)
+    .register(macdStrategy);
 }
 
 export const defaultStrategyRegistry = createDefaultStrategyRegistry();

@@ -1,0 +1,40 @@
+{
+  "recordedUtc": "2026-12-02T00:56:30Z",
+  "requirementId": "QA-01",
+  "pluginKind": "macd",
+  "changedProductionFiles": [
+    "packages/shared/src/schemas/engine.schema.ts",
+    "packages/shared/src/index.ts",
+    "packages/engine/src/strategies/macd.strategy.ts",
+    "packages/engine/src/strategies/registry.ts",
+    "packages/engine/src/index.ts"
+  ],
+  "coreLayersEdited": {
+    "backtesting": 0,
+    "combinations": 0,
+    "evaluation": 0,
+    "worker": 0,
+    "api": 0,
+    "web": 0
+  },
+  "testCounts": {
+    "shared": {
+      "files": 11,
+      "passed": 229
+    },
+    "engine": {
+      "files": 6,
+      "passed": 39
+    },
+    "worker": {
+      "files": 4,
+      "passed": 28
+    },
+    "apiStrategyBacktest": {
+      "files": 10,
+      "passed": 137,
+      "skippedFiles": 1,
+      "skippedTests": 4
+    }
+  }
+}

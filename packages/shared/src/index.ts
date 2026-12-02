@@ -141,6 +141,7 @@ export type {
   RsiStrategyDefinition,
   BollingerBandsStrategyDefinition,
   SupportResistanceStrategyDefinition,
+  MacdStrategyDefinition,
   SingleStrategyDefinition,
   CompositeStrategyDefinition,
   ExecutableStrategyDefinition,
