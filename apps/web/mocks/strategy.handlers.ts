@@ -141,6 +141,15 @@ export const strategyHandlers = [
     return HttpResponse.json({ items, totalCount: items.length });
   }),
 
+  http.get('/api/strategies/:id', ({ params }) => {
+    const id = paramId(params.id);
+    const current = library.find((item) => item.id === id);
+    if (!current) {
+      return errorResponse(404, 'NOT_FOUND', 'That strategy is no longer in your library.');
+    }
+    return HttpResponse.json({ ...current, recentRuns: [] });
+  }),
+
   http.post('/api/strategies', async ({ request }) => {
     const input = createStrategyInputSchema.safeParse(await request.json());
     if (!input.success) {
@@ -171,6 +180,7 @@ export const strategyHandlers = [
       voteMethod: null,
       weights: null,
       lastRunSummary: null,
+      executableDefinition: input.data.executableDefinition ?? null,
     };
     library.unshift(item);
     return HttpResponse.json(item, { status: 201 });
@@ -232,6 +242,7 @@ export const strategyHandlers = [
       rules: input.data.rules,
       version: bumpPatchVersion(current.version),
       updatedAt: nowStamp(),
+      executableDefinition: input.data.executableDefinition ?? current.executableDefinition ?? null,
     };
     library[index] = updated;
     return HttpResponse.json(updated);
@@ -265,6 +276,23 @@ export const strategyHandlers = [
     return HttpResponse.json(copy, { status: 201 });
   }),
 
+  http.post('/api/strategies/:id/signal-source', ({ params }) => {
+    const id = paramId(params.id);
+    const index = library.findIndex((item) => item.id === id);
+    const current = library[index];
+    if (!current) {
+      return errorResponse(404, 'NOT_FOUND', 'That strategy is no longer in your library.');
+    }
+    const stamp = nowStamp();
+    library = library.map((item) =>
+      item.id === id
+        ? { ...item, isSignalSource: true, updatedAt: stamp }
+        : { ...item, isSignalSource: false },
+    );
+    const updated = library[index];
+    return HttpResponse.json(updated ?? { ...current, isSignalSource: true, updatedAt: stamp });
+  }),
+
   http.delete('/api/strategies/:id', ({ params }) => {
     const id = paramId(params.id);
     const index = library.findIndex((item) => item.id === id);
@@ -274,7 +302,8 @@ export const strategyHandlers = [
     }
     deletedItems.set(id, { index, item: current });
     library = library.filter((item) => item.id !== id);
-    return HttpResponse.json({ deletedId: id });
+    const undoExpiresAt = new Date(Date.now() + 15_000).toISOString();
+    return HttpResponse.json({ deletedId: id, undoExpiresAt });
   }),
 
   http.post('/api/strategies/:id/restore', ({ params }) => {

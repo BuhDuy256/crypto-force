@@ -19,6 +19,9 @@
 // `onUnhandledFrame`, not `onUnhandledRequest` (apps/web/node_modules/msw/src/core/shared-options.ts).
 // The API answered 404 `NOT_FOUND`, so the non-composite case passed by accident. The server now
 // uses `onUnhandledFrame: 'error'`, and that case failed until the handlers existed.
+// Phase 5 MSW sync failures observed before handler updates: `GET /api/strategies/st-rsi-bb` and
+// the seeded completed run's trades endpoint failed as unhandled requests, and reading the seeded
+// completed run advanced an unrelated active run so the conflict check got 201 instead of 409.
 import type {
   BacktestResultSummary,
   BacktestRun,
@@ -28,6 +31,9 @@ import type {
 import {
   backtestRunDetailSchema,
   backtestRunListResponseSchema,
+  backtestTradesPageSchema,
+  deleteStrategyResponseSchema,
+  strategyDetailResponseSchema,
   strategyLibraryItemSchema,
   strategyListResponseSchema,
   strategyPreviewResponseSchema,
@@ -159,6 +165,18 @@ async function readLibrary(): Promise<StrategyLibraryItem[]> {
 
 async function readItem(response: Response): Promise<StrategyLibraryItem> {
   return strategyLibraryItemSchema.parse(await response.json());
+}
+
+async function readDetail(response: Response) {
+  return strategyDetailResponseSchema.parse(await response.json());
+}
+
+async function readDeleted(response: Response) {
+  return deleteStrategyResponseSchema.parse(await response.json());
+}
+
+async function readTradesPage(response: Response) {
+  return backtestTradesPageSchema.parse(await response.json());
 }
 
 async function readError(
@@ -358,5 +376,126 @@ describe('composite HTTP stubs', () => {
     expect(restored.blocks).toEqual(['MA', 'RSI']);
     expect(restored.voteMethod).toBe('weighted');
     expect(restored.weights).toEqual([0.5, 0.5]);
+  });
+
+  it('returns schema-valid strategy detail, delete undoExpiresAt, and single signal-source toggle', async () => {
+    const detailResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-rsi-bb`);
+    expect(detailResponse.status).toBe(200);
+    const detail = await readDetail(detailResponse);
+    expect(detail.id).toBe('st-rsi-bb');
+    expect(detail.recentRuns).toEqual([]);
+
+    const missingDetail = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-missing`);
+    expect(missingDetail.status).toBe(404);
+
+    const signalResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-rsi-bb/signal-source`, {
+      method: 'POST',
+    });
+    expect(signalResponse.status).toBe(200);
+    const signalItem = await readItem(signalResponse);
+    expect(signalItem.isSignalSource).toBe(true);
+
+    const deleteResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-macd`, {
+      method: 'DELETE',
+    });
+    expect(deleteResponse.status).toBe(200);
+    const deleted = await readDeleted(deleteResponse);
+    expect(deleted.deletedId).toBe('st-macd');
+    expect(Number.isNaN(Date.parse(deleted.undoExpiresAt))).toBe(false);
+  });
+});
+
+describe('backtest HTTP stubs', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    Object.defineProperty(globalThis, 'location', {
+      configurable: true,
+      value: new URL(REQUEST_ORIGIN),
+    });
+    const [{ setupServer }, { strategyHandlers }, { backtestHandlers }] = await Promise.all([
+      import('msw/node'),
+      import('./strategy.handlers'),
+      import('./backtest.handlers'),
+    ]);
+    server = setupServer(...strategyHandlers, ...backtestHandlers);
+    server.listen({ onUnhandledFrame: 'error' });
+  });
+
+  afterEach(() => {
+    server?.close();
+    server = undefined;
+    if (originalLocation) {
+      Object.defineProperty(globalThis, 'location', originalLocation);
+    } else {
+      Reflect.deleteProperty(globalThis, 'location');
+    }
+  });
+
+  it('serves paginated trades for completed runs and 404 for unknown run IDs', async () => {
+    const page2Response = await fetch(
+      `${REQUEST_ORIGIN}/api/backtests/R-1042/trades?page=2&pageSize=25`,
+    );
+    expect(page2Response.status).toBe(200);
+    const page2 = await readTradesPage(page2Response);
+    expect(page2.page).toBe(2);
+    expect(page2.pageSize).toBe(25);
+    expect(page2.total).toBe(178);
+    expect(page2.items).toHaveLength(25);
+    expect(page2.items[0]?.index).toBe(26);
+    expect(page2.items[24]?.index).toBe(50);
+
+    const lastPageResponse = await fetch(
+      `${REQUEST_ORIGIN}/api/backtests/R-1042/trades?page=8&pageSize=25`,
+    );
+    expect(lastPageResponse.status).toBe(200);
+    const lastPage = await readTradesPage(lastPageResponse);
+    expect(lastPage.items).toHaveLength(3);
+    expect(lastPage.items[0]?.index).toBe(176);
+
+    const missingResponse = await fetch(
+      `${REQUEST_ORIGIN}/api/backtests/R-9999/trades?page=1&pageSize=10`,
+    );
+    expect(missingResponse.status).toBe(404);
+  });
+
+  it('does not advance an active run when reading a different completed run detail', async () => {
+    const createResponse = await fetch(`${REQUEST_ORIGIN}/api/backtests`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        pair: 'BTCUSDT',
+        timeframe: '5m',
+        from: '2025-05-01',
+        to: '2025-05-15',
+        capitalUsd: 100,
+        strategyName: 'MA Crossover',
+        strategyId: null,
+        feePercent: 0.08,
+        slippageBps: 5,
+      }),
+    });
+    expect(createResponse.status).toBe(201);
+
+    for (let read = 0; read < 4; read += 1) {
+      const completedDetail = await fetch(`${REQUEST_ORIGIN}/api/backtests/R-1042`);
+      expect(completedDetail.status).toBe(200);
+    }
+
+    const conflictResponse = await fetch(`${REQUEST_ORIGIN}/api/backtests`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        pair: 'BTCUSDT',
+        timeframe: '5m',
+        from: '2025-05-01',
+        to: '2025-05-15',
+        capitalUsd: 100,
+        strategyName: 'MA Crossover',
+        strategyId: null,
+        feePercent: 0.08,
+        slippageBps: 5,
+      }),
+    });
+    expect(conflictResponse.status).toBe(409);
   });
 });

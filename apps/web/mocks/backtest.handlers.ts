@@ -63,27 +63,31 @@ function nextRunId(): string {
   return `R-${highest + 1}`;
 }
 
+function advanceRun(run: BacktestRun): void {
+  if (run.status !== 'running') return;
+  const next = run.progressPercent + 35;
+  if (next < 100) {
+    run.progressPercent = next;
+    return;
+  }
+  run.progressPercent = 100;
+  run.endedAt = nowStamp();
+  const listingDate = LISTING_DATES[run.pair];
+  if (run.from < listingDate) {
+    run.status = 'failed';
+    run.resultLabel = 'Failed · no candles for that period';
+    run.failureReason = `Binance has no ${run.pair} candles before ${displayDate(listingDate)}, when the pair was listed. Pick a start date on or after that day.`;
+    return;
+  }
+  run.status = 'completed';
+  const result = createMockRunResult(run.feePercent, run.slippageBps);
+  run.resultLabel = formatResultLabel(result);
+  run.failureReason = null;
+}
+
 function advanceActiveRuns(): void {
   for (const run of runs) {
-    if (run.status !== 'running') continue;
-    const next = run.progressPercent + 35;
-    if (next < 100) {
-      run.progressPercent = next;
-      continue;
-    }
-    run.progressPercent = 100;
-    run.endedAt = nowStamp();
-    const listingDate = LISTING_DATES[run.pair];
-    if (run.from < listingDate) {
-      run.status = 'failed';
-      run.resultLabel = 'Failed · no candles for that period';
-      run.failureReason = `Binance has no ${run.pair} candles before ${displayDate(listingDate)}, when the pair was listed. Pick a start date on or after that day.`;
-      continue;
-    }
-    run.status = 'completed';
-    const result = createMockRunResult(run.feePercent, run.slippageBps);
-    run.resultLabel = formatResultLabel(result);
-    run.failureReason = null;
+    advanceRun(run);
   }
 }
 
@@ -123,13 +127,31 @@ export const backtestHandlers = [
     return HttpResponse.json({ run: activeRun });
   }),
 
-  http.get('/api/backtests/:id', ({ params }) => {
-    advanceActiveRuns();
+  http.get('/api/backtests/:id/trades', ({ params, request }) => {
     const id = paramId(params.id);
     const run = runs.find((entry) => entry.id === id);
     if (!run) {
       return errorResponse(404, 'NOT_FOUND', 'That backtest run does not exist.');
     }
+    const url = new URL(request.url);
+    const rawPage = Number(url.searchParams.get('page') ?? '1');
+    const rawPageSize = Number(url.searchParams.get('pageSize') ?? '10');
+    const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+    const pageSize = Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : 10;
+    const allTrades =
+      run.status === 'completed' ? createMockRunResult(run.feePercent, run.slippageBps).trades : [];
+    const start = (page - 1) * pageSize;
+    const items = allTrades.slice(start, start + pageSize);
+    return HttpResponse.json({ items, page, pageSize, total: allTrades.length });
+  }),
+
+  http.get('/api/backtests/:id', ({ params }) => {
+    const id = paramId(params.id);
+    const run = runs.find((entry) => entry.id === id);
+    if (!run) {
+      return errorResponse(404, 'NOT_FOUND', 'That backtest run does not exist.');
+    }
+    advanceRun(run);
     return HttpResponse.json(toDetail(run));
   }),
 

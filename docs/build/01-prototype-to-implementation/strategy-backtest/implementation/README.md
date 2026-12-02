@@ -51,7 +51,9 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 - **Accounting invariance under fee and slippage:** Check that every completed run obeys `grossPnl - totalFee - totalSlippage = netPnl` within defined tolerance. Owned by Phase 3.
 - **Immutable run snapshot isolation:** Check that editing, renaming, or deleting a Strategy Library item never changes stored run rules, version, or replay results. Owned by Phase 5.
 - **Concurrent run guard and cancellation race:** Check that a second manual backtest triggers the active-run conflict flow. Check that cancelling a finishing job leaves a consistent terminal state. Owned by Phase 5.
-- **API event-loop isolation under backtest load:** Check that running concurrent backtest jobs inside `worker_threads` keeps API HTTP p95 latency and event-loop lag within target thresholds. Owned by Phase 6.
+- **API event-loop isolation under backtest load:** Check that running 8 concurrent 100,800-candle backtest jobs inside `worker_threads` keeps API HTTP p95 latency under 500 ms and API event-loop lag p95 under 50 ms (`QA-19`, `QA-04`, `QA-07`). Owned by Tasks 43 and 44.
+- **Zero-core-edit plugin extensibility (`QA-01`):** Check that adding `macdStrategy` runs in single, composite, and worker-thread backtests with zero edits to backtester, combiner, evaluator, worker, API, or web layers. Owned by Task 41.
+- **Pure engine CPU throughput (`QA-18`):** Check that 100,000-candle runs stay under 1,000 ms at p95 inside one worker thread with 100% determinism and accounting invariance within `1e-6`. Owned by Task 42.
 - **Exit-signal precedence and zero look-ahead in `rule_set`:** Check that `pendingExitSignal` closes an open trade before `pendingSignal`, blocks same-side reopen on the same open, and ignores future candles (`ADR-015`, `ADR-020`). Owned by Task 36.
 - **Strict Zod gate and prompt-injection defense for River AI:** Check that invalid LLM JSON fails after at most one repair retry with `502 PREVIEW_INVALID_RESPONSE`, missing `RIVER_API_KEY` returns `503 PREVIEW_PROVIDER_UNAVAILABLE`, and untrusted source text never bypasses the four supported indicators (`ADR-021`, `SE-99` to `SE-101`). Owned by Tasks 37 and 38.
 - **UI save blocking and `Not converted` visibility:** Check that Strategy Engine displays `Not converted` items (`SE-39`), shows `(assumed)` only when assumed (`SE-05`), and disables Save when entry or exit validation fails (`SE-41`, `SE-42`). Owned by Tasks 39 and 40.
@@ -70,7 +72,7 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 | 4     | Persistence, API, and Async Worker Design        | Done    | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md`. Define versioned library tables, immutable run snapshots, REST endpoints, WebSocket progress events, run state transitions, cooperative cancellation, authorization limits, observability fields, and integration test scenarios.                                                                                                                                                                                                                                                                                               |
 | 5     | Backend, Worker, and End-to-End Integration      | Done    | Write failing integration and contract tests first. Implement Drizzle migrations, Strategy Library API, historical candle loader, `pg-boss` queue producer, `apps/worker` job handler using `worker_threads`, and WebSocket progress notifications. Connect `apps/web` to real APIs and WebSocket events and pass Playwright E2E tests.                                                                                                                                                                                                                                                                                                         |
 | 5b    | AI Strategy Generation and Rule-Set Engine       | Done    | Approve and implement `rule_set` AND/OR conditions plus dedicated `exitSignals` in `packages/engine` (`ADR-015`, `ADR-020`, `ENGINE_VERSION = '1.1.0'`). Integrate River AI (`POST /v1/chat/completions` via Node `fetch`, `ADR-021`) behind strict Zod validation and a shared 60-second deadline with `SafeUrlFetcher`. Update Strategy Engine UI for real AI previews, `Not converted` items (`SE-39`), conditional `(assumed)` labels (`SE-05`), and save blocking (`SE-41`, `SE-42`), then pass both deterministic fault-injection E2E tests and live River AI API + Playwright E2E tests (`RIVER_LIVE_TEST=true`). |
-| 6     | Extensibility Proof, Benchmarks, and CV Evidence | Pending | Add a new plugin strategy (for example `MACDStrategy`) and prove zero edits to core backtester, evaluator, worker, and API layers. Run reproducible CPU throughput, concurrent job, and API isolation benchmarks. Record verified metrics in `cv-goal.md` and write a demo guide.                                                                                                                                                                                                                                                                                                                                                               |
+| 6     | Extensibility Proof, Benchmarks, and CV Evidence | Active  | Add a new plugin strategy (`macdStrategy`) and prove zero edits to core backtester, combiner, evaluator, worker, API, and web layers (`QA-01`). Run reproducible CPU throughput (`QA-18`), 8-job concurrent API isolation (`QA-19`, `QA-04`), and fault isolation (`QA-07`) benchmarks. Record verified metrics in `cv-goal.md` and write `demo-guide.md`.                                                                                                                                                                                                                                                                                                 |
 
 ## Tasks
 
@@ -118,6 +120,11 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 38   | 5b    | Done      | [Strategy service River AI wiring and HTTP contract tests](plan/task-38-strategy-service-river-ai-wiring.md)            | [Task 38 report](reports/task-38-strategy-service-river-ai-wiring.md)        |
 | 39   | 5b    | Done      | [Strategy Engine UI for AI previews, Not converted, and save blocking](plan/task-39-web-ai-preview-and-validation-ui.md) | [Task 39 report](reports/task-39-web-ai-preview-and-validation-ui.md)        |
 | 40   | 5b    | Done      | [Full-stack Playwright E2E with River AI and Phase 5b exit](plan/task-40-phase5b-e2e-and-exit-verification.md)          | [Task 40 report](reports/task-40-phase5b-e2e-and-exit-verification.md)       |
+| 41   | 6     | Pending   | [MACD strategy plugin and extensibility proof](plan/task-41-macd-plugin-and-extensibility-proof.md)                     | Pending                                                                      |
+| 42   | 6     | Pending   | [Pure engine CPU throughput benchmark (`QA-18`)](plan/task-42-engine-cpu-throughput-benchmark.md)                       | Pending                                                                      |
+| 43   | 6     | Pending   | [Concurrent jobs and API isolation benchmark harness (`QA-19`)](plan/task-43-api-isolation-benchmark-harness.md)        | Pending                                                                      |
+| 44   | 6     | Pending   | [Run concurrent jobs and API isolation benchmark (`QA-19`, `QA-04`, `QA-07`)](plan/task-44-run-api-isolation-benchmark.md) | Pending                                                                   |
+| 45   | 6     | Pending   | [Verified CV evidence, demo guide, and Phase 6 exit](plan/task-45-cv-evidence-demo-guide-and-exit.md)                   | Pending                                                                      |
 
 ## Phase 1b Decisions
 
@@ -305,6 +312,29 @@ Each Phase 5 task (Tasks 21 to 34) finishes with these steps:
 
 Each Phase 5b task (Tasks 35 to 40) uses the same completion checklist as [Phase 5 completion step](#phase-5-completion-step).
 
+## Phase 6 Decisions and Execution
+
+**Status:** Proposed for product-owner approval before Task 41 starts.
+
+| Topic | Decision |
+| --- | --- |
+| Extensibility plugin (`QA-01`) | Implement `macdStrategy` (`kind: 'macd'`, `fastPeriod`, `slowPeriod`, `signalPeriod`, `signalMode: 'crossover' | 'histogram'`) in `packages/engine/src/strategies/macd.strategy.ts`, register it in `registry.ts`, and add `macdStrategySchema` to `packages/shared/src/schemas/engine.schema.ts`. Keep zero edits in `backtesting/`, `combinations/`, `evaluation/`, `apps/worker/src/`, `apps/api/src/`, and `apps/web/app/`. |
+| Benchmark harness location | Place all Phase 6 benchmark scripts in `apps/api/perf/strategy-backtest/`. This path matches existing `eslint.config.js` globs and resolves `pg`, `drizzle-orm`, `better-auth`, `ws`, `@crypto-force/shared`, and `@crypto-force/engine` with zero config edits. |
+| Pure engine benchmark (`QA-18`) | Generate deterministic seeded `50,000`-candle and `100,000`-candle datasets (`seed = 20261202`). Measure 5 warm-up plus 20 runs inside one persistent worker thread across all 6 single strategies (`ma_crossover`, `rsi`, `bollinger_bands`, `support_resistance`, `macd`, `rule_set`) and a 3-block weighted composite (`MA + RSI + Bollinger`). Record compiled cold-worker spawn overhead separately. |
+| Concurrent isolation benchmark (`QA-19`, `QA-04`, `QA-07`) | Run untouched production builds (`apps/api/dist/index.js` on `127.0.0.1:3097`, `apps/worker/dist/index.js` with `BACKTEST_WORKER_CONCURRENCY=8`, local kline stub on `127.0.0.1:3098`, dedicated DB `<POSTGRES_DB>_backtest_perf`). Measure API event-loop lag via a read-only `--import` preload (`monitorEventLoopDelay`). Compare 10-second Baseline vs 8 concurrent `100,800`-candle jobs across 3 runs (`r1` to `r3`), plus fault isolation (`QA-07`) and `/api/backtests/ws` progress delivery lag. |
+| Evidence storage and integrity | Store machine-readable artifacts under `docs/testing/evidence/strategy-backtest/` (`extensibility-macd.json`, `engine-throughput-v1/`, `api-isolation-v1/`). Record only measured values in `cv-goal.md` and `demo-guide.md`. Stop if any `QA-18`, `QA-19`, `QA-04`, or `QA-07` criterion fails instead of weakening thresholds. |
+
+**Build order:**
+
+1. **Extensibility proof (Task 41):** Add `macdStrategySchema` and `macdStrategy`, register it, pass engine and worker integration tests for single and composite MACD, and save diff proof in `extensibility-macd.json`.
+2. **Engine CPU throughput benchmark (Task 42):** Build and test the deterministic worker-thread benchmark harness, run 50k and 100k candle measurements, and save `engine-throughput-v1/` evidence.
+3. **Concurrent jobs and API isolation benchmark (Tasks 43 and 44):** Build and unit-test the event-loop probe, local kline stub, and isolation orchestrator, then run harness validation and three measured runs (`api-isolation-v1/`).
+4. **CV evidence, demo guide, and exit (Task 45):** Record measured metrics in `cv-goal.md`, write `demo-guide.md`, update stale Phase 6 references in `docs/architecture/`, and close Phase 6.
+
+### Phase 6 completion step
+
+Each Phase 6 task (Tasks 41 to 45) uses the same completion checklist as [Phase 5 completion step](#phase-5-completion-step).
+
 ## Next Phase
 
-- **Phase 6 (Extensibility Proof, Benchmarks, and CV Evidence):** Add a new plugin strategy (for example `MACDStrategy`) with zero edits to core engine, worker, or API layers, run reproducible CPU throughput and API isolation benchmarks, and record measured metrics in `cv-goal.md`.
+- Phase 6 is the final phase of this Strategy and Backtest implementation plan. Follow-up work (Discovery Search and Continuous Loop) belongs in a separate plan.
