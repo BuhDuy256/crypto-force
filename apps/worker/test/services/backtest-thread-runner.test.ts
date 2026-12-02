@@ -10,10 +10,10 @@
 //
 // How these tests run: `pnpm --filter @crypto-force/worker test -- test/services/backtest-thread-runner.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-27-worker-thread-engine-runner.md`,
+// `docs/build/feat/strategy-backtest/implementation/plan/task-27-worker-thread-engine-runner.md`,
 // Backtest rules BT-81, BT-83, BT-84, BT-85, BT-86, BT-97 and BT-98 in `docs/UCs/backtest.md`,
 // and ADR-018 in `docs/architecture/30-decisions.md`. Mutation evidence is in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-27-worker-thread-engine-runner.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-27-worker-thread-engine-runner.md`.
 import type {
   EngineBacktestConfig,
   EngineCandle,

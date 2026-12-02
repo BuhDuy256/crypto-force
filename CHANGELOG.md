@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Landing idea handoff (`Landing → Auth → Strategy Engine`): lưu ý tưởng trong trình duyệt, hiện thông báo riêng trên Auth, điền sẵn và ưu tiên hơn nháp trên Strategy Engine, xóa sau lần preview đầu tiên hoặc khi Sign out.
 - Bằng chứng CV đã kiểm chứng (`cv-goal.md`), hướng dẫn demo đầy đủ (`demo-guide.md`) và cập nhật trạng thái triển khai Phase 6 trên tài liệu kiến trúc `11-strategy.md` và `13-backtesting.md`.
 - Bằng chứng benchmark 8 job backtest đồng thời và cô lập API (`docs/testing/evidence/strategy-backtest/api-isolation-v1/`): cả 3 lượt đạt `QA-19`, `QA-04` và `QA-07` (API HTTP p95 trung vị `260,08 ms`, event-loop lag p95 `34,77 ms`, wall time `7,59 s`, `0` lỗi 5xx, `0` sai lệch dữ liệu).
 - Harness benchmark thông lượng CPU thuần của backtest engine (`apps/api/perf/strategy-backtest/`) chạy trong worker thread cho 50.000 và 100.000 nến trên 7 strategy kèm cold-spawn overhead và bằng chứng `engine-throughput-v1` (toàn bộ 7 strategy đạt `QA-18` với p95 415–861 ms, tất định 100%, sai số kế toán `<= 1.46e-10`).
@@ -13,7 +14,6 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 - Provider trích xuất strategy qua River AI (`apps/api/src/providers/strategy/river-strategy-extractor.ts`): gọi `POST /v1/chat/completions` bằng Node `fetch`, bọc thẻ chống prompt injection, cắt nguồn 12.000 ký tự, kiểm Zod strict kèm tối đa 1 lần retry sửa lỗi và bộ test offline + live River AI (`RIVER_LIVE_TEST=true`).
 - Engine thuần (`packages/engine`): thêm plugin `ruleSetStrategy` (cây điều kiện AND/OR độ sâu 2 trên MA, RSI, Bollinger Bands, Support/Resistance), hỗ trợ tín hiệu thoát riêng `generateExitSignals` trong `simulateTrades` (chặn mở lại cùng chiều trên cùng nến) và nâng `ENGINE_VERSION` lên `1.1.0`.
 - Contract Zod dùng chung trong `packages/shared` cho strategy `rule_set` AND/OR, `EngineExitSignal`, metadata preview AI (`notConverted`, `canSave`, cờ assumed) và biến môi trường River AI (`RIVER_API_KEY`, `RIVER_BASE_URL`, `RIVER_MODEL`).
-- Thiết kế và kế hoạch Phase 5b cho tạo strategy bằng River AI, plugin `rule_set` AND/OR với tín hiệu thoát riêng (`ADR-015`, `ADR-020`, `ADR-021`) và bộ test tích hợp/E2E chạy API River AI thật.
 - Bộ kiểm thử E2E Playwright toàn ngăn xếp cho Strategy Engine, Composite Builder, Library, Backtest, WebSocket tiến độ, drift snapshot và bảo vệ Sign out, gồm River AI stub tiêm lỗi cục bộ (`503`/`502`/`422`/`missing_exit`) và bộ E2E chạy API River AI thật (`RIVER_LIVE_TEST=true`).
 - Strategy Library và Backtest: 12 endpoint Strategy/Composite và 6 endpoint Backtest sau `requireSession`, kiểm body/query/UUID bằng Zod, trả `activeRun` cho 409 và `X-Retry-After` cho 429, đặt `no-store` và ghi log theo route template.
 - Strategy Library: dịch vụ rate limit theo tài khoản cho bucket `preview` và `backtest` (10 request một phút, khóa `api:` tách khỏi khóa Better Auth) và dịch vụ Strategy/Composite áp giới hạn, chuẩn hóa weight, đặt tên composite tự động và ánh xạ lỗi repository/fetch sang HTTP.
@@ -26,11 +26,11 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 - Market Data: REST tải lịch sử và cập nhật trực tiếp qua WebSocket, có cache theo pair/timeframe, chia sẻ subscription và phục hồi sau lỗi.
 - Thiết kế backend Strategy Library và Backtest (`20`–`23`, `ADR-016`–`ADR-019`): schema versioned/snapshot, khóa 1 run đang chạy, REST & `/api/backtests/ws`, cổng `pg-boss`/`LISTEN/NOTIFY` + `worker_threads` và chống SSRF cho Import URL.
 - Pure Strategy & Backtest Engine (`packages/engine`, `packages/shared`): chỉ báo không I/O, 4 plugin strategy MVP, `StrategyRegistry`, composite combiner (Majority/Weighted), trade simulator tất định, evaluator với công thức Score và tài liệu kiến trúc `11`–`14` kèm `ADR-012`–`ADR-014`.
-- Strategy, Strategy Library và Backtest: màn Phase 1 chạy trên MSW stub, phủ draft, validation, xung đột run, chart kết quả và bảng trades. Use case đầy đủ, gap analysis độc lập và chỉ tiêu chất lượng `QA-18`/`QA-19` nằm trong `docs/UCs/`.
-- Composite Builder: chọn building block, Majority vote và Weighted, lưu và sửa composite, draft theo owner và edit context, cảnh báo bỏ thay đổi, mở từ Library và chuyển cấu hình hiện tại sang Backtest. Chạy trên MSW stub.
 - Auth bằng Better Auth: email/password, xác minh email, reset password, Google OAuth và cookie session. Email gửi qua Resend.
 
 ### Changed
+
+- Đổi thư mục tài liệu build từ `docs/build/01-prototype-to-implementation/` sang `docs/build/feat/`, cập nhật các liên kết và tạo khung tài liệu `discovery/implementation/` (`README.md`, `cv-goal.md`).
 
 - Tối ưu đường nóng Worker và API cho backtest đồng thời: warm `worker_threads` pool với `SharedArrayBuffer` zero-copy, tải nến song song có cache theo burst, downsample chuỗi chart `1.000` điểm, bỏ tra cứu session trùng và giới hạn inline trades trên `GET /api/backtests/:id` (`200` dòng).
 - UI Strategy Engine (`apps/web`): đổi nút sang `Analyze strategy`, hiển thị nhiều `longRules`, dòng `Exit`, mục `Not converted`, nhãn `(assumed)` có điều kiện, chặn `Save strategy` khi thiếu entry/exit (gồm trường hợp bỏ `Short` làm mất exit của `rule_set`) và đồng bộ fixture MSW.

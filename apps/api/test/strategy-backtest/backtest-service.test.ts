@@ -6,7 +6,7 @@
 // How these tests run:
 // `pnpm --filter @crypto-force/api test -- test/strategy-backtest/backtest-service.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-29-backtest-service.md`,
+// `docs/build/feat/strategy-backtest/implementation/plan/task-29-backtest-service.md`,
 // `docs/architecture/20-state-machine.md` (Vòng đời Backtest Run), the error table in
 // `docs/architecture/22-api-endpoints.md`, and BT-77, BT-85, BT-86, BT-112 in
 // `docs/UCs/backtest.md`.
@@ -27,7 +27,7 @@
 // without mapping, removing the conflict retry, removing the active-run read, using the request
 // name for a Library snapshot, and marking a built-in run as unsaved each made at least one test
 // fail. The commands and results are in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-29-backtest-service.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-29-backtest-service.md`.
 import { randomUUID } from 'node:crypto';
 import {
   backtestRunSchema,

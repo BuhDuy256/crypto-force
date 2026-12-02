@@ -23,10 +23,10 @@
 // never confirms ...`); and an `extractorStub` that rejects with `PREVIEW_PROVIDER_UNAVAILABLE`
 // (`returns AI rule_set preview ...` and `passes remaining 60s URL budget ...`). The product
 // mutants for Phase 5 routes are in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-30-strategy-and-backtest-http-routes.md`;
+// `docs/build/feat/strategy-backtest/implementation/reports/task-30-strategy-and-backtest-http-routes.md`;
 // pre-implementation failures and the `extractorStub` double-fault for the four AI preview tests
 // are in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-38-strategy-service-river-ai-wiring.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-38-strategy-service-river-ai-wiring.md`.
 //
 // Expected values come from the endpoint tables in `docs/architecture/22-api-endpoints.md`,
 // ADR-021 in `docs/architecture/30-decisions.md`, SE-37 to SE-42, SE-49, SE-53, SE-99, SE-100,

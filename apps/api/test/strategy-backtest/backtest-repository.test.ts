@@ -6,11 +6,11 @@
 // How these tests run: `pnpm db:up`, then
 // `pnpm --filter @crypto-force/api test -- test/strategy-backtest/backtest-repository.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-26-backtest-repository.md`,
+// `docs/build/feat/strategy-backtest/implementation/plan/task-26-backtest-repository.md`,
 // `docs/architecture/21-database.md` (Backtest run constraints), `docs/architecture/20-state-machine.md`
 // (Vòng đời Backtest Run), ADR-017 in `docs/architecture/30-decisions.md`, and BT-11, BT-18, BT-25,
 // BT-28, BT-30, BT-85, BT-90 in `docs/UCs/backtest.md`. Mutation evidence is recorded in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-26-backtest-repository.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-26-backtest-repository.md`.
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 import pg from 'pg';

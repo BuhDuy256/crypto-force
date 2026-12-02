@@ -93,4 +93,4 @@ Mỗi lệnh đóng thỏa đồng thời hai bất biến bằng `float64` (tr�
 1. <a id="ref-1"></a>[Backtest](../UCs/backtest.md)
 2. <a id="ref-2"></a>[Architectural Decisions](30-decisions.md)
 3. <a id="ref-3"></a>[Quality Attributes](../UCs/quality-attributes.md)
-4. <a id="ref-4"></a>[Mục tiêu Kiến thức và CV cho Strategy và Backtest](../build/01-prototype-to-implementation/strategy-backtest/implementation/cv-goal.md)
+4. <a id="ref-4"></a>[Mục tiêu Kiến thức và CV cho Strategy và Backtest](../build/feat/strategy-backtest/implementation/cv-goal.md)

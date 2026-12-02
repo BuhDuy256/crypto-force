@@ -5,10 +5,10 @@
 //
 // How these tests run: `pnpm --filter @crypto-force/worker test -- test/services/candle-loader.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-24-ssrf-fetcher-and-candle-loader.md`
+// `docs/build/feat/strategy-backtest/implementation/plan/task-24-ssrf-fetcher-and-candle-loader.md`
 // and the Backtest rules BT-76, BT-77, BT-96 and BT-98 in `docs/UCs/backtest.md`. Mutation
 // evidence is in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-24-ssrf-fetcher-and-candle-loader.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-24-ssrf-fetcher-and-candle-loader.md`.
 import type { BacktestTimeframe, EngineCandle, MarketPair } from '@crypto-force/shared';
 import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';

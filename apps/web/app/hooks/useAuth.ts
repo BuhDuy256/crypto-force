@@ -12,6 +12,7 @@ import {
   signOut,
   signUpWithEmail,
 } from '~/api/auth';
+import { clearLandingIdea } from '~/utils/landing-idea';
 
 export { AuthRequestError } from '~/api/auth';
 
@@ -80,6 +81,7 @@ export function useSignOut(ownerId: string) {
           window.localStorage.removeItem(`cf.draftStrategy:${ownerId}`);
           window.localStorage.removeItem(`cf.draftComposite:${ownerId}`);
           window.localStorage.removeItem('cf.draftStrategy');
+          clearLandingIdea(window.localStorage);
         } catch {
           toast.error('Signed out, but browser draft storage could not be cleared.');
         }

@@ -5,7 +5,7 @@
 //
 // How these tests run: `pnpm --filter @crypto-force/worker test -- test/services/chart-series.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-44b-optimize-backtest-isolation-and-throughput.md`.
+// `docs/build/feat/strategy-backtest/implementation/plan/task-44b-optimize-backtest-isolation-and-throughput.md`.
 import { describe, expect, it } from 'vitest';
 import { downsampleSeries } from '../../src/services/chart-series';
 

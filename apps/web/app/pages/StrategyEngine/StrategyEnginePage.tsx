@@ -28,6 +28,7 @@ import {
   useStrategyList,
   useUpdateStrategy,
 } from '~/hooks/useStrategies';
+import { clearLandingIdea, readLandingIdea } from '~/utils/landing-idea';
 import {
   bumpPatchVersion,
   clearStrategyDraft,
@@ -292,7 +293,13 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   if (editSnapshot === null && currentItem !== null) setEditSnapshot(currentItem);
   const editItem = editSnapshot ?? currentItem;
 
+  const [initialLandingIdea] = useState<string | null>(() =>
+    editId === null ? readLandingIdea(window.localStorage) : null,
+  );
+  const [fromLanding, setFromLanding] = useState(initialLandingIdea !== null);
+
   const [initialDraft] = useState<StrategyDraftSnapshot | null>(() => {
+    if (initialLandingIdea !== null) return null;
     const draft = readStrategyDraft(window.localStorage, ownerId);
     return draft !== null && draft.editId === editId ? draft : null;
   });
@@ -316,7 +323,10 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
 
   const baseline = savedBaseline ?? (editItem === null ? emptyForm() : formFromItem(editItem));
   const draftForm = initialDraft === null ? null : formFromDraft(initialDraft);
-  const form = formOverride ?? (draftActive && draftForm !== null ? draftForm : baseline);
+  const landingForm =
+    initialLandingIdea === null ? null : { ...emptyForm(), prompt: initialLandingIdea };
+  const form =
+    formOverride ?? (draftActive && draftForm !== null ? draftForm : (landingForm ?? baseline));
   const derivedPreview = editItem === null ? null : previewFromItem(editItem);
   const preview = previewState === undefined ? derivedPreview : previewState;
   const saveValidation = preview === null ? null : parseDefinitionForSave(preview, form.hasShort);
@@ -376,6 +386,10 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
 
   function handleClear(): void {
     const previousPrompt = form.prompt;
+    if (fromLanding) {
+      clearLandingIdea(window.localStorage);
+      setFromLanding(false);
+    }
     patchForm({ prompt: '' });
     resetPreview();
     toast('Description cleared.', {
@@ -413,6 +427,10 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
     previewMutation.mutate(input, {
       onSuccess: (data) => {
         if (previewRequestId.current !== requestId) return;
+        if (fromLanding) {
+          clearLandingIdea(window.localStorage);
+          setFromLanding(false);
+        }
         setPreviewState(data);
         setJustSaved(false);
         setFormOverride((current) => {
@@ -507,6 +525,8 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
             });
 
       clearStrategyDraft(window.localStorage, ownerId);
+      clearLandingIdea(window.localStorage);
+      setFromLanding(false);
       setDraftActive(false);
       setDraftBannerVisible(false);
       setSavedBaseline(formFromItem(saved));
@@ -548,6 +568,18 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
           Strategy library ({totalCount})
         </Link>
       </div>
+
+      {fromLanding && editItem === null ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm"
+        >
+          <span className="flex-1">
+            We kept the idea you wrote on the home page. Select <strong>Analyze strategy</strong> to
+            review the generated rules before backtesting.
+          </span>
+        </div>
+      ) : null}
 
       {draftBannerVisible && initialDraft !== null ? (
         <div

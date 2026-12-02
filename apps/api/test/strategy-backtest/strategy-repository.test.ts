@@ -6,11 +6,11 @@
 // How these tests run: `pnpm db:up`, then
 // `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-repository.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-25-strategy-repository.md`,
+// `docs/build/feat/strategy-backtest/implementation/plan/task-25-strategy-repository.md`,
 // `docs/architecture/21-database.md` (Strategy Library constraints), ADR-016 in
 // `docs/architecture/30-decisions.md`, SL-07 in `docs/UCs/strategy-engine.md`, and the copy naming
 // in `docs/design/prototype/screens/Library.dc.html` (`uniqueName`). Mutation evidence is recorded in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-25-strategy-repository.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-25-strategy-repository.md`.
 import { randomUUID } from 'node:crypto';
 import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import pg from 'pg';

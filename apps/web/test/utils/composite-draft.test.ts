@@ -2,7 +2,7 @@
 // Runs in Vitest with an in-memory storage fake; no browser storage and no clock are needed.
 // Run with `pnpm --filter @crypto-force/web test -- test/utils/composite-draft.test.ts`.
 // Expected values come from the Task 12 file in
-// docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/.
+// docs/build/feat/strategy-backtest/implementation/plan/.
 // Faults run before this test passed: a no-op write failed the write/read assertion, a reader that
 // ignores the owner key returned the draft for the other owner, and a schema without the duplicate
 // block and weight length checks accepted the last two stored drafts.

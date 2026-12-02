@@ -282,8 +282,8 @@ Baseline độc lập, đối chiếu ngày 2026-11-28 và bổ sung ngày 2026-
 1. <a id="ref-1"></a>[Project Brief](sources/project-brief.md)
 2. <a id="ref-2"></a>[Backtest](../design/prototype/docs/requirements/backtest.md)
 3. <a id="ref-3"></a>W3C, _Web Content Accessibility Guidelines (WCAG) 2.2_, W3C Recommendation, 12/12/2024. <https://www.w3.org/TR/WCAG22/>
-4. <a id="ref-4"></a>[Strategy and Backtest Implementation Plan](../build/01-prototype-to-implementation/strategy-backtest/implementation/README.md)
-5. <a id="ref-5"></a>[Task 8 Report: Prototype Parity for Strategy Engine, Strategy Library, and Backtest](../build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-08-prototype-parity.md)
+4. <a id="ref-4"></a>[Strategy and Backtest Implementation Plan](../build/feat/strategy-backtest/implementation/README.md)
+5. <a id="ref-5"></a>[Task 8 Report: Prototype Parity for Strategy Engine, Strategy Library, and Backtest](../build/feat/strategy-backtest/implementation/reports/task-08-prototype-parity.md)
 6. <a id="ref-6"></a>[Workspace](../design/prototype/docs/requirements/workspace.md)
 7. <a id="ref-7"></a>Màn Backtest của prototype, [`Backtest.dc.html`](../design/prototype/screens/Backtest.dc.html)
 8. <a id="ref-8"></a>Màn Discovery của prototype, [`Discovery.dc.html`](../design/prototype/screens/Discovery.dc.html), handler actionsCfg.done và handoff.

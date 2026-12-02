@@ -10,7 +10,7 @@
 // SQL in the test. Each test inserts its own `user`; the foreign key cascade removes its rows.
 // Mutation evidence: removing an index, replacing SET NULL with CASCADE, or shortening the numeric
 // columns made every test in this file fail (the failures are in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-22-database-schema-and-migration.md`).
+// `docs/build/feat/strategy-backtest/implementation/reports/task-22-database-schema-and-migration.md`).
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';

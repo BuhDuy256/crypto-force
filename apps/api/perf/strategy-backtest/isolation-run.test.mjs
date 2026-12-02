@@ -6,7 +6,7 @@
  * the kline stub test; no database, no external network.
  * Run: `node --test apps/api/perf/strategy-backtest/isolation-run.test.mjs`
  * Expected results: derived from `docs/UCs/quality-attributes.md` (rows QA-04, QA-07, QA-19) and
- * `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-43-api-isolation-benchmark-harness.md`.
+ * `docs/build/feat/strategy-backtest/implementation/plan/task-43-api-isolation-benchmark-harness.md`.
  * Fault tested against double: disabling `endTime` filtering in `kline-stub.mjs` (`hi = rows.length`)
  * and returning HTTP 200 when `failPair` is armed caused the `startKlineStub` test to fail.
  */

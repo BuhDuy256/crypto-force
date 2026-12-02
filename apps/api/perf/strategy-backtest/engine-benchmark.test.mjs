@@ -5,7 +5,7 @@
  * Run: `node --test apps/api/perf/strategy-backtest/engine-benchmark.test.mjs`
  * Expected results: derived from
  * `docs/UCs/quality-attributes.md` (row QA-18: p95 < 1000 ms, >= 100,000 candles/s)
- * and `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-42-engine-cpu-throughput-benchmark.md`
+ * and `docs/build/feat/strategy-backtest/implementation/plan/task-42-engine-cpu-throughput-benchmark.md`
  * (deterministic summary hashes and accountingMaxDelta <= 1e-6).
  */
 import assert from 'node:assert/strict';

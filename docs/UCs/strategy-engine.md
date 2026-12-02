@@ -330,10 +330,10 @@ Baseline độc lập, đối chiếu ngày 2026-11-28:
 2. <a id="ref-2"></a>[Workspace](../design/prototype/docs/requirements/workspace.md)
 3. <a id="ref-3"></a>[Project Brief](sources/project-brief.md)
 4. <a id="ref-4"></a>Màn Strategy Engine của prototype, [`Strategy.dc.html`](../design/prototype/screens/Strategy.dc.html)
-5. <a id="ref-5"></a>[Task 8 Report: Prototype Parity for Strategy Engine, Strategy Library, and Backtest](../build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-08-prototype-parity.md)
+5. <a id="ref-5"></a>[Task 8 Report: Prototype Parity for Strategy Engine, Strategy Library, and Backtest](../build/feat/strategy-backtest/implementation/reports/task-08-prototype-parity.md)
 6. <a id="ref-6"></a>W3C, _Web Content Accessibility Guidelines (WCAG) 2.2_, W3C Recommendation, 12/12/2024. <https://www.w3.org/TR/WCAG22/>
 7. <a id="ref-7"></a>[Authentication](authentication.md)
 8. <a id="ref-8"></a>[Backtest](../design/prototype/docs/requirements/backtest.md)
-9. <a id="ref-9"></a>[Strategy and Backtest Implementation Plan](../build/01-prototype-to-implementation/strategy-backtest/implementation/README.md)
+9. <a id="ref-9"></a>[Strategy and Backtest Implementation Plan](../build/feat/strategy-backtest/implementation/README.md)
 10. <a id="ref-10"></a>Màn Discovery của prototype, [`Discovery.dc.html`](../design/prototype/screens/Discovery.dc.html), phần Composite builder và các handler.
-11. <a id="ref-11"></a>[Task 12 Report: Composite save, edit, and drafts](../build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-12-composite-save-edit-and-drafts.md)
+11. <a id="ref-11"></a>[Task 12 Report: Composite save, edit, and drafts](../build/feat/strategy-backtest/implementation/reports/task-12-composite-save-edit-and-drafts.md)

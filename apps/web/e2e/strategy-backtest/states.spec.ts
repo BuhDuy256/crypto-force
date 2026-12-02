@@ -7,7 +7,7 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 // project, port 5185, service workers blocked), so each request the screen needs is answered here.
 // Run with `playwright.strategy-backtest.config.ts`.
 // Expected text comes from the Phase 1 task files in
-// docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/.
+// docs/build/feat/strategy-backtest/implementation/plan/.
 // The delayed list responses produce the skeleton states; the 500 responses produce the alerts.
 // The preview double returns a suggested name, and the preview test checks that the Name field
 // shows it. A mutant run on 2026-11-28 that leaves the Name field empty made that test fail.

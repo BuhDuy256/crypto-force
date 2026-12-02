@@ -11,8 +11,8 @@
 // How these tests run: `pnpm db:up`, then
 // `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-service.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-28-strategy-and-rate-limit-services.md`,
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-38-strategy-service-river-ai-wiring.md`,
+// `docs/build/feat/strategy-backtest/implementation/plan/task-28-strategy-and-rate-limit-services.md`,
+// `docs/build/feat/strategy-backtest/implementation/plan/task-38-strategy-service-river-ai-wiring.md`,
 // the error table in `docs/architecture/22-api-endpoints.md`, ADR-021 in
 // `docs/architecture/30-decisions.md`, the rate-limit decision in
 // `docs/architecture/23-security.md`, and BT-66, SE-37 to SE-42, SE-69, and SE-99, SE-100 in
@@ -30,9 +30,9 @@
 // the list test. For the default AI extractor double (`createStrategyAiExtractorStub`), rejecting
 // with `PREVIEW_PROVIDER_UNAVAILABLE` broke `allows ten preview calls, rejects the eleventh, and
 // resets the window`. Results are in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-28-strategy-and-rate-limit-services.md`
+// `docs/build/feat/strategy-backtest/implementation/reports/task-28-strategy-and-rate-limit-services.md`
 // and
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-38-strategy-service-river-ai-wiring.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-38-strategy-service-river-ai-wiring.md`.
 import { randomUUID } from 'node:crypto';
 import type {
   CompositeInput,

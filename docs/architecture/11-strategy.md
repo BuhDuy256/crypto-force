@@ -92,4 +92,4 @@ Các module `combinations/`, `backtesting/` và `evaluation/` chỉ làm việc 
 3. <a id="ref-3"></a>[Backtest](../UCs/backtest.md)
 4. <a id="ref-4"></a>[Architectural Decisions](30-decisions.md)
 5. <a id="ref-5"></a>[Project Structure](../conventions/project-structure.md)
-6. <a id="ref-6"></a>[Mục tiêu Kiến thức và CV cho Strategy và Backtest](../build/01-prototype-to-implementation/strategy-backtest/implementation/cv-goal.md)
+6. <a id="ref-6"></a>[Mục tiêu Kiến thức và CV cho Strategy và Backtest](../build/feat/strategy-backtest/implementation/cv-goal.md)

@@ -6,7 +6,7 @@
 // http://localhost:3000 before loading them.
 // Run with `pnpm --filter @crypto-force/web test`. The composite HTTP cases follow the fixed case
 // table in
-// docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-10-composite-contracts-and-stubs.md.
+// docs/build/feat/strategy-backtest/implementation/plan/task-10-composite-contracts-and-stubs.md.
 // Strategy detail, delete `undoExpiresAt`, single signal-source toggle, `executableDefinition`,
 // paginated trades, and active-run conflict contracts follow `docs/architecture/22-api-endpoints.md`,
 // `docs/UCs/strategy-engine.md` (`SL-10`, `SL-22`), `docs/UCs/backtest.md` (`BT-18`), and the

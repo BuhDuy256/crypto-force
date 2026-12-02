@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 // worker, the same way apps/web/e2e/market-data/msw-smoke.spec.ts does. Only the auth session uses
 // an HTTP double. Run with `playwright.strategy-backtest.config.ts` (`msw` project, port 5186).
 // Expected values come from the Phase 1 task files in
-// docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/.
+// docs/build/feat/strategy-backtest/implementation/plan/.
 // The suggested name, the run title and meta, the finish toast, and the trade pages
 // (1–10 of 178, page 18) come from the prototype screens in docs/design/prototype/screens/.
 // The number in the suggested name follows the Duplicate naming rule in Library.dc.html; the

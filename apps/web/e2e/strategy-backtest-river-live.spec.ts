@@ -7,7 +7,7 @@
 // Run: `RIVER_LIVE_TEST=true pnpm --filter @crypto-force/web exec playwright test e2e/strategy-backtest-river-live.spec.ts`.
 // Expected behavior comes from `docs/UCs/strategy-engine.md` (`SE-04`, `SE-13`, `SE-37`, `SE-39`;
 // `SE-40` sets the 65 s assertion wait budget) and
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-40-phase5b-e2e-and-exit-verification.md`.
+// `docs/build/feat/strategy-backtest/implementation/plan/task-40-phase5b-e2e-and-exit-verification.md`.
 // Product mutant evidence (both failed on the targeted assertion, then passed after restore):
 // 1) hiding `notConverted` in `StrategyPreviewCard.tsx` failed Test 1 on heading `Not converted`;
 // 2) mapping `PREVIEW_NO_STRATEGY` to HTTP 500 in `strategy.service.ts` failed Test 2

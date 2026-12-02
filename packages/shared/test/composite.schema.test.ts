@@ -2,9 +2,9 @@
 // Runs in Node with Vitest. Run with `pnpm --filter @crypto-force/shared test`.
 // The 2 to 4 distinct blocks, one weight per block, 0 to 1 weight range, Weighted positive total,
 // Majority zero total, and strict-field rules come from the Interfaces in
-// docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-10-composite-contracts-and-stubs.md.
+// docs/build/feat/strategy-backtest/implementation/plan/task-10-composite-contracts-and-stubs.md.
 // The supported block list and the save normalization decision come from the Composite Builder
-// scope in docs/build/01-prototype-to-implementation/strategy-backtest/implementation/README.md.
+// scope in docs/build/feat/strategy-backtest/implementation/README.md.
 import { expect, test } from 'vitest';
 import {
   compositeInputSchema,

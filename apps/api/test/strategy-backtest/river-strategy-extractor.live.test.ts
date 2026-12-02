@@ -8,7 +8,7 @@
 // without printing `RIVER_API_KEY`.
 // How these tests run: `RIVER_LIVE_TEST=true pnpm --filter @crypto-force/api test -- test/strategy-backtest/river-strategy-extractor.live.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-37-river-ai-strategy-extractor.md`
+// `docs/build/feat/strategy-backtest/implementation/plan/task-37-river-ai-strategy-extractor.md`
 // and `docs/architecture/30-decisions.md` (ADR-015, ADR-021).
 import { runBacktest } from '@crypto-force/engine';
 import {

@@ -5,9 +5,9 @@
 //
 // How these tests run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/safe-url-fetcher.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-24-ssrf-fetcher-and-candle-loader.md`
+// `docs/build/feat/strategy-backtest/implementation/plan/task-24-ssrf-fetcher-and-candle-loader.md`
 // and `docs/architecture/23-security.md` (SE-40, SE-53; ADR-019). Mutation evidence is in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-24-ssrf-fetcher-and-candle-loader.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-24-ssrf-fetcher-and-candle-loader.md`.
 import { Readable } from 'node:stream';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import {

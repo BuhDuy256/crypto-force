@@ -2,7 +2,7 @@
 // Pure Zod unit test: no fake, database, network, or timer. Run with
 // `pnpm --filter @crypto-force/shared test`.
 // The event types and payload fields come from the Interfaces in
-// docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-21-shared-phase5-contracts.md
+// docs/build/feat/strategy-backtest/implementation/plan/task-21-shared-phase5-contracts.md
 // and from the Backtest WebSocket and queue bus design in docs/architecture/22-api-endpoints.md.
 import { expect, test } from 'vitest';
 import type { BacktestRun } from '../src/schemas/backtest.schema';

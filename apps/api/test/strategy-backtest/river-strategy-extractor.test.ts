@@ -11,7 +11,7 @@
 // status check, timeout timer, and `missingEntry`/`missingExit` handling all fail tests when mutated).
 // How these tests run: `pnpm --filter @crypto-force/api test -- test/strategy-backtest/river-strategy-extractor.test.ts`.
 // Expected values come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-37-river-ai-strategy-extractor.md`
+// `docs/build/feat/strategy-backtest/implementation/plan/task-37-river-ai-strategy-extractor.md`
 // and `docs/architecture/30-decisions.md` (ADR-015, ADR-021).
 import { describe, expect, it, vi } from 'vitest';
 import {

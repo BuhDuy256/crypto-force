@@ -9,8 +9,8 @@
 // Run: `pnpm --filter @crypto-force/web exec playwright test e2e/strategy-backtest-e2e.spec.ts`.
 // Expected behavior comes from `docs/UCs/strategy-engine.md` (`SE-04` to `SE-06`, `SE-13`,
 // `SE-14`, `SE-37` to `SE-39`, `SE-42`, `SE-99`, `SE-100`), `docs/UCs/backtest.md`,
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-34-phase5-e2e-and-exit-verification.md`,
-// and `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-40-phase5b-e2e-and-exit-verification.md`.
+// `docs/build/feat/strategy-backtest/implementation/plan/task-34-phase5-e2e-and-exit-verification.md`,
+// and `docs/build/feat/strategy-backtest/implementation/plan/task-40-phase5b-e2e-and-exit-verification.md`.
 // Pre-implementation failure evidence:
 // - Phase 5: before `e2e/server.ts` wired the Worker and local candle stub, all 6 tests failed
 //   with `connect ECONNREFUSED 127.0.0.1:3100`.

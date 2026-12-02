@@ -8,13 +8,13 @@
 // `apps/api/test/global-setup.ts`, declared in `vitest.config.ts`, rebuilds `<POSTGRES_DB>_test`
 // from `apps/api/drizzle/` before the run. `pg-boss` creates its own schema in that database.
 // Expected results come from
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/plan/task-23-queue-and-progress-bus-adapters.md`
+// `docs/build/feat/strategy-backtest/implementation/plan/task-23-queue-and-progress-bus-adapters.md`
 // and the strict event and payload contracts in
 // `packages/shared/src/schemas/backtest-realtime.schema.ts`. The pg-boss instance in the queue test
 // is a real program on the same queue, not a stub: it claims and completes the job so the adapter's
 // view of a finished job is observable.
 // Mutation evidence is in
-// `docs/build/01-prototype-to-implementation/strategy-backtest/implementation/reports/task-23-queue-and-progress-bus-adapters.md`.
+// `docs/build/feat/strategy-backtest/implementation/reports/task-23-queue-and-progress-bus-adapters.md`.
 import { randomUUID } from 'node:crypto';
 import type { BacktestBusEvent, BacktestJobPayload, BacktestJobQueue } from '@crypto-force/shared';
 import pg from 'pg';
