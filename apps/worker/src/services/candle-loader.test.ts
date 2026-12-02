@@ -14,6 +14,7 @@ import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
 import {
   createBinanceKlineBatchSource,
+  createCachedCandleBatchSource,
   loadHistoricalCandles,
   type CandleBatchSource,
 } from './candle-loader';
@@ -177,6 +178,93 @@ describe('historical candle loader', () => {
       ),
     ).toBe(true);
   });
+
+  it('loads ranges above two pages via bounded parallel batches in ascending open-time order', async () => {
+    let fetchCalls = 0;
+    const source: CandleBatchSource = {
+      fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
+        fetchCalls += 1;
+        return Promise.resolve(
+          candlesFrom(startTimeMs, Math.min(limit, expectedCount(startTimeMs, endTimeMs))),
+        );
+      },
+    };
+
+    const result = await load(source, {
+      fromDate: '2025-01-01',
+      toDate: '2025-01-03',
+      warmupCount: 0,
+    });
+
+    expect(fetchCalls).toBe(5);
+    expect(result.candles).toHaveLength(4_320);
+    expect(result.candles[0]?.openTime).toBe(Date.parse('2025-01-01T00:00:00.000Z'));
+    expect(result.candles.at(-1)?.openTime).toBe(Date.parse('2025-01-03T23:59:00.000Z'));
+    expect(
+      result.candles.every(
+        (candle, index) =>
+          index === 0 || candle.openTime === (result.candles[index - 1]?.openTime ?? 0) + STEP_MS,
+      ),
+    ).toBe(true);
+  });
+});
+
+function createCachedSource(source: CandleBatchSource) {
+  return createCachedCandleBatchSource({ source });
+}
+
+describe('burst-scoped cached candle batch source', () => {
+  it('deduplicates aligned buckets during a burst, isolates caller abort, and clears cache on endBurst', async () => {
+    let upstreamCalls = 0;
+    let releaseFirst: (() => void) | undefined;
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const source: CandleBatchSource = {
+      async fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
+        upstreamCalls += 1;
+        if (upstreamCalls === 1) await firstGate;
+        return candlesFrom(startTimeMs, Math.min(limit, expectedCount(startTimeMs, endTimeMs)));
+      },
+    };
+    const cached = createCachedSource(source);
+
+    cached.beginBurst();
+    const controller = new AbortController();
+    const firstPromise = cached.fetchKlineBatch({
+      pair: 'BTCUSDT',
+      timeframe: '1m',
+      startTimeMs: FROM_MS,
+      endTimeMs: FROM_MS + 10 * STEP_MS,
+      limit: 1_000,
+      signal: controller.signal,
+    });
+    const secondPromise = cached.fetchKlineBatch({
+      pair: 'BTCUSDT',
+      timeframe: '1m',
+      startTimeMs: FROM_MS + 2 * STEP_MS,
+      endTimeMs: FROM_MS + 12 * STEP_MS,
+      limit: 1_000,
+    });
+
+    controller.abort(new Error('caller cancelled'));
+    await expect(firstPromise).rejects.toThrow('caller cancelled');
+
+    releaseFirst?.();
+    const secondCandles = await secondPromise;
+    expect(secondCandles).toHaveLength(11);
+    expect(upstreamCalls).toBe(1);
+
+    cached.endBurst();
+    await cached.fetchKlineBatch({
+      pair: 'BTCUSDT',
+      timeframe: '1m',
+      startTimeMs: FROM_MS,
+      endTimeMs: FROM_MS + 10 * STEP_MS,
+      limit: 1_000,
+    });
+    expect(upstreamCalls).toBe(2);
+  });
 });
 
 function batchSource(fetch: typeof globalThis.fetch, timeoutMs = 1_000): CandleBatchSource {
@@ -268,6 +356,35 @@ describe('Binance kline batch source', () => {
         startTimeMs: 1_700_000_000_000,
         endTimeMs: 1_700_000_060_000,
         limit: 1_000,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('rejects rows with non-decimal price strings or more rows than limit', async () => {
+    const invalidPriceRow = [...KLINE_ROW];
+    invalidPriceRow[1] = 'NaN';
+    const invalidSource = batchSource(() => Promise.resolve(Response.json([invalidPriceRow])));
+
+    await expect(
+      invalidSource.fetchKlineBatch({
+        pair: 'BTCUSDT',
+        timeframe: '1m',
+        startTimeMs: 1_700_000_000_000,
+        endTimeMs: 1_700_000_060_000,
+        limit: 1_000,
+      }),
+    ).rejects.toThrow();
+
+    const oversizedSource = batchSource(() =>
+      Promise.resolve(Response.json([KLINE_ROW, KLINE_ROW])),
+    );
+    await expect(
+      oversizedSource.fetchKlineBatch({
+        pair: 'BTCUSDT',
+        timeframe: '1m',
+        startTimeMs: 1_700_000_000_000,
+        endTimeMs: 1_700_000_060_000,
+        limit: 1,
       }),
     ).rejects.toThrow();
   });

@@ -1,12 +1,12 @@
-// Behaviour of the Backtest worker-thread runner: it executes the pure engine in a
-// `worker_threads` worker, forwards monotonic progress, stops cooperatively through a
+// Behaviour of the Backtest worker-thread runner and warm thread pool: it executes the pure
+// engine in a `worker_threads` worker, forwards monotonic progress, stops cooperatively through a
 // `SharedArrayBuffer` flag when a cancel request arrives during the run, keeps a result that
-// finished before the cancel takes effect, and fails a run with `BACKTEST_TIMEOUT` after the
-// run timeout.
-// The tests run real Node worker threads. The timeout, forced-termination, and crash tests
-// replace the worker entry with an injected data URL that never posts a result, so no test
-// calls Binance or PostgreSQL. The report records the fault that made each test with the
-// injected entry fail.
+// finished before the cancel takes effect, fails a run with `BACKTEST_TIMEOUT` after the run
+// timeout, and replaces timed-out workers inside `createBacktestThreadPool`.
+// The tests run real Node worker threads. The timeout, forced-termination, pool-timeout, and
+// crash tests replace the worker entry with an injected data URL that never posts a result, so no
+// test calls Binance or PostgreSQL. Breaking `runTimeout` or `replenishIdle` makes those injected
+// double tests fail. The reports record the fault evidence.
 //
 // How these tests run: `pnpm --filter @crypto-force/worker test -- src/services/backtest-thread-runner.test.ts`.
 // Expected values come from
@@ -20,7 +20,7 @@ import type {
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
 import { describe, expect, it } from 'vitest';
-import { startBacktestThread } from './backtest-thread-runner';
+import { createBacktestThreadPool, startBacktestThread } from './backtest-thread-runner';
 
 const STEP_MS = 60_000;
 const START_TIME_MS = Date.parse('2025-01-01T00:00:00.000Z');
@@ -232,4 +232,76 @@ describe('startBacktestThread', () => {
     expect(outcome.code).toBe('BACKTEST_TIMEOUT');
     expect(outcome.workerThreadMs).toBeGreaterThanOrEqual(0);
   }, 15_000);
+});
+
+function createPool(size: number, workerEntryUrl?: URL) {
+  return createBacktestThreadPool({
+    size,
+    ...(workerEntryUrl === undefined ? {} : { workerEntryUrl }),
+  });
+}
+
+describe('createBacktestThreadPool', () => {
+  it('completes consecutive jobs through the thread pool and closes cleanly', async () => {
+    const pool = createPool(2);
+    try {
+      const first = await pool.run({
+        definition: DEFINITION,
+        config: CONFIG,
+        candles: syntheticCandles(600),
+        onProgress: () => {},
+      }).result;
+      const second = await pool.run({
+        definition: DEFINITION,
+        config: CONFIG,
+        candles: syntheticCandles(600),
+        onProgress: () => {},
+      }).result;
+
+      expect(first.status).toBe('completed');
+      expect(second.status).toBe('completed');
+      if (first.status === 'completed' && second.status === 'completed') {
+        expect(first.output.candleCount).toBe(580);
+        expect(second.output.candleCount).toBe(580);
+      }
+    } finally {
+      await pool.close();
+    }
+  }, 20_000);
+
+  it('terminates a timed-out pool worker inside the pool and replenishes capacity', async () => {
+    const slowThenFastEntryUrl = new URL(
+      `data:text/javascript,${encodeURIComponent("import { parentPort } from 'node:worker_threads'; parentPort.on('message', () => { setInterval(() => {}, 1000); });")}`,
+    );
+    const pool = createPool(1, slowThenFastEntryUrl);
+    try {
+      const timedOut = await pool.run({
+        definition: DEFINITION,
+        config: CONFIG,
+        candles: syntheticCandles(600),
+        onProgress: () => {},
+        timeoutMs: 50,
+      }).result;
+
+      expect(timedOut.status).toBe('failed');
+      if (timedOut.status === 'failed') {
+        expect(timedOut.code).toBe('BACKTEST_TIMEOUT');
+      }
+
+      const secondTimedOut = await pool.run({
+        definition: DEFINITION,
+        config: CONFIG,
+        candles: syntheticCandles(600),
+        onProgress: () => {},
+        timeoutMs: 50,
+      }).result;
+
+      expect(secondTimedOut.status).toBe('failed');
+      if (secondTimedOut.status === 'failed') {
+        expect(secondTimedOut.code).toBe('BACKTEST_TIMEOUT');
+      }
+    } finally {
+      await pool.close();
+    }
+  }, 20_000);
 });

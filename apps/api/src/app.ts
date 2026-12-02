@@ -51,19 +51,29 @@ function resourcePath(path: string): string | undefined {
   return undefined;
 }
 
+const cachedLogPaths = new WeakMap<Request, string>();
+
 function httpLogPath(req: Request): string {
+  const cached = cachedLogPaths.get(req);
+  if (cached !== undefined) return cached;
   const path = req.originalUrl.split('?')[0] ?? '';
+  let resolved: string;
   switch (path) {
     case '/api/health':
     case '/api/auth-config':
     case '/api/market-data/candles':
     case '/api/market-data/summary':
-      return path;
+      resolved = path;
+      break;
     default: {
-      if (path.startsWith('/api/auth/')) return '/api/auth/{*splat}';
-      return resourcePath(path) ?? '/unmatched';
+      resolved = path.startsWith('/api/auth/')
+        ? '/api/auth/{*splat}'
+        : (resourcePath(path) ?? '/unmatched');
+      break;
     }
   }
+  cachedLogPaths.set(req, resolved);
+  return resolved;
 }
 
 export function createApp({

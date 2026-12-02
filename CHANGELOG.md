@@ -6,7 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
-- Harness benchmark 8 job backtest đồng thời và cô lập API (`apps/api/perf/strategy-backtest/api-event-loop-probe.mjs`, `kline-stub.mjs`, `isolation-run.mjs`, `isolation-run.test.mjs`) phục vụ đo `QA-19`, `QA-04` và cô lập lỗi `QA-07`.
+- Bằng chứng benchmark 8 job backtest đồng thời và cô lập API (`docs/testing/evidence/strategy-backtest/api-isolation-v1/`): cả 3 lượt đạt `QA-19`, `QA-04` và `QA-07` (API HTTP p95 trung vị `260,08 ms`, event-loop lag p95 `34,77 ms`, wall time `7,59 s`, `0` lỗi 5xx, `0` sai lệch dữ liệu).
 - Harness benchmark thông lượng CPU thuần của backtest engine (`apps/api/perf/strategy-backtest/`) chạy trong worker thread cho 50.000 và 100.000 nến trên 7 strategy kèm cold-spawn overhead và bằng chứng `engine-throughput-v1` (toàn bộ 7 strategy đạt `QA-18` với p95 415–861 ms, tất định 100%, sai số kế toán `<= 1.46e-10`).
 - Plugin strategy `macdStrategy` (`packages/engine`, `packages/shared`) chạy đơn, composite và trong worker thread mà không sửa code lõi backtester, combiner, evaluator, worker, API hay web (`QA-01`), kèm bằng chứng `extensibility-macd.json`.
 - Provider trích xuất strategy qua River AI (`apps/api/src/providers/strategy/river-strategy-extractor.ts`): gọi `POST /v1/chat/completions` bằng Node `fetch`, bọc thẻ chống prompt injection, cắt nguồn 12.000 ký tự, kiểm Zod strict kèm tối đa 1 lần retry sửa lỗi và bộ test offline + live River AI (`RIVER_LIVE_TEST=true`).
@@ -31,10 +31,10 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Changed
 
+- Tối ưu đường nóng Worker và API cho backtest đồng thời: warm `worker_threads` pool với `SharedArrayBuffer` zero-copy, tải nến song song có cache theo burst, downsample chuỗi chart `1.000` điểm, bỏ tra cứu session trùng và giới hạn inline trades trên `GET /api/backtests/:id` (`200` dòng).
 - UI Strategy Engine (`apps/web`): đổi nút sang `Analyze strategy`, hiển thị nhiều `longRules`, dòng `Exit`, mục `Not converted`, nhãn `(assumed)` có điều kiện, chặn `Save strategy` khi thiếu entry/exit (gồm trường hợp bỏ `Short` làm mất exit của `rule_set`) và đồng bộ fixture MSW.
 - `StrategyService` và `apps/api/src/index.ts` dùng `StrategyAiExtractor` (River AI) cho `POST /api/strategies/preview` với ngân sách chung 60 giây, kiểm `canSave`/checks, mã lỗi `422`/`502`/`503`/`504` và log `strategy.preview_ai` không rò rỉ nội dung.
 - Strategy Library và Backtest dùng API thật, cập nhật tiến độ qua WebSocket, tải trades theo trang và xóa draft theo user khi Sign out.
-- UI Strategy Engine, Library, Composite và Backtest: hoàn thành Phase 1c (review UI trên ba kích thước và xử lý toàn bộ findings đã ghi nhận).
 - `pnpm check` gom typecheck, lint, kiểm ranh giới layer và export thừa, testware, tài liệu và formatting. CI chạy cùng bộ kiểm và integration test.
 
 ### Fixed

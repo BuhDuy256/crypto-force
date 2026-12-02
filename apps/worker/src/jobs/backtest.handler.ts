@@ -20,6 +20,7 @@ import type {
   StartBacktestThreadParams,
 } from '../services/backtest-thread-runner';
 import { loadHistoricalCandles, type CandleBatchSource } from '../services/candle-loader';
+import { downsampleSeries } from '../services/chart-series';
 
 export function createBacktestJobHandler({
   repository,
@@ -115,7 +116,15 @@ export function createBacktestJobHandler({
       if (outcome.status === 'completed') {
         changed = await repository.commitCompleted(
           run.id,
-          { engine: outcome.output, supportLevel, resistanceLevel, priceSeries },
+          {
+            engine: {
+              ...outcome.output,
+              equityCurve: downsampleSeries(outcome.output.equityCurve),
+            },
+            supportLevel,
+            resistanceLevel,
+            priceSeries,
+          },
           endedAt,
         );
         missingCandleCount = outcome.output.missingCandleCount;
@@ -221,23 +230,35 @@ export function createBacktestJobHandler({
       const closes = loaded.candles.map((candle) => candle.close);
       const ma20 = calculateSma(closes, 20);
       const ma50 = calculateSma(closes, 50);
-      priceSeries = loaded.candles
-        .map((candle, index) => ({
-          timeSec: Math.floor(candle.openTime / 1000),
-          open: candle.open,
-          high: candle.high,
-          low: candle.low,
-          close: candle.close,
-          volume: candle.volume,
-          ma20: ma20[index] ?? null,
-          ma50: ma50[index] ?? null,
-        }))
-        .filter((candle) => candle.timeSec * 1000 >= loaded.tradingStartTimeMs);
-      supportLevel = priceSeries.reduce(
-        (minimum, candle) => Math.min(minimum, candle.low),
-        Infinity,
-      );
-      resistanceLevel = priceSeries.reduce((maximum, candle) => Math.max(maximum, candle.high), 0);
+      const tradingIndices: number[] = [];
+      let minLow = Infinity;
+      let maxHigh = 0;
+      for (let index = 0; index < loaded.candles.length; index += 1) {
+        const candle = loaded.candles[index];
+        if (!candle || candle.openTime < loaded.tradingStartTimeMs) continue;
+        tradingIndices.push(index);
+        if (candle.low < minLow) minLow = candle.low;
+        if (candle.high > maxHigh) maxHigh = candle.high;
+      }
+      supportLevel = minLow;
+      resistanceLevel = maxHigh;
+      const sampledIndices = downsampleSeries(tradingIndices);
+      priceSeries = sampledIndices.flatMap((index) => {
+        const candle = loaded.candles[index];
+        if (!candle) return [];
+        return [
+          {
+            timeSec: Math.floor(candle.openTime / 1000),
+            open: candle.open,
+            high: candle.high,
+            low: candle.low,
+            close: candle.close,
+            volume: candle.volume,
+            ma20: ma20[index] ?? null,
+            ma50: ma50[index] ?? null,
+          },
+        ];
+      });
       logger.info(
         {
           event: 'backtest.candles_loaded',

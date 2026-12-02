@@ -123,7 +123,8 @@ Execute Phase 1b tasks in order after plan approval. Do not start Task N+1 until
 | 41   | 6     | Done      | [MACD strategy plugin and extensibility proof](plan/task-41-macd-plugin-and-extensibility-proof.md)                     | [Task 41 report](reports/task-41-macd-plugin-and-extensibility-proof.md)     |
 | 42   | 6     | Done      | [Pure engine CPU throughput benchmark (`QA-18`)](plan/task-42-engine-cpu-throughput-benchmark.md)                       | [Task 42 report](reports/task-42-engine-cpu-throughput-benchmark.md)         |
 | 43   | 6     | Done      | [Concurrent jobs and API isolation benchmark harness (`QA-19`)](plan/task-43-api-isolation-benchmark-harness.md)        | [Task 43 report](reports/task-43-api-isolation-benchmark-harness.md)         |
-| 44   | 6     | Pending   | [Run concurrent jobs and API isolation benchmark (`QA-19`, `QA-04`, `QA-07`)](plan/task-44-run-api-isolation-benchmark.md) | Pending                                                                   |
+| 44   | 6     | Done      | [Run concurrent jobs and API isolation benchmark (`QA-19`, `QA-04`, `QA-07`)](plan/task-44-run-api-isolation-benchmark.md) | [Task 44 report](reports/task-44-run-api-isolation-benchmark.md)             |
+| 44b  | 6     | Done      | [Optimize backtest worker throughput and API isolation hot paths](plan/task-44b-optimize-backtest-isolation-and-throughput.md) | [Task 44b report](reports/task-44b-optimize-backtest-isolation-and-throughput.md) |
 | 45   | 6     | Pending   | [Verified CV evidence, demo guide, and Phase 6 exit](plan/task-45-cv-evidence-demo-guide-and-exit.md)                   | Pending                                                                      |
 
 ## Phase 1b Decisions

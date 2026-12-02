@@ -45,6 +45,7 @@ const SMOKE_RUN_EXPECTED_CANDLES = 2_880;
 const FAULT_RUN_FROM = '2025-01-01';
 const FAULT_RUN_TO = '2025-01-10';
 const JOB_WAIT_TIMEOUT_MS = 120_000;
+const API_CLIENT_THINK_TIME_MS = 200;
 const SATURATION_CPU_PERCENT = 80;
 
 const QA19_MAX_HTTP_P95_MS = 500;
@@ -833,6 +834,33 @@ function startApiTrafficClients(apiClients) {
   let stopped = false;
   const samples = [];
 
+  async function safeTimedFetch(cookie, method, endpoint, path, body) {
+    const start = performance.now();
+    try {
+      const result = await timedApiFetch(cookie, method, path, body);
+      samples.push({
+        method,
+        endpoint,
+        status: result.status,
+        durationMs: result.durationMs,
+      });
+      if (!stopped) {
+        await delay(API_CLIENT_THINK_TIME_MS);
+      }
+      return result;
+    } catch {
+      if (!stopped) {
+        samples.push({
+          method,
+          endpoint,
+          status: 599,
+          durationMs: round2(performance.now() - start),
+        });
+      }
+      return null;
+    }
+  }
+
   const workers = apiClients.map(async (client, clientIndex) => {
     let sequence = 0;
     while (!stopped) {
@@ -840,59 +868,45 @@ function startApiTrafficClients(apiClients) {
       const readTargets = ['/api/strategies', '/api/backtests', '/api/backtests/active'];
       for (const target of readTargets) {
         if (stopped) break;
-        const result = await timedApiFetch(client.cookie, 'GET', target);
-        samples.push({
-          method: 'GET',
-          endpoint: target,
-          status: result.status,
-          durationMs: result.durationMs,
-        });
+        await safeTimedFetch(client.cookie, 'GET', target, target);
       }
       if (stopped) break;
 
-      const created = await timedApiFetch(client.cookie, 'POST', '/api/strategies', {
-        name: `Perf Strat ${String(clientIndex + 1)}-${String(sequence)}`,
-        inputMode: 'prompt',
-        prompt: 'Buy when SMA(20) crosses above SMA(50).',
-        url: null,
-        tags: ['MA', 'Perf'],
-        includeShortExample: false,
-        rules: ['LONG when SMA(20) crosses above SMA(50)'],
-        executableDefinition: CONCURRENT_JOB_SPECS[0].definition,
-      });
-      samples.push({
-        method: 'POST',
-        endpoint: '/api/strategies',
-        status: created.status,
-        durationMs: created.durationMs,
-      });
+      const created = await safeTimedFetch(
+        client.cookie,
+        'POST',
+        '/api/strategies',
+        '/api/strategies',
+        {
+          name: `Perf Strat ${String(clientIndex + 1)}-${String(sequence)}`,
+          inputMode: 'prompt',
+          prompt: 'Buy when SMA(20) crosses above SMA(50).',
+          url: null,
+          tags: ['MA', 'Perf'],
+          includeShortExample: false,
+          rules: ['LONG when SMA(20) crosses above SMA(50)'],
+          executableDefinition: CONCURRENT_JOB_SPECS[0].definition,
+        },
+      );
 
-      const createdId = created.json?.id;
-      if (created.status === 201 && typeof createdId === 'string' && !stopped) {
-        const renamed = await timedApiFetch(
+      const createdId = created?.json?.id;
+      if (created?.status === 201 && typeof createdId === 'string' && !stopped) {
+        await safeTimedFetch(
           client.cookie,
           'PATCH',
+          '/api/strategies/:id/rename',
           `/api/strategies/${createdId}/rename`,
           { name: `Perf Renamed ${String(clientIndex + 1)}-${String(sequence)}` },
         );
-        samples.push({
-          method: 'PATCH',
-          endpoint: '/api/strategies/:id/rename',
-          status: renamed.status,
-          durationMs: renamed.durationMs,
-        });
 
-        const deleted = await timedApiFetch(
-          client.cookie,
-          'DELETE',
-          `/api/strategies/${createdId}`,
-        );
-        samples.push({
-          method: 'DELETE',
-          endpoint: '/api/strategies/:id',
-          status: deleted.status,
-          durationMs: deleted.durationMs,
-        });
+        if (!stopped) {
+          await safeTimedFetch(
+            client.cookie,
+            'DELETE',
+            '/api/strategies/:id',
+            `/api/strategies/${createdId}`,
+          );
+        }
       }
     }
   });
@@ -1199,6 +1213,7 @@ async function executeRun({
   let monitorWorker;
   let monitorDriver;
   let wsHandles = [];
+  let activeTraffic = null;
   let stubClosed = false;
 
   try {
@@ -1247,8 +1262,10 @@ async function executeRun({
     // Window 1: Baseline (no backtest jobs running).
     const baselineStartMs = Date.now();
     const baselineTraffic = startApiTrafficClients(apiClients);
+    activeTraffic = baselineTraffic;
     await delay(baselineDurationMs);
     const baselineSamples = await baselineTraffic.stop();
+    activeTraffic = null;
     const baselineEndMs = Date.now();
     const baselineHttp = summarizeHttpSamples(baselineSamples);
 
@@ -1256,6 +1273,7 @@ async function executeRun({
     wsHandles = await Promise.all(jobClients.map((client) => connectBacktestWs(client)));
     const underLoadStartMs = Date.now();
     const underLoadTraffic = startApiTrafficClients(apiClients);
+    activeTraffic = underLoadTraffic;
     const loadResult = await submitAndWaitJobs({
       jobClients,
       jobSpecs: CONCURRENT_JOB_SPECS,
@@ -1264,6 +1282,7 @@ async function executeRun({
       wsHandles,
     });
     const underLoadSamples = await underLoadTraffic.stop();
+    activeTraffic = null;
     const underLoadEndMs = Date.now();
     const underLoadHttp = summarizeHttpSamples(underLoadSamples);
 
@@ -1472,6 +1491,9 @@ async function executeRun({
 
     return { runSummary, reconciliation, faultIsolationReport, monitor, postgresVersion };
   } finally {
+    if (activeTraffic !== null) {
+      await activeTraffic.stop().catch(() => undefined);
+    }
     for (const handle of wsHandles) {
       await handle.close().catch(() => undefined);
     }

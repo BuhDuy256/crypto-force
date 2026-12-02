@@ -314,7 +314,6 @@ export function createStrategyRepository(
         searchFilter,
       );
 
-      const [totalRow] = await db.select({ value: count() }).from(strategies).where(where);
       const items = await db
         .select(recordColumns)
         .from(strategies)
@@ -322,7 +321,7 @@ export function createStrategyRepository(
         .where(where)
         .orderBy(desc(strategies.updatedAt), asc(strategies.id));
 
-      return { items, totalCount: totalRow?.value ?? 0 };
+      return { items, totalCount: items.length };
     },
 
     findByIdForUser(userId, id) {

@@ -5,12 +5,34 @@ import type {
   EngineCandle,
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
+import { downsampleSeries } from './chart-series';
 
 interface BacktestWorkerData {
   definition: ExecutableStrategyDefinition;
   config: EngineBacktestConfig;
-  candles: EngineCandle[];
+  candles?: EngineCandle[];
+  packedCandles?: Float64Array;
   cancelBuffer: SharedArrayBuffer;
+}
+
+const FIELDS_PER_CANDLE = 7;
+
+function unpackCandles(packed: Float64Array): EngineCandle[] {
+  const count = Math.floor(packed.length / FIELDS_PER_CANDLE);
+  const candles: EngineCandle[] = new Array<EngineCandle>(count);
+  for (let index = 0; index < count; index += 1) {
+    const offset = index * FIELDS_PER_CANDLE;
+    candles[index] = {
+      openTime: packed[offset] ?? 0,
+      open: packed[offset + 1] ?? 0,
+      high: packed[offset + 2] ?? 0,
+      low: packed[offset + 3] ?? 0,
+      close: packed[offset + 4] ?? 0,
+      volume: packed[offset + 5] ?? 0,
+      isClosed: (packed[offset + 6] ?? 1) === 1,
+    };
+  }
+  return candles;
 }
 
 if (!parentPort) {
@@ -18,29 +40,48 @@ if (!parentPort) {
 }
 
 const port = parentPort;
-const { definition, config, candles, cancelBuffer } = workerData as BacktestWorkerData;
-const cancelFlag = new Int32Array(cancelBuffer);
 
-try {
-  const output = runBacktest(
-    { candles, strategy: definition, config },
-    {
-      shouldCancel: () => Atomics.load(cancelFlag, 0) === 1,
-      onProgress: (progressPercent) => {
-        port.postMessage({ type: 'progress', progressPercent });
+function executeBacktest(data: BacktestWorkerData): void {
+  const { definition, config, cancelBuffer } = data;
+  const candles =
+    data.packedCandles !== undefined ? unpackCandles(data.packedCandles) : (data.candles ?? []);
+  const cancelFlag = new Int32Array(cancelBuffer);
+
+  try {
+    const output = runBacktest(
+      { candles, strategy: definition, config },
+      {
+        shouldCancel: () => Atomics.load(cancelFlag, 0) === 1,
+        onProgress: (progressPercent) => {
+          port.postMessage({ type: 'progress', progressPercent });
+        },
       },
-    },
-  );
+    );
 
-  port.postMessage({ type: 'completed', output });
-} catch (error) {
-  if (error instanceof BacktestEngineError && error.code === 'CANCELLED') {
-    port.postMessage({ type: 'cancelled' });
-  } else {
     port.postMessage({
-      type: 'failed',
-      code: error instanceof BacktestEngineError ? error.code : 'ENGINE_ERROR',
-      message: error instanceof Error ? error.message : String(error),
+      type: 'completed',
+      output: {
+        ...output,
+        equityCurve: downsampleSeries(output.equityCurve),
+      },
     });
+  } catch (error) {
+    if (error instanceof BacktestEngineError && error.code === 'CANCELLED') {
+      port.postMessage({ type: 'cancelled' });
+    } else {
+      port.postMessage({
+        type: 'failed',
+        code: error instanceof BacktestEngineError ? error.code : 'ENGINE_ERROR',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
+}
+
+if (workerData !== null && workerData !== undefined) {
+  executeBacktest(workerData as BacktestWorkerData);
+} else {
+  port.on('message', (message: BacktestWorkerData) => {
+    executeBacktest(message);
+  });
 }

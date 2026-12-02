@@ -47,3 +47,5 @@ Read this file to find the execution report of each task in the Strategy and Bac
 | 41 | [MACD strategy plugin and extensibility proof](task-41-macd-plugin-and-extensibility-proof.md) |
 | 42 | [Pure engine CPU throughput benchmark (`QA-18`)](task-42-engine-cpu-throughput-benchmark.md) |
 | 43 | [Concurrent jobs and API isolation benchmark harness (`QA-19`)](task-43-api-isolation-benchmark-harness.md) |
+| 44 | [Run concurrent jobs and API isolation benchmark (`QA-19`, `QA-04`, `QA-07`)](task-44-run-api-isolation-benchmark.md) |
+| 44b | [Optimize backtest worker throughput and API isolation hot paths](task-44b-optimize-backtest-isolation-and-throughput.md) |

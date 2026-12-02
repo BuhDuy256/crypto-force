@@ -5,19 +5,18 @@
 // stay behind their ports, and this module returns the shared HTTP contracts unchanged.
 import type { BacktestTimeframe } from '@crypto-force/shared';
 import {
-  activeBacktestResponseSchema,
   backtestRunDetailSchema,
-  backtestRunListResponseSchema,
   backtestRunSchema,
   backtestResultSummarySchema,
-  engineBacktestOutputSchema,
   executableStrategyDefinitionSchema,
   backtestTradesPageSchema,
   type ActiveBacktestResponse,
   type BacktestBusEvent,
   type BacktestCandleRange,
+  type BacktestEquityPoint,
   type BacktestJobPayload,
   type BacktestJobQueue,
+  type BacktestPriceCandle,
   type BacktestProgressBus,
   type BacktestRun,
   type BacktestResultSummary,
@@ -45,6 +44,8 @@ import type { RateLimitService } from './rate-limit.service';
 export const DEFAULT_CANCEL_TIMEOUT_MS = 30_000;
 /** BT-77: the largest trading range the service accepts before it reads any candle. */
 export const MAX_BACKTEST_CANDLES = 500_000;
+/** Cap inline trades in `GET /api/backtests/:id`; full trade history uses paginated `/trades`. */
+const MAX_DETAIL_TRADES = 200;
 
 const DAY_MS = 86_400_000;
 
@@ -231,6 +232,92 @@ function candleRangeOf(row: BacktestRunRow): BacktestCandleRange | null {
   };
 }
 
+const backtestResultScalarSchema = backtestResultSummarySchema.omit({
+  priceSeries: true,
+  equityCurve: true,
+  trades: true,
+});
+
+function isPositiveFinite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+function isNonNegativeFinite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isNonPositiveFinite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value <= 0;
+}
+
+function isPositiveInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
+function isNullablePositiveFinite(value: unknown): value is number | null {
+  return value === null || isPositiveFinite(value);
+}
+
+function parseEquityCurveStrict(raw: unknown): BacktestEquityPoint[] | null {
+  if (!Array.isArray(raw) || raw.length < 2) return null;
+  const points: BacktestEquityPoint[] = new Array<BacktestEquityPoint>(raw.length);
+  for (let index = 0; index < raw.length; index += 1) {
+    const item: unknown = raw[index];
+    if (typeof item !== 'object' || item === null) return null;
+    const point = item as Record<string, unknown>;
+    if (
+      !isPositiveInt(point.timeMs) ||
+      !isNonNegativeFinite(point.accountValueUsd) ||
+      !isNonNegativeFinite(point.buyAndHoldUsd) ||
+      !isNonPositiveFinite(point.drawdownUsd)
+    ) {
+      return null;
+    }
+    const timeSec = Math.floor(point.timeMs / 1000);
+    if (!isPositiveInt(timeSec)) return null;
+    points[index] = {
+      timeSec,
+      accountValueUsd: point.accountValueUsd,
+      buyAndHoldUsd: point.buyAndHoldUsd,
+      drawdownUsd: point.drawdownUsd,
+    };
+  }
+  return points;
+}
+
+function parsePriceSeriesStrict(raw: unknown): BacktestPriceCandle[] | null {
+  if (!Array.isArray(raw) || raw.length < 2) return null;
+  const candles: BacktestPriceCandle[] = new Array<BacktestPriceCandle>(raw.length);
+  for (let index = 0; index < raw.length; index += 1) {
+    const item: unknown = raw[index];
+    if (typeof item !== 'object' || item === null) return null;
+    const candle = item as Record<string, unknown>;
+    if (
+      !isPositiveInt(candle.timeSec) ||
+      !isPositiveFinite(candle.open) ||
+      !isPositiveFinite(candle.high) ||
+      !isPositiveFinite(candle.low) ||
+      !isPositiveFinite(candle.close) ||
+      !isNonNegativeFinite(candle.volume) ||
+      !isNullablePositiveFinite(candle.ma20) ||
+      !isNullablePositiveFinite(candle.ma50)
+    ) {
+      return null;
+    }
+    candles[index] = {
+      timeSec: candle.timeSec,
+      open: candle.open,
+      high: candle.high,
+      low: candle.low,
+      close: candle.close,
+      volume: candle.volume,
+      ma20: candle.ma20,
+      ma50: candle.ma50,
+    };
+  }
+  return candles;
+}
+
 function resultOf(detail: BacktestRunDetailRow): BacktestResultSummary | null {
   const { run, series } = detail;
   if (run.status !== 'completed' || series === null) return null;
@@ -249,13 +336,14 @@ function resultOf(detail: BacktestRunDetailRow): BacktestResultSummary | null {
     run.netPnlUsd,
   ];
   if (required.some((value) => value === null)) return null;
-  const equity = engineBacktestOutputSchema.shape.equityCurve.safeParse(series.equityCurveJson);
-  if (!equity.success) return null;
+  const equityCurve = parseEquityCurveStrict(series.equityCurveJson);
+  const priceSeries = parsePriceSeriesStrict(series.priceSeriesJson);
+  if (equityCurve === null || priceSeries === null) return null;
   const total = Number(run.totalTrades);
   const fee = Number(run.totalFeeUsd);
   const slippage = Number(run.totalSlippageUsd);
   const gross = Number(run.grossPnlUsd);
-  const parsed = backtestResultSummarySchema.safeParse({
+  const parsed = backtestResultScalarSchema.safeParse({
     netReturnUsd: Number(run.netReturnUsd),
     netReturnPercent: Number(run.netReturnPercent),
     maxDrawdownUsd: Number(run.maxDrawdownUsd),
@@ -278,31 +366,25 @@ function resultOf(detail: BacktestRunDetailRow): BacktestResultSummary | null {
     profitFactor: run.profitFactor === null ? null : Number(run.profitFactor),
     sharpeRatio: run.sharpeRatio === null ? null : Number(run.sharpeRatio),
     assumptions: series.assumptionsJson,
-    priceSeries: series.priceSeriesJson,
-    equityCurve: equity.data.map((point) => ({
-      timeSec: Math.floor(point.timeMs / 1000),
-      accountValueUsd: point.accountValueUsd,
-      buyAndHoldUsd: point.buyAndHoldUsd,
-      drawdownUsd: point.drawdownUsd,
-    })),
-    trades: [],
   });
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? { ...parsed.data, priceSeries, equityCurve, trades: [] } : null;
 }
 
 function toRunDetail(detail: BacktestRunDetailRow): BacktestRunDetail {
   const { run } = detail;
   const candleRange = candleRangeOf(run);
   const definition = executableStrategyDefinitionSchema.safeParse(run.executableDefinitionSnapshot);
-  return backtestRunDetailSchema.parse({
+  const result = resultOf(detail);
+  const base = backtestRunDetailSchema.parse({
     ...toBacktestRun(run),
     drift: detail.drift,
-    result: resultOf(detail),
+    result: null,
     executableDefinition: definition.success ? definition.data : null,
     engineVersion: run.engineVersion,
     currentEngineVersion: ENGINE_VERSION,
     ...(candleRange === null ? {} : { candleRange }),
   });
+  return { ...base, result };
 }
 
 function pad2(value: number): string {
@@ -562,12 +644,12 @@ export function createBacktestService({
 
     async listRuns(userId, filters) {
       const rows = await backtestRepository.listByUser(userId, filters);
-      return backtestRunListResponseSchema.parse({ runs: rows.map(toBacktestRun) });
+      return { runs: rows.map(toBacktestRun) };
     },
 
     async getActiveRun(userId) {
       const row = await backtestRepository.findActiveByUser(userId);
-      return activeBacktestResponseSchema.parse({ run: row === null ? null : toBacktestRun(row) });
+      return { run: row === null ? null : toBacktestRun(row) };
     },
 
     async getRunDetail(userId, runId) {
@@ -579,7 +661,7 @@ export function createBacktestService({
           userId,
           runId,
           1,
-          mapped.result.totalTrades,
+          Math.min(mapped.result.totalTrades, MAX_DETAIL_TRADES),
         );
         if (trades === null) throw runNotFound();
         mapped.result.trades = trades.items.map(toBacktestTrade);

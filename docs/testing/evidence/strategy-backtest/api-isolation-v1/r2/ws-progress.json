@@ -1,0 +1,14 @@
+{
+  "progressEventCount": 28,
+  "terminalEventCount": 8,
+  "progressLagMs": {
+    "p50": 52,
+    "p95": 599,
+    "p99": 605
+  },
+  "terminalLagMs": {
+    "p50": 779,
+    "p95": 1508,
+    "p99": 1508
+  }
+}

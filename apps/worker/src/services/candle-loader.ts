@@ -5,10 +5,11 @@
 import { BacktestEngineError } from '@crypto-force/engine';
 import type { BacktestTimeframe, EngineCandle, MarketPair } from '@crypto-force/shared';
 import type { Logger } from 'pino';
-import { z } from 'zod';
 
 const DAY_MS = 86_400_000;
 const BATCH_LIMIT = 1_000;
+const PARALLEL_BATCH_CONCURRENCY = 4;
+const DECIMAL_RE = /^-?\d+(?:\.\d+)?$/;
 
 const TIMEFRAME_MS: Record<BacktestTimeframe, number> = {
   '1m': 60_000,
@@ -48,25 +49,57 @@ export interface LoadedCandles {
   tradingStartTimeMs: number;
 }
 
-const decimal = z
-  .string()
-  .regex(/^-?\d+(?:\.\d+)?$/)
-  .transform(Number)
-  .pipe(z.number());
-const klineSchema = z.tuple([
-  z.number().int().nonnegative(),
-  decimal,
-  decimal,
-  decimal,
-  decimal,
-  decimal,
-  z.number().int().nonnegative(),
-  z.unknown(),
-  z.unknown(),
-  z.unknown(),
-  z.unknown(),
-  z.unknown(),
-]);
+function parseDecimalField(value: unknown): number | null {
+  if (typeof value !== 'string' || !DECIMAL_RE.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function parseKlineBatch(payload: unknown, limit: number): EngineCandle[] {
+  if (!Array.isArray(payload) || payload.length > limit) {
+    throw new Error('The candle source returned invalid kline rows.');
+  }
+
+  const candles: EngineCandle[] = new Array<EngineCandle>(payload.length);
+  for (let index = 0; index < payload.length; index += 1) {
+    const row: unknown = payload[index];
+    if (!Array.isArray(row) || row.length !== 12) {
+      throw new Error('The candle source returned invalid kline rows.');
+    }
+    const openTime: unknown = row[0];
+    const closeTime: unknown = row[6];
+    const open = parseDecimalField(row[1]);
+    const high = parseDecimalField(row[2]);
+    const low = parseDecimalField(row[3]);
+    const close = parseDecimalField(row[4]);
+    const volume = parseDecimalField(row[5]);
+    if (
+      !isNonNegativeInt(openTime) ||
+      !isNonNegativeInt(closeTime) ||
+      open === null ||
+      high === null ||
+      low === null ||
+      close === null ||
+      volume === null
+    ) {
+      throw new Error('The candle source returned invalid kline rows.');
+    }
+    candles[index] = {
+      openTime,
+      open,
+      high,
+      low,
+      close,
+      volume,
+      isClosed: true,
+    };
+  }
+  return candles;
+}
 
 function parseUtcDate(value: string): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -115,36 +148,247 @@ export async function loadHistoricalCandles({
   }
 
   const startTimeMs = fromMs - warmupCount * stepMs;
-  const byOpenTime = new Map<number, EngineCandle>();
-  let cursor = startTimeMs;
+  const pageSpanMs = BATCH_LIMIT * stepMs;
+  const estimatedPages = Math.ceil((endTimeMs - startTimeMs + 1) / pageSpanMs);
+  const candles: EngineCandle[] = [];
+  let lastOpenTime = -Infinity;
+  let needsDedupSort = false;
 
-  while (cursor <= endTimeMs) {
-    const batch = await source.fetchKlineBatch({
-      pair,
-      timeframe,
-      startTimeMs: cursor,
-      endTimeMs,
-      limit: BATCH_LIMIT,
-      signal,
-    });
-    if (batch.length === 0) break;
-
-    let furthestOpenTime = cursor - stepMs;
-    for (const candle of batch) {
-      if (candle.openTime < startTimeMs || candle.openTime > endTimeMs) continue;
-      byOpenTime.set(candle.openTime, candle);
-      furthestOpenTime = Math.max(furthestOpenTime, candle.openTime);
+  if (estimatedPages > 2) {
+    const pageStarts: number[] = [];
+    for (let cursor = startTimeMs; cursor <= endTimeMs; cursor += pageSpanMs) {
+      pageStarts.push(cursor);
     }
-    if (batch.length < BATCH_LIMIT) break;
-    const nextCursor = furthestOpenTime + stepMs;
-    if (nextCursor <= cursor) break;
-    cursor = nextCursor;
+    const pageResults: EngineCandle[][] = new Array<EngineCandle[]>(pageStarts.length);
+    let nextPageIndex = 0;
+
+    async function runPageWorker(): Promise<void> {
+      while (nextPageIndex < pageStarts.length) {
+        const currentIndex = nextPageIndex;
+        nextPageIndex += 1;
+        const pageStart = pageStarts[currentIndex];
+        if (pageStart === undefined) return;
+        const pageEnd = Math.min(endTimeMs, pageStart + pageSpanMs - 1);
+        pageResults[currentIndex] = await source.fetchKlineBatch({
+          pair,
+          timeframe,
+          startTimeMs: pageStart,
+          endTimeMs: pageEnd,
+          limit: BATCH_LIMIT,
+          signal,
+        });
+      }
+    }
+
+    const workerCount = Math.min(PARALLEL_BATCH_CONCURRENCY, pageStarts.length);
+    await Promise.all(Array.from({ length: workerCount }, () => runPageWorker()));
+
+    for (const batch of pageResults) {
+      for (const candle of batch) {
+        if (candle.openTime < startTimeMs || candle.openTime > endTimeMs) continue;
+        if (candle.openTime > lastOpenTime) {
+          candles.push(candle);
+          lastOpenTime = candle.openTime;
+        } else {
+          candles.push(candle);
+          needsDedupSort = true;
+        }
+      }
+    }
+  } else {
+    let cursor = startTimeMs;
+
+    while (cursor <= endTimeMs) {
+      const batch = await source.fetchKlineBatch({
+        pair,
+        timeframe,
+        startTimeMs: cursor,
+        endTimeMs,
+        limit: BATCH_LIMIT,
+        signal,
+      });
+      if (batch.length === 0) break;
+
+      let furthestOpenTime = cursor - stepMs;
+      for (const candle of batch) {
+        if (candle.openTime < startTimeMs || candle.openTime > endTimeMs) continue;
+        if (candle.openTime > lastOpenTime) {
+          candles.push(candle);
+          lastOpenTime = candle.openTime;
+        } else {
+          candles.push(candle);
+          needsDedupSort = true;
+        }
+        furthestOpenTime = Math.max(furthestOpenTime, candle.openTime);
+      }
+      if (batch.length < BATCH_LIMIT) break;
+      const nextCursor = furthestOpenTime + stepMs;
+      if (nextCursor <= cursor) break;
+      cursor = nextCursor;
+    }
   }
 
-  const candles = [...byOpenTime.values()].sort((left, right) => left.openTime - right.openTime);
+  let orderedCandles = candles;
+  if (needsDedupSort) {
+    const byOpenTime = new Map<number, EngineCandle>();
+    for (const candle of candles) {
+      byOpenTime.set(candle.openTime, candle);
+    }
+    orderedCandles = [...byOpenTime.values()].sort((left, right) => left.openTime - right.openTime);
+  }
   return {
-    candles,
-    tradingStartTimeMs: candles[warmupCount]?.openTime ?? fromMs,
+    candles: orderedCandles,
+    tradingStartTimeMs: orderedCandles[warmupCount]?.openTime ?? fromMs,
+  };
+}
+
+export interface CachedCandleBatchSource extends CandleBatchSource {
+  beginBurst(): void;
+  endBurst(): void;
+}
+
+function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (signal === undefined) return promise;
+  if (signal.aborted) {
+    return Promise.reject(
+      signal.reason instanceof Error
+        ? signal.reason
+        : new DOMException('The request was aborted.', 'AbortError'),
+    );
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(
+        signal.reason instanceof Error
+          ? signal.reason
+          : new DOMException('The request was aborted.', 'AbortError'),
+      );
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
+export function createCachedCandleBatchSource({
+  source,
+  maxEntries = 1_000,
+}: {
+  source: CandleBatchSource;
+  maxEntries?: number;
+}): CachedCandleBatchSource {
+  const cache = new Map<string, EngineCandle[]>();
+  const inflight = new Map<string, Promise<EngineCandle[]>>();
+  let activeBursts = 0;
+
+  async function fetchAlignedBucket(
+    pair: MarketPair,
+    timeframe: BacktestTimeframe,
+    bucketStart: number,
+    bucketEnd: number,
+    limit: number,
+    signal: AbortSignal | undefined,
+  ): Promise<EngineCandle[]> {
+    const key = `${pair}:${timeframe}:${String(bucketStart)}:${String(bucketEnd)}:${String(limit)}`;
+    if (activeBursts > 0) {
+      const hit = cache.get(key);
+      if (hit !== undefined) {
+        return raceWithAbort(Promise.resolve(hit), signal);
+      }
+    }
+
+    const existing = inflight.get(key);
+    if (existing !== undefined) {
+      return raceWithAbort(existing, signal);
+    }
+
+    // Do not forward one caller's AbortSignal to the shared upstream fetch; otherwise
+    // cancelling one job would abort other concurrent jobs awaiting the same bucket.
+    const pending = source
+      .fetchKlineBatch({
+        pair,
+        timeframe,
+        startTimeMs: bucketStart,
+        endTimeMs: bucketEnd,
+        limit,
+      })
+      .then((candles) => {
+        if (activeBursts > 0) {
+          if (cache.size >= maxEntries) {
+            const oldestKey = cache.keys().next().value;
+            if (oldestKey !== undefined) cache.delete(oldestKey);
+          }
+          cache.set(key, candles);
+        }
+        return candles;
+      })
+      .finally(() => {
+        inflight.delete(key);
+      });
+
+    inflight.set(key, pending);
+    return raceWithAbort(pending, signal);
+  }
+
+  return {
+    beginBurst() {
+      activeBursts += 1;
+    },
+    endBurst() {
+      activeBursts = Math.max(0, activeBursts - 1);
+      if (activeBursts === 0) {
+        cache.clear();
+      }
+    },
+    async fetchKlineBatch(params) {
+      const stepMs = TIMEFRAME_MS[params.timeframe];
+      const bucketSpanMs = params.limit * stepMs;
+      const firstBucketStart = Math.floor(params.startTimeMs / bucketSpanMs) * bucketSpanMs;
+      const windowEnd = Math.min(params.endTimeMs, params.startTimeMs + bucketSpanMs - 1);
+      const lastBucketStart = Math.floor(windowEnd / bucketSpanMs) * bucketSpanMs;
+
+      const buckets: Promise<EngineCandle[]>[] = [
+        fetchAlignedBucket(
+          params.pair,
+          params.timeframe,
+          firstBucketStart,
+          firstBucketStart + bucketSpanMs - 1,
+          params.limit,
+          params.signal,
+        ),
+      ];
+      if (lastBucketStart > firstBucketStart) {
+        buckets.push(
+          fetchAlignedBucket(
+            params.pair,
+            params.timeframe,
+            lastBucketStart,
+            lastBucketStart + bucketSpanMs - 1,
+            params.limit,
+            params.signal,
+          ),
+        );
+      }
+
+      const loadedBuckets = await Promise.all(buckets);
+      const merged: EngineCandle[] = [];
+      for (const bucket of loadedBuckets) {
+        for (const candle of bucket) {
+          if (candle.openTime < params.startTimeMs || candle.openTime > params.endTimeMs) continue;
+          merged.push(candle);
+          if (merged.length === params.limit) return merged;
+        }
+      }
+      return merged;
+    },
   };
 }
 
@@ -185,21 +429,7 @@ export function createBinanceKlineBatchSource({
           throw new Error(`The candle source answered with status ${response.status}.`);
         }
         const payload: unknown = await response.json();
-        const parsed = z.array(klineSchema).max(limit).safeParse(payload);
-        if (!parsed.success) {
-          throw new Error('The candle source returned invalid kline rows.', {
-            cause: parsed.error,
-          });
-        }
-        return parsed.data.map(([openTime, open, high, low, close, volume]) => ({
-          openTime,
-          open,
-          high,
-          low,
-          close,
-          volume,
-          isClosed: true,
-        }));
+        return parseKlineBatch(payload, limit);
       } catch (error) {
         if (controller.signal.aborted) {
           throw new Error('The candle source timed out.', { cause: error });

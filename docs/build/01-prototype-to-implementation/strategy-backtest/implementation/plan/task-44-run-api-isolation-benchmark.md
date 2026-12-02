@@ -51,7 +51,7 @@ Read this file to check the benchmark harness with fault injection, run three fu
 - Weaken `QA-19`, `QA-04`, or `QA-07` thresholds, filter out slow runs, or fabricate numbers.
 - Commit temporary cache files under `node_modules/.cache/`.
 
-- [ ] **Step 1: Build production API and Worker binaries and start PostgreSQL**
+- [x] **Step 1: Build production API and Worker binaries and start PostgreSQL**
 
 Run: `pnpm --filter @crypto-force/api build && pnpm --filter @crypto-force/worker build`.
 Expected: PASS with exit 0.
@@ -59,7 +59,7 @@ Expected: PASS with exit 0.
 Run: `pnpm db:up`.
 Expected: PASS with exit 0.
 
-- [ ] **Step 2: Seed the dedicated benchmark database and check the harness**
+- [x] **Step 2: Seed the dedicated benchmark database and check the harness**
 
 Run: `node apps/api/perf/strategy-backtest/isolation-run.mjs seed`.
 Expected: PASS with exit 0. Output shows 8 backtest job users and 10 API traffic users seeded in `<POSTGRES_DB>_backtest_perf`.
@@ -67,7 +67,7 @@ Expected: PASS with exit 0. Output shows 8 backtest job users and 10 API traffic
 Run: `node apps/api/perf/strategy-backtest/isolation-run.mjs validate`.
 Expected: PASS with exit 0. Both the clean smoke run and the fault-injection check pass.
 
-- [ ] **Step 3: Execute three measured isolation runs and check ports**
+- [x] **Step 3: Execute three measured isolation runs and check ports**
 
 Run: `node apps/api/perf/strategy-backtest/isolation-run.mjs run --runs=3`.
 Expected: PASS with exit 0. `docs/testing/evidence/strategy-backtest/api-isolation-v1/summary.json` and `r1/` to `r3/` artifacts exist.
@@ -75,7 +75,7 @@ Expected: PASS with exit 0. `docs/testing/evidence/strategy-backtest/api-isolati
 Run: `netstat -ano | grep -E ":(3097|3098)\b" | grep LISTENING`.
 Expected: no line.
 
-- [ ] **Step 4: Inspect measured summary and record report**
+- [x] **Step 4: Inspect measured summary and record report**
 
 Read `docs/testing/evidence/strategy-backtest/api-isolation-v1/summary.json`.
 Record tables in the Task 44 report for:

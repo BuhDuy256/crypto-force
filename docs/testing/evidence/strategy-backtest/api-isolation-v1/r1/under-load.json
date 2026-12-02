@@ -1,0 +1,63 @@
+{
+  "windowMs": {
+    "startMs": 1796191868265,
+    "endMs": 1796191878748,
+    "durationMs": 10483
+  },
+  "http": {
+    "totalRequests": 318,
+    "error5xxCount": 0,
+    "errorNon2xxCount": 0,
+    "p50Ms": 107.43,
+    "p95Ms": 260.08,
+    "p99Ms": 287.7,
+    "maxMs": 302.59,
+    "byEndpoint": {
+      "GET /api/strategies": {
+        "count": 60,
+        "p50": 88.42,
+        "p95": 240.24,
+        "p99": 290.27
+      },
+      "GET /api/backtests": {
+        "count": 58,
+        "p50": 87.58,
+        "p95": 279.89,
+        "p99": 286.72
+      },
+      "GET /api/backtests/active": {
+        "count": 50,
+        "p50": 106.99,
+        "p95": 189.74,
+        "p99": 215.01
+      },
+      "POST /api/strategies": {
+        "count": 50,
+        "p50": 192.46,
+        "p95": 287.7,
+        "p99": 302.59
+      },
+      "PATCH /api/strategies/:id/rename": {
+        "count": 50,
+        "p50": 151.71,
+        "p95": 222.92,
+        "p99": 228.62
+      },
+      "DELETE /api/strategies/:id": {
+        "count": 50,
+        "p50": 87.37,
+        "p95": 130.59,
+        "p99": 131.45
+      }
+    }
+  },
+  "eventLoop": {
+    "sampleCount": 42,
+    "p50Ms": 13.58,
+    "p95Ms": 34.67,
+    "p99Ms": 53.74,
+    "maxMs": 53.74,
+    "heapUsedMaxMb": 55.95,
+    "rssMaxMb": 138.07
+  }
+}

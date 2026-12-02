@@ -26,13 +26,16 @@ interface ApiRouterDependencies {
 }
 
 /**
- * Stores the account of the current session for the controllers. `requireSession` is the shared
- * 401 gate and does not expose the session, so this handler reads the same cookie once more after
- * that gate. The read is one indexed session lookup; a session revoked between the two reads also
- * gets 401.
+ * Stores the account of the current session for the controllers. `requireSession` already sets
+ * `res.locals.userId` after checking the session, so this handler reuses it and only falls back to
+ * `auth.api.getSession` when mounted without `requireSession`.
  */
 function attachSessionUser(auth: Auth): RequestHandler {
   return async (req, res, next) => {
+    if (typeof res.locals.userId === 'string' && res.locals.userId.length > 0) {
+      next();
+      return;
+    }
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
     if (!session) throw new AppError(401, 'UNAUTHENTICATED', 'The session is not valid.');
     res.locals.userId = session.user.id;

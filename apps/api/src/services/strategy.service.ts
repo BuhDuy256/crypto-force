@@ -7,7 +7,6 @@ import {
   backtestRunSchema,
   executableStrategyDefinitionSchema,
   strategyLibraryItemSchema,
-  strategyListResponseSchema,
   strategyPreviewResponseSchema,
   toCompositeStrategyDefinition,
   type BacktestRun,
@@ -309,7 +308,7 @@ function toStrategyItem(
   const parsedDefinition = executableStrategyDefinitionSchema.safeParse(
     record.executableDefinition,
   );
-  return strategyLibraryItemSchema.parse({
+  const base = strategyLibraryItemSchema.parse({
     id: record.id,
     kind: kindOf(record.kind),
     name: record.name,
@@ -332,8 +331,12 @@ function toStrategyItem(
         : null,
     weights: record.weights,
     lastRunSummary,
-    executableDefinition: parsedDefinition.success ? parsedDefinition.data : null,
+    executableDefinition: null,
   });
+  return {
+    ...base,
+    executableDefinition: parsedDefinition.success ? parsedDefinition.data : null,
+  };
 }
 
 function signedPercent(value: string | null): string | null {
@@ -530,13 +533,13 @@ export function createStrategyService({
         }
       }
 
-      return strategyListResponseSchema.parse({
+      return {
         items: result.items.map((record) => {
           const latest = latestByStrategy.get(record.id);
           return toStrategyItem(record, latest === undefined ? null : resultLabelOf(latest));
         }),
         totalCount: result.totalCount,
-      });
+      };
     },
 
     async getDetail(userId, id) {

@@ -1,0 +1,65 @@
+{
+  "runId": "r3",
+  "startedUtc": "2026-12-02T06:11:49.029Z",
+  "finishedUtc": "2026-12-02T06:12:16.600Z",
+  "from": "2025-01-01",
+  "to": "2025-03-11",
+  "expectedCandleCount": 100800,
+  "baselineDurationMs": 10000,
+  "api": {
+    "entry": "C:\\Users\\Duy\\Desktop\\crypto-force\\apps\\api\\dist\\index.js",
+    "origin": "http://127.0.0.1:3097",
+    "wsUrl": "ws://127.0.0.1:3097/api/backtests/ws",
+    "node": "v22.23.5"
+  },
+  "worker": {
+    "entry": "C:\\Users\\Duy\\Desktop\\crypto-force\\apps\\worker\\dist\\index.js",
+    "concurrency": 8
+  },
+  "klineStub": {
+    "origin": "http://127.0.0.1:3098"
+  },
+  "database": {
+    "name": "crypto_force_backtest_perf",
+    "postgresVersion": "17.10"
+  },
+  "host": {
+    "os": "win32 10.0.26300",
+    "host": "DESKTOP-KE0DR9U",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "ramBytes": 16857645056,
+    "freeRamBytes": 3958767616
+  },
+  "monitor": {
+    "logicalCores": 12,
+    "api": {
+      "sampleCount": 23,
+      "elapsedSeconds": 22.76,
+      "cpuSecondsDelta": 17.06,
+      "avgCpuPercentOfOneCore": 74.96,
+      "avgCpuPercentOfHost": 6.25,
+      "maxWorkingSetMb": 173.38,
+      "avgWorkingSetMb": 134.53
+    },
+    "worker": {
+      "sampleCount": 23,
+      "elapsedSeconds": 22.64,
+      "cpuSecondsDelta": 31.53,
+      "avgCpuPercentOfOneCore": 139.28,
+      "avgCpuPercentOfHost": 11.61,
+      "maxWorkingSetMb": 1246.03,
+      "avgWorkingSetMb": 482.84
+    },
+    "driver": {
+      "sampleCount": 23,
+      "elapsedSeconds": 22.72,
+      "cpuSecondsDelta": 4.2,
+      "avgCpuPercentOfOneCore": 18.5,
+      "avgCpuPercentOfHost": 1.54,
+      "maxWorkingSetMb": 234.23,
+      "avgWorkingSetMb": 223.78
+    },
+    "driverSaturated": false
+  }
+}
