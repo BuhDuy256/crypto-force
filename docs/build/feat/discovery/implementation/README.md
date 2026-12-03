@@ -62,6 +62,15 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 3. Add a row for the task in `reports/README.md` and run `pnpm check:docs`.
 4. Mark this step as `- [x]`, stop, and send the report summary.
 
+### Phase 2 decision authority
+
+The product owner delegated all Phase 2 product decisions to the agent on 2026-12-03.
+This authority includes questions that result from those decisions.
+Use the Project Brief as the main decision basis. Record the reason and trade-offs for each decision.
+Resolve task-scope differences and missing decisions within Phase 2. These conditions do not require a pause for approval.
+This authority replaces the conflicting STOP and Files restrictions for Phase 2.
+Do not commit, push, or implement later phases under this authority.
+
 ## Review Focus
 
 - **Pluggable generator boundary:** Verify that adding a new `StrategyGenerator` (for example `DomainGuidedGenerator`) requires zero edits to backtester, evaluator, or ranking logic.
@@ -76,7 +85,7 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 | Phase | Name | Status | Scope and Exit Gate |
 | --- | --- | --- | --- |
 | 1 | Scope and Stubbed UI | Done | Implement `/discovery` with MSW stubs: Search settings, lifecycle controls, Search activity progress, Top-K Leaderboard (sort, responsive cards, empty state, Re-test handoff), and embedded Composite Builder. Draft observable behavior in `docs/UCs/discovery.md`. |
-| 2 | Requirements and Domain Rules | Pending | Resolve open Discovery questions (search space, parameter grids, Top-K cap, concurrency limits, failure/retry semantics, and retention). Complete `docs/UCs/discovery.md` and update `docs/UCs/quality-attributes.md`. |
+| 2 | Requirements and Domain Rules | Done | Resolve open Discovery questions (search space, parameter grids, Top-K cap, concurrency limits, failure/retry semantics, and retention). Complete `docs/UCs/discovery.md` and update `docs/UCs/quality-attributes.md`. |
 | 3 | Pure Search Generator Design and Core | Pending | Complete `docs/architecture/15-search.md` and ADRs in `30-decisions.md`. Define shared search contracts in `packages/shared`. Implement zero-I/O `StrategyGenerator` interface, `RandomGenerator`, and `DomainGuidedGenerator` in `packages/engine` with deterministic seeded tests. |
 | 4 | Persistence, API, and Continuous Loop Design | Pending | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md` for search sessions, candidate results, Top-K Leaderboard queries, WebSocket events, and loop recovery. |
 | 5 | Backend, Worker Loop, and End-to-End Integration | Pending | Implement Drizzle migrations, Search session and Leaderboard APIs, worker loop orchestration, and WebSocket progress push. Wire the real UI and add Playwright E2E tests including Re-test handoff. |
@@ -84,12 +93,13 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 
 ## Tasks
 
-Phase 1 tasks are complete. Phase 2 decisions remain pending. See [Execution Reports](reports/README.md) for completed task reports.
+Phases 1 and 2 are complete. Phase 3 is the next implementation phase. See [Execution Reports](reports/README.md) for task results.
 
 | Task | Phase | Status | File | Report |
 | --- | --- | --- | --- | --- |
 | 1 | 1 | Done | [Migrate Discovery Prototype to Stubbed Web UI](plan/task-01-migrate-discovery-prototype.md) | [Report](reports/task-01-migrate-discovery-prototype.md) |
 | 2 | 1 | Done | [Draft Discovery Use Cases](plan/task-02-draft-discovery-ucs.md) | [Report](reports/task-02-draft-discovery-ucs.md) |
+| 3 | 2 | Done | [Complete Discovery Requirements and Domain Rules](plan/task-03-complete-discovery-domain-rules.md) | [Report](reports/task-03-complete-discovery-domain-rules.md) |
 
 ## Cross-Feature Dependencies
 

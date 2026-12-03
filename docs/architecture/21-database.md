@@ -12,6 +12,7 @@
 | Bù nến đóng bị thiếu sau gián đoạn kết nối và dừng kênh trực tiếp khi phiên hết hạn hoặc bị thu hồi (MK-105, MK-121, QA-16) | Không thêm bảng lưu nến trong PostgreSQL (backfill đọc qua Binance REST và cache ngắn hạn, ADR-008, ADR-009); truy vấn đọc theo lô lên bảng `session` qua `SessionRepository` (ADR-010) [[8]](#ref-8) [[9]](#ref-9) |
 | Lưu strategy và composite có version bất biến, tên không trùng theo tài khoản, giới hạn số item, đổi tên không tăng version, khóa lạc quan khi sửa song song, xóa có Undo ngắn hạn và 1 signal source (SE-08, SE-09, SE-19, SE-47, SE-49, SE-50, SE-69, SE-70, SE-89, SL-06, SL-10, SL-19, SL-25, SL-26) | Thiết kế Phase 4 tách bảng `strategies` và `strategy_versions`, partial unique index trên tên và signal source, cột `revision` khóa lạc quan và cột `deleted_at` cho cửa sổ Undo (ADR-016) [[8]](#ref-8) [[11]](#ref-11) |
 | Bản sao bất biến của run kèm phiên bản engine và khoảng nến, khóa 1 run thủ công đang chạy mỗi tài khoản, không xóa từng run, lưu số tiền chính xác bằng `NUMERIC` và phân trang bảng Trades (BT-11, BT-18, BT-25, BT-28, BT-30, BT-31, BT-87, BT-91, BT-109, BT-112, SL-23) | Thiết kế Phase 4 gồm `backtest_runs`, `backtest_trades` và `backtest_run_series`, partial unique index cho run `running`, `ON DELETE SET NULL` trên `strategy_id` và kiểu cột `NUMERIC` (ADR-017) [[8]](#ref-8) [[12]](#ref-12) |
+| Thời hạn giữ kết quả phiên, bản sao Library độc lập và ngừng truy cập sau hạn (DI-99, DI-103, DI-115) [[13]](#ref-13) | Tách hạn truy cập khỏi dọn dữ liệu vật lý theo chính sách Discovery bên dưới. Đây là quyết định đích, chưa phải cơ chế đã triển khai |
 
 ## Phạm vi dữ liệu và quyền sở hữu
 
@@ -235,6 +236,14 @@ erDiagram
 - **Giới hạn số item Library dưới đồng thời (SL-26, SL-27):** Trong transaction tạo hoặc nhân bản item, API lấy `pg_advisory_xact_lock(hashtext(user_id))` rồi đếm `SELECT count(*) FROM strategies WHERE user_id = $1 AND deleted_at IS NULL`; nếu đạt giới hạn số item trong Library (SL-26) thì rollback và trả lỗi đầy Library (SL-27).
 - **Không cho xóa từng run (BT-87):** Không có endpoint xóa `backtest_runs`; `ON DELETE CASCADE` từ `user` chỉ phục vụ xóa tài khoản sau này.
 
+## Dọn dữ liệu Discovery hết hạn
+
+Quyền đọc dữ liệu Search kết thúc theo quy tắc hết hạn (DI-115), không phụ thuộc thời điểm dọn dữ liệu vật lý [[13]](#ref-13). Việc dọn phải xóa bản ghi và snapshot chỉ còn thuộc phiên hết hạn. Dữ liệu còn được phiên chưa hết hạn tham chiếu hoặc đã sao chép sang Library được giữ theo quyền sở hữu của dữ liệu đó.
+
+Agent chốt theo ủy quyền của product owner ngày 2026-12-03: hoàn tất xóa vật lý trong vòng 24 giờ từ hạn lưu của phiên. Khoảng đệm này cho phép gom lượt dọn thay vì xóa đồng bộ khi có request đọc. Đổi lại, hệ thống phải bảo đảm đường đọc từ chối dữ liệu ngay khi hết hạn và theo dõi việc dọn trễ.
+
+Đây là chính sách lưu trữ đích cho Discovery. Schema, tác vụ dọn và xử lý tham chiếu dùng chung sẽ được thiết kế cùng persistence của Search. Đoạn này không khẳng định đã có tác vụ dọn trong runtime.
+
 ## Persistence và migration
 
 PostgreSQL chạy qua Docker Compose với named volume `postgres-data`; dừng container không đồng nghĩa xóa volume. API dùng connection pool qua `createDatabase`, nhận địa chỉ kết nối từ `DATABASE_URL` và kích thước pool tối đa `max` từ `DATABASE_POOL_MAX` (`apps/api/src/database/client.ts`) [[2]](#ref-2). Phân tích baseline REST polling cho thấy pool 10 kết nối bão hòa dưới đợt kiểm phiên đồng thời ở mức tải cao nhất trên host local [[10]](#ref-10); ở vòng WebSocket, truy vấn kiểm phiên ở trạng thái ổn định giảm xuống một câu đọc theo lô định kỳ (quyết định xác thực WebSocket ADR-010, chu kỳ nằm trong [Security](23-security.md#quyết-định)), đồng thời biến môi trường `DATABASE_POOL_MAX` có mặc định **20 kết nối** (product owner duyệt ngày 2026-11-23; gấp đôi mặc định 10 của `pg.Pool` để hấp thụ đợt REST backfill đồng loạt khi nhiều client cùng reconnect mà vẫn thấp xa giới hạn mặc định `max_connections = 100` của PostgreSQL; tác động: tăng tối đa 10 kết nối DB mở thêm khi có tải đỉnh). Worker tạo kết nối pg-boss riêng. API và Worker có trách nhiệm đóng kết nối của mình khi shutdown [[5]](#ref-5).
@@ -277,3 +286,4 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 10. <a id="ref-10"></a>[Bottleneck thật sự của REST polling qua số đo baseline](../knowledge/261123-market-data-rest-polling/market-data-rest-polling.polling-bottlenecks.md)
 11. <a id="ref-11"></a>[Strategy Engine, Composite Builder và Strategy Library](../UCs/strategy-engine.md)
 12. <a id="ref-12"></a>[Backtest](../UCs/backtest.md)
+13. <a id="ref-13"></a>[Discovery](../UCs/discovery.md)

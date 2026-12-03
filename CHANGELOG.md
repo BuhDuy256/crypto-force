@@ -9,7 +9,6 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 - Discovery: add simulated search controls, responsive rankings, the embedded Composite builder, and Re-test navigation. Check candidate definitions before Library links. Cancel stale polling and break Score ties by drawdown and return.
 
 - Landing idea handoff (`Landing → Auth → Strategy Engine`): lưu ý tưởng trong trình duyệt, hiện thông báo riêng trên Auth, điền sẵn và ưu tiên hơn nháp trên Strategy Engine, xóa sau lần preview đầu tiên hoặc khi Sign out.
-- Bằng chứng CV đã kiểm chứng (`cv-goal.md`), hướng dẫn demo đầy đủ (`demo-guide.md`) và cập nhật trạng thái triển khai Phase 6 trên tài liệu kiến trúc `11-strategy.md` và `13-backtesting.md`.
 - Bằng chứng benchmark 8 job backtest đồng thời và cô lập API (`docs/testing/evidence/strategy-backtest/api-isolation-v1/`): cả 3 lượt đạt `QA-19`, `QA-04` và `QA-07` (API HTTP p95 trung vị `260,08 ms`, event-loop lag p95 `34,77 ms`, wall time `7,59 s`, `0` lỗi 5xx, `0` sai lệch dữ liệu).
 - Harness benchmark thông lượng CPU thuần của backtest engine (`apps/api/perf/strategy-backtest/`) chạy trong worker thread cho 50.000 và 100.000 nến trên 7 strategy kèm cold-spawn overhead và bằng chứng `engine-throughput-v1` (toàn bộ 7 strategy đạt `QA-18` với p95 415–861 ms, tất định 100%, sai số kế toán `<= 1.46e-10`).
 - Plugin strategy `macdStrategy` (`packages/engine`, `packages/shared`) chạy đơn, composite và trong worker thread mà không sửa code lõi backtester, combiner, evaluator, worker, API hay web (`QA-01`), kèm bằng chứng `extensibility-macd.json`.
@@ -26,11 +25,12 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 - Backtest: cổng `BacktestJobQueue`/`BacktestProgressBus` với adapter `pg-boss` (`retryLimit` 0) và `LISTEN/NOTIFY`, kiểm payload/event bằng Zod, giới hạn payload 7.500 byte và tự `LISTEN` lại khi mất kết nối.
 - Schema PostgreSQL cho Strategy Library và Backtest: năm bảng Drizzle cho strategy/version và backtest run/trade/series, partial unique index cho tên, signal source và run thủ công đang chạy, kèm migration `0001`.
 - Market Data: REST tải lịch sử và cập nhật trực tiếp qua WebSocket, có cache theo pair/timeframe, chia sẻ subscription và phục hồi sau lỗi.
-- Thiết kế backend Strategy Library và Backtest (`20`–`23`, `ADR-016`–`ADR-019`): schema versioned/snapshot, khóa 1 run đang chạy, REST & `/api/backtests/ws`, cổng `pg-boss`/`LISTEN/NOTIFY` + `worker_threads` và chống SSRF cho Import URL.
 - Pure Strategy & Backtest Engine (`packages/engine`, `packages/shared`): chỉ báo không I/O, 4 plugin strategy MVP, `StrategyRegistry`, composite combiner (Majority/Weighted), trade simulator tất định, evaluator với công thức Score và tài liệu kiến trúc `11`–`14` kèm `ADR-012`–`ADR-014`.
 - Auth bằng Better Auth: email/password, xác minh email, reset password, Google OAuth và cookie session. Email gửi qua Resend.
 
 ### Changed
+
+- Discovery: chốt miền tìm kiếm, vòng đời phiên, retry, xếp hạng, retention và Re-test. Tách chính sách dọn dữ liệu vật lý sang tài liệu Database.
 - Đổi thư mục tài liệu build từ `docs/build/01-prototype-to-implementation/` sang `docs/build/feat/`, cập nhật các liên kết và tạo khung tài liệu `discovery/implementation/` (`README.md`, `cv-goal.md`).
 
 - Tối ưu đường nóng Worker và API cho backtest đồng thời: warm `worker_threads` pool với `SharedArrayBuffer` zero-copy, tải nến song song có cache theo burst, downsample chuỗi chart `1.000` điểm, bỏ tra cứu session trùng và giới hạn inline trades trên `GET /api/backtests/:id` (`200` dòng).
