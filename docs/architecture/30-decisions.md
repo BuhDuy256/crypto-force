@@ -739,6 +739,99 @@ Dùng `fetch` chuẩn giữ bề mặt phụ thuộc tối giản, kiểm soát 
 - Kiểm thử tách hai lớp: (1) unit/contract test với `fetch` giả lập (gồm `504` timeout bằng đồng hồ/timeout ngắn tiêm vào) và Playwright E2E qua local HTTP stub tại `RIVER_BASE_URL` cho các lỗi tất định (`503`, `502` sau retry sửa lỗi, `422`, chặn lưu thiếu exit); (2) bộ live test tích hợp và Playwright E2E bật bằng `RIVER_LIVE_TEST=true` gọi trực tiếp API River AI thật qua `RIVER_API_KEY` trong `.env`, kiểm chứng trích xuất `rule_set` đa điều kiện, tiếng Việt, từ chối prompt không phải strategy (SE-13), phòng thủ prompt injection (SE-101) và chạy backtest thật trên Worker.
 - Xét lại nếu sản phẩm cần streaming từng phần câu trả lời lên UI hoặc hỗ trợ người dùng tự chọn nhiều nhà cung cấp LLM khác nhau.
 
+## ADR-022: Đánh chỉ số miền Search hữu hạn bằng segment và mixed-radix
+
+**Status:** Accepted (2026-12-03)
+
+### Bối cảnh
+
+Search cần miền grid hữu hạn, kích thước sau lọc chính xác và sinh không lặp (DI-54, DI-57, DI-59–DI-62) [[27, Miền tìm kiếm và dữ liệu đánh giá]](#ref-27).
+Tích block, subset, voting và weights có thể lớn hơn nhiều so với ngân sách đánh giá.
+Quyết định kỹ thuật này theo ủy quyền của product owner trong Phase 3 [[28, Phase 3 Decisions]](#ref-28).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| Dựng toàn tích Cartesian rồi shuffle | Tra candidate và đếm đơn giản | Bộ nhớ tăng theo toàn miền trước khi có kết quả đầu tiên |
+| Sinh độc lập rồi bỏ candidate trùng | Ít cấu trúc chỉ mục ban đầu | Tốn lượt sinh gần hết miền, khó xác nhận exhaustion và xác suất sau lọc |
+| Bảng biến thể từng block, segment và mixed-radix | Đếm chính xác, tra rank bất kỳ, không lưu toàn tích | Cần kiểm thứ tự trục, subset và quyền sở hữu weights |
+
+### Quyết định
+
+Chọn bảng biến thể từng block với segment theo subset và voting.
+Mỗi segment dùng mixed-radix để tra candidate từ rank `bigint`.
+Raw count và valid count dùng cùng factors. Hiệu hai count là số candidate bị loại do tuple chéo.
+Generator hoán vị rank bằng sparse Fisher-Yates với rejection sampling trên `bigint`.
+Thứ tự trục, segment, vector weights và phép lấy mẫu nằm trong thiết kế Search [[29, Miền được đánh chỉ số]](#ref-29).
+
+### Lý do
+
+Kích thước miền không phụ thuộc bộ nhớ đủ để lưu từng candidate.
+Rank hữu hạn cho phép chứng minh không lặp và biết chính xác khi hết miền.
+Tách bảng biến thể giữ validation chéo gần schema của từng Strategy.
+
+### Rủi ro chấp nhận
+
+Bảng biến thể vẫn tăng theo tích tham số của một block.
+Map hoán vị tăng theo số rank đã sinh. Caller phải thực thi budget đánh giá đã duyệt [[27, Quy tắc thực thi và điều khiển]](#ref-27).
+Sai thứ tự radix hoặc ghép weight sai block có thể đổi candidate dù count đúng.
+
+### Hệ quả
+
+Test phải kiểm count, rank biên, tuple bị loại và cặp block-weight bằng oracle độc lập.
+Xét lại khi đo cho thấy bảng biến thể một block hoặc map đã sinh vượt ngân sách bộ nhớ.
+Một biểu diễn mới vẫn phải giữ count chính xác và đổi version nếu thứ tự sinh thay đổi.
+
+## ADR-023: Tách generator thuần có phiên bản và canonical identity khỏi đánh giá và I/O
+
+**Status:** Accepted (2026-12-03)
+
+### Bối cảnh
+
+Thêm cách sinh candidate không được sửa backtester, evaluator hoặc ranking (QA-02, QA-20) [[11, Modifiability]](#ref-11).
+Search cần cố định input và tái lập thứ tự theo seed, phiên bản cùng bộ nến (DI-66, DI-106–DI-108) [[27]](#ref-27).
+Quyết định này theo ủy quyền của product owner trong Phase 3 [[28, Phase 3 Decisions]](#ref-28).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| Generator tự tải nến, đánh giá và ghi kết quả | Ít thành phần orchestration ban đầu | Khó thay thuật toán, replay phụ thuộc I/O và thứ tự hoàn tất |
+| ID từ tên hoặc sequence | ID ngắn, dễ đọc | Không nhận ra cùng định nghĩa khi đổi tên hoặc thứ tự sinh |
+| Generator thuần có version, identity từ định nghĩa chuẩn | Test tất định, dùng lại engine và nhận diện cùng quy tắc | Cần chuẩn hóa block-weight và giữ version khi đổi thuật toán |
+
+### Quyết định
+
+Shared sở hữu schema cấu hình và candidate. Engine sở hữu SearchSpace, identity và `StrategyGenerator` không I/O.
+Generator nhận seed cụ thể, trả candidate có sequence, identity và executable definition hoặc `null` khi hết miền.
+Random và Domain-guided dùng cùng cơ chế lấy mẫu, khác miền subset đủ điều kiện.
+Phiên bản thuật toán đầu là `1.0.0` theo execution design, để có mốc replay trước khi triển khai [[28]](#ref-28).
+Identity là canonical JSON của executable definition đã parse, không chứa tên hoặc sequence.
+Composite ghép block với weight trước sắp xếp. Majority chuẩn hóa weights thành một, Weighted chia weights cho tổng.
+Input và output tách khỏi caller để caller không sửa ngược miền Search.
+Warm-up lấy qua `StrategyRegistry`. Backtest và Score dùng lại engine hiện có [[29, Ranh giới engine hiện có]](#ref-29).
+
+### Lý do
+
+Contract executable definition cho phép pipeline đánh giá nhận candidate mà không biết thuật toán sinh.
+Canonical identity giữ nghĩa candidate khi đổi tên hoặc đổi thứ tự biểu diễn.
+Seed và thứ tự chuẩn tách replay logic khỏi tốc độ đánh giá và mức song song.
+
+### Rủi ro chấp nhận
+
+Replay bằng cách sinh lại rồi bỏ prefix tốn thời gian theo prefix đã sinh.
+Identity JSON dài hơn hash nhưng không cần giải quyết collision của hash.
+Generator không bảo đảm kết quả được nhận đúng một lần. Persistence và recovery phải bảo vệ điều đó ở giai đoạn sau.
+
+### Hệ quả
+
+Snapshot sau này phải giữ phiên bản generator cùng phiên bản strategy, engine, Score và dữ liệu nến thực tế.
+Không dùng version generator thay cho các phiên bản thực thi đó.
+Xét lại biểu diễn identity khi storage hoặc độ dài truyền tải trở thành vấn đề đo được.
+Xét đổi generator version khi PRNG, indexing hoặc normalization làm thay đổi thứ tự hay nghĩa candidate.
+Đánh giá, stop enforcement, retry và recovery giữ ngoài interface generator [[29, Luồng đánh giá và phần chuyển giao]](#ref-29).
+
 ## References
 
 1. <a id="ref-1"></a>[Authentication](../UCs/authentication.md)
@@ -767,3 +860,6 @@ Dùng `fetch` chuẩn giữ bề mặt phụ thuộc tối giản, kiểm soát 
 24. <a id="ref-24"></a>[Evaluation, Ranking & Leaderboard](14-evaluation.md)
 25. <a id="ref-25"></a>[Data Model & Persistence](21-database.md)
 26. <a id="ref-26"></a>[System States & Lifecycle](20-state-machine.md)
+27. <a id="ref-27"></a>[Discovery](../UCs/discovery.md)
+28. <a id="ref-28"></a>[Phase 3 Execution Design](../build/feat/discovery/implementation/plan/README.md)
+29. <a id="ref-29"></a>[Strategy Search & Continuous Loop](15-search.md)

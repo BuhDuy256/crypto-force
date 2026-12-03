@@ -25,6 +25,8 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 | Search vs. manual Backtest isolation | Keep Search candidate evaluations separate from manual `backtest_runs` history and per-candidate notifications. Create a manual run only when the user selects **Re-test**. |
 | Queue and scaling boundary | Start on the existing `pg-boss` and PostgreSQL infrastructure behind queue/bus ports. Switch to Redis/BullMQ only when benchmark measurements show PostgreSQL/pg-boss is the bottleneck. |
 | Evidence integrity | Record only measured benchmark numbers from reproducible runs in `cv-goal.md`. Never fabricate baselines or estimate metrics. |
+| Phase 3 design | Read [Phase 3 Execution Design](plan/README.md) for exact contracts, indexing, identity, seeded sampling, and review focus. |
+| Phase 3 orchestration | One new sub-agent executes each task. The orchestrator reviews each result and continues through Phase 3 without another human approval gate. |
 
 ## Global Constraints
 
@@ -34,6 +36,10 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 - Scoped verification: Run ESLint, workspace typecheck, targeted tests, `pnpm exec prettier --check <changed-files>`, and `pnpm check:docs` for changed docs. Do not run `pnpm check` unless a person asks for it.
 - Rule enforcement: Never add `eslint-disable`, `@ts-expect-error`, or warning comments (`todo`, `fixme`, `hack`, `xxx`).
 - Language rules: Write plan files and task reports in English using short active sentences and strict ASD-STE100 rules. Write repository docs under `docs/UCs/` and `docs/architecture/` in Vietnamese per `docs/conventions/docs.md`.
+- Graph navigation: Before each source exploration question, run `graphify query`. Verify inferred results on source. Run `graphify affected` before changing an existing shared symbol and `graphify update .` after code changes.
+- Existing docs baseline: `pnpm check:docs` reports 28 existing problems in `docs/knowledge/261125-market-data-deep-dive/self-resolve/`. The same unchanged baseline is permitted. New errors are not permitted.
+- Existing exports baseline: `pnpm check:exports` reports 16 unused exports and 16 unused exported types in unchanged API, Web, and Worker files. The orchestrator accepts this baseline for Tasks 5 through 8. New issues are not permitted.
+- Verification evidence: Each new test must fail once on absent behavior or a product defect. Record the failing assertion and restored passing result. Use independent review before reporting completion.
 
 ### Task protocol
 
@@ -86,20 +92,25 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 | --- | --- | --- | --- |
 | 1 | Scope and Stubbed UI | Done | Implement `/discovery` with MSW stubs: Search settings, lifecycle controls, Search activity progress, Top-K Leaderboard (sort, responsive cards, empty state, Re-test handoff), and embedded Composite Builder. Draft observable behavior in `docs/UCs/discovery.md`. |
 | 2 | Requirements and Domain Rules | Done | Resolve open Discovery questions (search space, parameter grids, Top-K cap, concurrency limits, failure/retry semantics, and retention). Complete `docs/UCs/discovery.md` and update `docs/UCs/quality-attributes.md`. |
-| 3 | Pure Search Generator Design and Core | Pending | Complete `docs/architecture/15-search.md` and ADRs in `30-decisions.md`. Define shared search contracts in `packages/shared`. Implement zero-I/O `StrategyGenerator` interface, `RandomGenerator`, and `DomainGuidedGenerator` in `packages/engine` with deterministic seeded tests. |
+| 3 | Pure Search Generator Design and Core | Done | Complete `docs/architecture/15-search.md` and ADRs in `30-decisions.md`. Define shared search contracts in `packages/shared`. Implement zero-I/O `StrategyGenerator` interface, `RandomGenerator`, and `DomainGuidedGenerator` in `packages/engine` with deterministic seeded tests. |
 | 4 | Persistence, API, and Continuous Loop Design | Pending | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md` for search sessions, candidate results, Top-K Leaderboard queries, WebSocket events, and loop recovery. |
 | 5 | Backend, Worker Loop, and End-to-End Integration | Pending | Implement Drizzle migrations, Search session and Leaderboard APIs, worker loop orchestration, and WebSocket progress push. Wire the real UI and add Playwright E2E tests including Re-test handoff. |
 | 6 | Extensibility Proof, Benchmarks, and CV Evidence | Pending | Prove generator extensibility with zero core edits, benchmark candidate throughput and Leaderboard latency, evaluate `pg-boss` vs. Redis scaling thresholds, and record verified metrics in `cv-goal.md`. |
 
 ## Tasks
 
-Phases 1 and 2 are complete. Phase 3 is the next implementation phase. See [Execution Reports](reports/README.md) for task results.
+Phases 1 through 3 are complete. Phase 4 is next. Read [Phase 3 Execution Design](plan/README.md) for its contracts and algorithms. See [Execution Reports](reports/README.md) for task results.
 
 | Task | Phase | Status | File | Report |
 | --- | --- | --- | --- | --- |
 | 1 | 1 | Done | [Migrate Discovery Prototype to Stubbed Web UI](plan/task-01-migrate-discovery-prototype.md) | [Report](reports/task-01-migrate-discovery-prototype.md) |
 | 2 | 1 | Done | [Draft Discovery Use Cases](plan/task-02-draft-discovery-ucs.md) | [Report](reports/task-02-draft-discovery-ucs.md) |
 | 3 | 2 | Done | [Complete Discovery Requirements and Domain Rules](plan/task-03-complete-discovery-domain-rules.md) | [Report](reports/task-03-complete-discovery-domain-rules.md) |
+| 4 | 3 | Done | [Design Pure Search](plan/task-04-design-pure-search.md) | [Report](reports/task-04-design-pure-search.md) |
+| 5 | 3 | Done | [Define Search Contracts](plan/task-05-define-search-contracts.md) | [Report](reports/task-05-define-search-contracts.md) |
+| 6 | 3 | Done | [Index the Finite Search Space](plan/task-06-index-search-space.md) | [Report](reports/task-06-index-search-space.md) |
+| 7 | 3 | Done | [Implement Seeded Generators](plan/task-07-implement-seeded-generators.md) | [Report](reports/task-07-implement-seeded-generators.md) |
+| 8 | 3 | Done | [Verify the Pure Search Core](plan/task-08-verify-search-core.md) | [Report](reports/task-08-verify-search-core.md) |
 
 ## Cross-Feature Dependencies
 

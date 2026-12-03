@@ -35,3 +35,9 @@ export type { RunBacktestInput, RunBacktestOptions } from './backtesting/run-bac
 
 export { calculateBacktestScore, evaluateBacktest } from './evaluation/evaluate-backtest';
 export type { EvaluateBacktestInput } from './evaluation/evaluate-backtest';
+
+export { createSearchSpace } from './search/search-space';
+export { canonicalSearchIdentity } from './search/canonical-identity';
+export type { SearchSpace, StrategyGenerator } from './search/types';
+export { RandomGenerator } from './search/random-generator';
+export { DomainGuidedGenerator } from './search/domain-guided-generator';

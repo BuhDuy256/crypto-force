@@ -79,7 +79,7 @@ export function SearchConfigCard({
                   ] as const
                 ).map(([value, label, description]) => (
                   <Field key={value}>
-                    <FieldLabel>
+                    <FieldLabel className="min-h-11">
                       <input type="radio" value={value} {...form.register('method')} />
                       {label}
                     </FieldLabel>
@@ -95,7 +95,7 @@ export function SearchConfigCard({
                   const error = form.formState.errors[limit.key]?.message;
                   return (
                     <Field key={limit.key} data-invalid={Boolean(error)}>
-                      <FieldLabel>
+                      <FieldLabel className="min-h-11">
                         <input
                           id={`enable-${limit.key}`}
                           type="checkbox"
@@ -116,7 +116,7 @@ export function SearchConfigCard({
                         step={1}
                         disabled={values[limit.key] === null}
                         aria-invalid={Boolean(error)}
-                        aria-describedby={`${limit.key}-error`}
+                        aria-describedby={error ? `${limit.key}-error` : undefined}
                         {...form.register(limit.key, {
                           setValueAs: (value: string | number | null) =>
                             value === null ? null : Number(value),

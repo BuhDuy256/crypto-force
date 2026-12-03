@@ -181,11 +181,11 @@ function DiscoveryWorkspace({
               onRetest={retest}
               onSetup={() => {
                 setOpen(true);
-                requestAnimationFrame(() =>
-                  document
-                    .getElementById('discovery-settings')
-                    ?.scrollIntoView({ block: 'center' }),
-                );
+                requestAnimationFrame(() => {
+                  const settings = document.getElementById('discovery-settings');
+                  settings?.scrollIntoView({ block: 'center' });
+                  settings?.querySelector<HTMLInputElement>('input:checked')?.focus();
+                });
               }}
               retestDisabled={retestDisabled}
             />

@@ -2,7 +2,8 @@
 
 Đọc file này để biết cách Crypto Force được tổ chức để đáp ứng các use case và quality attribute, và tìm file kiến trúc theo từng nhóm quyết định.
 
-Hành vi quan sát được và số đo nằm trong [Use Cases](../UCs/README.md); file trong thư mục này chỉ mô tả cơ chế và trỏ về ID của use case.
+Hành vi quan sát được và số đo nằm trong [Use Cases](../UCs/README.md).
+File trong thư mục này chỉ mô tả cơ chế và trỏ về ID của use case.
 
 ## Table of Contents
 
@@ -22,7 +23,19 @@ Hành vi quan sát được và số đo nằm trong [Use Cases](../UCs/README.m
 | [23-security.md](23-security.md) | Tài sản và trust boundary nào được bảo vệ, cơ chế đặt ở đâu và còn gap gì? |
 | [30-decisions.md](30-decisions.md) | Vì sao chọn mỗi phương án kiến trúc, trade-off và điều kiện xét lại là gì? |
 
-Các file `00`, `20`–`23` là góc nhìn toàn hệ thống; phần Strategy Library, Backtest persistence, API, WebSocket tiến độ và Worker (ADR-016 đến ADR-019) đã triển khai ở Phase 5, còn mở rộng trích xuất AI qua River AI và plugin `rule_set` (ADR-015, ADR-020, ADR-021) thuộc thiết kế Phase 5b. Các file `11`–`14` mô tả thiết kế kiến trúc của Strategy Engine, Composite Combiner, Backtest Simulator và Evaluator thuần túy không I/O (ADR-012 đến ADR-015, ADR-020); các file `15`–`16` hiện mới định nghĩa phạm vi module. `10-market-data.md` có thiết kế và hiện trạng đã triển khai của cả ba vòng: REST tải lịch sử, cập nhật định kỳ (baseline đóng băng tại commit `2709f3b`) và cập nhật trực tiếp bằng WebSocket (ADR-009 đến ADR-011). Bức tranh triển khai hiện tại nằm trong [thành phần hệ thống](00-system.md#thành-phần).
+Các file `00`, `20`–`23` là góc nhìn toàn hệ thống.
+Strategy Library, Backtest persistence, API, WebSocket tiến độ và Worker đã triển khai ở Phase 5 (ADR-016 đến ADR-019).
+Trích xuất AI qua River AI và plugin `rule_set` thuộc thiết kế Phase 5b (ADR-015, ADR-020, ADR-021).
+Các file `11`–`14` mô tả Strategy Engine, Composite Combiner, Backtest Simulator và Evaluator không I/O (ADR-012 đến ADR-015, ADR-020).
+
+`15-search.md` mô tả pure Search core đã triển khai, gồm Shared contracts, miền đánh chỉ số và generator có phiên bản (ADR-022, ADR-023).
+Test integration kiểm candidate qua backtest hiện có, gồm composite Majority và Weighted.
+Persistence, API và vòng đời Search thuộc các giai đoạn sau.
+`16-news-sentiment.md` hiện mới định nghĩa phạm vi module.
+
+`10-market-data.md` có thiết kế và hiện trạng ba vòng: REST lịch sử, cập nhật định kỳ và cập nhật trực tiếp bằng WebSocket.
+Baseline cập nhật định kỳ đóng băng tại commit `2709f3b`. Quyết định WebSocket nằm trong nhóm kết nối và đồng bộ trực tiếp (ADR-009 đến ADR-011).
+Bức tranh triển khai hiện tại nằm trong [thành phần hệ thống](00-system.md#thành-phần).
 
 ## Driver và file đáp ứng
 
@@ -45,4 +58,7 @@ Các file `00`, `20`–`23` là góc nhìn toàn hệ thống; phần Strategy L
 | [Realtime](../UCs/quality-attributes.md#realtime): độ trễ nhận event và độ mới dữ liệu trực tiếp (QA-05, QA-14) | [10-market-data.md](10-market-data.md), [22-api-endpoints.md](22-api-endpoints.md), [30-decisions.md](30-decisions.md) |
 | [Reliability](../UCs/quality-attributes.md#reliability): mất kết nối Binance, phục hồi đồng bộ, toàn vẹn OHLCV và job lỗi (QA-06, QA-07, QA-16, QA-17) | [10-market-data.md](10-market-data.md), [20-state-machine.md](20-state-machine.md), [22-api-endpoints.md](22-api-endpoints.md), [30-decisions.md](30-decisions.md), [13-backtesting.md](13-backtesting.md) |
 | [Observability](../UCs/quality-attributes.md#observability): trạng thái của loop (QA-08) | [15-search.md](15-search.md) |
+| [Discovery](../UCs/discovery.md#miền-tìm-kiếm-và-dữ-liệu-đánh-giá): grid hữu hạn, không lặp, nhóm domain, kích thước và warm-up (DI-51–DI-69) | [15-search.md](15-search.md), quyết định indexed space và pure generators trong [30-decisions.md](30-decisions.md) |
+| [Discovery](../UCs/discovery.md#kết-quả-lịch-sử-và-kiểm-chứng-candidate): identity, thứ tự và replay (DI-97, DI-106–DI-108, DI-128) | [15-search.md](15-search.md), [30-decisions.md](30-decisions.md) |
+| [Modifiability](../UCs/quality-attributes.md#modifiability): generator dùng lại backtester, evaluator và ranking (QA-20) | [15-search.md](15-search.md), [30-decisions.md](30-decisions.md) |
 | [Discovery](../UCs/discovery.md): thời hạn kết quả, bản sao Library độc lập và ngừng truy cập sau hạn (DI-99, DI-103, DI-115) | [21-database.md](21-database.md#dọn-dữ-liệu-discovery-hết-hạn), chính sách đích cho persistence của Search |

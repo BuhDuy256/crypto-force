@@ -43,7 +43,11 @@ function MetricHelp({ label, text }: { label: string; text: string }) {
     <Tooltip.Provider>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <button type="button" aria-label={`About ${label}`} className="text-xs underline">
+          <button
+            type="button"
+            aria-label={`About ${label}`}
+            className="size-8 rounded text-xs underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
             ?
           </button>
         </Tooltip.Trigger>
@@ -63,6 +67,7 @@ function Comparison({ candidate }: { candidate: DiscoveryCandidate }) {
   const total = Math.abs(candidate.returnPct) + Math.abs(candidate.maxDrawdownPct);
   return (
     <div
+      role="img"
       aria-label={`Return ${candidate.returnPct.toFixed(1)}%, drawdown ${candidate.maxDrawdownPct.toFixed(1)}%`}
       className="flex h-2 w-full overflow-hidden rounded bg-muted"
     >
@@ -106,7 +111,7 @@ export function LeaderboardCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <label className="flex items-center gap-2 text-sm">
-          Keep top
+          Show top
           <select
             className="rounded-md border bg-background p-2"
             value={keep}
@@ -119,6 +124,9 @@ export function LeaderboardCard({
             ))}
           </select>
         </label>
+        <p className="text-sm text-muted-foreground">
+          Display limit only. Demo results contain up to 10 candidates.
+        </p>
         {candidates.length === 0 ? (
           <div className="flex flex-col items-start gap-3 py-8">
             <h3 className="font-semibold">Nothing ranked yet</h3>
@@ -157,6 +165,11 @@ export function LeaderboardCard({
                           onClick={header.column.getToggleSortingHandler()}
                         >
                           {metrics.find(([key]) => key === header.id)?.[1]}
+                          {header.column.getIsSorted() === 'desc'
+                            ? ' ↓'
+                            : header.column.getIsSorted() === 'asc'
+                              ? ' ↑'
+                              : ''}
                         </Button>
                         {header.id === 'maxDrawdownPct' && (
                           <MetricHelp
@@ -167,7 +180,7 @@ export function LeaderboardCard({
                         {header.id === 'score' && (
                           <MetricHelp
                             label="Score"
-                            text="Combined return, maximum drawdown and win rate. These demo scores are simulated."
+                            text="Combines net return, maximum drawdown, and win rate. Demo scores are simulated."
                           />
                         )}
                       </th>
@@ -211,13 +224,13 @@ export function LeaderboardCard({
               </table>
             </div>
             <div className="flex flex-col gap-3 min-[600px]:hidden">
-              <label>
+              <label className="flex flex-wrap items-center gap-2">
                 Sort by{' '}
                 <select
                   className="rounded-md border bg-background p-2"
                   value={sorted?.id ?? 'score'}
                   onChange={(event) => {
-                    table.setSorting([{ id: event.target.value, desc: true }]);
+                    table.setSorting([{ id: event.target.value, desc: sorted?.desc ?? true }]);
                   }}
                 >
                   {metrics.map(([key, label]) => (
@@ -227,6 +240,22 @@ export function LeaderboardCard({
                   ))}
                 </select>
               </label>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  table.setSorting([{ id: sorted?.id ?? 'score', desc: !(sorted?.desc ?? true) }]);
+                }}
+              >
+                {sorted?.desc === false ? 'Ascending ↑' : 'Descending ↓'}
+              </Button>
+              <details className="text-sm">
+                <summary className="min-h-11 cursor-pointer py-3">Metric definitions</summary>
+                <p>
+                  Score combines net return, maximum drawdown, and win rate. Demo scores are
+                  simulated.
+                </p>
+                <p>Max DD: maximum peak-to-trough decline. A value nearer zero ranks higher.</p>
+              </details>
               {rows.map(({ original: candidate }) => (
                 <article key={candidate.id} className="flex flex-col gap-3 rounded-lg border p-3">
                   <h3 className="font-semibold">{candidate.name}</h3>
@@ -235,7 +264,7 @@ export function LeaderboardCard({
                     Max DD {candidate.maxDrawdownPct.toFixed(1)}%
                   </p>
                   <details>
-                    <summary className="cursor-pointer">More metrics</summary>
+                    <summary className="min-h-11 cursor-pointer py-3">More metrics</summary>
                     <p>
                       Win rate {candidate.winRatePct.toFixed(1)}% · {candidate.trades} trades{' '}
                       {candidate.trades < 50 && <Badge variant="outline">few</Badge>}

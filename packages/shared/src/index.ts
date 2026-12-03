@@ -152,3 +152,17 @@ export type {
   EngineEvaluationSummary,
   EngineBacktestOutput,
 } from './schemas/engine.schema';
+export {
+  searchMethodSchema,
+  searchSeedSchema,
+  searchSpaceSchema,
+  searchConfigurationSchema,
+  searchCandidateSchema,
+  createDefaultSearchConfiguration,
+} from './schemas/search.schema';
+export type {
+  SearchMethod,
+  SearchSpaceInput,
+  SearchConfiguration,
+  SearchCandidate,
+} from './schemas/search.schema';
