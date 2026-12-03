@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
+- Discovery: add simulated search controls, responsive rankings, the embedded Composite builder, and Re-test navigation.
+
 - Landing idea handoff (`Landing → Auth → Strategy Engine`): lưu ý tưởng trong trình duyệt, hiện thông báo riêng trên Auth, điền sẵn và ưu tiên hơn nháp trên Strategy Engine, xóa sau lần preview đầu tiên hoặc khi Sign out.
 - Bằng chứng CV đã kiểm chứng (`cv-goal.md`), hướng dẫn demo đầy đủ (`demo-guide.md`) và cập nhật trạng thái triển khai Phase 6 trên tài liệu kiến trúc `11-strategy.md` và `13-backtesting.md`.
 - Bằng chứng benchmark 8 job backtest đồng thời và cô lập API (`docs/testing/evidence/strategy-backtest/api-isolation-v1/`): cả 3 lượt đạt `QA-19`, `QA-04` và `QA-07` (API HTTP p95 trung vị `260,08 ms`, event-loop lag p95 `34,77 ms`, wall time `7,59 s`, `0` lỗi 5xx, `0` sai lệch dữ liệu).
@@ -29,7 +31,6 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 - Auth bằng Better Auth: email/password, xác minh email, reset password, Google OAuth và cookie session. Email gửi qua Resend.
 
 ### Changed
-
 - Đổi thư mục tài liệu build từ `docs/build/01-prototype-to-implementation/` sang `docs/build/feat/`, cập nhật các liên kết và tạo khung tài liệu `discovery/implementation/` (`README.md`, `cv-goal.md`).
 
 - Tối ưu đường nóng Worker và API cho backtest đồng thời: warm `worker_threads` pool với `SharedArrayBuffer` zero-copy, tải nến song song có cache theo burst, downsample chuỗi chart `1.000` điểm, bỏ tra cứu session trùng và giới hạn inline trades trên `GET /api/backtests/:id` (`200` dòng).

@@ -145,7 +145,7 @@ export function CompositeBuilderForm({
   }
 
   return (
-    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:items-start lg:gap-8">
+    <div className="flex flex-col gap-6 @4xl:grid @4xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] @4xl:items-start @4xl:gap-8">
       <fieldset className="m-0 flex flex-col border-0 p-0">
         <legend className="mb-2 p-0 text-sm font-bold">Building blocks</legend>
         <div className="flex flex-col border-t">

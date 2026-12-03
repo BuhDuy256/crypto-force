@@ -88,7 +88,7 @@ Phase 1 tasks are active. See [Execution Reports](reports/README.md) for complet
 
 | Task | Phase | Status | File | Report |
 | --- | --- | --- | --- | --- |
-| 1 | 1 | Pending | [Migrate Discovery Prototype to Stubbed Web UI](plan/task-01-migrate-discovery-prototype.md) | — |
+| 1 | 1 | Done | [Migrate Discovery Prototype to Stubbed Web UI](plan/task-01-migrate-discovery-prototype.md) | [Report](reports/task-01-migrate-discovery-prototype.md) |
 | 2 | 1 | Pending | [Draft Discovery Use Cases](plan/task-02-draft-discovery-ucs.md) | — |
 
 ## Cross-Feature Dependencies

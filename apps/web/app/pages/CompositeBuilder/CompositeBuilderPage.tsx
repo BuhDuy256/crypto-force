@@ -135,14 +135,20 @@ function toDraftContent(form: BuilderForm, editId: string | null): CompositeDraf
   };
 }
 
-export function CompositeBuilderPage(): JSX.Element {
+export function CompositeBuilderPage({ embedded = false }: { embedded?: boolean }): JSX.Element {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
 
-  return <CompositeBuilderContent key={editId ?? 'new'} editId={editId} />;
+  return <CompositeBuilderContent key={editId ?? 'new'} editId={editId} embedded={embedded} />;
 }
 
-function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Element {
+function CompositeBuilderContent({
+  editId,
+  embedded,
+}: {
+  editId: string | null;
+  embedded: boolean;
+}): JSX.Element {
   const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
   const listQuery = useStrategyList();
@@ -352,21 +358,35 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-7">
+    <section
+      className={
+        embedded
+          ? 'flex min-w-0 flex-col gap-6'
+          : 'mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-7'
+      }
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="mr-auto flex flex-col gap-1">
-          <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-            <ol className="flex flex-wrap items-center gap-2">
-              <li>
-                <Link to="/strategy" className="font-semibold">
-                  Strategy Engine
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li aria-current="page">Composite builder</li>
-            </ol>
-          </nav>
-          <h1 className="text-3xl font-semibold tracking-tight">Composite builder</h1>
+          {!embedded && (
+            <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+              <ol className="flex flex-wrap items-center gap-2">
+                <li>
+                  <Link to="/strategy" className="font-semibold">
+                    Strategy Engine
+                  </Link>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li aria-current="page">Composite builder</li>
+              </ol>
+            </nav>
+          )}
+          {embedded ? (
+            <h2 id="discovery-composite-heading" className="text-xl font-semibold">
+              Composite builder
+            </h2>
+          ) : (
+            <h1 className="text-3xl font-semibold tracking-tight">Composite builder</h1>
+          )}
           <p className="text-sm text-muted-foreground">
             Combine signal sources and adjust how they contribute to a candidate strategy.
           </p>
@@ -406,7 +426,7 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
                 </Button>
               </AlertDescription>
             </Alert>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-wrap gap-3">
               <Button type="button" size="lg" className="w-full sm:flex-1" disabled>
                 Save composite
               </Button>
@@ -424,7 +444,7 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
         </Card>
       ) : (
         <Card>
-          <CardContent className="flex flex-col gap-6">
+          <CardContent className="@container flex flex-col gap-6">
             {noticeVisible ? (
               <div
                 role="status"
@@ -485,7 +505,7 @@ function CompositeBuilderContent({ editId }: { editId: string | null }): JSX.Ele
                     </p>
                   ) : null}
 
-                  <div className="flex flex-col gap-3 sm:flex-row">
+                  <div className="flex flex-wrap gap-3">
                     <Button
                       type="button"
                       size="lg"

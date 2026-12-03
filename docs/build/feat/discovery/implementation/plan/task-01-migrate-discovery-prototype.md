@@ -22,6 +22,8 @@ Read this file to learn the steps of Task 1, which migrates the Discovery protot
 
 **Files:**
 
+- Create: `apps/web/app/utils/discovery.ts` (Web-only stub schemas)
+- Change: `apps/web/app/pages/CompositeBuilder/components/CompositeBuilderForm.tsx` (container layout)
 - Create: `apps/web/app/api/discovery.ts`
 - Create: `apps/web/app/hooks/useDiscovery.ts`
 - Create: `apps/web/app/pages/Discovery/DiscoveryPage.tsx`
@@ -33,7 +35,7 @@ Read this file to learn the steps of Task 1, which migrates the Discovery protot
 - Change: `apps/web/mocks/handlers.ts` (register `discoveryHandlers`)
 - Change: `apps/web/app/routes/discovery.tsx` (render `DiscoveryPage`)
 - Change: `apps/web/app/pages/CompositeBuilder/CompositeBuilderPage.tsx` (add `embedded?: boolean` prop)
-- Test: `apps/web/app/pages/Discovery/DiscoveryPage.test.tsx`
+- Test: `apps/web/test/pages/Discovery/DiscoveryPage.test.tsx`
 - Test: `apps/web/test/mocks/discovery.test.ts`
 
 **Interfaces:**
@@ -54,7 +56,7 @@ Read this file to learn the steps of Task 1, which migrates the Discovery protot
 
 ## Steps
 
-- [ ] **Step 1: Add MSW fixtures and handlers for Discovery**
+- [x] **Step 1: Add MSW fixtures and handlers for Discovery**
 
 Create `apps/web/mocks/fixtures/discovery.ts` and `apps/web/mocks/discovery.handlers.ts`. Register `discoveryHandlers` in `apps/web/mocks/handlers.ts`.
 
@@ -68,15 +70,15 @@ Include these rules in the MSW stub:
 6. Return an empty leaderboard array when no session started yet, matching the empty state in `States.dc.html`.
 7. Export `resetDiscoveryMockState()` for deterministic tests.
 
-- [ ] **Step 2: Create Discovery API client and TanStack Query hooks**
+- [x] **Step 2: Create Discovery API client and TanStack Query hooks**
 
 Create `apps/web/app/api/discovery.ts` and `apps/web/app/hooks/useDiscovery.ts`. Expose query hooks for session and leaderboard, plus mutation hooks for `start`, `pause`, `resume`, `stop`, and `retry`. Poll active running sessions on a fixed interval to reflect simulated progress.
 
-- [ ] **Step 3: Support embedded mode in `CompositeBuilderPage`**
+- [x] **Step 3: Support embedded mode in `CompositeBuilderPage`**
 
 Update `CompositeBuilderPage` in `apps/web/app/pages/CompositeBuilder/CompositeBuilderPage.tsx` to accept `{ embedded = false }: { embedded?: boolean }`. When `embedded` is true, omit the outer page padding wrapper, breadcrumb, and `<h1>`, and render `<h2 id="discovery-composite-heading">Composite builder</h2>`. Keep `/composite` default behavior unchanged.
 
-- [ ] **Step 4: Build Discovery UI components and wire `/discovery`**
+- [x] **Step 4: Build Discovery UI components and wire `/discovery`**
 
 Create `SearchConfigCard.tsx`, `SearchActivityCard.tsx`, `LeaderboardCard.tsx`, and `DiscoveryPage.tsx`, then render `DiscoveryPage` in `apps/web/app/routes/discovery.tsx`.
 
@@ -88,9 +90,9 @@ Match these observable behaviors from `docs/design/prototype/docs/requirements/d
 4. **Re-test handoff:** Selecting **Re-test** searches `useStrategyList` for an exact name match. If matched, navigate to `/backtest?strategy=<id>` with `state: { from: 'the Discovery leaderboard' }`. Otherwise navigate to `/backtest` with `state: { from: 'the Discovery leaderboard', strategyName, unsavedRules, unsavedDefinition }`.
 5. **Layout:** Render Search configuration and Search activity full-width above a 2-column grid (`Leaderboard` on left, sticky embedded `CompositeBuilderPage` on right), stacking to 1 column below `1080px`.
 
-- [ ] **Step 5: Write automated tests**
+- [x] **Step 5: Write automated tests**
 
-Create `apps/web/test/mocks/discovery.test.ts` and `apps/web/app/pages/Discovery/DiscoveryPage.test.tsx`. Cover:
+Create `apps/web/test/mocks/discovery.test.ts` and `apps/web/test/pages/Discovery/DiscoveryPage.test.tsx`. Cover:
 
 1. MSW lifecycle transitions (`start`, `pause`, `resume`, `stop`, `completed`, `failed` demo trigger).
 2. Validation rules (out-of-range values, zero stop conditions enabled, focus on first invalid field, locked settings while active).
@@ -99,14 +101,14 @@ Create `apps/web/test/mocks/discovery.test.ts` and `apps/web/app/pages/Discovery
 5. Re-test handoff for both a Library-matched candidate and an unmatched candidate.
 6. Embedded Composite Builder rendering inside `/discovery` without duplicate `<h1>`.
 
-- [ ] **Step 6: Run scoped checks and browser verification**
+- [x] **Step 6: Run scoped checks and browser verification**
 
 Run from repository root:
 
 ```bash
 pnpm exec eslint apps/web/app/api/discovery.ts apps/web/app/hooks/useDiscovery.ts apps/web/app/pages/Discovery apps/web/app/pages/CompositeBuilder/CompositeBuilderPage.tsx apps/web/app/routes/discovery.tsx apps/web/mocks/discovery.handlers.ts apps/web/mocks/fixtures/discovery.ts apps/web/mocks/handlers.ts apps/web/test/mocks/discovery.test.ts
 pnpm --filter @crypto-force/web typecheck
-pnpm --filter @crypto-force/web test -- app/pages/Discovery/DiscoveryPage.test.tsx test/mocks/discovery.test.ts app/pages/CompositeBuilder/
+pnpm --filter @crypto-force/web test -- test/pages/Discovery/DiscoveryPage.test.tsx test/mocks/discovery.test.ts test/mocks/strategy-backtest.test.ts test/utils/composite-draft.test.ts
 pnpm exec prettier --check apps/web/app/api/discovery.ts apps/web/app/hooks/useDiscovery.ts apps/web/app/pages/Discovery apps/web/app/pages/CompositeBuilder/CompositeBuilderPage.tsx apps/web/app/routes/discovery.tsx apps/web/mocks/discovery.handlers.ts apps/web/mocks/fixtures/discovery.ts apps/web/mocks/handlers.ts apps/web/test/mocks/discovery.test.ts
 ```
 
@@ -114,6 +116,6 @@ Expected: All commands exit with code 0 and zero test failures.
 
 Then start the web dev server with MSW enabled. Check `/discovery` in a browser via `playwright-cli` at desktop (`1440px`) and mobile (`390px`) widths. Exercise the start, pause, resume, and stop flow, leaderboard sort, mobile cards, embedded composite builder, and Re-test navigation to `/backtest`.
 
-- [ ] **Step 7: Run `review-change` and write the report file**
+- [x] **Step 7: Run `review-change` and write the report file**
 
 Invoke the `review-change` skill on the Task 1 diff and fix any high or medium findings. Then complete `Write the report file and stop` in the Task protocol.
