@@ -14,11 +14,13 @@ async function request(path: string, init?: RequestInit) {
   }
   return body;
 }
-export async function getDiscoverySession() {
-  return discoverySessionSchema.parse(await request('session'));
+export async function getDiscoverySession(signal?: AbortSignal) {
+  return discoverySessionSchema.parse(await request('session', signal ? { signal } : undefined));
 }
-export async function getDiscoveryLeaderboard() {
-  return z.array(discoveryCandidateSchema).parse(await request('leaderboard'));
+export async function getDiscoveryLeaderboard(signal?: AbortSignal) {
+  return z
+    .array(discoveryCandidateSchema)
+    .parse(await request('leaderboard', signal ? { signal } : undefined));
 }
 export async function startDiscovery(config: DiscoveryConfig) {
   return discoverySessionSchema.parse(

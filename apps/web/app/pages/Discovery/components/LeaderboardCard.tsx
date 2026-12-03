@@ -5,6 +5,7 @@ import {
   rowSortingFeature,
   tableFeatures,
   useTable,
+  type SortFn,
 } from '@tanstack/react-table';
 import { Tooltip } from 'radix-ui';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '~/components/ui/card';
@@ -20,8 +21,22 @@ const metrics = [
   ['maxDrawdownPct', 'Max DD'],
   ['score', 'Score'],
 ] as const;
+const scoreSort: SortFn<typeof features, DiscoveryCandidate> = (a, b) =>
+  a.original.score - b.original.score ||
+  a.original.maxDrawdownPct - b.original.maxDrawdownPct ||
+  a.original.returnPct - b.original.returnPct;
 const columns = helper.columns(
-  metrics.map(([key, label]) => helper.accessor(key, { header: label, sortDescFirst: true })),
+  metrics.map(([key, label]) =>
+    helper.accessor(key, {
+      header: label,
+      sortDescFirst: true,
+      ...(key === 'score'
+        ? {
+            sortFn: scoreSort,
+          }
+        : {}),
+    }),
+  ),
 );
 function MetricHelp({ label, text }: { label: string; text: string }) {
   return (

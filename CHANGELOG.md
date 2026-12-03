@@ -6,7 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm, kiến trúc và quy trình p
 
 ### Added
 
-- Discovery: add simulated search controls, responsive rankings, the embedded Composite builder, and Re-test navigation.
+- Discovery: add simulated search controls, responsive rankings, the embedded Composite builder, and Re-test navigation. Check candidate definitions before Library links. Cancel stale polling and break Score ties by drawdown and return.
 
 - Landing idea handoff (`Landing → Auth → Strategy Engine`): lưu ý tưởng trong trình duyệt, hiện thông báo riêng trên Auth, điền sẵn và ưu tiên hơn nháp trên Strategy Engine, xóa sau lần preview đầu tiên hoặc khi Sign out.
 - Bằng chứng CV đã kiểm chứng (`cv-goal.md`), hướng dẫn demo đầy đủ (`demo-guide.md`) và cập nhật trạng thái triển khai Phase 6 trên tài liệu kiến trúc `11-strategy.md` và `13-backtesting.md`.

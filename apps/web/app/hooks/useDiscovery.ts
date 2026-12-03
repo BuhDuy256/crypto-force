@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   controlDiscovery,
@@ -11,14 +11,17 @@ import type { DiscoverySession } from '~/utils/discovery';
 
 export function useDiscovery() {
   const client = useQueryClient();
+  const changing = useIsMutating({ mutationKey: ['discovery'] }) > 0;
   const session = useQuery({
     queryKey: ['discovery', 'session'],
-    queryFn: getDiscoverySession,
+    queryFn: ({ signal }) => getDiscoverySession(signal),
+    enabled: !changing,
     refetchInterval: (query) => (query.state.data?.status === 'running' ? 1000 : false),
   });
   const leaderboard = useQuery({
     queryKey: ['discovery', 'leaderboard'],
-    queryFn: getDiscoveryLeaderboard,
+    queryFn: ({ signal }) => getDiscoveryLeaderboard(signal),
+    enabled: !changing,
     refetchInterval: session.data?.status === 'running' ? 1000 : false,
   });
   const previous = useRef<DiscoverySession['status'] | undefined>(undefined);
@@ -31,6 +34,7 @@ export function useDiscovery() {
     previous.current = status;
   }, [session.data?.status, client]);
   async function update(value: DiscoverySession) {
+    await client.cancelQueries({ queryKey: ['discovery'] });
     client.setQueryData(['discovery', 'session'], value);
     await client.invalidateQueries({ queryKey: ['discovery', 'leaderboard'] });
     toast(
@@ -40,14 +44,20 @@ export function useDiscovery() {
     );
   }
   const start = useMutation({
+    mutationKey: ['discovery'],
     mutationFn: startDiscovery,
+    onMutate: () => client.cancelQueries({ queryKey: ['discovery'] }),
     onSuccess: update,
     onError: (error) => toast.error(error.message),
+    onSettled: () => client.invalidateQueries({ queryKey: ['discovery'] }),
   });
   const control = useMutation({
+    mutationKey: ['discovery'],
     mutationFn: controlDiscovery,
+    onMutate: () => client.cancelQueries({ queryKey: ['discovery'] }),
     onSuccess: update,
     onError: (error) => toast.error(error.message),
+    onSettled: () => client.invalidateQueries({ queryKey: ['discovery'] }),
   });
   return { session, leaderboard, start, control };
 }

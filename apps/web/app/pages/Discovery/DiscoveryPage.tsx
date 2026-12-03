@@ -68,7 +68,12 @@ export function DiscoveryPage() {
             toast.error('Load the Strategy library before opening a candidate.');
             return;
           }
-          const match = library.data.items.find((item) => item.name === candidate.name);
+          const match = library.data.items.find(
+            (item) =>
+              item.name === candidate.name &&
+              item.executableDefinition != null &&
+              JSON.stringify(item.executableDefinition) === JSON.stringify(candidate.definition),
+          );
           void navigate(
             match ? `/backtest?strategy=${encodeURIComponent(match.id)}` : '/backtest',
             {
