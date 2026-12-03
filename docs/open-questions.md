@@ -30,7 +30,24 @@ Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Droppe
 | <a id="oq-019"></a>OQ-019 | Có cần lưu một candidate thành composite hoặc strategy trong Library không? | Chỉ có Re-test | API Library | Medium | [[1]](#ref-1) |
 | <a id="oq-020"></a>OQ-020 | Thời gian ở trạng thái Paused có tính vào giới hạn Search time không? | Thời gian chỉ tính lúc Running. **Inferred**: không tính | Stop condition | Low | [[1]](#ref-1) |
 
+| ID | Câu hỏi | Điều đã biết | Chặn | Ưu tiên | Nguồn |
+| --- | --- | --- | --- | --- | --- |
+| <a id="oq-100"></a>OQ-100 | Phương thức nào thuộc MVP, gồm Genetic hay không? Miền và bước tham số, tổ hợp block, weights, seed và giới hạn không gian tìm kiếm là gì? | Giao diện có phương thức nhưng chưa có parameter grids. Genetic là mở rộng trong đề bài [[13, §9]](#ref-13) | Phạm vi generator, expected value | High | [[1]](#ref-1) |
+| <a id="oq-101"></a>OQ-101 | Một vòng gồm những candidate nào? Khi nào tính candidate đã đánh giá, và thế nào là cải thiện? | Chỉ số tiến độ đã có. Nhịp mô phỏng không phải throughput sản phẩm | Bộ đếm và điều kiện dừng | High | [[1, Theo dõi tiến trình]](#ref-1) |
+| <a id="oq-102"></a>OQ-102 | Khi nhiều điều kiện dừng cùng đạt, hiển thị lý do nào? Có cho vượt giới hạn do candidate đang chạy không? | Phiên dừng khi đạt bất kỳ điều kiện đang bật | Ranh giới dừng, banner | High | [[1, Cấu hình Search]](#ref-1) |
+| <a id="oq-103"></a>OQ-103 | Start lặp, nhiều tab và lệnh Pause, Resume, Stop xung đột cho kết quả nào? | Chưa có quy tắc lệnh đồng thời | Vòng đời phiên, giới hạn tài nguyên | High | Baseline độc lập Task 2, kịch bản 6 |
+| <a id="oq-104"></a>OQ-104 | Reload, đóng trình duyệt, mất mạng, hết phiên đăng nhập và đăng nhập lại khôi phục Search ra sao? Trạng thái cũ hiển thị thế nào? | Chuyển màn rồi quay lại có tiến độ. Chưa chốt phạm vi phục hồi | Khôi phục phiên | High | [[1, Vòng đời một phiên Search]](#ref-1), baseline độc lập Task 2, kịch bản 8 |
+| <a id="oq-105"></a>OQ-105 | Return, Win rate và Score xếp chiều nào? Hòa điểm xử lý thế nào? Sort áp dụng trên Top-K đã giữ hay toàn bộ candidate? | Có tiêu chí sort và chiều Max DD. Chưa chốt tập kết quả của sort | Thứ tự Leaderboard | High | [[1, Xem và mở candidate]](#ref-1) |
+| <a id="oq-106"></a>OQ-106 | Candidate trùng, lỗi, thiếu chỉ số hoặc không còn khả dụng hiển thị thế nào? Cập nhật hạng có giữ candidate đang chọn không? | Chưa có quy tắc toàn vẹn và lỗi tải Leaderboard | Kết quả, empty state, Re-test | Medium | Baseline độc lập Task 2, kịch bản 9–10 |
+| <a id="oq-107"></a>OQ-107 | Quyền đọc và điều khiển Search, candidate được giới hạn theo tài khoản thế nào? Sign out và xóa tài khoản xử lý phiên đang chạy ra sao? | Chưa có quy tắc Search riêng về cách ly tài khoản | Quyền truy cập, vòng đời tài khoản | High | Baseline độc lập Task 2, kịch bản 12 |
+| <a id="oq-108"></a>OQ-108 | Chốt yêu cầu bàn phím, focus, đọc trạng thái tiến độ và tooltip của Discovery thế nào? | Có focus lỗi và aria-sort, chưa có tiêu chí đầy đủ | Accessibility Discovery | Medium | [[1]](#ref-1), baseline độc lập Task 2, kịch bản 13 |
+| <a id="oq-109"></a>OQ-109 | Thông tin nào phải giữ để tái lập Search và candidate, gồm seed, cấu hình, dữ liệu và phiên bản đánh giá? | Chưa có yêu cầu tái lập Search | Lưu kết quả, kiểm chứng | High | Baseline độc lập Task 2, kịch bản 14 |
+| <a id="oq-110"></a>OQ-110 | Retry giữ hay đặt lại kết quả nào? Có tự retry không, giới hạn bao nhiêu và khi nào phải dừng? | Retry tạo phiên mới dùng cấu hình phiên lỗi, chưa chốt quan hệ kết quả giữa hai phiên | Chính sách retry | High | [[1, Vòng đời một phiên Search]](#ref-1) |
+| <a id="oq-111"></a>OQ-111 | Re-test chuyển pair, timeframe, khoảng ngày, phí và slippage thế nào? Liên kết candidate nguồn và dữ liệu kiểm chứng độc lập hiển thị ra sao? | Rules và definition đi cùng candidate, ngữ cảnh đánh giá chưa có quy tắc chuyển tiếp | Re-test handoff | High | [[1, Xem và mở candidate]](#ref-1), baseline độc lập Task 2, kịch bản 11 |
+| <a id="oq-112"></a>OQ-112 | Search dùng giả định và dữ liệu nào để so sánh công bằng? Thiếu nến, warm-up, ít trades và rò rỉ dữ liệu tương lai xử lý thế nào? | Có cảnh báo kiểm chứng độc lập. Chưa chốt điều kiện đủ để candidate được xếp hạng | Tính hợp lệ của đánh giá Search | High | Baseline độc lập Task 2, kịch bản 15–16 |
+
 ## Strategy library
+
 
 Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Dropped](#resolved--dropped).
 

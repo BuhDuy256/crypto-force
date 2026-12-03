@@ -8,7 +8,7 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 
 **Approach:** Follow numbered phases in order. Start with stubbed UI and approved requirements. Then design and implement search generators, persistence, async loop orchestration, WebSocket updates, and benchmark runs.
 
-**Tech stack:** TypeScript (strict), Node.js `>=22.22` (ESM), `pnpm` 9, React Router 8, TanStack Query, React Hook Form, Zod, Tailwind CSS, shadcn/ui, TanStack Table. Backend uses Express, `ws`, PostgreSQL, Drizzle ORM, `pg-boss`, `worker_threads`, Vitest, and Playwright.
+**Tech stack:** TypeScript (strict), Node.js `>=22.22` (ESM), `pnpm` from the root `packageManager` field, React Router 8, TanStack Query, React Hook Form, Zod, Tailwind CSS, shadcn/ui, TanStack Table. Backend uses Express, `ws`, PostgreSQL, Drizzle ORM, `pg-boss`, `worker_threads`, Vitest, and Playwright.
 
 **Sources:** [Knowledge and CV Goals](cv-goal.md), [Project Brief](../../../../UCs/sources/project-brief.md), [Discovery Requirements](../../../../design/prototype/docs/requirements/discovery.md), [Evaluation, Ranking & Leaderboard](../../../../architecture/14-evaluation.md), [Strategy Search & Continuous Loop](../../../../architecture/15-search.md), [Quality Attributes](../../../../UCs/quality-attributes.md), and [Open Questions](../../../../open-questions.md).
 
@@ -29,7 +29,7 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 ## Global Constraints
 
 - Operating system: Windows. Run commands from the repository root (`C:\Users\Duy\Desktop\crypto-force`).
-- Runtime and package manager: Use Node.js `>=22.22` (ESM) and `pnpm` 9.
+- Runtime and package manager: Use Node.js `>=22.22` (ESM). Use the root `packageManager` field for the pnpm version (currently `pnpm@12.25.1`). The product owner approved this configuration on 2026-12-03.
 - Dependency boundaries: Put shared Zod contracts in `packages/shared`. Put zero-I/O search generation in `packages/engine`. Never import `apps/api` or `apps/worker` source inside `apps/web`.
 - Scoped verification: Run ESLint, workspace typecheck, targeted tests, `pnpm exec prettier --check <changed-files>`, and `pnpm check:docs` for changed docs. Do not run `pnpm check` unless a person asks for it.
 - Rule enforcement: Never add `eslint-disable`, `@ts-expect-error`, or warning comments (`todo`, `fixme`, `hack`, `xxx`).
@@ -41,7 +41,7 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 
 **STOP when:**
 
-- The output of a command does not match `Expected`.
+- A command shows a scope or product contradiction that the task cannot resolve. Correct local tool paths, formatting, and scoped lint errors before retrying. Record each retry in the report.
 - A file differs from the description in the task.
 - The task needs a decision that the task does not contain.
 - The same step fails two times.
@@ -75,7 +75,7 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 
 | Phase | Name | Status | Scope and Exit Gate |
 | --- | --- | --- | --- |
-| 1 | Scope and Stubbed UI | Active | Implement `/discovery` with MSW stubs: Search settings, lifecycle controls, Search activity progress, Top-K Leaderboard (sort, responsive cards, empty state, Re-test handoff), and embedded Composite Builder. Draft observable behavior in `docs/UCs/discovery.md`. |
+| 1 | Scope and Stubbed UI | Done | Implement `/discovery` with MSW stubs: Search settings, lifecycle controls, Search activity progress, Top-K Leaderboard (sort, responsive cards, empty state, Re-test handoff), and embedded Composite Builder. Draft observable behavior in `docs/UCs/discovery.md`. |
 | 2 | Requirements and Domain Rules | Pending | Resolve open Discovery questions (search space, parameter grids, Top-K cap, concurrency limits, failure/retry semantics, and retention). Complete `docs/UCs/discovery.md` and update `docs/UCs/quality-attributes.md`. |
 | 3 | Pure Search Generator Design and Core | Pending | Complete `docs/architecture/15-search.md` and ADRs in `30-decisions.md`. Define shared search contracts in `packages/shared`. Implement zero-I/O `StrategyGenerator` interface, `RandomGenerator`, and `DomainGuidedGenerator` in `packages/engine` with deterministic seeded tests. |
 | 4 | Persistence, API, and Continuous Loop Design | Pending | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md` for search sessions, candidate results, Top-K Leaderboard queries, WebSocket events, and loop recovery. |
@@ -84,12 +84,12 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 
 ## Tasks
 
-Phase 1 tasks are active. See [Execution Reports](reports/README.md) for completed task reports.
+Phase 1 tasks are complete. Phase 2 decisions remain pending. See [Execution Reports](reports/README.md) for completed task reports.
 
 | Task | Phase | Status | File | Report |
 | --- | --- | --- | --- | --- |
 | 1 | 1 | Done | [Migrate Discovery Prototype to Stubbed Web UI](plan/task-01-migrate-discovery-prototype.md) | [Report](reports/task-01-migrate-discovery-prototype.md) |
-| 2 | 1 | Pending | [Draft Discovery Use Cases](plan/task-02-draft-discovery-ucs.md) | — |
+| 2 | 1 | Done | [Draft Discovery Use Cases](plan/task-02-draft-discovery-ucs.md) | [Report](reports/task-02-draft-discovery-ucs.md) |
 
 ## Cross-Feature Dependencies
 

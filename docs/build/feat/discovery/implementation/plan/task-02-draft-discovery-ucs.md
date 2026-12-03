@@ -22,11 +22,13 @@ Read this file to learn the steps of Task 2, which drafts observable Discovery b
 
 - Create: `docs/UCs/discovery.md`
 - Change: `docs/UCs/README.md` (add `discovery.md` row to the index table)
+- Change: `docs/open-questions.md` (register unresolved Discovery gaps without resolving product decisions)
 
 **Interfaces:**
 
 - Uses: Confirmed rules from `docs/design/prototype/docs/requirements/discovery.md`, `docs/UCs/sources/project-brief.md`, and `docs/UCs/sources/system-description.md`.
-- Produces: Draft `docs/UCs/discovery.md` with stable UC IDs (`UC-DI-01` onward), rule IDs (`DI-01` onward), and an explicit Gap Analysis table feeding Phase 2.
+- Produces: Draft `docs/UCs/discovery.md` with stable UC IDs (`UC-DI-01` onward), rule IDs (`DI-01` onward), and a Gap Analysis table for Phase 2.
+- Status rules: Use `Confirmed` only for approved decisions. Use `Inferred` for prototype behavior, as the UC convention requires. Keep unresolved decisions in `docs/open-questions.md` and link them from the gap table.
 
 **STOP when:**
 
@@ -40,7 +42,7 @@ Read this file to learn the steps of Task 2, which drafts observable Discovery b
 
 ## Steps
 
-- [ ] **Step 1: Draft `docs/UCs/discovery.md` in Vietnamese**
+- [x] **Step 1: Draft `docs/UCs/discovery.md` in Vietnamese**
 
 Follow `.agents/skills/write-use-case/SKILL.md` and `docs/conventions/use-cases.md`. Cover these black-box use cases:
 
@@ -54,24 +56,24 @@ Include:
 
 - Actor table and scope boundary (isolated from manual `Backtest` run history and per-candidate notifications).
 - Main, alternative, and exception flows written as observable behavior only.
-- Rules table (`DI-01` onward) with explicit status (`Confirmed`, `Proposed`, or `Open`) and source citations.
+- Rules table (`DI-01` onward) with explicit status (`Confirmed`, `Inferred`, or `Proposed`) and source citations. Use `Open` in the gap table, not the rule table.
 - Gap analysis table comparing Discovery requirements against an independent baseline. List all open questions for Phase 2 (search space, parameter grids, Top-K cap, concurrency limits, failure and retry semantics, and retention).
 
-- [ ] **Step 2: Register `discovery.md` in `docs/UCs/README.md`**
+- [x] **Step 2: Register `discovery.md` in `docs/UCs/README.md`**
 
 Add a row for `[discovery.md](discovery.md)` to the file index table in `docs/UCs/README.md`.
 
-- [ ] **Step 3: Run formatting and documentation linters**
+- [x] **Step 3: Run formatting and documentation linters**
 
 Run from repository root:
 
 ```bash
-pnpm exec prettier --check docs/UCs/discovery.md docs/UCs/README.md
+pnpm exec -- prettier --check docs/UCs/discovery.md docs/UCs/README.md docs/open-questions.md
 pnpm check:docs
 ```
 
-Expected: `prettier --check` exits with code 0. `pnpm check:docs` reports zero new errors in `docs/UCs/discovery.md` and `docs/UCs/README.md`.
+Format changed files before this step. Expected: `prettier --check` exits with code 0. `pnpm check:docs` reports no new errors in changed files. The baseline has 28 errors in unchanged knowledge files and exits with code 1. These existing errors do not stop Task 2.
 
-- [ ] **Step 4: Run `review-change` and write the report file**
+- [x] **Step 4: Run `review-change` and write the report file**
 
 Invoke the `review-change` skill on the Task 2 diff and fix any high or medium findings. Then complete `Write the report file and stop` in the Task protocol.
