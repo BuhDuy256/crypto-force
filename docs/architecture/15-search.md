@@ -4,15 +4,15 @@
 
 ## Drivers
 
-| Driver | Cơ chế đáp ứng |
-| --- | --- |
-| Miền hữu hạn và kích thước chính xác (DI-51, DI-57, DI-60–DI-62) [[1, Miền tìm kiếm và dữ liệu đánh giá]](#ref-1) | Schema scalar, bảng biến thể từng block và segment đánh chỉ số bằng `bigint` |
-| Random không lặp và Domain-guided đủ nhóm (DI-54–DI-56) [[1]](#ref-1) | Miền subset theo method và hoán vị sparse Fisher-Yates |
-| Weights hữu hạn và đúng block (DI-58–DI-59) [[1]](#ref-1) | Integer composition, vector theo thứ tự block chuẩn |
-| Cùng dữ liệu và warm-up (DI-66–DI-69) [[1]](#ref-1) | Metadata warm-up lớn nhất qua `StrategyRegistry`, input tách khỏi caller |
-| Định danh và tái lập phiên (DI-97, DI-106–DI-108, DI-128) [[1]](#ref-1) | Canonical JSON, seed cụ thể, phiên bản generator và thứ tự chuẩn |
-| Thêm generator không sửa backtester, evaluator và ranking (QA-02, QA-20) [[2, Modifiability]](#ref-2) | `StrategyGenerator` chỉ trả executable definition qua contract chung |
-| Tái sử dụng engine khi mở rộng Strategy (QA-01) [[2]](#ref-2) | Warm-up qua plugin và thực thi qua engine hiện có, không sao chép indicator |
+| Driver                                                                                                                        | Cơ chế đáp ứng                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Miền hữu hạn và kích thước chính xác (DI-51, DI-57, DI-60–DI-62) [[1, Miền tìm kiếm và dữ liệu đánh giá]](#ref-1)             | Schema scalar, bảng biến thể từng block và segment đánh chỉ số bằng `bigint`                      |
+| Random không lặp và Domain-guided đủ nhóm (DI-54–DI-56) [[1]](#ref-1)                                                         | Miền subset theo method và hoán vị sparse Fisher-Yates                                            |
+| Weights hữu hạn và đúng block (DI-58–DI-59) [[1]](#ref-1)                                                                     | Integer composition, vector theo thứ tự block chuẩn                                               |
+| Cùng dữ liệu và warm-up (DI-66–DI-69) [[1]](#ref-1)                                                                           | Metadata warm-up lớn nhất qua `StrategyRegistry`, input tách khỏi caller                          |
+| Định danh và tái lập phiên (DI-97, DI-106–DI-108, DI-128) [[1]](#ref-1)                                                       | Canonical JSON, seed cụ thể, phiên bản generator và thứ tự chuẩn                                  |
+| Thêm generator không sửa backtester, evaluator và ranking (QA-02, QA-20) [[2, Modifiability]](#ref-2)                         | `StrategyGenerator` chỉ trả executable definition qua contract chung                              |
+| Tái sử dụng engine khi mở rộng Strategy (QA-01) [[2]](#ref-2)                                                                 | Warm-up qua plugin và thực thi qua engine hiện có, không sao chép indicator                       |
 | Bộ đếm, dừng và phục hồi (DI-63, DI-71, DI-78–DI-79, DI-88), quan sát loop (QA-08) [[1]](#ref-1) [[2, Observability]](#ref-2) | Pure core cung cấp sequence, identity và hết miền. Orchestrator giai đoạn sau sở hữu các hiệu ứng |
 
 ## Thành phần và ranh giới
@@ -39,15 +39,15 @@ flowchart LR
 
 Diagram thể hiện quan hệ thành phần trong hai package. Caller truyền candidate và nến tới backtest, generator không gọi backtest.
 
-| Thành phần | Trách nhiệm và contract |
-| --- | --- |
-| Shared Search contracts | `SearchConfiguration` bắt buộc có `method`, `seed`, `space`, `stopConditions`, `topK`. Method là `random` hoặc `domain_guided`. Genetic chưa thuộc enum thực thi |
-| `SearchSpaceInput` | Chứa `blocks: { kind, parameters }[]`, `voteMethods`, `risk`. Risk gồm `allowShort`, `stopLossPercent`, `takeProfitPercent` |
-| Stop conditions | `candidates`, `timeMinutes`, `stagnantRounds` nhận số nguyên hợp lệ hoặc `null`. Null tắt điều kiện. Ít nhất một điều kiện bật. Miền giá trị nằm trong UC [[1, Cấu hình Search (UC-DI-01)]](#ref-1) |
-| `SearchCandidate` | Chứa `sequence` là số nguyên dương an toàn, `identity` là string không rỗng, `definition` qua `executableStrategyDefinitionSchema` |
-| Hàm mặc định | `createDefaultSearchConfiguration(seed)` yêu cầu seed cụ thể và trả object mới. Grids và settings lấy từ UC [[1, Miền tìm kiếm và dữ liệu đánh giá]](#ref-1) |
-| `SearchSpace` | Parse và tách input, tính `size`, số candidate bị loại và warm-up. `at(rank)` tra một định nghĩa độc lập bằng rank `bigint` |
-| `StrategyGenerator` | Công bố ID, version và `next()` trả candidate kế tiếp hoặc `null` khi hết miền. Hai implementation ban đầu là `RandomGenerator` và `DomainGuidedGenerator` |
+| Thành phần              | Trách nhiệm và contract                                                                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared Search contracts | `SearchConfiguration` bắt buộc có `method`, `seed`, `space`, `stopConditions`, `topK`. Method là `random` hoặc `domain_guided`. Genetic chưa thuộc enum thực thi                                    |
+| `SearchSpaceInput`      | Chứa `blocks: { kind, parameters }[]`, `voteMethods`, `risk`. Risk gồm `allowShort`, `stopLossPercent`, `takeProfitPercent`                                                                         |
+| Stop conditions         | `candidates`, `timeMinutes`, `stagnantRounds` nhận số nguyên hợp lệ hoặc `null`. Null tắt điều kiện. Ít nhất một điều kiện bật. Miền giá trị nằm trong UC [[1, Cấu hình Search (UC-DI-01)]](#ref-1) |
+| `SearchCandidate`       | Chứa `sequence` là số nguyên dương an toàn, `identity` là string không rỗng, `definition` qua `executableStrategyDefinitionSchema`                                                                  |
+| Hàm mặc định            | `createDefaultSearchConfiguration(seed)` yêu cầu seed cụ thể và trả object mới. Grids và settings lấy từ UC [[1, Miền tìm kiếm và dữ liệu đánh giá]](#ref-1)                                        |
+| `SearchSpace`           | Parse và tách input, tính `size`, số candidate bị loại và warm-up. `at(rank)` tra một định nghĩa độc lập bằng rank `bigint`                                                                         |
+| `StrategyGenerator`     | Công bố ID, version và `next()` trả candidate kế tiếp hoặc `null` khi hết miền. Hai implementation ban đầu là `RandomGenerator` và `DomainGuidedGenerator`                                          |
 
 Risk mặc định của contract là `allowShort: true`, stop loss và take profit đều `null` [[3, Phase 3 Decisions]](#ref-3).
 Seed ngẫu nhiên khi người dùng bỏ trống thuộc caller, ngoài pure core.
@@ -59,17 +59,17 @@ Thiết kế không tuyên bố đã chứng minh khả năng mở rộng toàn 
 
 Các điểm sau đã đối chiếu trực tiếp trên source:
 
-| Nguồn | Hiện trạng |
-| --- | --- |
-| [`engine.schema.ts`](../../packages/shared/src/schemas/engine.schema.ts), `singleStrategyDefinitionSchema`, `compositeStrategyDefinitionSchema`, `executableStrategyDefinitionSchema` | Shared đã kiểm định nghĩa đơn và composite, gồm điều kiện chéo MA/RSI và cặp block-weight |
-| [`types.ts`](../../packages/engine/src/strategies/types.ts), `StrategyPlugin` | Plugin cung cấp `getWarmupBars` và `generateSignals` |
-| [`registry.ts`](../../packages/engine/src/strategies/registry.ts), `StrategyRegistry.require` | Registry tìm plugin theo kind và báo lỗi khi thiếu plugin |
-| [`run-backtest.ts`](../../packages/engine/src/backtesting/run-backtest.ts), `RunBacktestInput`, `runBacktest` | Backtest nhận candles, strategy, config. Hàm dùng registry và gọi `evaluateBacktest` để tạo summary |
-| [`search.schema.ts`](../../packages/shared/src/schemas/search.schema.ts) | Shared kiểm cấu hình, miền, seed và candidate. Hàm mặc định yêu cầu seed cụ thể |
-| [`search-space.ts`](../../packages/engine/src/search/search-space.ts) | Engine dựng segment, tra rank, tính số loại và warm-up qua registry |
-| [`types.ts`](../../packages/engine/src/search/types.ts), [`seeded-generator.ts`](../../packages/engine/src/search/seeded-generator.ts) | Contract generator và phép hoán vị có seed dùng chung cho Random và Domain-guided |
-| [`canonical-identity.ts`](../../packages/engine/src/search/canonical-identity.ts) | Identity giữ cặp block-weight và chuẩn hóa tỷ lệ Weighted |
-| [`search-integration.test.ts`](../../packages/engine/test/search-integration.test.ts) | Golden order, replay, generator bổ sung và composite Majority/Weighted chạy qua public backtest |
+| Nguồn                                                                                                                                                                                 | Hiện trạng                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [`engine.schema.ts`](../../packages/shared/src/schemas/engine.schema.ts), `singleStrategyDefinitionSchema`, `compositeStrategyDefinitionSchema`, `executableStrategyDefinitionSchema` | Shared đã kiểm định nghĩa đơn và composite, gồm điều kiện chéo MA/RSI và cặp block-weight           |
+| [`types.ts`](../../packages/engine/src/strategies/types.ts), `StrategyPlugin`                                                                                                         | Plugin cung cấp `getWarmupBars` và `generateSignals`                                                |
+| [`registry.ts`](../../packages/engine/src/strategies/registry.ts), `StrategyRegistry.require`                                                                                         | Registry tìm plugin theo kind và báo lỗi khi thiếu plugin                                           |
+| [`run-backtest.ts`](../../packages/engine/src/backtesting/run-backtest.ts), `RunBacktestInput`, `runBacktest`                                                                         | Backtest nhận candles, strategy, config. Hàm dùng registry và gọi `evaluateBacktest` để tạo summary |
+| [`search.schema.ts`](../../packages/shared/src/schemas/search.schema.ts)                                                                                                              | Shared kiểm cấu hình, miền, seed và candidate. Hàm mặc định yêu cầu seed cụ thể                     |
+| [`search-space.ts`](../../packages/engine/src/search/search-space.ts)                                                                                                                 | Engine dựng segment, tra rank, tính số loại và warm-up qua registry                                 |
+| [`types.ts`](../../packages/engine/src/search/types.ts), [`seeded-generator.ts`](../../packages/engine/src/search/seeded-generator.ts)                                                | Contract generator và phép hoán vị có seed dùng chung cho Random và Domain-guided                   |
+| [`canonical-identity.ts`](../../packages/engine/src/search/canonical-identity.ts)                                                                                                     | Identity giữ cặp block-weight và chuẩn hóa tỷ lệ Weighted                                           |
+| [`search-integration.test.ts`](../../packages/engine/test/search-integration.test.ts)                                                                                                 | Golden order, replay, generator bổ sung và composite Majority/Weighted chạy qua public backtest     |
 
 Tái sử dụng mô phỏng, đánh giá và Score theo kiến trúc hiện có [[4]](#ref-4) [[5]](#ref-5).
 Singles nhận risk của cấu hình, gồm `allowShort`.
@@ -93,12 +93,12 @@ SearchSpace chỉ lưu bảng biến thể của từng block, không dựng to�
 Số tăng dần, enum theo thứ tự chuẩn. Trường MA dùng `signalMode` để khớp schema thực thi, dù nhãn grid UC là `mode`.
 Thứ tự trục và enum là một phần của phiên bản thuật toán:
 
-| Kind | Thứ tự trục, trục phải thay đổi nhanh nhất |
-| --- | --- |
-| `ma_crossover` | `fastPeriod`, `slowPeriod`, `maType`, `signalMode` |
-| `rsi` | `period`, `oversold`, `overbought` |
-| `bollinger_bands` | `period`, `stdDevMultiplier`, `mode` |
-| `support_resistance` | `lookback`, `tolerancePercent`, `mode` |
+| Kind                 | Thứ tự trục, trục phải thay đổi nhanh nhất         |
+| -------------------- | -------------------------------------------------- |
+| `ma_crossover`       | `fastPeriod`, `slowPeriod`, `maType`, `signalMode` |
+| `rsi`                | `period`, `oversold`, `overbought`                 |
+| `bollinger_bands`    | `period`, `stdDevMultiplier`, `mode`               |
+| `support_resistance` | `lookback`, `tolerancePercent`, `mode`             |
 
 Enum chuẩn là `sma, ema`, `trend, crossover`, `reversion, breakout`.
 Engine sắp kind theo code point, không dùng locale. Thứ tự hiển thị mặc định của Shared vẫn theo UC [[1]](#ref-1).
@@ -188,14 +188,15 @@ Caller tương lai sở hữu đồng hồ, giới hạn thực thi, accepted-re
 Generator biết đã sinh bao nhiêu candidate, không biết bao nhiêu kết quả thành công được giữ.
 Trần an toàn và stop conditions phải được thực thi ngoài generator trước đánh giá và trước nhận kết quả [[1, Quy tắc thực thi và điều khiển]](#ref-1).
 
-| Handoff giai đoạn sau | Phần pure core cung cấp | Phần còn phải thiết kế |
-| --- | --- | --- |
-| Dữ liệu chung | Warm-up lớn nhất | Tải, lưu snapshot nến đóng và kiểm dữ liệu |
-| Persistence và Leaderboard | Identity, sequence, definition | Ghi kết quả, chống nhận lặp, accepted counters và Top-K |
-| Điều khiển và quan sát | Hết miền hữu hạn | Stop, thời gian, vòng trì trệ, trạng thái và metrics |
-| Retry và phục hồi | Stream tái lập, prefix có thể bỏ | Quyền sở hữu việc, retry có giới hạn và bảo toàn kết quả đã nhận |
+| Handoff Phase 5            | Phần pure core cung cấp          | Thiết kế Phase 4 đã có                                                                                                                                                    |
+| -------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dữ liệu chung              | Warm-up lớn nhất                 | [Snapshot input bất biến](21-database.md#snapshot-bất-biến-và-retry)                                                                                                      |
+| Persistence và Leaderboard | Identity, sequence, definition   | [Schema và Top-K](21-database.md#schema-search-và-top-k-thiết-kế-discovery-phase-4)                                                                                       |
+| Điều khiển và quan sát     | Hết miền hữu hạn                 | [Lifecycle](20-state-machine.md#vòng-đời-search-và-recovery-thiết-kế-discovery-phase-4) và [API](22-api-endpoints.md#search-http-và-websocket-thiết-kế-discovery-phase-4) |
+| Retry và phục hồi          | Stream tái lập, prefix có thể bỏ | [Lifecycle](20-state-machine.md#vòng-đời-search-và-recovery-thiết-kế-discovery-phase-4) và [Search security](23-security.md#search-security-thiết-kế-discovery-phase-4)   |
 
 State machine, database, API và security giữ tài liệu sở hữu riêng [[6]](#ref-6).
+Phase 5 triển khai các contract đó. Thiết kế Phase 4 không chứng minh runtime hoặc throughput.
 Không có endpoint, bảng lưu Search hoặc lifecycle worker mới trong thiết kế pure core.
 Các ADR về bộ nhớ miền và ranh giới generator nằm ở quyết định indexed space (ADR-022) và pure generators (ADR-023) [[7]](#ref-7).
 

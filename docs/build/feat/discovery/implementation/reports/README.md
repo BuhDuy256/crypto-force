@@ -2,13 +2,18 @@
 
 Read this file to find the execution report for each completed task in the Discovery implementation plan.
 
-| Task | Phase | Status | Report |
-| --- | --- | --- | --- |
-| 1 | 1 | Done | [Discovery UI](task-01-migrate-discovery-prototype.md) |
-| 2 | 1 | Done | [Discovery UC draft](task-02-draft-discovery-ucs.md) |
-| 3 | 2 | Done | [Discovery domain rules](task-03-complete-discovery-domain-rules.md) |
-| 4 | 3 | Done | [Pure Search design](task-04-design-pure-search.md) |
-| 5 | 3 | Done | [Search contracts](task-05-define-search-contracts.md) |
-| 6 | 3 | Done | [Indexed Search space](task-06-index-search-space.md) |
-| 7 | 3 | Done | [Seeded generators](task-07-implement-seeded-generators.md) |
-| 8 | 3 | Done | [Pure Search core verification](task-08-verify-search-core.md) |
+| Task | Phase | Status | Report                                                                               |
+| ---- | ----- | ------ | ------------------------------------------------------------------------------------ |
+| 1    | 1     | Done   | [Discovery UI](task-01-migrate-discovery-prototype.md)                               |
+| 2    | 1     | Done   | [Discovery UC draft](task-02-draft-discovery-ucs.md)                                 |
+| 3    | 2     | Done   | [Discovery domain rules](task-03-complete-discovery-domain-rules.md)                 |
+| 4    | 3     | Done   | [Pure Search design](task-04-design-pure-search.md)                                  |
+| 5    | 3     | Done   | [Search contracts](task-05-define-search-contracts.md)                               |
+| 6    | 3     | Done   | [Indexed Search space](task-06-index-search-space.md)                                |
+| 7    | 3     | Done   | [Seeded generators](task-07-implement-seeded-generators.md)                          |
+| 8    | 3     | Done   | [Pure Search core verification](task-08-verify-search-core.md)                       |
+| 9    | 4     | Done   | [Search lifecycle and recovery](task-09-design-search-lifecycle.md)                  |
+| 10   | 4     | Done   | [Search persistence and Top-K](task-10-design-search-persistence.md)                 |
+| 11   | 4     | Done   | [Search HTTP and WebSocket contracts](task-11-design-search-contracts.md)            |
+| 12   | 4     | Done   | [Search security and architecture reconciliation](task-12-design-search-security.md) |
+| 13   | 4     | Done   | [Independent Search design review](task-13-verify-search-design.md)                  |

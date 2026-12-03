@@ -17,7 +17,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Changed
 
-- Discovery có yêu cầu đã chốt cho miền tìm kiếm, vòng đời phiên, retry, xếp hạng, retention và Re-test.
+- Discovery chốt yêu cầu và thiết kế lưu trữ, phục hồi, Top-K, HTTP/WebSocket cùng quyền truy cập. Start cố định manifest phiên bản.
 - Leaderboard bổ sung điều khiển chiều sort trên mobile, định nghĩa chỉ số và nhãn giới hạn hiển thị.
 - Backtest dùng worker pool, dữ liệu nến dùng chung và tải nến song song.
 - Strategy Library và Backtest dùng API thật, WebSocket và phân trang trades.

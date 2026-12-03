@@ -55,20 +55,20 @@ Crypto Force chỉ mô phỏng: không giữ tiền, không kết nối sàn và
 
 ### Rủi ro chấp nhận
 
-| Rủi ro | Mục ASVS | Lý do chấp nhận |
-| --- | --- | --- |
-| Không có MFA | 6.3.3 (L2) | Mất tài khoản không gây thiệt hại tài chính |
-| Giới hạn đăng nhập chỉ theo IP; kẻ tấn công đổi IP liên tục vẫn thử được nhiều password cho một tài khoản | 6.3.1 | Giới hạn theo tài khoản cho phép người khác cố ý khóa tài khoản của người dùng |
-| Không có idle timeout | 7.3.1 (L2) | Đã có thời hạn tuyệt đối và Sign out |
-| Phần mềm quét email mở link xác minh trước người dùng thì phiên được tạo trên máy quét, người dùng phải tự Sign in | 3.5.3, 7.6.2 (L2) | Link xác minh là GET; đổi sang bước xác nhận bằng POST tốn công hơn lợi ích ở mức này |
-| Xóa session ở DB lỗi khi Sign out thì token đã bị sao chép còn dùng được tới khi hết hạn | 7.4.1 | Phải đồng thời mất token và DB lỗi; xử lý phải can thiệp vào luồng nội bộ của Better Auth |
-| Không chặn password chứa từ theo ngữ cảnh (tên sản phẩm, email) | 6.1.2, 6.2.11 (L2) | Đã chặn password phổ biến và password đã bị lộ |
-| Cookie dùng tiền tố `__Secure-`, không phải `__Host-` | 3.3.3 (L2) | `__Secure-` đạt L1 |
-| Chưa có CSP đầy đủ | 3.4.3 (L2) | Làm riêng khi rà bảo mật toàn app |
-| Không báo cho người dùng khi đăng nhập đáng ngờ hoặc khi password đổi | 6.3.5, 6.3.7 (L3) | Ngoài mức đã chọn |
-| Thời gian phản hồi có thể khác nhau giữa email đã và chưa đăng ký | 6.3.8 (L3) | Nội dung và status đã giống nhau |
-| Chưa có xem và kết thúc từng phiên, xác thực lại trước khi đổi email | 7.5.1, 7.5.2 (L2) | Thuộc Settings, quyết ở increment đó |
-| Không kiểm chữ ký id_token của Google trong luồng authorization code | 6.8.2 (L2) | Token được nhận trực tiếp từ token endpoint của Google qua TLS; OpenID Connect cho phép dùng xác thực TLS thay cho kiểm chữ ký trong trường hợp này [[7, §3.1.3.7]](#ref-7). Đây là hành vi mặc định của Better Auth |
+| Rủi ro                                                                                                             | Mục ASVS           | Lý do chấp nhận                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Không có MFA                                                                                                       | 6.3.3 (L2)         | Mất tài khoản không gây thiệt hại tài chính                                                                                                                                                                          |
+| Giới hạn đăng nhập chỉ theo IP; kẻ tấn công đổi IP liên tục vẫn thử được nhiều password cho một tài khoản          | 6.3.1              | Giới hạn theo tài khoản cho phép người khác cố ý khóa tài khoản của người dùng                                                                                                                                       |
+| Không có idle timeout                                                                                              | 7.3.1 (L2)         | Đã có thời hạn tuyệt đối và Sign out                                                                                                                                                                                 |
+| Phần mềm quét email mở link xác minh trước người dùng thì phiên được tạo trên máy quét, người dùng phải tự Sign in | 3.5.3, 7.6.2 (L2)  | Link xác minh là GET; đổi sang bước xác nhận bằng POST tốn công hơn lợi ích ở mức này                                                                                                                                |
+| Xóa session ở DB lỗi khi Sign out thì token đã bị sao chép còn dùng được tới khi hết hạn                           | 7.4.1              | Phải đồng thời mất token và DB lỗi; xử lý phải can thiệp vào luồng nội bộ của Better Auth                                                                                                                            |
+| Không chặn password chứa từ theo ngữ cảnh (tên sản phẩm, email)                                                    | 6.1.2, 6.2.11 (L2) | Đã chặn password phổ biến và password đã bị lộ                                                                                                                                                                       |
+| Cookie dùng tiền tố `__Secure-`, không phải `__Host-`                                                              | 3.3.3 (L2)         | `__Secure-` đạt L1                                                                                                                                                                                                   |
+| Chưa có CSP đầy đủ                                                                                                 | 3.4.3 (L2)         | Làm riêng khi rà bảo mật toàn app                                                                                                                                                                                    |
+| Không báo cho người dùng khi đăng nhập đáng ngờ hoặc khi password đổi                                              | 6.3.5, 6.3.7 (L3)  | Ngoài mức đã chọn                                                                                                                                                                                                    |
+| Thời gian phản hồi có thể khác nhau giữa email đã và chưa đăng ký                                                  | 6.3.8 (L3)         | Nội dung và status đã giống nhau                                                                                                                                                                                     |
+| Chưa có xem và kết thúc từng phiên, xác thực lại trước khi đổi email                                               | 7.5.1, 7.5.2 (L2)  | Thuộc Settings, quyết ở increment đó                                                                                                                                                                                 |
+| Không kiểm chữ ký id_token của Google trong luồng authorization code                                               | 6.8.2 (L2)         | Token được nhận trực tiếp từ token endpoint của Google qua TLS; OpenID Connect cho phép dùng xác thực TLS thay cho kiểm chữ ký trong trường hợp này [[7, §3.1.3.7]](#ref-7). Đây là hành vi mặc định của Better Auth |
 
 ### Hệ quả
 
@@ -86,11 +86,11 @@ Backend chỉ được gọi Binance qua `MarketDataProvider`; frontend không g
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
+| Phương án                                                        | Dễ hơn                                                                                         | Khó hơn                                                                                                                          |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Folder `providers/` trong `apps/api`, interface đặt cùng adapter | Một chỗ để đọc interface và adapter; ranh giới import viết được bằng ESLint như các layer khác | Worker không dùng lại được; rule ESLint phải chặn Service import file adapter theo tên file, vì interface và adapter cùng folder |
-| Interface do `services/` sở hữu, adapter ở `providers/` | Đúng nguyên tắc dependency inversion | Thêm một bước nhảy khi đọc code, khi chỉ có một service và một provider |
-| Interface và adapter trong một package mới | API và Worker dùng chung | Tạo package khi chưa có bên dùng thứ hai, trái quy tắc không tạo abstraction trước nhu cầu [[9, Dependency rules]](#ref-9) |
+| Interface do `services/` sở hữu, adapter ở `providers/`          | Đúng nguyên tắc dependency inversion                                                           | Thêm một bước nhảy khi đọc code, khi chỉ có một service và một provider                                                          |
+| Interface và adapter trong một package mới                       | API và Worker dùng chung                                                                       | Tạo package khi chưa có bên dùng thứ hai, trái quy tắc không tạo abstraction trước nhu cầu [[9, Dependency rules]](#ref-9)       |
 
 ### Quyết định
 
@@ -119,10 +119,10 @@ Mỗi chart hiển thị MA theo giá đóng cửa (MK-01). MA phủ mọi nến
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Web tính MA; API trả thêm nến khởi động MA | Contract chỉ có nến; đổi tham số MA không đổi API; tooltip MA cùng nguồn với nến | Web tải thêm một ít nến; MA của chart và của strategy có thể là hai bản cài đặt |
-| API tính MA và trả kèm nến | Một bản cài đặt có thể dùng `packages/engine` | Contract lớn hơn; mỗi tham số MA mới đổi API; vòng WebSocket phải gửi lại MA khi nến đang mở thay đổi |
+| Phương án                                  | Dễ hơn                                                                           | Khó hơn                                                                                               |
+| ------------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Web tính MA; API trả thêm nến khởi động MA | Contract chỉ có nến; đổi tham số MA không đổi API; tooltip MA cùng nguồn với nến | Web tải thêm một ít nến; MA của chart và của strategy có thể là hai bản cài đặt                       |
+| API tính MA và trả kèm nến                 | Một bản cài đặt có thể dùng `packages/engine`                                    | Contract lớn hơn; mỗi tham số MA mới đổi API; vòng WebSocket phải gửi lại MA khi nến đang mở thay đổi |
 
 ### Quyết định
 
@@ -152,11 +152,11 @@ Giá hiển thị theo số chữ số thập phân của pair, giá khác 0 kh�
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Hằng số theo pair trong `packages/shared`, cùng danh sách pair | Không thêm request; Web dùng ngay khi render; test đơn giản | Phải cập nhật tay khi Binance đổi tick size hoặc khi thêm pair |
-| Endpoint metadata đọc `exchangeInfo` qua provider | Luôn khớp sàn | Thêm endpoint, request và trạng thái lỗi; chart phải chờ metadata trước khi format giá |
-| Suy từ chuỗi giá của provider | Không cần metadata | Chuỗi của Binance có số 0 thừa; giá trị không cho biết bước giá |
+| Phương án                                                      | Dễ hơn                                                      | Khó hơn                                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Hằng số theo pair trong `packages/shared`, cùng danh sách pair | Không thêm request; Web dùng ngay khi render; test đơn giản | Phải cập nhật tay khi Binance đổi tick size hoặc khi thêm pair                         |
+| Endpoint metadata đọc `exchangeInfo` qua provider              | Luôn khớp sàn                                               | Thêm endpoint, request và trạng thái lỗi; chart phải chờ metadata trước khi format giá |
+| Suy từ chuỗi giá của provider                                  | Không cần metadata                                          | Chuỗi của Binance có số 0 thừa; giá trị không cho biết bước giá                        |
 
 ### Quyết định
 
@@ -164,11 +164,11 @@ Chọn hằng số theo pair. Giá trị lấy từ tick size trong `exchangeInf
 
 Giá trị tra ngày 2026-11-21 từ `GET /api/v3/exchangeInfo`, filter `PRICE_FILTER` [[12]](#ref-12). Product owner duyệt ngày 2026-11-21.
 
-| Pair | `tickSize` | Số chữ số thập phân |
-| --- | --- | --- |
-| BTCUSDT | 0.01 | 2 |
-| ETHUSDT | 0.01 | 2 |
-| SOLUSDT | 0.01 | 2 |
+| Pair    | `tickSize` | Số chữ số thập phân |
+| ------- | ---------- | ------------------- |
+| BTCUSDT | 0.01       | 2                   |
+| ETHUSDT | 0.01       | 2                   |
+| SOLUSDT | 0.01       | 2                   |
 
 Khi giá có nhiều chữ số hơn số chữ số của pair, Web làm tròn half-up lúc hiển thị: chữ số bỏ đi từ 5 trở lên thì làm tròn lên. Giá luôn hiển thị đủ số chữ số của pair, kể cả số 0 ở cuối. Quy tắc áp dụng cho mọi giá hiển thị: giá cuối, open/high/low/close và MA. Volume không phải giá, không theo quy tắc này. Ví dụ `100.125` hiển thị `100.13`, `153.6` hiển thị `153.60`, `68608` hiển thị `68,608.00`. Chỉ làm tròn khi hiển thị; giá trị domain không đổi. Product owner duyệt ngày 2026-11-21.
 
@@ -189,12 +189,12 @@ Mỗi chart hiển thị tối đa 500 nến gần nhất (MK-33). Vòng REST kh
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Cache trong process API, TTL ngắn, decorator quanh provider | Không thêm hạ tầng; mức trần request tới Binance cố định theo số khóa; Service và adapter không đổi | Mất khi khởi động lại; mỗi instance có cache riêng |
-| Lưu nến vào PostgreSQL, đồng bộ từ Binance | Giữ được lịch sử dài cho backtest; ít phụ thuộc Binance khi đọc | Cần job đồng bộ, lấp khoảng trống và đối soát với nguồn (MK-35, MK-51); nến đang mở vẫn phải lấy từ Binance |
-| Redis dùng chung | Cache chung cho nhiều instance | Thêm dịch vụ khi chưa có số đo cần nó |
-| Không cache | Đơn giản nhất | Số request tới Binance tăng theo số người dùng; dễ chạm giới hạn IP |
+| Phương án                                                   | Dễ hơn                                                                                              | Khó hơn                                                                                                     |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Cache trong process API, TTL ngắn, decorator quanh provider | Không thêm hạ tầng; mức trần request tới Binance cố định theo số khóa; Service và adapter không đổi | Mất khi khởi động lại; mỗi instance có cache riêng                                                          |
+| Lưu nến vào PostgreSQL, đồng bộ từ Binance                  | Giữ được lịch sử dài cho backtest; ít phụ thuộc Binance khi đọc                                     | Cần job đồng bộ, lấp khoảng trống và đối soát với nguồn (MK-35, MK-51); nến đang mở vẫn phải lấy từ Binance |
+| Redis dùng chung                                            | Cache chung cho nhiều instance                                                                      | Thêm dịch vụ khi chưa có số đo cần nó                                                                       |
+| Không cache                                                 | Đơn giản nhất                                                                                       | Số request tới Binance tăng theo số người dùng; dễ chạm giới hạn IP                                         |
 
 ### Quyết định
 
@@ -216,12 +216,12 @@ Vòng cập nhật định kỳ cho chart và sidebar tự làm mới theo chu k
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Web gọi lại endpoint lịch sử theo chu kỳ, nhận lại toàn bộ cửa sổ nến | Không đổi contract và API. Mỗi lần làm mới đã đủ 500 nến và nến khởi động MA, nên không có bước nối nến hay bù khoảng trống. MA tính lại cùng cách với lần tải đầu (ADR-004) | Mỗi lần làm mới nhận lại cả cửa sổ, nên lưu lượng mỗi client lớn |
-| Web gọi endpoint mới chỉ trả các nến từ nến đang mở trở đi, rồi nối vào dữ liệu đang có | Lưu lượng nhỏ | Thêm endpoint và contract. Web phải nối nến, bỏ nến cũ nhất và tính lại MA. Sau khi tab ẩn lâu hoặc mất mạng, Web phải tự phát hiện khoảng trống và tải lại cả cửa sổ |
-| Chu kỳ riêng theo timeframe | Ít request cho timeframe lớn | Nến đang mở của timeframe lớn vẫn đổi giá theo từng giao dịch; thêm giá trị cần chốt (OQ-086) |
-| Server đẩy dữ liệu (SSE hoặc WebSocket) | Độ mới tốt hơn | Thuộc vòng WebSocket; không còn là baseline polling |
+| Phương án                                                                               | Dễ hơn                                                                                                                                                                       | Khó hơn                                                                                                                                                               |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web gọi lại endpoint lịch sử theo chu kỳ, nhận lại toàn bộ cửa sổ nến                   | Không đổi contract và API. Mỗi lần làm mới đã đủ 500 nến và nến khởi động MA, nên không có bước nối nến hay bù khoảng trống. MA tính lại cùng cách với lần tải đầu (ADR-004) | Mỗi lần làm mới nhận lại cả cửa sổ, nên lưu lượng mỗi client lớn                                                                                                      |
+| Web gọi endpoint mới chỉ trả các nến từ nến đang mở trở đi, rồi nối vào dữ liệu đang có | Lưu lượng nhỏ                                                                                                                                                                | Thêm endpoint và contract. Web phải nối nến, bỏ nến cũ nhất và tính lại MA. Sau khi tab ẩn lâu hoặc mất mạng, Web phải tự phát hiện khoảng trống và tải lại cả cửa sổ |
+| Chu kỳ riêng theo timeframe                                                             | Ít request cho timeframe lớn                                                                                                                                                 | Nến đang mở của timeframe lớn vẫn đổi giá theo từng giao dịch; thêm giá trị cần chốt (OQ-086)                                                                         |
+| Server đẩy dữ liệu (SSE hoặc WebSocket)                                                 | Độ mới tốt hơn                                                                                                                                                               | Thuộc vòng WebSocket; không còn là baseline polling                                                                                                                   |
 
 ### Quyết định
 
@@ -253,11 +253,11 @@ ADR-006 chọn cache trong process API với TTL 5 giây và không cache lỗi.
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Giữ ADR-006, chỉ dựa vào cooldown 429/418 | Không đổi code cache; thử lại của người dùng gọi nguồn ngay | Số lời gọi tăng theo số client tới khi Binance trả 429; không đạt QA-13 khi Binance lỗi |
-| Decorator giữ lỗi nguồn theo khóa trong cùng TTL với kết quả thành công | Mức trần weight giống khi thành công, không phụ thuộc số client. Logic nằm ở một chỗ, không phụ thuộc cách client làm mới | Thử lại của người dùng trong TTL nhận lại cùng lỗi, tối đa 5 giây |
-| Web giãn chu kỳ sau mỗi lần làm mới lỗi (backoff) | API không đổi | Chu kỳ người dùng thấy thay đổi khi lỗi; tải lên Binance vẫn phụ thuộc hành vi của từng client |
+| Phương án                                                               | Dễ hơn                                                                                                                    | Khó hơn                                                                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Giữ ADR-006, chỉ dựa vào cooldown 429/418                               | Không đổi code cache; thử lại của người dùng gọi nguồn ngay                                                               | Số lời gọi tăng theo số client tới khi Binance trả 429; không đạt QA-13 khi Binance lỗi        |
+| Decorator giữ lỗi nguồn theo khóa trong cùng TTL với kết quả thành công | Mức trần weight giống khi thành công, không phụ thuộc số client. Logic nằm ở một chỗ, không phụ thuộc cách client làm mới | Thử lại của người dùng trong TTL nhận lại cùng lỗi, tối đa 5 giây                              |
+| Web giãn chu kỳ sau mỗi lần làm mới lỗi (backoff)                       | API không đổi                                                                                                             | Chu kỳ người dùng thấy thay đổi khi lỗi; tải lên Binance vẫn phụ thuộc hành vi của từng client |
 
 ### Quyết định
 
@@ -287,13 +287,13 @@ Vòng cập nhật định kỳ (ADR-007) giữ vai trò baseline đo đạc nh�
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Một kết nối WebSocket đa kênh mỗi tab (`/api/market-data/ws`) + shared subscriptions trong `MarketDataStreamHub` trên một combined stream tới Binance; giữ REST cho lịch sử và backfill | Giảm mạnh lưu lượng và số HTTP request ở trạng thái ổn định; đổi 1 chart chỉ `unsubscribe`/`subscribe` 1 kênh (MK-96); 1 combined stream Binance chứa tối đa 1024 stream, đủ cho toàn bộ tập pair (MK-32) và timeframe (MK-30) [[18]](#ref-18); giữ nguyên contract REST và cơ chế cache (ADR-008) | Cần quản lý vòng đời kết nối, bộ đếm tham chiếu topic, heartbeat ứng dụng và hợp nhất dữ liệu phía Web |
-| Một kết nối WebSocket riêng cho mỗi chart | Logic mỗi chart độc lập hoàn toàn | Nhân số socket trên server theo số chart mặc định (MK-31) cộng sidebar cho mỗi client ở mức tải đồng thời (QA-15), tăng chi phí bắt tay/heartbeat và phức tạp hóa trạng thái kết nối chung của màn hình Realtime |
-| Server-Sent Events (SSE) một chiều kèm endpoint HTTP `POST` đổi kênh | Dùng HTTP chuẩn, tự reconnect cơ bản phía trình duyệt | Cần kênh HTTP phụ để subscribe/unsubscribe, không có mã đóng chuẩn phân biệt thu hồi phiên (`4401`) hay giới hạn tab (`4429`), lệch khỏi Tech Stack đã chọn (`ws`) |
-| Mở kết nối WebSocket trực tiếp từ trình duyệt tới Binance | Không tốn tài nguyên fan-out ở API | Vi phạm ranh giới provider (QA-09, frontend không gọi Binance trực tiếp), không kiểm soát được chuẩn hóa và không thống nhất cách đo |
-| Thay luôn tải lịch sử bằng đẩy snapshot qua WebSocket | Chỉ còn một transport | Mất tái sử dụng endpoint/cache REST đã kiểm chứng (ADR-008), khung JSON lịch sử 64 KB chặn hàng đợi gửi realtime trên cùng socket |
+| Phương án                                                                                                                                                                               | Dễ hơn                                                                                                                                                                                                                                                                                             | Khó hơn                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Một kết nối WebSocket đa kênh mỗi tab (`/api/market-data/ws`) + shared subscriptions trong `MarketDataStreamHub` trên một combined stream tới Binance; giữ REST cho lịch sử và backfill | Giảm mạnh lưu lượng và số HTTP request ở trạng thái ổn định; đổi 1 chart chỉ `unsubscribe`/`subscribe` 1 kênh (MK-96); 1 combined stream Binance chứa tối đa 1024 stream, đủ cho toàn bộ tập pair (MK-32) và timeframe (MK-30) [[18]](#ref-18); giữ nguyên contract REST và cơ chế cache (ADR-008) | Cần quản lý vòng đời kết nối, bộ đếm tham chiếu topic, heartbeat ứng dụng và hợp nhất dữ liệu phía Web                                                                                                           |
+| Một kết nối WebSocket riêng cho mỗi chart                                                                                                                                               | Logic mỗi chart độc lập hoàn toàn                                                                                                                                                                                                                                                                  | Nhân số socket trên server theo số chart mặc định (MK-31) cộng sidebar cho mỗi client ở mức tải đồng thời (QA-15), tăng chi phí bắt tay/heartbeat và phức tạp hóa trạng thái kết nối chung của màn hình Realtime |
+| Server-Sent Events (SSE) một chiều kèm endpoint HTTP `POST` đổi kênh                                                                                                                    | Dùng HTTP chuẩn, tự reconnect cơ bản phía trình duyệt                                                                                                                                                                                                                                              | Cần kênh HTTP phụ để subscribe/unsubscribe, không có mã đóng chuẩn phân biệt thu hồi phiên (`4401`) hay giới hạn tab (`4429`), lệch khỏi Tech Stack đã chọn (`ws`)                                               |
+| Mở kết nối WebSocket trực tiếp từ trình duyệt tới Binance                                                                                                                               | Không tốn tài nguyên fan-out ở API                                                                                                                                                                                                                                                                 | Vi phạm ranh giới provider (QA-09, frontend không gọi Binance trực tiếp), không kiểm soát được chuẩn hóa và không thống nhất cách đo                                                                             |
+| Thay luôn tải lịch sử bằng đẩy snapshot qua WebSocket                                                                                                                                   | Chỉ còn một transport                                                                                                                                                                                                                                                                              | Mất tái sử dụng endpoint/cache REST đã kiểm chứng (ADR-008), khung JSON lịch sử 64 KB chặn hàng đợi gửi realtime trên cùng socket                                                                                |
 
 ### Quyết định
 
@@ -327,12 +327,12 @@ Kênh WebSocket Market Data phải từ chối mở mới khi không có phiên 
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
+| Phương án                                                                                                                                                                                                                             | Dễ hơn                                                                                                                                                                                                                                                                                                                                                                                       | Khó hơn                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tái sử dụng cookie phiên Better Auth cùng origin lúc HTTP upgrade + kiểm `Origin` chặt + thu hồi qua hook auth trong process kết hợp một truy vấn đọc theo lô lên bảng `session` (chu kỳ trong [Security](23-security.md#quyết-định)) | Không thêm endpoint cấp token và không truyền token qua query string hay bộ nhớ JS; đã đọc nguyên văn OWASP ASVS 5.0 V4.4.3–4.4.4 ngày 2026-11-23 xác nhận dùng lại phiên HTTPS chuẩn không phát sinh yêu cầu quản lý token riêng; số truy vấn kiểm phiên ổn định cố định ở mức 1 câu `SELECT` mỗi chu kỳ theo lô thay vì tăng tuyến tính theo số client như ước tính `Inferred` của polling | Bắt buộc Web và API dùng cùng origin (qua reverse proxy); trình duyệt ẩn HTTP 401 ở bước upgrade thành mã `1006` nên Web cần kiểm lại phiên khi kết nối mới bị từ chối |
-| Cấp token WebSocket ngắn hạn qua endpoint HTTP riêng (ASVS V4.4.3–4.4.4) | Hỗ trợ chạy WebSocket ở domain khác với Web | Thêm endpoint, thêm một vòng RTT mỗi lần kết nối/reconnect, phải tự quản lý lưu trữ, một lần dùng và thu hồi cho loại token thứ hai |
-| Chỉ kiểm phiên lúc HTTP upgrade, không kiểm lại trong vòng đời kết nối | Không tốn truy vấn định kỳ | Vi phạm yêu cầu dừng cập nhật khi phiên hết hạn hoặc bị thu hồi (MK-121) nếu phiên hết hạn tự nhiên hoặc bị xóa ngoài process |
-| Gọi `auth.api.getSession` riêng lẻ cho từng kết nối WebSocket theo chu kỳ | Tái sử dụng trực tiếp API Better Auth | Lặp lại nút thắt tuyến tính theo số client lên `pg.Pool` ở mức tải đồng thời (QA-15) |
+| Cấp token WebSocket ngắn hạn qua endpoint HTTP riêng (ASVS V4.4.3–4.4.4)                                                                                                                                                              | Hỗ trợ chạy WebSocket ở domain khác với Web                                                                                                                                                                                                                                                                                                                                                  | Thêm endpoint, thêm một vòng RTT mỗi lần kết nối/reconnect, phải tự quản lý lưu trữ, một lần dùng và thu hồi cho loại token thứ hai                                    |
+| Chỉ kiểm phiên lúc HTTP upgrade, không kiểm lại trong vòng đời kết nối                                                                                                                                                                | Không tốn truy vấn định kỳ                                                                                                                                                                                                                                                                                                                                                                   | Vi phạm yêu cầu dừng cập nhật khi phiên hết hạn hoặc bị thu hồi (MK-121) nếu phiên hết hạn tự nhiên hoặc bị xóa ngoài process                                          |
+| Gọi `auth.api.getSession` riêng lẻ cho từng kết nối WebSocket theo chu kỳ                                                                                                                                                             | Tái sử dụng trực tiếp API Better Auth                                                                                                                                                                                                                                                                                                                                                        | Lặp lại nút thắt tuyến tính theo số client lên `pg.Pool` ở mức tải đồng thời (QA-15)                                                                                   |
 
 ### Quyết định
 
@@ -365,12 +365,12 @@ Sau khi mở Realtime, đổi lựa chọn hoặc kết nối lại sau gián đ
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Subscribe WS và bật bộ đệm phía client trước khi gọi REST snapshot + Stream Hub gọi callback vô hiệu hóa cache REST khi nhận nến đóng + kiểm biên nến đóng lúc hợp nhất + ngắt client chậm vượt ngưỡng đệm bằng mã `4008` | Không tạo khoảng trống giữa REST và WS; triệt tiêu lệch OHLCV ở biên TTL cache; không bao giờ làm rơi nến đóng âm thầm khi client chậm; giữ RAM server có trần rõ ràng ở tải đồng thời | Cần hàm hợp nhất tất định phía Web và một nhánh retry đồng bộ nếu phát hiện nến cuối REST chưa đóng khi bộ đệm đã sang nến kế tiếp |
-| Gọi REST snapshot trước rồi mới `subscribe` WebSocket | Không cần bộ đệm sự kiện phía client | Mọi nến đóng xảy ra trong khoảng thời gian giữa response REST và lúc `subscribe` hoàn tất đều bị mất, vi phạm toàn vẹn OHLCV (QA-17) |
-| Server giữ ring-buffer nến gần nhất trong RAM để tự phát lại cho client reconnect | Client không cần gọi REST khi đứt kết nối ngắn | Nhân đôi cơ chế lưu trữ lịch sử trên server, vẫn phải fallback REST khi đứt dài hơn dung lượng đệm hoặc khi server restart |
-| Khi client chậm, chỉ bỏ bớt khung tin trên server mà giữ kết nối mở | Không làm client reconnect | Nếu khung bị bỏ là nến đã đóng (`isClosed: true`), chart bị thiếu hoặc sai OHLCV của nến đóng mà không biết để backfill, vi phạm toàn vẹn OHLCV (QA-17) |
+| Phương án                                                                                                                                                                                                                 | Dễ hơn                                                                                                                                                                                 | Khó hơn                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Subscribe WS và bật bộ đệm phía client trước khi gọi REST snapshot + Stream Hub gọi callback vô hiệu hóa cache REST khi nhận nến đóng + kiểm biên nến đóng lúc hợp nhất + ngắt client chậm vượt ngưỡng đệm bằng mã `4008` | Không tạo khoảng trống giữa REST và WS; triệt tiêu lệch OHLCV ở biên TTL cache; không bao giờ làm rơi nến đóng âm thầm khi client chậm; giữ RAM server có trần rõ ràng ở tải đồng thời | Cần hàm hợp nhất tất định phía Web và một nhánh retry đồng bộ nếu phát hiện nến cuối REST chưa đóng khi bộ đệm đã sang nến kế tiếp                      |
+| Gọi REST snapshot trước rồi mới `subscribe` WebSocket                                                                                                                                                                     | Không cần bộ đệm sự kiện phía client                                                                                                                                                   | Mọi nến đóng xảy ra trong khoảng thời gian giữa response REST và lúc `subscribe` hoàn tất đều bị mất, vi phạm toàn vẹn OHLCV (QA-17)                    |
+| Server giữ ring-buffer nến gần nhất trong RAM để tự phát lại cho client reconnect                                                                                                                                         | Client không cần gọi REST khi đứt kết nối ngắn                                                                                                                                         | Nhân đôi cơ chế lưu trữ lịch sử trên server, vẫn phải fallback REST khi đứt dài hơn dung lượng đệm hoặc khi server restart                              |
+| Khi client chậm, chỉ bỏ bớt khung tin trên server mà giữ kết nối mở                                                                                                                                                       | Không làm client reconnect                                                                                                                                                             | Nếu khung bị bỏ là nến đã đóng (`isClosed: true`), chart bị thiếu hoặc sai OHLCV của nến đóng mà không biết để backfill, vi phạm toàn vẹn OHLCV (QA-17) |
 
 ### Quyết định
 
@@ -403,11 +403,11 @@ Hệ thống phải cho phép thêm strategy mới (ví dụ MACD) mà không s�
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Tách contract thực thi `ExecutableStrategyDefinition` (Zod discriminated union theo `kind`) trong `packages/shared` + giao diện `StrategyPlugin` và `StrategyRegistry` trong `packages/engine` | Thêm strategy mới chỉ tạo 1 file plugin và đăng ký tại registry (QA-01); validate tham số tĩnh và runtime tại biên bằng Zod; backtester và combiner không có `switch` theo từng tên strategy | Cần bước ánh xạ từ mô tả/UI sang `ExecutableStrategyDefinition` khi tích hợp API ở Phase 5 |
-| Để `packages/engine` tự phân tích mảng chuỗi mô tả của UI | Không cần định nghĩa schema mới | Dễ gãy khi đổi câu chữ hiển thị, khó kiểm tra biên tham số và dễ sai lệch khi tái lập kết quả (BT-111) |
-| Viết cứng `switch (strategy.kind)` ngay trong backtester | Ít file ban đầu | Vi phạm trực tiếp mục tiêu không sửa backtester khi thêm strategy mới (QA-01) |
+| Phương án                                                                                                                                                                                      | Dễ hơn                                                                                                                                                                                       | Khó hơn                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Tách contract thực thi `ExecutableStrategyDefinition` (Zod discriminated union theo `kind`) trong `packages/shared` + giao diện `StrategyPlugin` và `StrategyRegistry` trong `packages/engine` | Thêm strategy mới chỉ tạo 1 file plugin và đăng ký tại registry (QA-01); validate tham số tĩnh và runtime tại biên bằng Zod; backtester và combiner không có `switch` theo từng tên strategy | Cần bước ánh xạ từ mô tả/UI sang `ExecutableStrategyDefinition` khi tích hợp API ở Phase 5             |
+| Để `packages/engine` tự phân tích mảng chuỗi mô tả của UI                                                                                                                                      | Không cần định nghĩa schema mới                                                                                                                                                              | Dễ gãy khi đổi câu chữ hiển thị, khó kiểm tra biên tham số và dễ sai lệch khi tái lập kết quả (BT-111) |
+| Viết cứng `switch (strategy.kind)` ngay trong backtester                                                                                                                                       | Ít file ban đầu                                                                                                                                                                              | Vi phạm trực tiếp mục tiêu không sửa backtester khi thêm strategy mới (QA-01)                          |
 
 ### Quyết định
 
@@ -435,10 +435,10 @@ Backtest phải không dùng dữ liệu tương lai (BT-48), khớp lệnh theo
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Vòng lặp tuyến tính `O(N)` bằng `float64` với thứ tự cố định mỗi nến (open-gap SL/TP → tín hiệu chờ ở giá mở → intrabar SL trước TP → đóng cuối kỳ & cập nhật equity → sinh tín hiệu nến kế tiếp) và công thức kế toán đồng nhất `grossPnl - fee - slippage = netPnl` | Giữ thông lượng cao cho mục tiêu 100.000 nến (QA-18); bảo đảm cả hai bất biến kế toán sai số nhỏ hơn `1e-9`; không phụ thuộc thư viện số học nặng | Có sai số biểu diễn nhị phân nhỏ của IEEE-754 nên test dùng tolerance và DB lưu `NUMERIC` |
-| Dùng thư viện số thập phân chính xác (`decimal.js` / `big.js`) trong toàn bộ vòng lặp engine | Không có sai số nhị phân | Chậm hơn nhiều lần trên 100.000 nến và trái quyết định Tech Stack (`float64` trong engine, `NUMERIC` trong PostgreSQL) |
+| Phương án                                                                                                                                                                                                                                                             | Dễ hơn                                                                                                                                            | Khó hơn                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Vòng lặp tuyến tính `O(N)` bằng `float64` với thứ tự cố định mỗi nến (open-gap SL/TP → tín hiệu chờ ở giá mở → intrabar SL trước TP → đóng cuối kỳ & cập nhật equity → sinh tín hiệu nến kế tiếp) và công thức kế toán đồng nhất `grossPnl - fee - slippage = netPnl` | Giữ thông lượng cao cho mục tiêu 100.000 nến (QA-18); bảo đảm cả hai bất biến kế toán sai số nhỏ hơn `1e-9`; không phụ thuộc thư viện số học nặng | Có sai số biểu diễn nhị phân nhỏ của IEEE-754 nên test dùng tolerance và DB lưu `NUMERIC`                              |
+| Dùng thư viện số thập phân chính xác (`decimal.js` / `big.js`) trong toàn bộ vòng lặp engine                                                                                                                                                                          | Không có sai số nhị phân                                                                                                                          | Chậm hơn nhiều lần trên 100.000 nến và trái quyết định Tech Stack (`float64` trong engine, `NUMERIC` trong PostgreSQL) |
 
 ### Quyết định
 
@@ -467,11 +467,11 @@ Kết quả đánh giá không được xuất `Infinity` hoặc `NaN` khi mẫu
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Trả `null` cho tỷ số không xác định (`profitFactor`, `sharpeRatio`) kèm `ENGINE_VERSION` semver trong `packages/engine`; tầng hiển thị đổi `null` thành `"—"` | Hợp lệ trong JSON và Zod strict; phân biệt rõ giá trị thật bằng `0` với giá trị không xác định; dễ kiểm bằng type `number | null` | Tầng UI phải kiểm `null` trước khi định dạng số |
-| Trả chuỗi `"—"` trực tiếp từ engine | UI in thẳng không cần đổi | Trộn lẫn kiểu chuỗi vào kết quả số học, gây khó cho lưu trữ `NUMERIC` và xếp hạng trong Discovery |
-| Trả `0` khi mẫu bằng 0 | Giữ kiểu `number` thuần | Làm sai nghĩa thống kê (không có lệnh lỗ khác hoàn toàn với Profit Factor bằng `0`) |
+| Phương án                                                                                                                                                     | Dễ hơn                                                                                                                    | Khó hơn                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Trả `null` cho tỷ số không xác định (`profitFactor`, `sharpeRatio`) kèm `ENGINE_VERSION` semver trong `packages/engine`; tầng hiển thị đổi `null` thành `"—"` | Hợp lệ trong JSON và Zod strict; phân biệt rõ giá trị thật bằng `0` với giá trị không xác định; dễ kiểm bằng type `number | null`                                                                                             | Tầng UI phải kiểm `null` trước khi định dạng số |
+| Trả chuỗi `"—"` trực tiếp từ engine                                                                                                                           | UI in thẳng không cần đổi                                                                                                 | Trộn lẫn kiểu chuỗi vào kết quả số học, gây khó cho lưu trữ `NUMERIC` và xếp hạng trong Discovery |
+| Trả `0` khi mẫu bằng 0                                                                                                                                        | Giữ kiểu `number` thuần                                                                                                   | Làm sai nghĩa thống kê (không có lệnh lỗ khác hoàn toàn với Profit Factor bằng `0`)               |
 
 ### Quyết định
 
@@ -498,11 +498,11 @@ Project Brief nói cùng một indicator sinh ra nhiều strategy, kể cả ki�
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| A. Giữ hiện trạng: mỗi plugin một indicator, kết hợp chỉ qua Composite | Không đổi code engine. Hành vi dễ kiểm chứng. | Không biểu diễn được "RSI < 30 VÀ giá chạm Lower Band" với LONG-only. Không có rule thoát riêng. AI chỉ đóng vai trò điền tham số cho bốn template cố định. |
+| Phương án                                                                                                                                    | Dễ hơn                                                                                                                                                                                                               | Khó hơn                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Giữ hiện trạng: mỗi plugin một indicator, kết hợp chỉ qua Composite                                                                       | Không đổi code engine. Hành vi dễ kiểm chứng.                                                                                                                                                                        | Không biểu diễn được "RSI < 30 VÀ giá chạm Lower Band" với LONG-only. Không có rule thoát riêng. AI chỉ đóng vai trò điền tham số cho bốn template cố định.        |
 | B. Thêm plugin `rule_set`: `entryLong`, `entryShort`, `exitLong`, `exitShort` là cây điều kiện AND/OR độ sâu tối đa 2 trên bốn indicator MVP | Là một plugin đăng ký trong `StrategyRegistry`, bốn plugin cũ và combiner không đổi (QA-01). Schema Zod chặn được cây sai và bảo đảm đủ điều kiện vào/thoát lệnh (SE-41, SE-42). Dùng lại các hàm indicator hiện có. | Cần thêm `generateExitSignals` tùy chọn vào `StrategyPlugin` và cập nhật thứ tự xử lý trong `simulateTrades` (ADR-020). Cần thêm schema và test cho cây điều kiện. |
-| C. Biểu thức tự do (DSL hoặc AST tổng quát) | Biểu diễn được mọi strategy kỹ thuật. | Phải thiết kế trình phân tích, kiểm tra kiểu và giới hạn tài nguyên. Khó đảm bảo tính tất định. Vượt quá bốn indicator của MVP (SE-37). |
+| C. Biểu thức tự do (DSL hoặc AST tổng quát)                                                                                                  | Biểu diễn được mọi strategy kỹ thuật.                                                                                                                                                                                | Phải thiết kế trình phân tích, kiểm tra kiểu và giới hạn tài nguyên. Khó đảm bảo tính tất định. Vượt quá bốn indicator của MVP (SE-37).                            |
 
 ### Quyết định
 
@@ -538,9 +538,9 @@ Strategy Library lưu cả strategy và composite, mỗi lần lưu khi sửa t�
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| A. Một bảng `strategies` ghi đè trực tiếp cột `rules` khi sửa | Ít bảng, truy vấn đơn giản | Mất lịch sử version cũ, khó truy vết drift giữa version đã chạy và version hiện tại |
+| Phương án                                                                                                                                                                                  | Dễ hơn                                                                                                                                        | Khó hơn                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A. Một bảng `strategies` ghi đè trực tiếp cột `rules` khi sửa                                                                                                                              | Ít bảng, truy vấn đơn giản                                                                                                                    | Mất lịch sử version cũ, khó truy vết drift giữa version đã chạy và version hiện tại        |
 | B. Tách `strategies` (metadata hiện tại, `revision`, `is_signal_source`, `deleted_at`) và `strategy_versions` (bản ghi append-only theo `(strategy_id, version)`) kèm partial unique index | Giữ lịch sử version đầy đủ, đổi tên không tạo version mới (SL-06), kiểm xung đột sửa bằng `revision` (SE-49), giải phóng tên ngay khi xóa mềm | Cần join hoặc đọc version mới nhất khi mở chi tiết và thêm job dọn bản ghi quá cửa sổ Undo |
 
 ### Quyết định
@@ -573,10 +573,10 @@ Mỗi tài khoản chỉ có tối đa một backtest thủ công ở trạng th
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| A. Kiểm tra run đang chạy ở tầng service và lưu toàn bộ `trades` + `equityCurve` trong một cột `jsonb` trên `backtest_runs` | Ít bảng, đọc một dòng ra hết | Dễ race condition tạo 2 run `running` khi bấm đúp; `GET /api/backtests` phải cẩn thận không tải cột `jsonb` nặng; khó phân trang Trades phía server khi có hàng nghìn lệnh |
-| B. Khóa bằng partial unique index `(user_id) WHERE status = 'running' AND origin = 'manual'`, tách `backtest_trades` (cột `NUMERIC`, index `(run_id, trade_index)`) và `backtest_run_series` (1-1 chứa `equity_curve_json`, `assumptions_json`) | Chặn tuyệt đối race condition ở DB; phân trang Trades hiệu quả; danh sách Runs nhẹ; lưu `NUMERIC` đúng chuẩn tài chính | Ghi kết quả hoàn tất cần một transaction trên 3 bảng |
+| Phương án                                                                                                                                                                                                                                       | Dễ hơn                                                                                                                 | Khó hơn                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A. Kiểm tra run đang chạy ở tầng service và lưu toàn bộ `trades` + `equityCurve` trong một cột `jsonb` trên `backtest_runs`                                                                                                                     | Ít bảng, đọc một dòng ra hết                                                                                           | Dễ race condition tạo 2 run `running` khi bấm đúp; `GET /api/backtests` phải cẩn thận không tải cột `jsonb` nặng; khó phân trang Trades phía server khi có hàng nghìn lệnh |
+| B. Khóa bằng partial unique index `(user_id) WHERE status = 'running' AND origin = 'manual'`, tách `backtest_trades` (cột `NUMERIC`, index `(run_id, trade_index)`) và `backtest_run_series` (1-1 chứa `equity_curve_json`, `assumptions_json`) | Chặn tuyệt đối race condition ở DB; phân trang Trades hiệu quả; danh sách Runs nhẹ; lưu `NUMERIC` đúng chuẩn tài chính | Ghi kết quả hoàn tất cần một transaction trên 3 bảng                                                                                                                       |
 
 ### Quyết định
 
@@ -606,10 +606,10 @@ Chạy đồng thời nhiều job backtest theo kịch bản tải đồng thờ
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| A. Gọi thẳng `pg-boss` và chạy `packages/engine` trên event loop chính của `apps/worker` | Ít mã cầu nối | Nghẽn event loop của Worker, không nhận được tín hiệu hủy nhanh hoặc ngắt cứng khi quá thời hạn, phụ thuộc chặt vào `pg-boss` |
-| B. Ẩn hàng đợi và bus sự kiện sau `BacktestJobQueue` (`PgBossBacktestQueue`) và `BacktestProgressBus` (`PgNotifyBacktestProgressBus` dùng PostgreSQL `LISTEN/NOTIFY`); chạy `packages/engine` trong `worker_threads` kèm cờ hủy `SharedArrayBuffer` | Event loop của API và Worker luôn rảnh; hủy hợp tác nhanh và có `worker.terminate()` làm lưới an toàn; dễ thay bằng Redis/BullMQ sau này | Cần thêm lớp adapter mỏng và kiểm soát kết nối `LISTEN` khi reconnect DB |
+| Phương án                                                                                                                                                                                                                                           | Dễ hơn                                                                                                                                   | Khó hơn                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| A. Gọi thẳng `pg-boss` và chạy `packages/engine` trên event loop chính của `apps/worker`                                                                                                                                                            | Ít mã cầu nối                                                                                                                            | Nghẽn event loop của Worker, không nhận được tín hiệu hủy nhanh hoặc ngắt cứng khi quá thời hạn, phụ thuộc chặt vào `pg-boss` |
+| B. Ẩn hàng đợi và bus sự kiện sau `BacktestJobQueue` (`PgBossBacktestQueue`) và `BacktestProgressBus` (`PgNotifyBacktestProgressBus` dùng PostgreSQL `LISTEN/NOTIFY`); chạy `packages/engine` trong `worker_threads` kèm cờ hủy `SharedArrayBuffer` | Event loop của API và Worker luôn rảnh; hủy hợp tác nhanh và có `worker.terminate()` làm lưới an toàn; dễ thay bằng Redis/BullMQ sau này | Cần thêm lớp adapter mỏng và kiểm soát kết nối `LISTEN` khi reconnect DB                                                      |
 
 ### Quyết định
 
@@ -641,10 +641,10 @@ Người dùng cần nhận tiến độ và thông báo hoàn tất backtest tr
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| A. Gộp sự kiện backtest vào `/api/market-data/ws` | Chỉ có một đường dẫn WS | Mọi tab Strategy/Library/Backtest phải mở kết nối vào Market Data Gateway, trộn lẫn trách nhiệm và tăng số socket chịu kiểm soát của Market Data |
-| B. Tách `/api/backtests/ws` dùng chung lớp xác thực và thu hồi phiên (ADR-010); tách module URL fetcher chống SSRF riêng | Ranh giới rõ ràng giữa dữ liệu thị trường công khai và tiến độ riêng theo `userId`; tái sử dụng hoàn toàn kiểm `Origin`/`WSS`/cookie/`4401`; kiểm soát chặt rủi ro SSRF | Thêm một endpoint upgrade trên cùng HTTP server và một module kiểm IP/redirect |
+| Phương án                                                                                                                | Dễ hơn                                                                                                                                                                  | Khó hơn                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Gộp sự kiện backtest vào `/api/market-data/ws`                                                                        | Chỉ có một đường dẫn WS                                                                                                                                                 | Mọi tab Strategy/Library/Backtest phải mở kết nối vào Market Data Gateway, trộn lẫn trách nhiệm và tăng số socket chịu kiểm soát của Market Data |
+| B. Tách `/api/backtests/ws` dùng chung lớp xác thực và thu hồi phiên (ADR-010); tách module URL fetcher chống SSRF riêng | Ranh giới rõ ràng giữa dữ liệu thị trường công khai và tiến độ riêng theo `userId`; tái sử dụng hoàn toàn kiểm `Origin`/`WSS`/cookie/`4401`; kiểm soát chặt rủi ro SSRF | Thêm một endpoint upgrade trên cùng HTTP server và một module kiểm IP/redirect                                                                   |
 
 ### Quyết định
 
@@ -673,10 +673,10 @@ ADR-015 bổ sung plugin `rule_set` có điều kiện thoát lệnh tách riên
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| A. Xử lý `pendingExitSignal` trước `pendingSignal` tại giá mở nến `i`, cấm mở lại cùng chiều vừa đóng trên cùng nến, giữ nguyên mọi bước SL/TP và kế toán của ADR-013 | Không đổi hành vi của bốn plugin cũ và `composite` (vì không có `generateExitSignals`); đóng lệnh thoát bảo thủ, không tạo vòng lặp đóng-rồi-mở lại cùng chiều ở cùng giá mở; giữ nguyên `closeReason = 'SIGNAL'` nên không cần migration DB | Cần bổ sung kiểm tra `closedSideThisBar` và nâng `ENGINE_VERSION` lên `1.1.0` |
-| B. Cho `pendingSignal` chạy trước `pendingExitSignal` | — | Nếu nến `i - 1` thỏa cả vào và thoát cùng chiều, lệnh vẫn giữ mở thay vì thoát theo điều kiện bảo vệ |
+| Phương án                                                                                                                                                             | Dễ hơn                                                                                                                                                                                                                                       | Khó hơn                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| A. Xử lý `pendingExitSignal` trước `pendingSignal` tại giá mở nến `i`, cấm mở lại cùng chiều vừa đóng trên cùng nến, giữ nguyên mọi bước SL/TP và kế toán của ADR-013 | Không đổi hành vi của bốn plugin cũ và `composite` (vì không có `generateExitSignals`); đóng lệnh thoát bảo thủ, không tạo vòng lặp đóng-rồi-mở lại cùng chiều ở cùng giá mở; giữ nguyên `closeReason = 'SIGNAL'` nên không cần migration DB | Cần bổ sung kiểm tra `closedSideThisBar` và nâng `ENGINE_VERSION` lên `1.1.0`                        |
+| B. Cho `pendingSignal` chạy trước `pendingExitSignal`                                                                                                                 | —                                                                                                                                                                                                                                            | Nếu nến `i - 1` thỏa cả vào và thoát cùng chiều, lệnh vẫn giữ mở thay vì thoát theo điều kiện bảo vệ |
 
 ### Quyết định
 
@@ -709,11 +709,11 @@ Chọn phương án A, mở rộng bước xử lý tín hiệu chờ của ADR-
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| A. Gọi thẳng River AI bằng `fetch` chuẩn của Node 22 trong adapter `apps/api/src/providers/strategy/river-strategy-extractor.ts` sau port `StrategyAiExtractor`, ép JSON mode + validate Zod strict + tối đa 1 lần retry sửa lỗi | Không thêm dependency ngoài (`openai` SDK); truyền thẳng `AbortSignal` dùng chung ngân sách thời hạn chờ tạo preview (SE-40) giữa URL fetch và LLM call; dễ inject test double và chạy local HTTP stub trong Playwright E2E giống `BinanceMarketDataProvider` | Tự xử lý phân tích cấu trúc response Chat Completions và map HTTP status |
-| B. Cài SDK `openai` chính thức | Có sẵn type cho toàn bộ bề mặt OpenAI API | Kéo thêm gói lớn chỉ cho một endpoint non-streaming; vẫn phải viết wrapper, Zod validation và retry theo nghiệp vụ riêng |
-| C. Tự động rơi về regex template khi thiếu `RIVER_API_KEY` | Chạy local không cần cấu hình key | Làm người dùng và tester nhầm giữa rules do AI sinh và rules giả, trái yêu cầu minh bạch (SE-99) |
+| Phương án                                                                                                                                                                                                                        | Dễ hơn                                                                                                                                                                                                                                                        | Khó hơn                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A. Gọi thẳng River AI bằng `fetch` chuẩn của Node 22 trong adapter `apps/api/src/providers/strategy/river-strategy-extractor.ts` sau port `StrategyAiExtractor`, ép JSON mode + validate Zod strict + tối đa 1 lần retry sửa lỗi | Không thêm dependency ngoài (`openai` SDK); truyền thẳng `AbortSignal` dùng chung ngân sách thời hạn chờ tạo preview (SE-40) giữa URL fetch và LLM call; dễ inject test double và chạy local HTTP stub trong Playwright E2E giống `BinanceMarketDataProvider` | Tự xử lý phân tích cấu trúc response Chat Completions và map HTTP status                                                 |
+| B. Cài SDK `openai` chính thức                                                                                                                                                                                                   | Có sẵn type cho toàn bộ bề mặt OpenAI API                                                                                                                                                                                                                     | Kéo thêm gói lớn chỉ cho một endpoint non-streaming; vẫn phải viết wrapper, Zod validation và retry theo nghiệp vụ riêng |
+| C. Tự động rơi về regex template khi thiếu `RIVER_API_KEY`                                                                                                                                                                       | Chạy local không cần cấu hình key                                                                                                                                                                                                                             | Làm người dùng và tester nhầm giữa rules do AI sinh và rules giả, trái yêu cầu minh bạch (SE-99)                         |
 
 ### Quyết định
 
@@ -751,11 +751,11 @@ Quyết định kỹ thuật này theo ủy quyền của product owner trong Ph
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Dựng toàn tích Cartesian rồi shuffle | Tra candidate và đếm đơn giản | Bộ nhớ tăng theo toàn miền trước khi có kết quả đầu tiên |
-| Sinh độc lập rồi bỏ candidate trùng | Ít cấu trúc chỉ mục ban đầu | Tốn lượt sinh gần hết miền, khó xác nhận exhaustion và xác suất sau lọc |
-| Bảng biến thể từng block, segment và mixed-radix | Đếm chính xác, tra rank bất kỳ, không lưu toàn tích | Cần kiểm thứ tự trục, subset và quyền sở hữu weights |
+| Phương án                                        | Dễ hơn                                              | Khó hơn                                                                 |
+| ------------------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| Dựng toàn tích Cartesian rồi shuffle             | Tra candidate và đếm đơn giản                       | Bộ nhớ tăng theo toàn miền trước khi có kết quả đầu tiên                |
+| Sinh độc lập rồi bỏ candidate trùng              | Ít cấu trúc chỉ mục ban đầu                         | Tốn lượt sinh gần hết miền, khó xác nhận exhaustion và xác suất sau lọc |
+| Bảng biến thể từng block, segment và mixed-radix | Đếm chính xác, tra rank bất kỳ, không lưu toàn tích | Cần kiểm thứ tự trục, subset và quyền sở hữu weights                    |
 
 ### Quyết định
 
@@ -795,10 +795,10 @@ Quyết định này theo ủy quyền của product owner trong Phase 3 [[28, P
 
 ### Phương án đã xét
 
-| Phương án | Dễ hơn | Khó hơn |
-| --- | --- | --- |
-| Generator tự tải nến, đánh giá và ghi kết quả | Ít thành phần orchestration ban đầu | Khó thay thuật toán, replay phụ thuộc I/O và thứ tự hoàn tất |
-| ID từ tên hoặc sequence | ID ngắn, dễ đọc | Không nhận ra cùng định nghĩa khi đổi tên hoặc thứ tự sinh |
+| Phương án                                                | Dễ hơn                                                   | Khó hơn                                                      |
+| -------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| Generator tự tải nến, đánh giá và ghi kết quả            | Ít thành phần orchestration ban đầu                      | Khó thay thuật toán, replay phụ thuộc I/O và thứ tự hoàn tất |
+| ID từ tên hoặc sequence                                  | ID ngắn, dễ đọc                                          | Không nhận ra cùng định nghĩa khi đổi tên hoặc thứ tự sinh   |
 | Generator thuần có version, identity từ định nghĩa chuẩn | Test tất định, dùng lại engine và nhận diện cùng quy tắc | Cần chuẩn hóa block-weight và giữ version khi đổi thuật toán |
 
 ### Quyết định
@@ -831,6 +831,253 @@ Không dùng version generator thay cho các phiên bản thực thi đó.
 Xét lại biểu diễn identity khi storage hoặc độ dài truyền tải trở thành vấn đề đo được.
 Xét đổi generator version khi PRNG, indexing hoặc normalization làm thay đổi thứ tự hay nghĩa candidate.
 Đánh giá, stop enforcement, retry và recovery giữ ngoài interface generator [[29, Luồng đánh giá và phần chuyển giao]](#ref-29).
+
+## ADR-024: Lưu vòng đời Search trong PostgreSQL và áp dụng kết quả theo thứ tự sinh
+
+**Status:** Accepted (2026-12-03)
+
+### Bối cảnh
+
+Search phải giữ kết quả qua Pause, Stop và worker crash (DI-15, DI-75, DI-77, DI-88) [[27]](#ref-27).
+Kết quả song song không được đổi ý nghĩa vòng hoặc chuỗi lỗi theo thứ tự hoàn tất (DI-70, DI-72, DI-112).
+Capacity và time budget phải có giới hạn khi mất liên lạc (DI-76, DI-83, DI-111).
+Agent chốt thiết kế theo ủy quyền của product owner trong Discovery Phase 4.
+Chi tiết transition và recovery thuộc vòng đời Search [[26, Vòng đời Search và recovery (thiết kế Discovery Phase 4)]](#ref-26).
+
+### Phương án đã xét
+
+| Phương án                                                   | Dễ hơn                                       | Khó hơn                                                        |
+| ----------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------- |
+| Dùng trạng thái queue và biến trong coordinator             | Ít bản ghi ứng dụng                          | Không phục hồi được counters, lệnh cũ và kết quả sau crash     |
+| Nhận kết quả theo thứ tự thread xong                        | Hiển thị nhanh từng completion               | Thứ tự lỗi, ngưỡng dừng và replay thay đổi theo mức song song  |
+| Ledger bền, khóa phiên, fencing và acceptance theo sequence | Giữ một lịch sử quyết định dù queue giao lại | Cần dispatcher, recovery và chỗ giữ kết quả chờ sequence trước |
+
+### Quyết định
+
+PostgreSQL sở hữu trạng thái phiên và ledger candidate.
+Lệnh, admission, acceptance và terminal transition tuần tự hóa bằng khóa hàng phiên.
+Command revision tách khỏi revision dữ liệu hiển thị.
+Generator dựng lại bằng seed và phiên bản, bỏ prefix đã phát bền.
+Mỗi admission lưu candidate và ý định dispatch nguyên tử.
+Queue và NOTIFY chỉ truyền tín hiệu có thể giao lại.
+
+Completion bền tách khỏi acceptance.
+Coordinator áp dụng prefix liên tục theo sequence.
+Chỗ giữ budget gồm candidate đang chạy và completion đang chờ.
+Vòng logic chỉ mở rộng trong vòng hiện tại, không vượt ranh giới vòng.
+Pause giữ vòng dở. Stop chặn acceptance còn lại ngay tại transaction kết thúc.
+
+Lease và epoch bảo vệ quyền ghi của coordinator.
+Permit vật lý chỉ trả khi thread dừng hoặc supervisor chứng minh process sở hữu đã chết.
+Lease hết chỉ làm permit cách ly, không cho phép chạy thread thay thế.
+Phục hồi không an toàn sau lịch retry hữu hạn làm phiên Failed.
+Permit vẫn cách ly cho tới khi có bằng chứng dừng.
+Thiết kế không hứa tiếp tục thực thi khi không kiểm tra được host.
+
+Tại acceptance boundary, điều kiện Completed có ưu tiên trước ngưỡng chuỗi lỗi. Agent chốt thứ tự này theo ủy quyền của product owner vì phiên phải dừng tại điều kiện đầu tiên đạt. Candidate lỗi vẫn còn trong audit. Đổi lại, phiên có thể Completed dù candidate cuối cũng chạm ngưỡng lỗi.
+
+Terminal transaction giữ kết quả đã nhận và tạo ý định thông báo duy nhất.
+Xóa tài khoản fence mọi công việc, không tạo thông báo.
+Clock dùng timestamp DB, bao gồm Pausing, chờ tài nguyên và recovery.
+Các giá trị lease, nhịp kiểm và lý do chọn nằm trong vòng đời Search [[26]](#ref-26).
+Schema và wire contract có tài liệu sở hữu riêng [[25]](#ref-25) [[15]](#ref-15).
+
+### Lý do
+
+Ledger bền tách tính đúng của nghiệp vụ khỏi việc queue giao ít nhất một lần.
+Acceptance theo sequence giữ failure streak và vòng trì trệ ổn định.
+Tách budget reservation khỏi permit vật lý ngăn cả vượt giới hạn thành công và cấp CPU trùng.
+Fencing bảo vệ dữ liệu trong khi cách ly permit bảo vệ giới hạn thực thi.
+Clock phía DB không mất thời gian đã tiêu khi coordinator restart.
+
+### Rủi ro chấp nhận
+
+Candidate chậm ở đầu prefix có thể giữ kết quả phía sau chờ.
+Timeout và retry có giới hạn chặn việc chờ vô hạn.
+Host chưa kiểm tra dừng có thể giữ capacity dù phiên đã Failed.
+Cần supervisor chứng minh process chết để khôi phục capacity an toàn.
+Khóa hàng phiên tăng contention, nên transaction không chạy engine hoặc tải nến bên trong.
+Vòng cuối có thể dở khi deadline hoặc Stop thắng acceptance.
+
+### Hệ quả
+
+Phase 5 phải kiểm crash trước dispatch, trong thread, sau completion và sau acceptance.
+Cũng phải kiểm Stop cạnh tranh acceptance, Pause cạnh tranh deadline và epoch cũ gửi kết quả muộn.
+Recovery phải giữ counters và lịch retry bền.
+Phải đo thời gian chờ đầu prefix, contention và mức sử dụng permit trước khi đổi cơ chế.
+Xét lại khi kết quả đo chứng minh acceptance có thứ tự hoặc PostgreSQL là nút thắt.
+Cơ chế mới vẫn phải giữ ý nghĩa vòng, stop boundary và kết quả đã chấp nhận.
+
+## ADR-025: Giữ ledger Search, snapshot dùng chung và truy vấn Top-K từ kết quả đã nhận
+
+**Status:** Accepted (2026-12-03)
+
+### Bối cảnh
+
+Search phải giữ định nghĩa, kết quả và input để audit và replay (DI-99, DI-106–DI-108) [[27]](#ref-27).
+Retry tạo phiên mới nhưng giữ seed và input còn hiệu lực (DI-114).
+Đổi display sort chỉ sắp lại tập Top-K theo Score (DI-91–DI-95).
+Lifecycle yêu cầu acceptance theo sequence, dispatch bền và permit không tự giải phóng khi lease hết [[26]](#ref-26).
+Agent chốt thiết kế theo ủy quyền của product owner trong Discovery Phase 4.
+
+### Phương án đã xét
+
+| Phương án                                                               | Dễ hơn                                                        | Khó hơn                                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
+| Chỉ giữ Top-K và gọi lại provider khi replay                            | Ít dữ liệu                                                    | Mất candidate ngoài Top-K và không bảo đảm bộ nến cũ      |
+| Mỗi phiên sao chép toàn bộ candle input                                 | Cleanup riêng từng phiên                                      | Retry nhân bản dữ liệu lớn dù input không đổi             |
+| Ledger đầy đủ, snapshot cùng owner dùng chung, Top-K truy vấn từ ledger | Giữ audit và input chính xác, không đồng bộ thêm bảng ranking | Cần khóa tham chiếu snapshot, indexes và cleanup đúng hạn |
+
+### Quyết định
+
+Chọn ledger candidate và attempt riêng, snapshot bất biến khi publish, durable dispatch và notification duy nhất theo phiên.
+Schema, cột, khóa, indexes và các đơn vị transaction thuộc tài liệu persistence [[25, Schema Search và Top-K (thiết kế Discovery Phase 4)]](#ref-25).
+Start giữ session và cấu hình trước I/O. Publish input chỉ hoàn tất placeholder hợp lệ dưới khóa phiên.
+Retry dùng snapshot ready cùng owner và giữ snapshot tới khi mọi phiên tham chiếu hết vòng đời.
+Lỗi trước publish chưa có bộ nến hợp lệ. Retry giữ settings/seed và tải input mới, phải báo rõ khác biệt này.
+
+Top-K chọn accepted success có trade theo Score, Max DD, Return và sequence.
+Display sort chỉ thay thứ tự bên ngoài tập đó. Không lưu bảng Top-K riêng.
+Giữ toàn bộ attempted definitions, final metrics và lỗi tới hạn, không giữ trades đầy đủ của từng candidate.
+Identity lưu canonical JSON, SHA-256 chỉ phục vụ index và luôn đối chiếu nguyên identity khi digest trùng.
+Tiền và metrics dùng numeric không giới hạn scale, không làm tròn thêm Score trước ranking.
+Score version dùng artifact digest khi không có version riêng, không tạo semver giả.
+
+Permit cách ly tồn tại độc lập khỏi session và account đã xóa cho tới khi có proof dừng.
+Operation tombstone giữ tới khi xóa account. Key hết hạn không tạo phiên mới.
+Đường đọc kiểm owner và expiry trong truy vấn, không chờ physical cleanup.
+Library giữ bản sao độc lập, không tham chiếu vòng đời Search.
+
+### Lý do
+
+Ledger là nguồn duy nhất cho counters, ranking và audit, nên replay queue không tạo kết quả trùng.
+Snapshot dùng chung tránh sao chép nến khi Retry nhưng không cho phiên nguồn quyết định hạn của phiên mới.
+Truy vấn Top-K trên partial index tránh cập nhật hai nguồn kết quả trong mỗi acceptance.
+Permit độc lập giữ giới hạn vật lý ngay cả khi dữ liệu sản phẩm đã xóa.
+
+### Rủi ro chấp nhận
+
+Ledger và operation tombstone tăng dung lượng theo số lần Start và số candidate đã thử.
+Đường đọc Top-K cần đo với workload Search, không suy diễn hiệu năng từ index.
+Snapshot cần artifact cũ để replay đúng, chỉ lưu version string không đủ bảo đảm khả năng chạy lại.
+Permit chưa có proof dừng có thể giữ capacity lâu sau khi phiên kết thúc.
+
+### Hệ quả
+
+Phase 5 phải kiểm expiry cạnh tranh Retry, Save, export và account deletion.
+Phải kiểm SQL ranking với số âm, Score bằng nhau, zero trades và candidate rời Top-K.
+Phải kiểm crash trước publish input, sau admission và sau completion, cùng notification phát lại.
+Xét lại snapshot sharing khi đo thấy khóa cleanup hoặc lưu trữ PostgreSQL là nút thắt.
+Xét lại query Top-K khi đo thấy partial index không đáp ứng ngân sách đọc Leaderboard.
+Mọi thay đổi vẫn phải giữ ownership, thời hạn truy cập và ledger acceptance duy nhất.
+
+## ADR-026: Dùng HTTP snapshot có revision và WebSocket hint cho Search
+
+**Status:** Accepted (2026-12-03)
+
+### Bối cảnh
+
+Search cần seed và kích thước miền trước Start (DI-62, DI-64) [[27]](#ref-27).
+Mất response Start không được tạo phiên kép (DI-81).
+Control cũ phải trả trạng thái hiện tại, reconnect phải đọc dữ liệu bền (DI-82, DI-87).
+Thông báo terminal phải còn khi người dùng offline (DI-90).
+Lifecycle và persistence đã chọn hai revision và notification bền [[26]](#ref-26) [[25]](#ref-25).
+Agent chốt contract theo ủy quyền của product owner trong Discovery Phase 4.
+
+### Phương án đã xét
+
+| Phương án                                          | Dễ hơn                                           | Khó hơn                                                     |
+| -------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| Mở rộng MSW với state cục bộ và WS delta           | Ít sửa UI ban đầu                                | Thiếu identity, revision, expiry và khôi phục mất event     |
+| Event log có replay qua WS                         | Client tiếp tục từ offset                        | Thêm retention, replay và ordering toàn tài khoản           |
+| HTTP snapshot theo phiên, operation key và WS hint | REST khôi phục độc lập transport, owner scope rõ | Thêm request đọc và conflict khi dữ liệu đổi giữa các trang |
+
+### Quyết định
+
+Chọn prefix /api/search, shared schemas strict và preflight trả configuration đã có seed.
+Start kiểm preflight digest, giữ operation key trước I/O rồi trả session đã reservation.
+Retry công bố retained_snapshot và reload_input theo trạng thái input nguồn.
+Reload chỉ áp dụng khi nguồn lỗi trước publish input, không giả vờ giữ bộ nến chưa có.
+Start/Retry cùng key/digest trả cùng phiên. Tombstone hết hạn không tạo phiên mới.
+Control dùng command revision. Dữ liệu dùng event revision.
+Detail, candidate và Leaderboard khác revision phải đọc lại, không ghép snapshot.
+
+WS chỉ gửi hint sau commit, terminal event dùng identity notification bền.
+Reconnect đọc REST và notification, không replay event log.
+Queue chỉ mang identity dispatch/fencing, bus chỉ mang metadata nhỏ có owner.
+API kiểm quyền/expiry trước response, action và WS.
+Contract và bản đồ thay MSW thuộc API Contracts [[15, Search HTTP và WebSocket (thiết kế Discovery Phase 4)]](#ref-15).
+
+### Lý do
+
+HTTP snapshot và operation key giữ hành vi khi response mất hoặc tab mở lại.
+Hai revision tránh progress làm hỏng control hợp lệ nhưng vẫn phát hiện snapshot cũ.
+Hint nhỏ không đưa Top-K vào NOTIFY và không biến transport thành nguồn sự thật.
+Notification bền đáp ứng offline mà không cần event log toàn hệ thống.
+
+### Rủi ro chấp nhận
+
+Phiên thay đổi nhanh có thể làm pagination nhận nhiều SNAPSHOT_CHANGED.
+Export ổn định có thể cần chờ terminal thay vì giữ snapshot DB qua nhiều request.
+Preflight phải tính miền trước Start và kiểm lại phiên bản khi reservation.
+Operation tombstone tăng metadata tới khi account bị xóa.
+
+### Hệ quả
+
+Phase 5 phải chuyển client và MSW cùng shared wire schemas.
+Phải kiểm response Start mất, key sai body, Pause drain, Stop muộn và Retry input mode.
+Phải kiểm revision lệch, event trùng, bus mất kết nối và offline notification.
+Phải kiểm owner masking và expiry cạnh tranh Save, Re-test và download.
+Xét lại WS hint khi tải REST đo được vượt ngân sách hoặc cần replay ngoài retention hiện tại.
+Mọi thay đổi vẫn phải giữ kết quả đã nhận, ownership và giới hạn lifecycle.
+
+## ADR-027: Search kiểm owner và expiry tại boundary, dùng quota riêng và bản sao Library độc lập
+
+**Status:** Accepted (2026-12-03), theo ủy quyền của product owner.
+
+### Bối cảnh
+
+Search phải cách ly owner, ngừng truy cập khi hết hạn và dừng dữ liệu sau xóa account (DI-115–DI-117).
+Save phải tạo bản sao Library độc lập, không mất theo retention của Search (DI-103).
+Các driver này thuộc Discovery [[27]](#ref-27).
+WS chỉ gửi hint nên cần fallback REST đủ mới cho quan sát loop (QA-08) [[11]](#ref-11).
+
+### Phương án đã xét
+
+- Tin ID hoặc quyền từ UI: ít truy vấn nhưng client có thể sửa request và dữ liệu đã tải có thể hết hạn.
+- Chỉ kiểm quyền lúc mở socket hoặc download: ít chi phí nhưng kết nối dài có thể tiếp tục sau thu hồi.
+- Kiểm quyền tại mỗi boundary, fence ghi và quota riêng: tăng truy vấn nhưng giữ cách ly qua REST, WS và Worker.
+
+### Quyết định
+
+Chọn kiểm owner và expiry trong snapshot đọc hoặc transaction ghi, trước khi lộ metadata.
+Mutation Search yêu cầu cookie session, JSON strict và Origin khớp origin cấu hình.
+Stream kiểm known expiry trước mỗi chunk, kiểm DB định kỳ riêng cho thu hồi và xóa account.
+Worker coi queue/bus là tín hiệu, đối chiếu owner, token, epoch và snapshot từ DB trước thực thi hoặc ghi.
+Save sao chép definition sang Library bằng transaction hiện có, không tạo FK Library tới Search.
+Quota socket/stream và rate limit dùng cùng account trên mọi API instance.
+Các giá trị vận hành và lý do nằm trong Search security [[2]](#ref-2), không thay budget hoặc retry của UC.
+Audit phân trang attempt riêng thay vì giả định toàn bộ recovery attempts luôn nhỏ [[15]](#ref-15).
+
+### Lý do
+
+Expiry không phụ thuộc cleanup vật lý. Queue giao lại không được khôi phục dữ liệu sau xóa account.
+Quota riêng giữ tài nguyên Search có giới hạn mà không chiếm quota kết nối của Market Data hoặc Backtest.
+REST fallback phục hồi khi WS còn kết nối nhưng mất hint.
+
+### Rủi ro chấp nhận
+
+Polling, kiểm quyền stream và registry quota làm tăng tải DB hoặc chi phí điều phối.
+Thu hồi không thể lấy lại byte client đã nhận.
+Quota nhiều instance cần adapter dùng chung trước khi mở rộng deploy.
+Rate limit chặn lạm dụng thông thường, không thay phép đo CPU và dung lượng thực tế.
+
+### Hệ quả
+
+Phase 5 phải kiểm owner/expiry trên mọi route, lỗi masking và race Save/Retry với cleanup/xóa account.
+Phải kiểm socket bị thu hồi, download tới hạn và job cũ sau cascade.
+Phải đo fallback và quota khi nhiều tab reconnect, rồi xét lại giá trị vận hành nếu tải vượt ngân sách.
+Giữ accepted counters, retry schedules và fencing đã chốt trong lifecycle.
 
 ## References
 
