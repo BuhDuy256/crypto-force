@@ -1,16 +1,16 @@
 # Discovery, Leaderboard, and Continuous Loop Implementation Plan
 
-Read this file to learn the goal, decisions, global constraints, phase roadmap, and active tasks for Discovery, Leaderboard, and Continuous Strategy Loop.
+Read this file for the Discovery plan, constraints, task order, and phase gates.
 
-> **For executors:** Do one task at a time, in the order of the [Tasks](#tasks) table. Read Global Constraints, Decisions, and your task file before editing code. Generate concrete `plan/task-NN-<slug>.md` files only for the active phase after earlier decisions close. Write each task report in `reports/`.
+> **For executors:** Follow [task order](#tasks). Read Global Constraints, Decisions, and your task file. Write reports in `reports/`. Create new task files only for the active phase.
 
-**Goal:** Deliver the Discovery workflow (Strategy Search, Top-K Leaderboard, embedded Composite Builder, and Continuous Strategy Loop). Support pluggable generators, bounded stop conditions, resilient async execution, and benchmark evidence.
+**Goal:** Deliver Strategy Search, Top-K, embedded Composite Builder, and Continuous Strategy Loop.
 
-**Approach:** Follow numbered phases in order. Start with stubbed UI and approved requirements. Then design and implement search generators, persistence, async loop orchestration, WebSocket updates, and benchmark runs.
+**Approach:** Complete requirements and pure generation first, then durable execution and Web integration. Phase 6 owns benchmarks.
 
-**Tech stack:** TypeScript (strict), Node.js `>=22.22` (ESM), `pnpm` from the root `packageManager` field, React Router 8, TanStack Query, React Hook Form, Zod, Tailwind CSS, shadcn/ui, TanStack Table. Backend uses Express, `ws`, PostgreSQL, Drizzle ORM, `pg-boss`, `worker_threads`, Vitest, and Playwright.
+**Tech stack:** TypeScript, Node.js, pnpm, React Router, TanStack Query, Zod, Tailwind/shadcn, Express, PostgreSQL/Drizzle, pg-boss, worker_threads, Vitest, and Playwright.
 
-**Sources:** [Knowledge and CV Goals](cv-goal.md), [Project Brief](../../../../UCs/sources/project-brief.md), [Discovery Requirements](../../../../design/prototype/docs/requirements/discovery.md), [Evaluation, Ranking & Leaderboard](../../../../architecture/14-evaluation.md), [Strategy Search & Continuous Loop](../../../../architecture/15-search.md), [Quality Attributes](../../../../UCs/quality-attributes.md), and [Open Questions](../../../../open-questions.md).
+**Sources:** [Discovery](../../../../UCs/discovery.md), [Search architecture](../../../../architecture/15-search.md), [Quality Attributes](../../../../UCs/quality-attributes.md), and [CV Goals](cv-goal.md).
 
 ## Decisions
 
@@ -23,8 +23,8 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 | Search vs. manual Backtest isolation | Keep Search candidate evaluations separate from manual `backtest_runs` history and per-candidate notifications. Create a manual run only when the user selects **Re-test**. |
 | Queue and scaling boundary | Start on the existing `pg-boss` and PostgreSQL infrastructure behind queue/bus ports. Switch to Redis/BullMQ only when benchmark measurements show PostgreSQL/pg-boss is the bottleneck. |
 | Evidence integrity | Record only measured benchmark numbers from reproducible runs in `cv-goal.md`. Never fabricate baselines or estimate metrics. |
-| Phase 5 design | Read [Phase 5 Execution Design](plan/phase-5-design.md) for the module map, Phase 5 decisions, wave order, and verification gate. |
-| Phase 5 orchestration | One new sub-agent executes each task. The orchestrator reviews each report and continues through Wave 1 without another human approval gate. The orchestrator writes the Wave 2 task files after it accepts the Wave 1 reports. |
+| Phase 5 design | [Execution design](plan/phase-5-design.md). [Wave 2 decisions](plan/phase-5-wave-2-design.md). |
+| Phase 5 orchestration | One new sub-agent executes each task. The orchestrator reviews each report. Wave 1 is accepted. Wave 2 is Pending. |
 
 ## Global Constraints
 
@@ -34,9 +34,9 @@ Read this file to learn the goal, decisions, global constraints, phase roadmap, 
 - Scoped verification: Run ESLint, workspace typecheck, targeted tests, `pnpm exec prettier --check <changed-files>`, and `pnpm check:docs` for changed docs. Do not run `pnpm check` unless a person asks for it.
 - Rule enforcement: Never add `eslint-disable`, `@ts-expect-error`, or warning comments (`todo`, `fixme`, `hack`, `xxx`).
 - Language rules: Write plan files and task reports in English using short active sentences and strict ASD-STE100 rules. Write repository docs under `docs/UCs/` and `docs/architecture/` in Vietnamese per `docs/conventions/docs.md`.
-- Graph navigation: Before each source exploration question, run `graphify query`. Verify inferred results on source. Run `graphify affected` before changing an existing shared symbol and `graphify update .` after code changes.
+- Graph navigation: Before each source exploration question, run `graphify query`. Check inferred results on source. Run `graphify affected` before changing an existing shared symbol and `graphify update .` after code changes.
 - Existing docs baseline: `pnpm check:docs` reports 28 existing problems in `docs/knowledge/261125-market-data-deep-dive/self-resolve/`. The orchestrator accepts the same unchanged baseline. New errors are not permitted.
-- Existing exports baseline: `pnpm check:exports` reports 16 unused exports and 16 unused exported types in unchanged API, Web, and Worker files. The orchestrator accepts this baseline for Tasks 14 through 32. New issues are not permitted, except the Task 19 exception in [Phase 5 Execution Design](plan/phase-5-design.md#verification-gate).
+- Existing exports baseline: `pnpm check:exports` reports 16 unused exports and 16 unused exported types in unchanged API, Web, and Worker files. The orchestrator accepts this baseline for Tasks 14 through 39. New issues are not permitted, except the Task 19 exception in [Phase 5 Execution Design](plan/phase-5-design.md#verification-gate).
 - Database tests: API and Worker integration tests need `pnpm db:up`. Run one test file at a time. Run one Playwright spec file at a time with `--workers=1`. Do not run the full `pnpm test:e2e` suite. The machine does not have enough memory for it.
 - Verification evidence: Each new test must fail once on absent behavior or a product defect. Record the failing assertion and restored passing result. Use independent review before reporting completion.
 
@@ -46,7 +46,7 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 
 **STOP when:**
 
-- A command shows a scope or product contradiction that the task cannot resolve. Correct local tool paths, formatting, and scoped lint errors before retrying. Record each retry in the report.
+- A command shows a scope or product contradiction that the task cannot resolve. Fix local tool paths, formatting, and scoped lint errors before retrying. Record each retry in the report.
 - A file differs from the description in the task.
 - The task needs a decision that the task does not contain.
 - The same step fails two times.
@@ -69,14 +69,14 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 
 ## Review Focus
 
-- **Pluggable generator boundary:** Verify that adding a new `StrategyGenerator` (for example `DomainGuidedGenerator`) requires zero edits to backtester, evaluator, or ranking logic.
-- **Stop-condition enforcement:** Verify that no loop runs unbounded. A session must stop as soon as it reaches any enabled stop condition (candidates, time, or stagnant rounds).
-- **Session lifecycle races:** Verify Pause, Resume, Stop, and worker crash recovery preserve evaluated count and Top-K Leaderboard integrity without duplicate or lost updates.
-- **Re-test handoff integrity:** Verify that selecting **Re-test** on a Leaderboard candidate hands valid rules to Backtest and links to a matching Library item when applicable.
+- **Pluggable generator boundary:** Check that adding a new `StrategyGenerator` (for example `DomainGuidedGenerator`) requires zero edits to backtester, evaluator, or ranking logic.
+- **Stop-condition enforcement:** Check that no loop runs unbounded. A session must stop as soon as it reaches any enabled stop condition (candidates, time, or stagnant rounds).
+- **Session lifecycle races:** Check Pause, Resume, Stop, and worker crash recovery preserve evaluated count and Top-K Leaderboard integrity without duplicate or lost updates.
+- **Re-test handoff integrity:** Check that selecting **Re-test** on a Leaderboard candidate hands valid rules to Backtest and links to a matching Library item when applicable.
 
 ## Phases
 
-Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for one phase only when that phase becomes `Active`.
+Create task files only for the Active phase.
 
 | Phase | Name | Status | Scope and Exit Gate |
 | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ Each phase runs in order. Generate concrete `plan/task-NN-<slug>.md` files for o
 
 ## Tasks
 
-Phases 1 through 4 are complete. Phase 5 is Active with Wave 1 (Tasks 14 through 19). Read [Phase 5 Execution Design](plan/phase-5-design.md) for the module map and decisions. Read [Phase 4 Execution Design](plan/phase-4-design.md) for the accepted design directions. Read [Phase 3 Execution Design](plan/README.md) for pure generation. See [Execution Reports](reports/README.md) for task results.
+Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 19) is accepted. Wave 2 (Tasks 20 through 39) is Pending. Designs: [Phase 5](plan/phase-5-design.md), [Wave 2](plan/phase-5-wave-2-design.md), [Phase 4](plan/phase-4-design.md), and [Phase 3](plan/README.md). [Reports](reports/README.md) hold results.
 
 | Task | Phase | Status | File | Report |
 | --- | --- | --- | --- | --- |
@@ -100,12 +100,12 @@ Phases 1 through 4 are complete. Phase 5 is Active with Wave 1 (Tasks 14 through
 | 5 | 3 | Done | [Define Search Contracts](plan/task-05-define-search-contracts.md) | [Report](reports/task-05-define-search-contracts.md) |
 | 6 | 3 | Done | [Index the Finite Search Space](plan/task-06-index-search-space.md) | [Report](reports/task-06-index-search-space.md) |
 | 7 | 3 | Done | [Implement Seeded Generators](plan/task-07-implement-seeded-generators.md) | [Report](reports/task-07-implement-seeded-generators.md) |
-| 8 | 3 | Done | [Verify the Pure Search Core](plan/task-08-verify-search-core.md) | [Report](reports/task-08-verify-search-core.md) |
+| 8 | 3 | Done | [Check the Pure Search Core](plan/task-08-check-search-core.md) | [Report](reports/task-08-check-search-core.md) |
 | 9 | 4 | Done | [Design Search Lifecycle and Recovery](plan/task-09-design-search-lifecycle.md) | [Report](reports/task-09-design-search-lifecycle.md) |
 | 10 | 4 | Done | [Design Search Persistence and Top-K](plan/task-10-design-search-persistence.md) | [Report](reports/task-10-design-search-persistence.md) |
 | 11 | 4 | Done | [Design Search HTTP and WebSocket Contracts](plan/task-11-design-search-contracts.md) | [Report](reports/task-11-design-search-contracts.md) |
 | 12 | 4 | Done | [Design Search Security and Reconcile Architecture](plan/task-12-design-search-security.md) | [Report](reports/task-12-design-search-security.md) |
-| 13 | 4 | Done | [Review Phase 4 Search Design](plan/task-13-verify-search-design.md) | [Report](reports/task-13-verify-search-design.md) |
+| 13 | 4 | Done | [Review Phase 4 Search Design](plan/task-13-check-search-design.md) | [Report](reports/task-13-check-search-design.md) |
 | 14 | 5 | Done | [Search Wire Contracts](plan/task-14-search-wire-contracts.md) | [Report](reports/task-14-search-wire-contracts.md) |
 | 15 | 5 | Done | [Search Engine Artifact](plan/task-15-search-engine-artifact.md) | [Report](reports/task-15-search-engine-artifact.md) |
 | 16 | 5 | Done | [Search Ledger Tables](plan/task-16-search-ledger-tables.md) | [Report](reports/task-16-search-ledger-tables.md) |
@@ -113,23 +113,30 @@ Phases 1 through 4 are complete. Phase 5 is Active with Wave 1 (Tasks 14 through
 | 18 | 5 | Done | [Search Lifecycle Rules](plan/task-18-search-lifecycle-rules.md) | [Report](reports/task-18-search-lifecycle-rules.md) |
 | 19 | 5 | Done | [Candle Snapshot Codec](plan/task-19-candle-snapshot-codec.md) | [Report](reports/task-19-candle-snapshot-codec.md) |
 
+| 20 | 5 | Pending | [Worker Ledger Repository](plan/task-20-worker-ledger-repository.md) | ? |
+| 21 | 5 | Pending | [Artifact Loader and Registration](plan/task-21-artifact-loader.md) | ? |
+| 22 | 5 | Pending | [Process Liveness and Permits](plan/task-22-liveness-and-permits.md) | ? |
+| 23 | 5 | Pending | [Search Thread Pool](plan/task-23-search-thread-pool.md) | ? |
+| 24 | 5 | Pending | [Worker Recovery Repository](plan/task-24-worker-recovery-repository.md) | ? |
+| 25 | 5 | Pending | [Session Coordinator Step](plan/task-25-session-coordinator.md) | ? |
+| 26 | 5 | Pending | [Dispatcher and Queue](plan/task-26-dispatcher-and-queue.md) | ? |
+| 27 | 5 | Pending | [Evaluate Handler](plan/task-27-evaluate-handler.md) | ? |
+| 28 | 5 | Pending | [Coordinator Manager and Worker Bootstrap](plan/task-28-coordinator-manager-and-bootstrap.md) | ? |
+| 29 | 5 | Pending | [API Write Repository](plan/task-29-api-write-repository.md) | ? |
+| 30 | 5 | Pending | [API Read Repository and Cursor](plan/task-30-api-read-repository-and-cursor.md) | ? |
+| 31 | 5 | Pending | [API Service and Core Routes](plan/task-31-api-service-and-core-routes.md) | ? |
+| 32 | 5 | Pending | [API Action Routes](plan/task-32-api-action-routes.md) | ? |
+| 33 | 5 | Pending | [Search WebSocket and Bus](plan/task-33-search-websocket-and-bus.md) | ? |
+| 34 | 5 | Pending | [Cleanup and Account Deletion](plan/task-34-cleanup-and-account-deletion.md) | ? |
+| 35 | 5 | Pending | [Web Client and Revision Sync](plan/task-35-web-client-and-sync.md) | ? |
+| 36 | 5 | Pending | [Web Actions, History, and Notifications](plan/task-36-web-actions-and-history.md) | ? |
+| 37 | 5 | Pending | [Crash, Race, and Convergence Tests](plan/task-37-crash-race-and-convergence-tests.md) | ? |
+| 38 | 5 | Pending | [Playwright E2E and Architecture](plan/task-38-playwright-and-architecture.md) | ? |
+| 39 | 5 | Pending | [Independent Phase Review](plan/task-39-independent-phase-review.md) | ? |
+
 ## Next revision
 
-Wave 2 of Phase 5 waits for the orchestrator to accept the Wave 1 reports. Then the plan gets these task files:
-
-- Task 20: Worker Search repository: input publish, admission, permits, ordered acceptance, terminal discard, takeover.
-- Task 21: Artifact registry and loader: boot registration, digest and Node major tests, older-artifact replay.
-- Task 22: Process liveness and Search thread pool: heartbeat, self-fence, stop proof, permit release.
-- Task 23: Worker coordinator and handlers: coordinator lease and scan, dispatcher, evaluate handler, retries, bootstrap wiring.
-- Task 24: API Search repository: Reserve Start, operation keys, Retry, control, Paused expiry, Top-K query, detail bundle.
-- Task 25: API service and core routes: preflight, Start, Retry, control, reads, errors, limits, cursors.
-- Task 26: API action routes: Re-test, Save, notifications, audit, attempts, candles, cleanup against Retry.
-- Task 27: Search WebSocket gateway, NOTIFY bus, and queue adapter.
-- Task 28: Expiry cleanup, account deletion fencing, and artifact retention.
-- Task 29: Web client, preflight, revisioned controls, WebSocket hints, REST fallback, MSW replacement.
-- Task 30: Web Re-test handoff, Save, history, Retry, and notifications.
-- Task 31: Crash, race, and convergence tests with QA-23, QA-24, and QA-25 measurements.
-- Task 32: Playwright E2E with the Re-test handoff, architecture and ADR updates, and independent phase review.
+Execute Wave 2 in task order after review of the [Wave 2 design](plan/phase-5-wave-2-design.md). Keep Phase 5 Active until Task 39 passes the full exit gate. Phase 6 task files wait for that gate.
 
 ## Cross-Feature Dependencies
 
