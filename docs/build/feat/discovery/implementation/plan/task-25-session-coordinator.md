@@ -4,6 +4,8 @@ Read this file to learn the steps of Task 25, which adds one coordinator step fo
 
 **Type:** Code
 
+**Execution status:** Done after the approved scope extension and grouped verification gate. See the [report](../reports/task-25-session-coordinator.md).
+
 **Read first:**
 
 - [Global Constraints and Task protocol](../README.md#global-constraints) in `../README.md`
@@ -59,7 +61,7 @@ Input load: `artifactLoader.load(view.buildDigest)` and `assertSameNodeMajor(vie
 
 **Forbidden:** Import engine source for generation. Use `evaluated_count` as the generator position.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Run `pnpm --filter @crypto-force/engine build`. Create the test with a Testware header and this code:
 
@@ -161,16 +163,16 @@ it('completes at the time limit before it admits a candidate', async () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/worker exec vitest run test/search/search-session-coordinator.test.ts`.
 Expected: FAIL on the missing module.
 
-- [ ] **Step 3: Implement the coordinator step**
+- [x] **Step 3: Implement the coordinator step**
 
 Use the `Rules`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/worker typecheck`. Expected: exit code 0.
@@ -178,10 +180,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the two files. Expect
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only the new exports that Task 28 imports. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the test can fail**
+- [x] **Step 5: Display that the test can fail**
 
 Mutate one item at a time. Run the test, record the failure, then restore. Mutations: (1) drop the rejected candidate instead of keeping it. (2) discard `view.emitted` candidates instead of `view.emitted - 1` before the replay check. (3) skip `settleSession` when the input is `ready`. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-25-session-coordinator.md`.

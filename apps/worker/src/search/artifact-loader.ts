@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { SearchEngineArtifactModule } from '@crypto-force/shared';
 import type pg from 'pg';
 
-export type SearchArtifactErrorCode =
+type SearchArtifactErrorCode =
   | 'ARTIFACT_MISSING'
   | 'ARTIFACT_DIGEST_MISMATCH'
   | 'ARTIFACT_ABI_UNSUPPORTED'
@@ -23,7 +23,7 @@ const ERROR_MESSAGES: Record<SearchArtifactErrorCode, string> = {
   NODE_MAJOR_MISMATCH: 'The replay runs on another Node major version.',
 };
 
-export class SearchArtifactError extends Error {
+class SearchArtifactError extends Error {
   readonly code: SearchArtifactErrorCode;
 
   constructor(code: SearchArtifactErrorCode, options?: ErrorOptions) {
@@ -34,7 +34,7 @@ export class SearchArtifactError extends Error {
 }
 
 /** Major version of the running Node.js process. */
-export function currentNodeMajor(): number {
+function currentNodeMajor(): number {
   return Number.parseInt(process.versions.node, 10);
 }
 

@@ -4,6 +4,8 @@ Read this file to lease Search sessions and connect the Search worker modules at
 
 **Type:** Code
 
+**Execution status:** Done after the approved scope extension and grouped verification gate. See the [report](../reports/task-28-coordinator-manager-and-bootstrap.md).
+
 **Read first:**
 
 - [Global Constraints and Task protocol](../README.md#global-constraints) in `../README.md`
@@ -25,9 +27,9 @@ Read this file to lease Search sessions and connect the Search worker modules at
 - Produces:
 
 ```ts
-export const SEARCH_COORDINATOR_TICK_MS = 1_000;
-export const SEARCH_LEASE_RENEW_MS = 5_000;
-export const SEARCH_LEASE_SCAN_LIMIT = 10;
+const SEARCH_COORDINATOR_TICK_MS = 1_000;
+const SEARCH_LEASE_RENEW_MS = 5_000;
+const SEARCH_LEASE_SCAN_LIMIT = 10;
 export interface SearchCoordinatorManager { tick(): Promise<void>; wake(sessionId: string): void; start(): void; stop(): Promise<void>; ownedSessions(): string[]; }
 export function createSearchCoordinatorManager(options: {
   repository: Pick<WorkerSearchRepository, 'acquireLease' | 'renewLease'>;
@@ -56,7 +58,7 @@ export function createChangedPublisher(options: { repository: Pick<WorkerSearchR
 
 **Forbidden:** Change Backtest queue options or the Backtest handler.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create the test with a Testware header and this code:
 
@@ -114,16 +116,16 @@ it('publishes a changed hint with the current revisions', async () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/worker exec vitest run test/search/search-coordinator-manager.test.ts`.
 Expected: FAIL on the missing module.
 
-- [ ] **Step 3: Implement the manager and the bootstrap**
+- [x] **Step 3: Implement the manager and the bootstrap**
 
 Use the `Rules`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/shared typecheck` and `pnpm --filter @crypto-force/worker typecheck`. Expected: exit code 0.
@@ -133,10 +135,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the changed files. Ex
 Run `pnpm check:exports`. Expected: the accepted baseline. No finding names a file in `apps/worker/src/search/`, `apps/worker/src/jobs/`, or `apps/worker/src/repositories/`.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the test can fail**
+- [x] **Step 5: Display that the test can fail**
 
 Mutate one item at a time. Run the test, record the failure, then restore. Mutations: (1) skip `renewLease`. (2) delete the `isFenced` check. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-28-coordinator-manager-and-bootstrap.md`. Record the start log line.

@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { SEARCH_CANDLE_FORMAT, type EngineCandle } from '@crypto-force/shared';
 
-export const SEARCH_CANDLE_RECORD_BYTES = 48;
-export const SEARCH_CANDLE_CHUNK_RECORDS = 20_000;
+const SEARCH_CANDLE_RECORD_BYTES = 48;
+const SEARCH_CANDLE_CHUNK_RECORDS = 20_000;
 
 export interface CandleSnapshotChunk {
   readonly chunkIndex: number;
@@ -20,9 +20,9 @@ export interface EncodedCandleSnapshot {
   readonly chunks: readonly CandleSnapshotChunk[];
 }
 
-export type CandleSnapshotErrorCode = 'INVALID_CANDLES' | 'CHUNK_ORDER' | 'DIGEST_MISMATCH';
+type CandleSnapshotErrorCode = 'INVALID_CANDLES' | 'CHUNK_ORDER' | 'DIGEST_MISMATCH';
 
-export class CandleSnapshotError extends Error {
+class CandleSnapshotError extends Error {
   constructor(readonly code: CandleSnapshotErrorCode) {
     super(`Candle snapshot validation failed: ${code}.`);
     this.name = 'CandleSnapshotError';

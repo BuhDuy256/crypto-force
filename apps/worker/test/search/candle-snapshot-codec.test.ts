@@ -7,11 +7,7 @@
 import { createHash } from 'node:crypto';
 import type { EngineCandle } from '@crypto-force/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  CandleSnapshotError,
-  decodeCandleSnapshot,
-  encodeCandleSnapshot,
-} from '../../src/search/candle-snapshot-codec';
+import { decodeCandleSnapshot, encodeCandleSnapshot } from '../../src/search/candle-snapshot-codec';
 
 const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const candle = (index: number, overrides: Partial<EngineCandle> = {}): EngineCandle => ({
@@ -37,7 +33,7 @@ function codeOf(action: () => unknown) {
   try {
     action();
   } catch (error) {
-    return error instanceof CandleSnapshotError ? error.code : 'OTHER';
+    return error instanceof Error && 'code' in error ? error.code : 'OTHER';
   }
   return 'NONE';
 }

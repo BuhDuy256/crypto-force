@@ -73,6 +73,7 @@ export const apiEnvSchema = backendEnvSchema
   });
 
 export const workerEnvSchema = backendEnvSchema.extend({
+  SEARCH_WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(8),
   BACKTEST_WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(2),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(10),
 });

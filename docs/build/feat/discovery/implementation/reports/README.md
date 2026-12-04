@@ -28,3 +28,7 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 22 | 5 | Done | [Process Liveness and Permits](task-22-liveness-and-permits.md) |
 | 23 | 5 | Done | [Search Thread Pool](task-23-search-thread-pool.md) |
 | 24 | 5 | Done | [Worker Recovery Repository](task-24-worker-recovery-repository.md) |
+| 25 | 5 | Done | [Session Coordinator Step](task-25-session-coordinator.md) |
+| 26 | 5 | Done | [Dispatcher and Queue](task-26-dispatcher-and-queue.md) |
+| 27 | 5 | Done | [Evaluate Handler](task-27-evaluate-handler.md) |
+| 28 | 5 | Done | [Coordinator Manager and Worker Bootstrap](task-28-coordinator-manager-and-bootstrap.md) |

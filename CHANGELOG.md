@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
+- Search k?t n?i coordinator, dispatcher, queue v? evaluate handler v?i v?ng ??i Worker.
+
 - Search có heartbeat, self-fence, permit theo capacity và fairness, cùng thread pool riêng có stop proof.
 - Search có repository quét lease, phục hồi attempt và lập lịch retry candidate hoặc hạ tầng.
 - Search có loader artifact kiểm SHA-256 trước khi ghi file và import, cùng chỗ đăng ký artifact cho API và worker.

@@ -4,6 +4,8 @@ Read this file to learn the steps of Task 27, which runs one Search candidate at
 
 **Type:** Code
 
+**Execution status:** Done after the approved scope extension and grouped verification gate. See the [report](../reports/task-27-evaluate-handler.md).
+
 **Read first:**
 
 - [Global Constraints and Task protocol](../README.md#global-constraints) in `../README.md`
@@ -27,7 +29,7 @@ Read this file to learn the steps of Task 27, which runs one Search candidate at
 // apps/worker/src/search/snapshot-candles.ts
 export function createSnapshotCandleCache(options: { pool: Pool; capacity?: number }): { load(snapshotId: string, candleDigest: string): Promise<Float64Array> };
 // apps/worker/src/jobs/search-evaluate.handler.ts
-export const SEARCH_PERMIT_WAIT_MS = 1_000;
+const SEARCH_PERMIT_WAIT_MS = 1_000;
 export type SearchEvaluateResult = 'completed' | 'waiting' | 'fenced' | 'ignored';
 export interface SearchEvaluateHandlerDependencies {
   repository: Pick<WorkerSearchRepository, 'startAttempt' | 'recordCompletion'>;
@@ -73,7 +75,7 @@ export function createSearchEvaluateHandler(dependencies: SearchEvaluateHandlerD
 
 **Forbidden:** Trust `userId` or the epoch of the payload without the database checks of `acquirePermit` and `startAttempt`. Release a permit before the run resolves.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create the test with a Testware header and this code:
 
@@ -172,16 +174,16 @@ it('ignores a payload that is not a strict evaluate job', async () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/worker exec vitest run test/search/search-evaluate-handler.test.ts`.
 Expected: FAIL on the missing modules.
 
-- [ ] **Step 3: Implement the two modules**
+- [x] **Step 3: Implement the two modules**
 
 Use the `Rules` and the table.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/worker typecheck`. Expected: exit code 0.
@@ -189,10 +191,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the three files. Expe
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only the new exports that Task 28 imports. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the test can fail**
+- [x] **Step 5: Display that the test can fail**
 
 Mutate one item at a time. Run the test, record the failure, then restore. Mutations: (1) release the permit with `thread_idle` for every outcome. (2) map `THREAD_CRASHED` to `deterministic`. (3) skip the `isFenced` check. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-27-evaluate-handler.md`.

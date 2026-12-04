@@ -18,14 +18,14 @@ export type SearchThreadOutcome =
   | { kind: 'timeout' }
   | { kind: 'cancelled' };
 export type SearchThreadStopProof = 'thread_idle' | 'thread_terminated';
-export interface SearchThreadTask {
+interface SearchThreadTask {
   artifactPath: string;
   definition: unknown;
   config: unknown;
   candles: Float64Array;
   timeoutMs: number;
 }
-export interface SearchThreadRun {
+interface SearchThreadRun {
   result: Promise<{ outcome: SearchThreadOutcome; stopProof: SearchThreadStopProof }>;
   cancel(): void;
 }
@@ -38,7 +38,7 @@ export interface SearchThreadPool {
   close(): Promise<void>;
   busyCount(): number;
 }
-export const SEARCH_FORCE_TERMINATE_MS = 5_000;
+const SEARCH_FORCE_TERMINATE_MS = 5_000;
 
 type RunResult = { outcome: SearchThreadOutcome; stopProof: SearchThreadStopProof };
 interface PendingRun {

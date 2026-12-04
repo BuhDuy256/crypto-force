@@ -4,6 +4,8 @@ Read this file to learn the steps of Task 26, which sends committed Search dispa
 
 **Type:** Code
 
+**Execution status:** Done after the approved scope extension and grouped verification gate. See the [report](../reports/task-26-dispatcher-and-queue.md).
+
 **Read first:**
 
 - [Global Constraints and Task protocol](../README.md#global-constraints) in `../README.md`
@@ -26,8 +28,8 @@ Read this file to learn the steps of Task 26, which sends committed Search dispa
 
 ```ts
 // apps/worker/src/search/search-dispatcher.ts
-export const SEARCH_DISPATCH_POLL_MS = 250;
-export const SEARCH_DISPATCH_BATCH = 50;
+const SEARCH_DISPATCH_POLL_MS = 250;
+const SEARCH_DISPATCH_BATCH = 50;
 export interface SearchDispatcher { dispatchOnce(): Promise<number>; start(): void; stop(): Promise<void>; }
 export function createSearchDispatcher(options: { pool: Pool; queue: Pick<SearchJobQueue, 'enqueue'>; bus: Pick<SearchEventBus, 'publish'>; logger: Logger }): SearchDispatcher;
 // apps/worker/src/repositories/worker-search-dispatch.repository.ts
@@ -58,7 +60,7 @@ export function createWorkerSearchBus(options: { connectionString: string; logge
 
 **Forbidden:** Put candles, definitions, or metrics in a job payload. Use `pg-boss` retries for Search.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create the test with a Testware header and this code:
 
@@ -138,16 +140,16 @@ it('creates both queues without pg-boss retries and sends a strict payload', asy
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/worker exec vitest run test/search/search-dispatcher.test.ts`.
 Expected: FAIL on the missing modules.
 
-- [ ] **Step 3: Implement the four modules**
+- [x] **Step 3: Implement the four modules**
 
 Use the `Rules`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/worker typecheck`. Expected: exit code 0.
@@ -155,10 +157,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the five files. Expec
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only the new exports that Task 27 or Task 28 imports. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the test can fail**
+- [x] **Step 5: Display that the test can fail**
 
 Mutate one item at a time. Run the test, record the failure, then restore. Mutations: (1) delete `SKIP LOCKED` and the claim-time condition. (2) mark the row `sent` before `enqueue`. (3) skip the attempt state check. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-26-dispatcher-and-queue.md`.

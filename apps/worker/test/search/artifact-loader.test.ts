@@ -18,10 +18,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   assertSameNodeMajor,
   createSearchArtifactLoader,
-  currentNodeMajor,
   defaultSearchEngineArtifactPath,
   registerWorkerSearchArtifact,
-  SearchArtifactError,
 } from '../../src/search/artifact-loader';
 import { createSearchTestDatabase } from '../support/search-database';
 
@@ -43,7 +41,7 @@ afterAll(async () => {
 const code = (promise: Promise<unknown>) =>
   promise.then(
     () => 'resolved',
-    (error: unknown) => (error instanceof SearchArtifactError ? error.code : 'other'),
+    (error: unknown) => (error instanceof Error && 'code' in error ? error.code : 'other'),
   );
 
 it('registers the built artifact one time with its file digest', async () => {
@@ -92,9 +90,9 @@ it('writes the file again when the cached file changed', async () => {
 });
 it('rejects a replay on another Node major version', () => {
   expect(() => {
-    assertSameNodeMajor(currentNodeMajor());
+    assertSameNodeMajor(Number.parseInt(process.versions.node, 10));
   }).not.toThrow();
   expect(() => {
-    assertSameNodeMajor(currentNodeMajor() + 1);
-  }).toThrow(SearchArtifactError);
+    assertSameNodeMajor(Number.parseInt(process.versions.node, 10) + 1);
+  }).toThrow(/NODE_MAJOR_MISMATCH/);
 });

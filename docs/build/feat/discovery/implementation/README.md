@@ -67,6 +67,15 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 3. Add a row for the task in `reports/README.md` and run `pnpm check:docs`.
 4. Mark this step as `- [x]`, stop, and send the report summary.
 
+### Approved Group 2 scope extension
+
+The product owner approved the export-interface correction after the Group 2 STOP.
+Tasks 25 through 28 may make unused Search exports internal.
+The scope includes their owning artifact loader, candle codec, liveness, thread pool, and ledger repository.
+The scope also includes the artifact-loader and candle-codec tests that imported internal error classes.
+The public factories and runtime behavior stay intact. No new exports baseline exception applies.
+The later-group execution protocol stays intact.
+
 ## Review Focus
 
 - **Pluggable generator boundary:** Check that adding a new `StrategyGenerator` (for example `DomainGuidedGenerator`) requires zero edits to backtester, evaluator, or ranking logic.
@@ -117,10 +126,10 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 22 | 5 | Done | [Process Liveness and Permits](plan/task-22-liveness-and-permits.md) | [Report](reports/task-22-liveness-and-permits.md) |
 | 23 | 5 | Done | [Search Thread Pool](plan/task-23-search-thread-pool.md) | [Report](reports/task-23-search-thread-pool.md) |
 | 24 | 5 | Done | [Worker Recovery Repository](plan/task-24-worker-recovery-repository.md) | [Report](reports/task-24-worker-recovery-repository.md) |
-| 25 | 5 | Pending | [Session Coordinator Step](plan/task-25-session-coordinator.md) | ? |
-| 26 | 5 | Pending | [Dispatcher and Queue](plan/task-26-dispatcher-and-queue.md) | ? |
-| 27 | 5 | Pending | [Evaluate Handler](plan/task-27-evaluate-handler.md) | ? |
-| 28 | 5 | Pending | [Coordinator Manager and Worker Bootstrap](plan/task-28-coordinator-manager-and-bootstrap.md) | ? |
+| 25 | 5 | Done | [Session Coordinator Step](plan/task-25-session-coordinator.md) | [Report](reports/task-25-session-coordinator.md) |
+| 26 | 5 | Done | [Dispatcher and Queue](plan/task-26-dispatcher-and-queue.md) | [Report](reports/task-26-dispatcher-and-queue.md) |
+| 27 | 5 | Done | [Evaluate Handler](plan/task-27-evaluate-handler.md) | [Report](reports/task-27-evaluate-handler.md) |
+| 28 | 5 | Done | [Coordinator Manager and Worker Bootstrap](plan/task-28-coordinator-manager-and-bootstrap.md) | [Report](reports/task-28-coordinator-manager-and-bootstrap.md) |
 | 29 | 5 | Pending | [API Write Repository](plan/task-29-api-write-repository.md) | ? |
 | 30 | 5 | Pending | [API Read Repository and Cursor](plan/task-30-api-read-repository-and-cursor.md) | ? |
 | 31 | 5 | Pending | [API Service and Core Routes](plan/task-31-api-service-and-core-routes.md) | ? |

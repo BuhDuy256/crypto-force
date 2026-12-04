@@ -69,7 +69,7 @@ export interface SearchCoordinatorView {
   infraRetryCount: number;
 }
 
-export type SearchAdmissionResult =
+type SearchAdmissionResult =
   | { kind: 'admitted'; candidateId: string; attemptToken: string; dispatchId: string }
   | { kind: 'replayed' }
   | { kind: 'mismatch' }
@@ -80,7 +80,7 @@ export type SearchAdmissionResult =
         'stopped' | 'domain_exhausted' | 'budget' | 'safety_cap' | 'round_full' | 'input_not_ready';
     };
 
-export interface StartedSearchAttempt {
+interface StartedSearchAttempt {
   kind: 'started';
   sessionId: string;
   userId: string;

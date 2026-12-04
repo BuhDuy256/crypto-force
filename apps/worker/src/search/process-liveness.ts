@@ -3,10 +3,9 @@ import { setTimeout as waitFor } from 'node:timers/promises';
 import type { Pool } from 'pg';
 import type { Logger } from 'pino';
 
-export const SEARCH_HEARTBEAT_INTERVAL_MS = 5_000;
-export const SEARCH_PROCESS_STALE_MS = 30_000;
-export const SEARCH_SELF_FENCE_MS = 15_000;
-export const SEARCH_FENCE_STOP_TIMEOUT_MS = 10_000;
+const SEARCH_HEARTBEAT_INTERVAL_MS = 5_000;
+const SEARCH_SELF_FENCE_MS = 15_000;
+const SEARCH_FENCE_STOP_TIMEOUT_MS = 10_000;
 
 export interface ProcessLiveness {
   readonly processIncarnation: string;
