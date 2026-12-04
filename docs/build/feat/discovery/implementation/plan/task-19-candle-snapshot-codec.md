@@ -76,7 +76,7 @@ export function decodeCandleSnapshot(
 
 **Forbidden:** Use JSON in the record bytes. Read the database or a provider in this module.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `apps/worker/test/search/candle-snapshot-codec.test.ts`. Add a Testware header with the behavior (exact byte layout, digest, and chunk checks of `cf-search-candles-v1`). Name the run command of Step 2 and the source `21-database.md` (Snapshot bất biến và Retry). Then add this code:
 
@@ -208,16 +208,16 @@ describe('Candle snapshot codec', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm --filter @crypto-force/worker test -- test/search/candle-snapshot-codec.test.ts`
 Expected: FAIL. Exit code 1. The failure names the absent module `candle-snapshot-codec`. Record the first failure line.
 
-- [ ] **Step 3: Implement `candle-snapshot-codec.ts`**
+- [x] **Step 3: Implement `candle-snapshot-codec.ts`**
 
 Implement the `Interfaces` with the `Format rules`. Use `node:crypto` `createHash('sha256')` and `Buffer` read and write methods.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run: `pnpm --filter @crypto-force/worker test -- test/search/candle-snapshot-codec.test.ts`
 Expected: PASS. Exit code 0.
@@ -237,7 +237,7 @@ Expected: the accepted baseline in Global Constraints, plus only lines that name
 Run: `graphify update .`
 Expected: exit code 0.
 
-- [ ] **Step 5: Show that the test can fail**
+- [x] **Step 5: Show that the test can fail**
 
 Make two changes, one at a time. Run the Step 4 test command after each change, record the failed test name, and restore the code:
 
@@ -246,6 +246,6 @@ Make two changes, one at a time. Run the Step 4 test command after each change, 
 
 Run the Step 4 test command after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-19-candle-snapshot-codec.md`. State that the codec does not prove that loaded provider candles are complete for the requested range.
