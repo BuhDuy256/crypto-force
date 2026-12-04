@@ -41,7 +41,7 @@ Read this file to add the worker Search ledger transactions and the terminal SQL
 
 **Forbidden:** Write a terminal status outside `search_finish_session`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Run `pnpm --filter @crypto-force/api exec drizzle-kit generate --custom --name search_finish_session` and write the function in the new SQL file. Write `search-database.ts` with the contract of `Worker test fixtures`. Write one label test for each line: RSI `14, 30, 70` gives `RSI 14 30/70`. MA `ema, 5, 15, crossover` gives `MA EMA 5/15 crossover`. Bollinger `20, 2, reversion` gives `Bollinger 20 x2 reversion`. S/R `50, 0.5, breakout` gives `S/R 50 0.5% breakout`. A weighted composite of that RSI and MA gives `Weighted vote: RSI 14 30/70 + MA EMA 5/15 crossover` (`Majority vote: ` for majority). `macd` throws. Create the repository test with a Testware header and this code:
 
@@ -136,16 +136,16 @@ it('publishes the input one time with the current epoch', async () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/worker exec vitest run test/search/worker-search-repository.test.ts` and `pnpm --filter @crypto-force/engine test -- test/search-candidate-labels.test.ts`.
 Expected: FAIL on the missing modules.
 
-- [ ] **Step 3: Implement the label function and the repository**
+- [x] **Step 3: Implement the label function and the repository**
 
 Map SQL counters to `number` for `SearchLoopState`. Write numeric metrics with `String(value)`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the two Step 2 commands. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/worker typecheck`, then the same for `engine`. Expected: exit code 0.
@@ -153,10 +153,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the changed TypeScrip
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only new repository exports that Tasks 24 to 28 import. Record each one. The Task 19 exception closes.
 Run `graphify update .`. Expected: exit 0.
 
-- [ ] **Step 5: Display that the tests can fail**
+- [x] **Step 5: Display that the tests can fail**
 
 Mutate one item at a time. Run the repository test, record the failure, then restore. Mutations: (1) delete the `accepted_sequence + 1` filter. (2) delete the epoch check in `recordCompletion`. (3) delete the `UPDATE search_candidates` statement from the SQL function. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-20-worker-ledger-repository.md`.

@@ -7,6 +7,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 ### Added
 
 - Search có codec snapshot nến nhị phân, kiểm SHA-256 và tái lập dữ liệu không phụ thuộc kích thước chunk.
+- Search ghi ledger của worker theo transaction cho lease, admission, acceptance và pause, kèm một terminal function duy nhất để kết thúc phiên.
 
 - Search có quy tắc thuần cho stop, admission, round, drain, retry và thời gian active.
 - Discovery có Search core thuần, Random và Domain-guided generators. Seed cho phép tái lập thứ tự candidate.

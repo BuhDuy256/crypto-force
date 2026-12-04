@@ -50,6 +50,13 @@
       "when": 1796352905614,
       "tag": "0006_search_capacity_seed",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796360649964,
+      "tag": "0007_search_finish_session",
+      "breakpoints": true
     }
   ]
 }
