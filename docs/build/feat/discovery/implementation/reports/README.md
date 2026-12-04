@@ -21,3 +21,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 15 | 5 | Done | [Search engine artifact](task-15-search-engine-artifact.md) |
 | 16 | 5 | Done | [Search ledger tables](task-16-search-ledger-tables.md) |
 | 17 | 5 | Done | [Search coordination tables](task-17-search-coordination-tables.md) |
+| 18 | 5 | Done | [Search lifecycle rules](task-18-search-lifecycle-rules.md) |

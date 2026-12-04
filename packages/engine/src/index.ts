@@ -41,3 +41,26 @@ export { canonicalSearchIdentity } from './search/canonical-identity';
 export type { SearchSpace, StrategyGenerator } from './search/types';
 export { RandomGenerator } from './search/random-generator';
 export { DomainGuidedGenerator } from './search/domain-guided-generator';
+export {
+  SEARCH_ROUND_SIZE,
+  SEARCH_SAFETY_CAP,
+  SEARCH_FAILURE_STREAK_LIMIT,
+  SEARCH_CANDIDATE_TIMEOUT_MS,
+  SEARCH_PAUSED_TTL_MS,
+  SEARCH_RETENTION_MS,
+  collectStopReasons,
+  decideAdmission,
+  applyAcceptance,
+  decideDrain,
+  decideCandidateRetry,
+  decideInfrastructureRetry,
+  searchActiveMs,
+} from './search/lifecycle-rules';
+export type {
+  SearchStopReason,
+  SearchLoopState,
+  SearchLoopContext,
+  SearchAdmissionDecision,
+  SearchAcceptanceOutcome,
+  SearchLoopTransition,
+} from './search/lifecycle-rules';

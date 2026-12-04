@@ -121,7 +121,7 @@ export function searchActiveMs(input: {
 
 **Forbidden:** I/O, `Date.now()`, or `Math.random()` in `lifecycle-rules.ts`. Change the generator modules.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `packages/engine/test/search-lifecycle-rules.test.ts`. Add a Testware header with the behavior, the run command of Step 2, and the sources `20-state-machine.md` and the DI rules above. Then add this code:
 
@@ -435,16 +435,16 @@ describe('Search lifecycle rules', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm --filter @crypto-force/engine test -- test/search-lifecycle-rules.test.ts`
 Expected: FAIL. Exit code 1. The failure names a missing export. Record the first failure line.
 
-- [ ] **Step 3: Implement `lifecycle-rules.ts`**
+- [x] **Step 3: Implement `lifecycle-rules.ts`**
 
 Implement the `Interfaces` with the `Rules` table. Return new objects. Do not change an input state.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run: `pnpm --filter @crypto-force/engine test -- test/search-lifecycle-rules.test.ts`
 Expected: PASS. Exit code 0.
@@ -464,7 +464,7 @@ Expected: the accepted baseline in Global Constraints. No line names a file in `
 Run: `graphify update .`
 Expected: exit code 0.
 
-- [ ] **Step 5: Show that the test can fail**
+- [x] **Step 5: Show that the test can fail**
 
 Make three changes, one at a time. Run the Step 4 test command after each change, record the failed test name, and restore the code:
 
@@ -474,6 +474,6 @@ Make three changes, one at a time. Run the Step 4 test command after each change
 
 Run the Step 4 test command after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-18-search-lifecycle-rules.md`. State that pure rules do not prove locking, fencing, or ordered acceptance in PostgreSQL.

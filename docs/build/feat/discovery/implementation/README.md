@@ -110,7 +110,7 @@ Phases 1 through 4 are complete. Phase 5 is Active with Wave 1 (Tasks 14 through
 | 15 | 5 | Done | [Search Engine Artifact](plan/task-15-search-engine-artifact.md) | [Report](reports/task-15-search-engine-artifact.md) |
 | 16 | 5 | Done | [Search Ledger Tables](plan/task-16-search-ledger-tables.md) | [Report](reports/task-16-search-ledger-tables.md) |
 | 17 | 5 | Done | [Search Coordination Tables](plan/task-17-search-coordination-tables.md) | [Report](reports/task-17-search-coordination-tables.md) |
-| 18 | 5 | Pending | [Search Lifecycle Rules](plan/task-18-search-lifecycle-rules.md) | |
+| 18 | 5 | Done | [Search Lifecycle Rules](plan/task-18-search-lifecycle-rules.md) | [Report](reports/task-18-search-lifecycle-rules.md) |
 | 19 | 5 | Pending | [Candle Snapshot Codec](plan/task-19-candle-snapshot-codec.md) | |
 
 ## Next revision
