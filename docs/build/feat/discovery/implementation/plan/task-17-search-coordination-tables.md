@@ -54,7 +54,7 @@ Use the UNIQUE constraints and CHECK rules of `21-database.md` (Constraints và 
 
 **Forbidden:** Change a migration before `0005`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `apps/api/test/search/search-coordination-schema.test.ts`. Add a Testware header with the behavior, environment, run command of Step 2, and the sources `21-database.md` and ADR-024. Copy `postgresError` from `apps/api/test/strategy-backtest/schema-constraints.test.ts`. Then add this code:
 
@@ -329,19 +329,19 @@ describe('Search coordination schema', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm db:up`, then `pnpm --filter @crypto-force/api test -- test/search/search-coordination-schema.test.ts`
 Expected: FAIL. Exit code 1. The failures name an absent relation such as `search_dispatch`. Record the first failure line.
 
-- [ ] **Step 3: Write `search-coordination.ts` and generate the migrations**
+- [x] **Step 3: Write `search-coordination.ts` and generate the migrations**
 
 Write the six tables with the `Decisions for this task` and the `Index names`. Then run:
 
 - `pnpm --filter @crypto-force/api exec drizzle-kit generate --name search_coordination`. Expected: exit code 0 and the new file `apps/api/drizzle/0005_search_coordination.sql`.
 - `pnpm --filter @crypto-force/api exec drizzle-kit generate --custom --name search_capacity_seed`. Expected: exit code 0 and the new empty file `apps/api/drizzle/0006_search_capacity_seed.sql`. Write the `Custom SQL in 0006` in it.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/search/search-coordination-schema.test.ts`
 Expected: PASS. Exit code 0.
@@ -364,10 +364,10 @@ Expected: the accepted baseline in Global Constraints.
 Run: `graphify update .`
 Expected: exit code 0.
 
-- [ ] **Step 5: Show that the test can fail**
+- [x] **Step 5: Show that the test can fail**
 
 Remove the `INSERT` from `0006_search_capacity_seed.sql`. Run the Step 4 test command. Expected: exit code 1 in `seeds one capacity row with eight permits`. Restore the file and run again. Expected: exit code 0. Record both results.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-17-search-coordination-tables.md`. State that the tables do not prove permit fairness or crash-safe release. Later tasks test these behaviors.

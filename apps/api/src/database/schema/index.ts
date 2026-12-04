@@ -3,4 +3,5 @@
 export * from './auth';
 export * from './backtest';
 export * from './search';
+export * from './search-coordination';
 export * from './strategy';

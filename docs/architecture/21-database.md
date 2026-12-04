@@ -26,9 +26,10 @@
 | Market Data (nến, summary và trạng thái subscription WebSocket) | Không lưu bền trong PostgreSQL; cache REST ngắn hạn và sổ đăng ký subscription nằm trong bộ nhớ process API [[8, ADR-008]](#ref-8) [[8, ADR-009]](#ref-8)                                                                           | Không có bảng và không có migration ở cả vòng REST lẫn vòng WebSocket |
 | Strategy Library và lịch sử version (thiết kế Phase 4)          | PostgreSQL (`strategies`, `strategy_versions`); API sở hữu schema và migration; Worker không ghi các bảng này                                                                                                                       | Đã có schema và migration ứng dụng [[20]](#ref-20)                    |
 | Backtest runs, trades và chuỗi equity (thiết kế Phase 4)        | PostgreSQL (`backtest_runs`, `backtest_trades`, `backtest_run_series`); API tạo/đọc/đánh dấu hủy; Worker cập nhật tiến độ và ghi kết quả cuối                                                                                       | Đã có schema và migration ứng dụng [[20]](#ref-20)                    |
+| Ledger và điều phối Search | PostgreSQL; API sở hữu schema và migration | Sáu bảng ledger và bảy bảng điều phối đã có migration [[22]](#ref-22) [[23]](#ref-23). Transaction repository vẫn là thiết kế |
 | Dữ liệu trình duyệt                                             | Router context, TanStack Query cache, nháp Strategy/Composite gắn tài khoản (SE-54) trong `localStorage` và bộ đệm tạm thời lúc đồng bộ WebSocket                                                                                   | Không phải bản lưu bền của dữ liệu server                             |
 
-ERD Auth dưới đây lấy từ `0000_auth.sql`. Migration ứng dụng còn có các bảng Strategy Library và Backtest [[20]](#ref-20). Realtime phục hồi nến qua Binance REST `klines` và cache single-flight, không cần bảng nến mới [[8, ADR-009]](#ref-8). Cửa sổ hiển thị và bù nến đóng giữ yêu cầu tương ứng (MK-33, MK-105). Các bảng Strategy Library và Backtest đã có migration. Chi tiết quan hệ nằm trong [schema Strategy Library và Backtest](#thiết-kế-schema-strategy-library-và-backtest-phase-4). Worker Backtest đã tải nến theo lô qua candle source và cache trong bộ nhớ [[7]](#ref-7). Search đã có schema ledger và migration [[22]](#ref-22). Các bảng điều phối Search và schema News/Sentiment chưa có migration.
+ERD Auth dưới đây lấy từ `0000_auth.sql`. Migration ứng dụng còn có các bảng Strategy Library và Backtest [[20]](#ref-20). Realtime phục hồi nến qua Binance REST `klines` và cache single-flight, không cần bảng nến mới [[8, ADR-009]](#ref-8). Cửa sổ hiển thị và bù nến đóng giữ yêu cầu tương ứng (MK-33, MK-105). Các bảng Strategy Library và Backtest đã có migration. Chi tiết quan hệ nằm trong [schema Strategy Library và Backtest](#thiết-kế-schema-strategy-library-và-backtest-phase-4). Worker Backtest đã tải nến theo lô qua candle source và cache trong bộ nhớ [[7]](#ref-7). Search đã có schema ledger và migration [[22]](#ref-22). Bảy bảng điều phối Search đã có schema và migration [[23]](#ref-23). Schema News/Sentiment chưa có migration.
 
 `createDatabase` tạo `pg.Pool` và Drizzle client; Better Auth truy cập các bảng qua Drizzle adapter. Tên property TypeScript dùng camelCase, tên cột PostgreSQL dùng snake_case ở cả runtime và drizzle-kit [[2]](#ref-2).
 
@@ -242,7 +243,8 @@ erDiagram
 
 Thiết kế này cụ thể hóa lifecycle và ledger bền của Search [[14]](#ref-14).
 Sáu bảng ledger đã có schema và migration [[22]](#ref-22).
-Các bảng điều phối và transaction repository dưới đây vẫn là thiết kế.
+Bảy bảng điều phối đã có schema và migration [[23]](#ref-23).
+Transaction repository dưới đây vẫn là thiết kế.
 Agent chốt schema theo ủy quyền của product owner, ngày 2026-12-03, trong ADR-025 [[8]](#ref-8).
 Snapshot tái lập, ranking và audit đáp ứng các quy tắc kết quả (DI-91–DI-108) [[13]](#ref-13).
 
@@ -531,7 +533,7 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 
 - Dữ liệu `account` và `session` có credential/token nhạy cảm; không đưa nội dung các cột này vào log hoặc response tùy ý.
 - Xóa tài khoản xóa cascade dữ liệu Auth, Strategy/Backtest và ledger Search thuộc tài khoản [[22]](#ref-22). Tác vụ xóa tài khoản phải xét riêng dữ liệu `verification` không có FK.
-- Migration đã định nghĩa Auth, Strategy Library, Backtest và sáu bảng ledger Search [[3]](#ref-3) [[20]](#ref-20) [[22]](#ref-22). Các bảng điều phối Search chưa có migration.
+- Migration đã định nghĩa Auth, Strategy Library, Backtest và sáu bảng ledger Search [[3]](#ref-3) [[20]](#ref-20) [[22]](#ref-22). Bảy bảng điều phối Search đã có migration [[23]](#ref-23).
 - Do không tự xóa run theo thời gian (BT-87), kích thước bảng `backtest_trades` và `backtest_run_series` tăng tuyến tính theo số run của người dùng; cần theo dõi dung lượng trong thực tế trước khi đặt chính sách lưu trữ dài hạn.
 - Cấu hình mặc định 10 kết nối của `pg.Pool` có thể tạo hàng đợi khi hàng chục client cùng gọi REST backfill sau một đợt mất mạng diện rộng nếu chưa điều chỉnh `DATABASE_POOL_MAX` [[10]](#ref-10).
 
@@ -559,3 +561,4 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 20. <a id="ref-20"></a>[Strategy and Backtest migration](../../apps/api/drizzle/0001_famous_warstar.sql) và [Price series migration](../../apps/api/drizzle/0002_early_banshee.sql)
 21. <a id="ref-21"></a>[Quality Attributes](../UCs/quality-attributes.md)
 22. <a id="ref-22"></a>[Search ledger schema](../../apps/api/src/database/schema/search.ts), [Search ledger migration](../../apps/api/drizzle/0003_search_ledger.sql) và [Search ledger constraints](../../apps/api/drizzle/0004_search_ledger_constraints.sql)
+23. <a id="ref-23"></a>[Search coordination schema](../../apps/api/src/database/schema/search-coordination.ts), [Search coordination migration](../../apps/api/drizzle/0005_search_coordination.sql) và [Search capacity seed](../../apps/api/drizzle/0006_search_capacity_seed.sql)

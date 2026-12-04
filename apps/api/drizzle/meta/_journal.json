@@ -36,6 +36,20 @@
       "when": 1796351462118,
       "tag": "0004_search_ledger_constraints",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796352896173,
+      "tag": "0005_search_coordination",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796352905614,
+      "tag": "0006_search_capacity_seed",
+      "breakpoints": true
     }
   ]
 }
