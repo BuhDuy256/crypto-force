@@ -57,7 +57,7 @@ Use the UNIQUE constraints and CHECK rules of `21-database.md` (Constraints và 
 
 **Forbidden:** Change a migration before `0003`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `apps/api/test/search/search-ledger-schema.test.ts`. Add a Testware header with the behavior (constraints of the Search ledger tables) and the run command of Step 2. Name the environment: `pnpm db:up` and the test database that `apps/api/test/global-setup.ts` rebuilds from `apps/api/drizzle/`. Name the sources `21-database.md` and ADR-025. Copy `postgresError` from `schema-constraints.test.ts`. Then add this code:
 
@@ -450,19 +450,19 @@ describe('Search ledger schema', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm db:up`, then `pnpm --filter @crypto-force/api test -- test/search/search-ledger-schema.test.ts`
 Expected: FAIL. Exit code 1. The failures name the absent relation `search_snapshots` or `search_sessions`. Record the first failure line.
 
-- [ ] **Step 3: Write `search.ts` and generate the migrations**
+- [x] **Step 3: Write `search.ts` and generate the migrations**
 
 Write the five tables with the `Decisions for this task` and the `Index names`. Then run:
 
 - `pnpm --filter @crypto-force/api exec drizzle-kit generate --name search_ledger`. Expected: exit code 0 and the new file `apps/api/drizzle/0003_search_ledger.sql`.
 - `pnpm --filter @crypto-force/api exec drizzle-kit generate --custom --name search_ledger_constraints`. Expected: exit code 0 and the new empty file `apps/api/drizzle/0004_search_ledger_constraints.sql`. Write the two FKs of `Custom SQL in 0004` in it.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run: `pnpm --filter @crypto-force/api test -- test/search/search-ledger-schema.test.ts`
 Expected: PASS. Exit code 0.
@@ -485,10 +485,10 @@ Expected: the accepted baseline in Global Constraints.
 Run: `graphify update .`
 Expected: exit code 0.
 
-- [ ] **Step 5: Show that the test can fail**
+- [x] **Step 5: Show that the test can fail**
 
 Delete the `search_sessions_active_user_uidx` index from `0003_search_ledger.sql`. Run the Step 4 test command. Expected: exit code 1 in `keeps one active session for each account`. Restore the file and run again. Expected: exit code 0. Record both results.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-16-search-ledger-tables.md`. State that CHECK constraints do not prove the multi-row invariants that the repository enforces under the session lock.

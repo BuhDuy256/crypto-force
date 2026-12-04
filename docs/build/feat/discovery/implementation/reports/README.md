@@ -19,3 +19,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 13   | 4     | Done   | [Independent Search design review](task-13-verify-search-design.md)                  |
 | 14 | 5 | Done | [Search wire contracts](task-14-search-wire-contracts.md) |
 | 15 | 5 | Done | [Search engine artifact](task-15-search-engine-artifact.md) |
+| 16 | 5 | Done | [Search ledger tables](task-16-search-ledger-tables.md) |

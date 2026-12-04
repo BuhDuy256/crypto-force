@@ -22,6 +22,20 @@
       "when": 1796108334868,
       "tag": "0002_early_banshee",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796351434959,
+      "tag": "0003_search_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796351462118,
+      "tag": "0004_search_ledger_constraints",
+      "breakpoints": true
     }
   ]
 }
