@@ -24,3 +24,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 18 | 5 | Done | [Search lifecycle rules](task-18-search-lifecycle-rules.md) |
 | 19 | 5 | Done | [Candle snapshot codec](task-19-candle-snapshot-codec.md) |
 | 20 | 5 | Done | [Worker ledger repository](task-20-worker-ledger-repository.md) |
+| 21 | 5 | Done | [Artifact loader and registration](task-21-artifact-loader.md) |

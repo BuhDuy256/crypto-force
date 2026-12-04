@@ -267,4 +267,8 @@ export {
   SEARCH_EVALUATE_QUEUE_NAME,
   SEARCH_EVENTS_CHANNEL,
 } from './types/search-ports';
-export type { SearchJobQueue, SearchEventBus } from './types/search-ports';
+export type {
+  SearchJobQueue,
+  SearchEventBus,
+  SearchEngineArtifactModule,
+} from './types/search-ports';

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./search-engine-artifact.mjs": "./dist/search-engine-artifact.mjs"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

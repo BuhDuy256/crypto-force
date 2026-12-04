@@ -15,3 +15,40 @@ export interface SearchEventBus {
   subscribe(onEvent: (event: SearchBusEvent) => void): Promise<() => Promise<void>>;
   close(): Promise<void>;
 }
+
+/** ABI version 1 of the self-contained Search engine artifact. */
+export interface SearchEngineArtifactModule {
+  SEARCH_ENGINE_ABI_VERSION: number;
+  describeArtifact(): {
+    abiVersion: 1;
+    engineVersion: string;
+    generatorVersions: { random: string; domain_guided: string };
+  };
+  openSearchStream(input: { configuration: unknown }): {
+    generatorId: string;
+    generatorVersion: string;
+    domainSize: string;
+    excludedCount: string;
+    requiredWarmupBars: number;
+    next(): { sequence: number; identity: string; definition: unknown } | null;
+  };
+  evaluateSearchCandidate(input: {
+    definition: unknown;
+    config: unknown;
+    candles: Float64Array;
+    cancelFlag?: Int32Array;
+  }):
+    | {
+        kind: 'success';
+        metrics: {
+          score: number;
+          netReturnPercent: number;
+          maxDrawdownPercent: number;
+          winRatePercent: number;
+          totalTrades: number;
+          profitFactor: number | null;
+          sharpeRatio: number | null;
+        };
+      }
+    | { kind: 'failure'; code: string; message: string };
+}

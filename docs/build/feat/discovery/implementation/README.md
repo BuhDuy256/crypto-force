@@ -112,9 +112,8 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 17 | 5 | Done | [Search Coordination Tables](plan/task-17-search-coordination-tables.md) | [Report](reports/task-17-search-coordination-tables.md) |
 | 18 | 5 | Done | [Search Lifecycle Rules](plan/task-18-search-lifecycle-rules.md) | [Report](reports/task-18-search-lifecycle-rules.md) |
 | 19 | 5 | Done | [Candle Snapshot Codec](plan/task-19-candle-snapshot-codec.md) | [Report](reports/task-19-candle-snapshot-codec.md) |
-
 | 20 | 5 | Done | [Worker Ledger Repository](plan/task-20-worker-ledger-repository.md) | [Report](reports/task-20-worker-ledger-repository.md) |
-| 21 | 5 | Pending | [Artifact Loader and Registration](plan/task-21-artifact-loader.md) | ? |
+| 21 | 5 | Done | [Artifact Loader and Registration](plan/task-21-artifact-loader.md) | [Report](reports/task-21-artifact-loader.md) |
 | 22 | 5 | Pending | [Process Liveness and Permits](plan/task-22-liveness-and-permits.md) | ? |
 | 23 | 5 | Pending | [Search Thread Pool](plan/task-23-search-thread-pool.md) | ? |
 | 24 | 5 | Pending | [Worker Recovery Repository](plan/task-24-worker-recovery-repository.md) | ? |

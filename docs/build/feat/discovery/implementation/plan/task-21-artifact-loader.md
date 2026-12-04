@@ -69,7 +69,7 @@ export function createSearchArtifactRepository(db: Database): { register(artifac
 
 **Forbidden:** Import engine source (`@crypto-force/engine` index) in the loader or the provider. Load an artifact without the digest check.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Run `pnpm --filter @crypto-force/engine build` first. Create the worker test with a Testware header and this code:
 
@@ -137,16 +137,16 @@ Create the API test with a Testware header. It uses `createDatabase(getTestDatab
 2. `rejects a file with another ABI version`: a temporary file with `export const SEARCH_ENGINE_ABI_VERSION = 2;` rejects. The error message contains `ARTIFACT_ABI_UNSUPPORTED`.
 3. `registers the artifact one time`: call `register` two times. A count query by digest gives 1.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run `pnpm db:up`. Run `pnpm --filter @crypto-force/worker exec vitest run test/search/artifact-loader.test.ts` and `pnpm --filter @crypto-force/api test -- test/search/search-engine-artifact.test.ts`.
 Expected: FAIL on the missing modules.
 
-- [ ] **Step 3: Implement the modules**
+- [x] **Step 3: Implement the modules**
 
 Use the `Rules`. Add `SearchEngineArtifactModule` to the existing `export type { ... } from './types/search-ports'` line in the shared index.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the two Step 2 commands. Expected: exit code 0.
 Run `typecheck` for `shared`, `worker`, and `api` with `pnpm --filter @crypto-force/<name> typecheck`. Expected: exit code 0.
@@ -154,10 +154,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the changed files. Ex
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only exports of the two new worker and API modules that Tasks 25, 27, 28, and 31 import. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the tests can fail**
+- [x] **Step 5: Display that the tests can fail**
 
 Mutate one item at a time. Run the worker test, record the failure, then restore. Mutations: (1) move the SHA-256 check after the file write. (2) skip the hash check of an existing cache file. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-21-artifact-loader.md`. Record the artifact digest. State that the test ran on one Node major version.
