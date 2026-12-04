@@ -57,7 +57,7 @@ export function createSearchCursorCodec(secret: string): { encode(scope: SearchC
 
 **Forbidden:** Put a client value into SQL as text. Store a Top-K table.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create the cursor test with a Testware header. Use `createSearchCursorCodec('s'.repeat(32))` and the scope `{ route: 'history', userId: 'u1', filter: { unreadOnly: true }, revision: null }`. Write five tests: (1) `decode(encode(scope, ['2026-01-01T00:00:00.000Z', 'a']), scope)` gives the key. (2) a scope with `filter: { unreadOnly: false }` gives null. (3) the cursor with its last character changed gives null. (4) a codec with another secret gives null. (5) `'a'.repeat(2049)` gives null.
 
@@ -145,16 +145,16 @@ it('pages history newest first and hides a session made after the first-page wat
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/api test -- test/search/search-read-repository.test.ts test/search/search-cursor.test.ts`.
 Expected: FAIL on the missing modules.
 
-- [ ] **Step 3: Implement the two modules**
+- [x] **Step 3: Implement the two modules**
 
 Use the `Rules`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/api typecheck`. Expected: exit code 0.
@@ -162,10 +162,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the four files. Expec
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only the new exports that Task 31 or Task 32 imports. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the tests can fail**
+- [x] **Step 5: Display that the tests can fail**
 
 Mutate one item at a time. Run the tests, record the failure, then restore. Mutations: (1) apply the display sort before `LIMIT topK`. (2) delete `total_trades > 0`. (3) skip the scope check in `decode`. Run the tests after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-30-api-read-repository-and-cursor.md`.

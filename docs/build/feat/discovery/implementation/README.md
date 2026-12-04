@@ -130,8 +130,8 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 26 | 5 | Done | [Dispatcher and Queue](plan/task-26-dispatcher-and-queue.md) | [Report](reports/task-26-dispatcher-and-queue.md) |
 | 27 | 5 | Done | [Evaluate Handler](plan/task-27-evaluate-handler.md) | [Report](reports/task-27-evaluate-handler.md) |
 | 28 | 5 | Done | [Coordinator Manager and Worker Bootstrap](plan/task-28-coordinator-manager-and-bootstrap.md) | [Report](reports/task-28-coordinator-manager-and-bootstrap.md) |
-| 29 | 5 | Pending | [API Write Repository](plan/task-29-api-write-repository.md) | ? |
-| 30 | 5 | Pending | [API Read Repository and Cursor](plan/task-30-api-read-repository-and-cursor.md) | ? |
+| 29 | 5 | Done | [API Write Repository](plan/task-29-api-write-repository.md) | [Report](reports/task-29-api-write-repository.md) |
+| 30 | 5 | Done | [API Read Repository and Cursor](plan/task-30-api-read-repository-and-cursor.md) | [Report](reports/task-30-api-read-repository-and-cursor.md) |
 | 31 | 5 | Pending | [API Service and Core Routes](plan/task-31-api-service-and-core-routes.md) | ? |
 | 32 | 5 | Pending | [API Action Routes](plan/task-32-api-action-routes.md) | ? |
 | 33 | 5 | Pending | [Search WebSocket and Bus](plan/task-33-search-websocket-and-bus.md) | ? |

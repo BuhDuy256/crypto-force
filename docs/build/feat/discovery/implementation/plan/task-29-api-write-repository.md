@@ -56,7 +56,7 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
 
 **Forbidden:** Read `userId` from anything except the method input. Write a terminal status without `search_finish_session`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create the test with a Testware header and this code:
 
@@ -145,16 +145,16 @@ it('rejects a retry on another Node major or of an expired source', async () => 
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/api test -- test/search/search-write-repository.test.ts`.
 Expected: FAIL on the missing module.
 
-- [ ] **Step 3: Implement the repository**
+- [x] **Step 3: Implement the repository**
 
 Use the `Rules`. Use `sql` of `drizzle-orm` for locks and the function call.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/api typecheck`. Expected: exit code 0.
@@ -162,10 +162,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the two files. Expect
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only the new exports that Task 30, 31, or 34 imports. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the test can fail**
+- [x] **Step 5: Display that the test can fail**
 
 Mutate one item at a time. Run the test, record the failure, then restore. Mutations: (1) check the active session before the operation key. (2) delete the Paused expiry step. (3) skip the Node major check. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-29-api-write-repository.md`.

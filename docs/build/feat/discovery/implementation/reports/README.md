@@ -32,3 +32,5 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 26 | 5 | Done | [Dispatcher and Queue](task-26-dispatcher-and-queue.md) |
 | 27 | 5 | Done | [Evaluate Handler](task-27-evaluate-handler.md) |
 | 28 | 5 | Done | [Coordinator Manager and Worker Bootstrap](task-28-coordinator-manager-and-bootstrap.md) |
+| 29 | 5 | Done | [API Write Repository](task-29-api-write-repository.md) |
+| 30 | 5 | Done | [API Read Repository and Cursor](task-30-api-read-repository-and-cursor.md) |
