@@ -29,6 +29,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Changed
 
+- Hook sau khi agent sửa file tự chạy eslint --fix và prettier --write; ESLint thêm quy tắc dòng trống giữa function, class, type và khai báo.
 - Leaderboard bổ sung điều khiển chiều sort trên mobile, định nghĩa chỉ số và nhãn giới hạn hiển thị.
 - Backtest dùng worker pool, dữ liệu nến dùng chung và tải nến song song.
 - Strategy Library và Backtest dùng API thật, WebSocket và phân trang trades.

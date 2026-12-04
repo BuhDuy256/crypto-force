@@ -6,8 +6,14 @@ import { createSearchCandleStreamService } from './services/search-candle-stream
 import { createSearchConnectionRegistry } from './services/search-connection-registry';
 import { createSearchReadRepository } from './repositories/search-read.repository';
 import { createSearchWriteRepository } from './repositories/search-write.repository';
-import { createSearchActionRepository, createSearchCandleRepository } from './repositories/search-action.repository';
-import { loadSearchEngineArtifactFile, defaultSearchEngineArtifactPath } from './providers/search/search-engine-artifact';
+import {
+  createSearchActionRepository,
+  createSearchCandleRepository,
+} from './repositories/search-action.repository';
+import {
+  loadSearchEngineArtifactFile,
+  defaultSearchEngineArtifactPath,
+} from './providers/search/search-engine-artifact';
 import { createPgNotifySearchBus } from './providers/search/pg-notify-search-bus';
 import { attachSearchWs, type SearchWsGateway } from './api/ws/search.ws';
 import { searchEngineArtifacts } from './database/schema/search';
@@ -139,17 +145,59 @@ const backtestService = createBacktestService({
 });
 
 const searchArtifact = await loadSearchEngineArtifactFile(defaultSearchEngineArtifactPath());
-await db.insert(searchEngineArtifacts).values({digest:searchArtifact.digest,bytes:searchArtifact.bytes,byteSize:searchArtifact.bytes.length,abiVersion:1,engineVersion:searchArtifact.engineVersion}).onConflictDoNothing();
+
+await db
+  .insert(searchEngineArtifacts)
+  .values({
+    digest: searchArtifact.digest,
+    bytes: searchArtifact.bytes,
+    byteSize: searchArtifact.bytes.length,
+    abiVersion: 1,
+    engineVersion: searchArtifact.engineVersion,
+  })
+  .onConflictDoNothing();
 let searchWsGateway: SearchWsGateway | undefined;
-const searchBus=createPgNotifySearchBus({connectionString:env.DATABASE_URL,logger,onRestored:()=>searchWsGateway?.resync()});
-const searchCursor=createSearchCursorCodec(env.BETTER_AUTH_SECRET);
-const searchRead=createSearchReadRepository(db);
-const searchActionsRepository=createSearchActionRepository({db,strategies:strategyRepository,makeLibraryInput:searchLibraryInput,encodeCursor:searchCursor.encode});
-const searchRegistry=createSearchConnectionRegistry();
-const searchService=createSearchService({write:createSearchWriteRepository(db),read:searchRead,engine:{digest:searchArtifact.digest,nodeMajor:Number(process.versions.node.split('.')[0]),describeArtifact:searchArtifact.module.describeArtifact,openSearchStream:searchArtifact.module.openSearchStream},cursor:searchCursor,terminalNotification:searchActionsRepository.terminalNotification,publishChanged:async sessionId=>{
- const row=await db.query.searchSessions.findFirst({where:(sessions,{eq})=>eq(sessions.id,sessionId)});
- if(row)await searchBus.publish({kind:'changed',userId:row.userId,sessionId,eventRevision:String(row.eventRevision),commandRevision:String(row.commandRevision),eventId:null});
-}});
+const searchBus = createPgNotifySearchBus({
+  connectionString: env.DATABASE_URL,
+  logger,
+  onRestored: () => searchWsGateway?.resync(),
+});
+const searchCursor = createSearchCursorCodec(env.BETTER_AUTH_SECRET);
+const searchRead = createSearchReadRepository(db);
+const searchActionsRepository = createSearchActionRepository({
+  db,
+  strategies: strategyRepository,
+  makeLibraryInput: searchLibraryInput,
+  encodeCursor: searchCursor.encode,
+});
+const searchRegistry = createSearchConnectionRegistry();
+const searchService = createSearchService({
+  write: createSearchWriteRepository(db),
+  read: searchRead,
+  engine: {
+    digest: searchArtifact.digest,
+    nodeMajor: Number(process.versions.node.split('.')[0]),
+    describeArtifact: searchArtifact.module.describeArtifact,
+    openSearchStream: searchArtifact.module.openSearchStream,
+  },
+  cursor: searchCursor,
+  terminalNotification: searchActionsRepository.terminalNotification,
+  publishChanged: async (sessionId) => {
+    const row = await db.query.searchSessions.findFirst({
+      where: (sessions, { eq }) => eq(sessions.id, sessionId),
+    });
+
+    if (row)
+      await searchBus.publish({
+        kind: 'changed',
+        userId: row.userId,
+        sessionId,
+        eventRevision: String(row.eventRevision),
+        commandRevision: String(row.commandRevision),
+        eventId: null,
+      });
+  },
+});
 
 const app = createApp({
   logger,
@@ -158,7 +206,17 @@ const app = createApp({
   marketDataProvider,
   strategyService,
   backtestService,
-  searchService,searchRateLimit:createSearchRateLimitService({repository:createRateLimitRepository(db)}),searchActions:createSearchActionService({repository:searchActionsRepository,cursor:searchCursor}),searchCandles:createSearchCandleStreamService({repository:createSearchCandleRepository(db),registry:searchRegistry}),searchOrigin:env.BETTER_AUTH_URL,
+  searchService,
+  searchRateLimit: createSearchRateLimitService({ repository: createRateLimitRepository(db) }),
+  searchActions: createSearchActionService({
+    repository: searchActionsRepository,
+    cursor: searchCursor,
+  }),
+  searchCandles: createSearchCandleStreamService({
+    repository: createSearchCandleRepository(db),
+    registry: searchRegistry,
+  }),
+  searchOrigin: env.BETTER_AUTH_URL,
 });
 
 const server = app.listen(env.API_PORT, () => {
@@ -187,7 +245,19 @@ const backtestWsGateway = attachBacktestWs({
   now: Date.now,
 });
 
-searchWsGateway=attachSearchWs({server,auth,wsSessionService,searchService,bus:searchBus,registry:searchRegistry,allowedOrigin:env.BETTER_AUTH_URL,requireTls:env.NODE_ENV==='production',maxConnectionsPerUser:env.WS_SEARCH_MAX_CONNECTIONS_PER_USER,logger,now:Date.now});
+searchWsGateway = attachSearchWs({
+  server,
+  auth,
+  wsSessionService,
+  searchService,
+  bus: searchBus,
+  registry: searchRegistry,
+  allowedOrigin: env.BETTER_AUTH_URL,
+  requireTls: env.NODE_ENV === 'production',
+  maxConnectionsPerUser: env.WS_SEARCH_MAX_CONNECTIONS_PER_USER,
+  logger,
+  now: Date.now,
+});
 revokeRef.current = (sessionId) => {
   searchWsGateway?.revokeSession(sessionId);
   wsGateway.revokeSession(sessionId);

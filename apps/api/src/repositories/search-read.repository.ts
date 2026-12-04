@@ -439,4 +439,10 @@ export function createSearchReadRepository(db: Database): SearchReadRepository {
   };
 }
 
-export function readSearchSession(tx: Transaction, userId: string, sessionId: string): Promise<SearchSession | null> { return find(tx,userId,sessionId); }
+export function readSearchSession(
+  tx: Transaction,
+  userId: string,
+  sessionId: string,
+): Promise<SearchSession | null> {
+  return find(tx, userId, sessionId);
+}

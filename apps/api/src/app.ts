@@ -40,9 +40,18 @@ const RESOURCE_PATH_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/api\/search\/preflight$/, '/api/search/preflight'],
   [/^\/api\/search\/sessions$/, '/api/search/sessions'],
   [/^\/api\/search\/sessions\/active$/, '/api/search/sessions/active'],
-  [/^\/api\/search\/sessions\/[^/]+\/candidates\/[^/]+\/(retest|save|attempts)$/, '/api/search/sessions/:sessionId/candidates/:candidateId/$1'],
-  [/^\/api\/search\/sessions\/[^/]+\/candidates\/[^/]+$/, '/api/search/sessions/:sessionId/candidates/:candidateId'],
-  [/^\/api\/search\/sessions\/[^/]+\/(pause|resume|stop|retry|leaderboard|audit|candles)$/, '/api/search/sessions/:sessionId/$1'],
+  [
+    /^\/api\/search\/sessions\/[^/]+\/candidates\/[^/]+\/(retest|save|attempts)$/,
+    '/api/search/sessions/:sessionId/candidates/:candidateId/$1',
+  ],
+  [
+    /^\/api\/search\/sessions\/[^/]+\/candidates\/[^/]+$/,
+    '/api/search/sessions/:sessionId/candidates/:candidateId',
+  ],
+  [
+    /^\/api\/search\/sessions\/[^/]+\/(pause|resume|stop|retry|leaderboard|audit|candles)$/,
+    '/api/search/sessions/:sessionId/$1',
+  ],
   [/^\/api\/search\/sessions\/[^/]+$/, '/api/search/sessions/:sessionId'],
   [/^\/api\/search\/notifications$/, '/api/search/notifications'],
   [/^\/api\/search\/notifications\/[^/]+\/read$/, '/api/search/notifications/:eventId/read'],
@@ -105,7 +114,11 @@ export function createApp({
   marketDataProvider,
   strategyService,
   backtestService,
-  searchService, searchRateLimit, searchActions, searchCandles, searchOrigin,
+  searchService,
+  searchRateLimit,
+  searchActions,
+  searchCandles,
+  searchOrigin,
 }: AppDependencies) {
   const app = express();
 
@@ -149,7 +162,15 @@ export function createApp({
     createApiRouter({
       authConfig,
       auth,
-      ...(searchService && searchRateLimit && searchOrigin ? { searchService, searchRateLimit, searchOrigin, ...(searchActions ? { searchActions } : {}), ...(searchCandles ? { searchCandles } : {}) } : {}),
+      ...(searchService && searchRateLimit && searchOrigin
+        ? {
+            searchService,
+            searchRateLimit,
+            searchOrigin,
+            ...(searchActions ? { searchActions } : {}),
+            ...(searchCandles ? { searchCandles } : {}),
+          }
+        : {}),
       marketDataService,
       ...(strategyService === undefined ? {} : { strategyService }),
       ...(backtestService === undefined ? {} : { backtestService }),

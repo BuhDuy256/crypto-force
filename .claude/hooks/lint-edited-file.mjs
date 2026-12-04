@@ -1,9 +1,11 @@
 // Claude Code PostToolUse hook: check the file an agent just edited and block on errors.
-// Code goes through ESLint; docs/**/*.md goes through scripts/check-docs.mjs.
+// Code is first rewritten by Prettier and ESLint --fix (spacing, blank lines), then checked by ESLint;
+// docs/**/*.md goes through scripts/check-docs.mjs.
 // Exit code 2 sends stderr back to the agent so it fixes the root cause in the same turn.
 import { ESLint } from 'eslint';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
+import * as prettier from 'prettier';
 
 const lintable = /\.(ts|tsx|js|mjs)$/;
 
@@ -47,6 +49,18 @@ if (!lintable.test(filePath)) process.exit(0);
 
 const eslint = new ESLint({ cwd });
 if (await eslint.isPathIgnored(target)) process.exit(0);
+
+// Order matters: ESLint fixes first, Prettier last, so Prettier has the final say on layout.
+const fixer = new ESLint({ cwd, fix: true });
+await ESLint.outputFixes(await fixer.lintFiles([target]));
+
+const { ignored } = await prettier.getFileInfo(filePath, { ignorePath: `${cwd}/.prettierignore` });
+if (!ignored) {
+  const options = (await prettier.resolveConfig(filePath)) ?? {};
+  const source = readFileSync(filePath, 'utf8');
+  const formatted = await prettier.format(source, { ...options, filepath: filePath });
+  if (formatted !== source) writeFileSync(filePath, formatted);
+}
 
 const results = await eslint.lintFiles([target]);
 const errorCount = results.reduce((sum, result) => sum + result.errorCount, 0);

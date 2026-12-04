@@ -61,11 +61,26 @@ export function createApiRouter({
   marketDataService,
   strategyService,
   backtestService,
-  searchService, searchRateLimit, searchActions, searchCandles, searchOrigin,
+  searchService,
+  searchRateLimit,
+  searchActions,
+  searchCandles,
+  searchOrigin,
 }: ApiRouterDependencies) {
   const apiRouter = Router();
 
-  if (searchService && searchRateLimit && searchOrigin) apiRouter.use('/search',createSearchRouter({auth, service:searchService,rateLimit:searchRateLimit,allowedOrigin:searchOrigin,...(searchActions?{actions:searchActions}:{}),...(searchCandles?{candles:searchCandles}:{})}));
+  if (searchService && searchRateLimit && searchOrigin)
+    apiRouter.use(
+      '/search',
+      createSearchRouter({
+        auth,
+        service: searchService,
+        rateLimit: searchRateLimit,
+        allowedOrigin: searchOrigin,
+        ...(searchActions ? { actions: searchActions } : {}),
+        ...(searchCandles ? { candles: searchCandles } : {}),
+      }),
+    );
   apiRouter.use('/health', healthRouter);
   apiRouter.use('/auth-config', createAuthConfigRouter(authConfig));
   apiRouter.use('/market-data', createMarketDataRouter({ auth, marketDataService }));
