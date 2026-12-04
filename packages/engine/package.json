@@ -8,12 +8,14 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "node scripts/build-search-artifact.mjs dist"
   },
   "dependencies": {
     "@crypto-force/shared": "workspace:*"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "vitest": "5.1.0"
   }
 }

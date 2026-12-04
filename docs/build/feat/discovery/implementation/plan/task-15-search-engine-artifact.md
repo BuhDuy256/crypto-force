@@ -23,6 +23,15 @@ Read this file to learn the steps of Task 15. The task builds the self-contained
 - Change: `pnpm-lock.yaml` (by `pnpm install` only)
 - Change: `knip.jsonc` (add `"workspaces": { "packages/engine": { "entry": ["src/index.ts", "src/artifact/entry.ts", "scripts/*.mjs"] } }`)
 - Test: `packages/engine/test/search-artifact.test.ts`
+- Change: `packages/engine/tsconfig.json` (add Node types for artifact tests).
+- Change: `eslint.config.js` (apply the pure engine rules to source. Add the build script to the existing Node script lists).
+- Change: `scripts/app-boundaries.test.mjs` (check the engine source, test, and build script scopes).
+
+The orchestrator approved these scope additions under the product owner's delegated authority.
+The supplied test needs Node types and Node imports for build verification.
+The final tests use literal candidate vectors and fixed metric values to satisfy Testware.
+They also cover domain-guided generation, finite streams, exact exports, malformed records, and unexpected failures.
+The test sample below describes the original seam. The test file contains the checked implementation.
 
 **Interfaces:**
 
@@ -52,7 +61,7 @@ export function evaluateSearchCandidate(input: { definition: unknown; config: un
 
 **Forbidden:** I/O, `Date.now()`, or `Math.random()` in `packages/engine/src/artifact/entry.ts`. Export `entry.ts` symbols from `packages/engine/src/index.ts`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `packages/engine/test/search-artifact.test.ts`. Add a Testware header with the behavior and the run command of Step 2. The behavior: a deterministic, self-contained artifact with ABI version 1 gives the same results as the engine source. Name the source `docs/architecture/21-database.md` (Snapshot bất biến và Retry). Then add this code:
 
@@ -123,17 +132,17 @@ describe('Search engine artifact', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm --filter @crypto-force/engine test -- test/search-artifact.test.ts`
 Expected: FAIL. Exit code 1. The failure names the absent build script or entry module. Record the first failure line.
 
-- [ ] **Step 3: Implement the entry, the build script, and the scripts**
+- [x] **Step 3: Implement the entry, the build script, and the scripts**
 
 Run: `pnpm --filter @crypto-force/engine add -D --save-exact esbuild@0.28.2`. Expected: exit code 0.
 Write `entry.ts` and `build-search-artifact.mjs` with the `Interfaces` and `Rules`. Change the two `package.json` scripts.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run: `pnpm --filter @crypto-force/engine test -- test/search-artifact.test.ts`
 Expected: PASS. Exit code 0.
@@ -159,7 +168,7 @@ Expected: the accepted baseline in Global Constraints. No line names a file in `
 Run: `graphify update .`
 Expected: exit code 0.
 
-- [ ] **Step 5: Show that the test can fail**
+- [x] **Step 5: Show that the test can fail**
 
 Make two changes, one at a time. Run the Step 4 test command after each change, record the failed test name, and restore the code:
 
@@ -168,6 +177,6 @@ Make two changes, one at a time. Run the Step 4 test command after each change, 
 
 Run the Step 4 test command after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-15-search-engine-artifact.md`. Record the artifact digest and byte size. State that one Node version ran the test. The test does not prove the same results on another Node major version.

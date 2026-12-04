@@ -122,6 +122,7 @@ export default tseslint.config(
       '**/*.config.{js,ts}',
       '.claude/hooks/*.mjs',
       'scripts/*.mjs',
+      'packages/engine/scripts/*.mjs',
       'apps/api/perf/**/*.mjs',
       'apps/api/perf/**/*.js',
     ],
@@ -137,6 +138,7 @@ export default tseslint.config(
       '**/*.config.{js,ts}',
       '.claude/hooks/*.mjs',
       'scripts/*.mjs',
+      'packages/engine/scripts/*.mjs',
       'apps/api/perf/**/*.mjs',
       'apps/api/perf/**/*.js',
     ],
@@ -286,7 +288,7 @@ export default tseslint.config(
 
   // Engine: pure, deterministic, no I/O and no environment access.
   {
-    files: ['packages/engine/**/*.ts'],
+    files: ['packages/engine/src/**/*.ts'],
     rules: {
       'no-restricted-globals': [
         'error',

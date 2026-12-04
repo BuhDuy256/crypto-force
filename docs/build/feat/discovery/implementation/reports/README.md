@@ -18,3 +18,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 12   | 4     | Done   | [Search security and architecture reconciliation](task-12-design-search-security.md) |
 | 13   | 4     | Done   | [Independent Search design review](task-13-verify-search-design.md)                  |
 | 14 | 5 | Done | [Search wire contracts](task-14-search-wire-contracts.md) |
+| 15 | 5 | Done | [Search engine artifact](task-15-search-engine-artifact.md) |

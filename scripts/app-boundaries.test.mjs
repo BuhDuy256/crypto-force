@@ -129,3 +129,21 @@ test('API configuration owns environment access and shutdown can use process', a
     }
   }
 });
+
+test('engine source rejects Node imports while artifact tests and scripts accept Node imports', async () => {
+  const code = "import 'node:fs';";
+  assert.ok(
+    (await errors('packages/engine/src/artifact/entry.ts', code)).some(
+      (message) => message.ruleId === 'no-restricted-imports',
+    ),
+  );
+  assert.deepEqual(await errors('packages/engine/test/search-artifact.test.ts', code), []);
+  const scriptLint = new ESLint();
+  const results = await scriptLint.lintText("import 'node:fs'; console.log(process.argv);", {
+    filePath: 'packages/engine/scripts/build-search-artifact.mjs',
+  });
+  assert.deepEqual(
+    results.flatMap((result) => result.messages),
+    [],
+  );
+});
