@@ -25,3 +25,6 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 19 | 5 | Done | [Candle snapshot codec](task-19-candle-snapshot-codec.md) |
 | 20 | 5 | Done | [Worker ledger repository](task-20-worker-ledger-repository.md) |
 | 21 | 5 | Done | [Artifact loader and registration](task-21-artifact-loader.md) |
+| 22 | 5 | Done | [Process Liveness and Permits](task-22-liveness-and-permits.md) |
+| 23 | 5 | Done | [Search Thread Pool](task-23-search-thread-pool.md) |
+| 24 | 5 | Done | [Worker Recovery Repository](task-24-worker-recovery-repository.md) |

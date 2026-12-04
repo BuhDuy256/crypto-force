@@ -46,7 +46,7 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
 
 **Forbidden:** Release a permit in this module. Change `infra_retry_count` in `scheduleDueRetries`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create the test with a Testware header and this code:
 
@@ -137,16 +137,16 @@ it('schedules a candidate retry only after its delay and its permit release', as
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/worker exec vitest run test/search/search-recovery.test.ts`.
 Expected: FAIL on the missing module.
 
-- [ ] **Step 3: Implement the repository**
+- [x] **Step 3: Implement the repository**
 
 Use the `Rules`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/worker typecheck`. Expected: exit code 0.
@@ -154,10 +154,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the two files. Expect
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only the new exports that Task 25 or Task 28 imports. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the test can fail**
+- [x] **Step 5: Display that the test can fail**
 
 Mutate one item at a time. Run the test, record the failure, then restore. Mutations: (1) delete the `held` or `quarantined` permit condition of part 2. (2) keep the old token in part 1. (3) call `decideInfrastructureRetry` with `infra_retry_count + 1`. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-24-worker-recovery-repository.md`.

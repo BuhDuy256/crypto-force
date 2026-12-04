@@ -56,7 +56,7 @@ export function createSearchThreadPool(options: { size: number; workerEntryUrl?:
 
 **Forbidden:** Resolve a run before the result message or before `terminate()` resolves. Reuse `createBacktestThreadPool`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Write the two fixtures. `stuck-search-thread.mjs` handles each message with `for (;;) {}`. `crash-search-thread.mjs` handles each message with `process.exit(3)`. The error fixture throws `Error('The thread failed.')` on a message. All import parentPort from node:worker_threads. Run `pnpm --filter @crypto-force/engine build`. Create the test with a Testware header and this code:
 
@@ -136,16 +136,16 @@ it('stops all busy threads before stopAll resolves', async () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm --filter @crypto-force/worker exec vitest run test/search/search-thread-pool.test.ts`
 Expected: FAIL on the missing module.
 
-- [ ] **Step 3: Implement the pool and the thread entry**
+- [x] **Step 3: Implement the pool and the thread entry**
 
 Use the `Rules`. The default `workerEntryUrl` copies the rule of `defaultWorkerEntryUrl` in `backtest-thread-runner.ts`, with the folder `search/` and the file `search-worker-thread`. It works under `tsx` and after `tsup`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the Step 2 command. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/worker typecheck` and `pnpm --filter @crypto-force/worker build`. Expected: exit code 0.
@@ -153,10 +153,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the changed files. Ex
 Run `pnpm check:exports`. Expected: the accepted baseline, plus only the pool exports that Task 27 or Task 28 imports. Record each one.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the test can fail**
+- [x] **Step 5: Display that the test can fail**
 
 Mutate one item at a time. Run the test, record the failure, then restore. Mutations: (1) resolve the timeout before `await worker.terminate()`. (2) in `stopAll`, do not await `terminate()`. Run the test after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-23-search-thread-pool.md`.

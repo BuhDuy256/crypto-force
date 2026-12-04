@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
+- Search có heartbeat, self-fence, permit theo capacity và fairness, cùng thread pool riêng có stop proof.
+- Search có repository quét lease, phục hồi attempt và lập lịch retry candidate hoặc hạ tầng.
 - Search có loader artifact kiểm SHA-256 trước khi ghi file và import, cùng chỗ đăng ký artifact cho API và worker.
 - Search có codec snapshot nến nhị phân, kiểm SHA-256 và tái lập dữ liệu không phụ thuộc kích thước chunk.
 - Search ghi ledger của worker theo transaction cho lease, admission, acceptance và pause, kèm một terminal function duy nhất để kết thúc phiên.

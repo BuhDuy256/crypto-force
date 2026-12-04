@@ -63,7 +63,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
 
 **Forbidden:** Release a permit when a lease ends. Use `Date.now()` for the self-fence clock.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create both test files with a Testware header. Liveness test:
 
@@ -201,16 +201,16 @@ it('releases the permits of a process only after 30 seconds without a heartbeat'
 
 Each test owns its process incarnation.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/worker exec vitest run test/search/process-liveness.test.ts` and the same command with `test/search/search-permits.test.ts`.
 Expected: FAIL on the missing modules.
 
-- [ ] **Step 3: Implement the two modules**
+- [x] **Step 3: Implement the two modules**
 
 Use the `Rules`.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run the two Step 2 commands. Expected: exit code 0.
 Run `pnpm --filter @crypto-force/worker typecheck`. Expected: exit code 0.
@@ -218,10 +218,10 @@ Run `pnpm exec eslint` and `pnpm exec prettier --check` on the four files. Expec
 Run `pnpm check:exports`. Expected: baseline plus exports for Pending tasks only. Record them.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Display that the tests can fail**
+- [x] **Step 5: Display that the tests can fail**
 
 Mutate one item at a time. Run the related test, record the failure, then restore. Mutations: (1) compare with `SEARCH_SELF_FENCE_MS * 2`. (2) delete the fairness condition. (3) use `interval '20 seconds'` in `releasePermitsOfDeadProcesses`. Run both tests after the last restore. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-22-liveness-and-permits.md`. Tests use fake time. They do not measure real exit latency.

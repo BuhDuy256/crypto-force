@@ -114,9 +114,9 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 19 | 5 | Done | [Candle Snapshot Codec](plan/task-19-candle-snapshot-codec.md) | [Report](reports/task-19-candle-snapshot-codec.md) |
 | 20 | 5 | Done | [Worker Ledger Repository](plan/task-20-worker-ledger-repository.md) | [Report](reports/task-20-worker-ledger-repository.md) |
 | 21 | 5 | Done | [Artifact Loader and Registration](plan/task-21-artifact-loader.md) | [Report](reports/task-21-artifact-loader.md) |
-| 22 | 5 | Pending | [Process Liveness and Permits](plan/task-22-liveness-and-permits.md) | ? |
-| 23 | 5 | Pending | [Search Thread Pool](plan/task-23-search-thread-pool.md) | ? |
-| 24 | 5 | Pending | [Worker Recovery Repository](plan/task-24-worker-recovery-repository.md) | ? |
+| 22 | 5 | Done | [Process Liveness and Permits](plan/task-22-liveness-and-permits.md) | [Report](reports/task-22-liveness-and-permits.md) |
+| 23 | 5 | Done | [Search Thread Pool](plan/task-23-search-thread-pool.md) | [Report](reports/task-23-search-thread-pool.md) |
+| 24 | 5 | Done | [Worker Recovery Repository](plan/task-24-worker-recovery-repository.md) | [Report](reports/task-24-worker-recovery-repository.md) |
 | 25 | 5 | Pending | [Session Coordinator Step](plan/task-25-session-coordinator.md) | ? |
 | 26 | 5 | Pending | [Dispatcher and Queue](plan/task-26-dispatcher-and-queue.md) | ? |
 | 27 | 5 | Pending | [Evaluate Handler](plan/task-27-evaluate-handler.md) | ? |
