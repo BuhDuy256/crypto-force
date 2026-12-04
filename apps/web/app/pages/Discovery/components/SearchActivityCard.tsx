@@ -18,6 +18,7 @@ export function SearchActivityCard({
   onRetry: () => void;
 }) {
   const active = session.status === 'running' || session.status === 'paused';
+
   return (
     <Card>
       <CardHeader>

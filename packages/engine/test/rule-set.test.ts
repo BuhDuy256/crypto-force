@@ -20,6 +20,7 @@ function makeCandlesFromCloses(
 ): EngineCandle[] {
   return closes.map((close, index) => {
     const open = opens?.[index] ?? close;
+
     return {
       openTime: 1_700_000_000_000 + index * HOUR_MS,
       open,
@@ -586,6 +587,7 @@ describe('ruleSetStrategy and dedicated exit signals', () => {
       .slice(0, pivot + 1);
 
     let signalsPrefixIdentical = baseSignalPrefix.some((signal) => signal !== 'HOLD');
+
     if (JSON.stringify(baseSignalPrefix) !== JSON.stringify(mutatedSignalPrefix)) {
       signalsPrefixIdentical = false;
     }
@@ -595,6 +597,7 @@ describe('ruleSetStrategy and dedicated exit signals', () => {
       mutatedExitPrefix !== undefined &&
       baseExitPrefix.length === pivot + 1 &&
       baseExitPrefix.some((signal) => signal !== 'NONE');
+
     if (JSON.stringify(baseExitPrefix) !== JSON.stringify(mutatedExitPrefix)) {
       exitSignalsPrefixIdentical = false;
     }
@@ -702,8 +705,10 @@ describe('ruleSetStrategy and dedicated exit signals', () => {
     const execute = () => runBacktest({ candles, strategy, config });
     const output = execute();
     let maxTradeAccountingError = 0;
+
     for (const trade of output.trades) {
       const err = Math.abs(trade.grossPnlUsd - trade.feeUsd - trade.slippageUsd - trade.netPnlUsd);
+
       if (err > maxTradeAccountingError) {
         maxTradeAccountingError = err;
       }

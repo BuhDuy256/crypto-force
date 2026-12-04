@@ -30,6 +30,7 @@ const DEFAULT_RIVER_BASE_URL = 'https://api.river.ai/v1';
 const DEFAULT_RIVER_MODEL = 'deepseek-ai/DeepSeek-V4.1-Flash-1017';
 
 const name = process.argv[2] ?? 'main';
+
 if (!(name in E2E_SERVERS)) {
   throw new Error(
     `Unknown E2E server "${name}". Use one of: ${Object.keys(E2E_SERVERS).join(', ')}.`,
@@ -83,6 +84,7 @@ function buildDeterministicKlines(
 
   for (let offset = 0; offset < maxRows; offset += 1) {
     const openTime = firstOpenTime + offset * stepMs;
+
     if (openTime > endTime) break;
     const index = Math.floor(openTime / stepMs);
     const prevWave =
@@ -95,6 +97,7 @@ function buildDeterministicKlines(
     const high = Math.max(open, close) * 1.004;
     const low = Math.min(open, close) * 0.996;
     const volume = 120 + (Math.abs(index) % 40) * 3.5;
+
     rows.push([
       openTime,
       open.toFixed(2),
@@ -110,6 +113,7 @@ function buildDeterministicKlines(
       '0',
     ]);
   }
+
   return rows;
 }
 
@@ -121,10 +125,13 @@ function sendJson(res: ServerResponse, statusCode: number, body: unknown): void 
 
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
+
   for await (const chunk of req) {
     chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer));
   }
+
   if (chunks.length === 0) return null;
+
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
   } catch {
@@ -141,31 +148,41 @@ async function startCandleStub(port: number): Promise<{ server: Server; origin: 
 
   function releaseAll(): void {
     const waiters = [...heldWaiters];
+
     heldWaiters.clear();
+
     for (const release of waiters) release();
   }
 
   const stubServer = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', `http://127.0.0.1:${String(port)}`);
+
       if (req.method === 'POST' && url.pathname === '/__e2e/candles/hold') {
         hold = true;
         sendJson(res, 200, { ok: true });
+
         return;
       }
+
       if (req.method === 'POST' && url.pathname === '/__e2e/candles/release') {
         hold = false;
         releaseAll();
         sendJson(res, 200, { ok: true });
+
         return;
       }
+
       if (req.method === 'POST' && url.pathname === '/__e2e/candles/fail') {
         const body = (await readJsonBody(req)) as { status?: unknown } | null;
+
         failStatus =
           typeof body?.status === 'number' && Number.isInteger(body.status) ? body.status : 503;
         sendJson(res, 200, { ok: true, status: failStatus });
+
         return;
       }
+
       if (req.method === 'POST' && url.pathname === '/__e2e/candles/reset') {
         hold = false;
         failStatus = null;
@@ -173,20 +190,28 @@ async function startCandleStub(port: number): Promise<{ server: Server; origin: 
         unexpectedHosts.length = 0;
         releaseAll();
         sendJson(res, 200, { ok: true });
+
         return;
       }
+
       if (req.method === 'GET' && url.pathname === '/__e2e/candles/state') {
         sendJson(res, 200, { requests, heldCount: heldWaiters.size, unexpectedHosts });
+
         return;
       }
+
       if (req.method === 'POST' && url.pathname === '/__e2e/candles/unexpected') {
         const body = (await readJsonBody(req)) as { url?: unknown } | null;
+
         if (typeof body?.url === 'string') unexpectedHosts.push(body.url);
         sendJson(res, 200, { ok: true });
+
         return;
       }
+
       if (req.method === 'GET' && url.pathname === '/api/v3/klines') {
         requests += 1;
+
         if (hold) {
           const aborted = await new Promise<boolean>((resolve) => {
             const onClose = () => {
@@ -199,13 +224,17 @@ async function startCandleStub(port: number): Promise<{ server: Server; origin: 
               heldWaiters.delete(onRelease);
               resolve(false);
             };
+
             heldWaiters.add(onRelease);
             res.once('close', onClose);
           });
+
           if (aborted || res.writableEnded) return;
         }
+
         if (failStatus !== null) {
           sendJson(res, failStatus, { error: 'Injected candle stub error' });
+
           return;
         }
         const symbol = url.searchParams.get('symbol') ?? 'BTCUSDT';
@@ -214,7 +243,9 @@ async function startCandleStub(port: number): Promise<{ server: Server; origin: 
         const endTime = Number(url.searchParams.get('endTime') ?? '0');
         const limit = Number(url.searchParams.get('limit') ?? '1000');
         const rows = buildDeterministicKlines(symbol, interval, startTime, endTime, limit);
+
         sendJson(res, 200, rows);
+
         return;
       }
       sendJson(res, 404, { error: 'Not found' });
@@ -247,11 +278,15 @@ function isRiverStubMode(value: unknown): value is RiverStubMode {
 function readLastUserMessage(body: unknown): string {
   if (typeof body !== 'object' || body === null || !('messages' in body)) return '';
   const messages = (body as { messages?: unknown }).messages;
+
   if (!Array.isArray(messages)) return '';
+
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const entry = messages[index] as { role?: unknown; content?: unknown } | undefined;
+
     if (entry?.role === 'user' && typeof entry.content === 'string') return entry.content;
   }
+
   return '';
 }
 
@@ -421,49 +456,66 @@ async function startRiverStub(port: number): Promise<{ server: Server; origin: s
   const stubServer = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', `http://127.0.0.1:${String(port)}`);
+
       if (req.method === 'POST' && url.pathname === '/__e2e/river/mode') {
         const body = (await readJsonBody(req)) as { mode?: unknown } | null;
+
         if (!isRiverStubMode(body?.mode)) {
           sendJson(res, 400, { error: 'Invalid river stub mode.' });
+
           return;
         }
         mode = body.mode;
         sendJson(res, 200, { ok: true, mode });
+
         return;
       }
+
       if (req.method === 'POST' && url.pathname === '/__e2e/river/reset') {
         mode = 'rule_set';
         sendJson(res, 200, { ok: true, mode });
+
         return;
       }
+
       if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
         const body = await readJsonBody(req);
+
         if (mode === 'unavailable') {
           sendJson(res, 503, { error: { message: 'Injected River AI outage.' } });
+
           return;
         }
+
         if (mode === 'invalid_json') {
           sendJson(res, 200, buildChatCompletionEnvelope('{not valid json'));
+
           return;
         }
+
         if (mode === 'no_strategy') {
           sendJson(res, 200, buildChatCompletionEnvelope(JSON.stringify({ hasStrategy: false })));
+
           return;
         }
+
         if (mode === 'missing_exit') {
           sendJson(
             res,
             200,
             buildChatCompletionEnvelope(JSON.stringify(buildMissingExitPayload())),
           );
+
           return;
         }
         const userText = readLastUserMessage(body);
+
         sendJson(
           res,
           200,
           buildChatCompletionEnvelope(JSON.stringify(buildRuleSetPayload(userText))),
         );
+
         return;
       }
       sendJson(res, 404, { error: 'Not found' });
@@ -490,9 +542,11 @@ function resolveLiveRiverEnv(): {
     process.loadEnvFile(rootEnvFile);
   }
   const apiKey = process.env.RIVER_API_KEY?.trim() ?? '';
+
   if (apiKey === '') {
     throw new Error('RIVER_API_KEY is missing in environment and .env for RIVER_LIVE_TEST=true.');
   }
+
   return {
     RIVER_API_KEY: apiKey,
     RIVER_BASE_URL: process.env.RIVER_BASE_URL?.trim() || DEFAULT_RIVER_BASE_URL,
@@ -519,6 +573,7 @@ function buildWorkerPreloadUrl(candleStubOrigin: string): string {
     `  throw new TypeError('Blocked unexpected outbound fetch from E2E worker: ' + parsed.origin);`,
     `};`,
   ].join('\n');
+
   return `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`;
 }
 
@@ -526,7 +581,9 @@ async function recreateDatabase() {
   const { adminUrl, url, name: database } = e2eDatabase(server);
   const quoted = `"${database.replaceAll('"', '""')}"`;
   const admin = new pg.Client({ connectionString: adminUrl });
+
   await admin.connect();
+
   try {
     await admin.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
     await admin.query(`CREATE DATABASE ${quoted}`);
@@ -539,14 +596,18 @@ async function recreateDatabase() {
     stdio: 'inherit',
     env: { ...process.env, DATABASE_URL: url },
   });
+
   if (migration.status !== 0) throw new Error(`Migration of the database ${database} failed.`);
+
   return url;
 }
 
 function killProcessTree(child: ChildProcess): void {
   if (child.exitCode !== null || child.pid === undefined) return;
+
   if (process.platform === 'win32') {
     spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+
     return;
   }
   child.kill('SIGTERM');
@@ -561,6 +622,7 @@ const riverEnv = isRiverLiveMode
     };
 
 const databaseUrl = await recreateDatabase();
+
 mkdirSync(dirname(server.consoleLog), { recursive: true });
 const consoleLog = createWriteStream(server.consoleLog, { flags: 'w' });
 
@@ -590,6 +652,7 @@ const children: ChildProcess[] = [];
 
 function registerChild(child: ChildProcess): void {
   children.push(child);
+
   for (const stream of [child.stdout, child.stderr]) {
     if (!stream) continue;
     stream.on('data', (chunk: Buffer) => {
@@ -631,17 +694,21 @@ registerChild(
 );
 
 let stopping = false;
+
 function stop(exitCode = 0): void {
   if (stopping) return;
   stopping = true;
+
   if (candleStub !== null) {
     candleStub.server.closeAllConnections();
     candleStub.server.close();
   }
+
   if (riverStub !== null) {
     riverStub.server.closeAllConnections();
     riverStub.server.close();
   }
+
   for (const child of children) killProcessTree(child);
   consoleLog.end();
   process.exit(exitCode);

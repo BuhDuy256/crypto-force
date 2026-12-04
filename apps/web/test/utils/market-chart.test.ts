@@ -24,6 +24,7 @@ describe('chart series', () => {
       dataTime: 1799971260000,
     };
     const original = structuredClone(input);
+
     expect(toChartSeries(input)).toEqual({
       candles: [{ time: 1799971200, open: 100, high: 110, low: 90, close: 105 }],
       volume: [{ time: 1799971200, value: 500 }],

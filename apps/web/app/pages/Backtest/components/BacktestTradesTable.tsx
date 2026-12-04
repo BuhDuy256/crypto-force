@@ -39,7 +39,9 @@ const percent = new Intl.NumberFormat('en-US', {
 
 function signed(value: number, body: string): string {
   if (value > 0) return `+${body}`;
+
   if (value < 0) return `−${body}`;
+
   return body;
 }
 
@@ -58,19 +60,25 @@ function formatPrice(value: number | null): string {
 /** Page buttons in the order the prototype shows them, for example 1 2 3 … 18. */
 function pageItems(current: number, last: number): Array<number | 'gap'> {
   if (last <= 5) return Array.from({ length: last }, (_, index) => index + 1);
+
   if (current <= 3) return [1, 2, 3, 'gap', last];
+
   if (current >= last - 2) return [1, 'gap', last - 2, last - 1, last];
+
   return [1, 'gap', current, 'gap', last];
 }
 
 function pnlColor(value: number): string {
   if (value > 0) return 'text-success';
+
   if (value < 0) return 'text-destructive';
+
   return 'text-foreground';
 }
 
 function SideLabel({ side }: { side: BacktestTradeSide }) {
   const long = side === 'LONG';
+
   return (
     <span
       className={cn(
@@ -225,6 +233,7 @@ export function BacktestTradesTable({
           state: { pagination: controlled },
           onPaginationChange(updater: Updater<PaginationState>) {
             const next = typeof updater === 'function' ? updater(controlled) : updater;
+
             serverPagination.onChange(next.pageIndex + 1, next.pageSize);
           },
         }
@@ -259,6 +268,7 @@ export function BacktestTradesTable({
                 headerGroup.headers.map((header) => {
                   const sorted = header.column.getIsSorted();
                   const alignRight = !LEFT_ALIGNED_COLUMNS.has(header.column.id);
+
                   return (
                     <th
                       key={header.id}
@@ -344,6 +354,7 @@ export function BacktestTradesTable({
             onChange={(event) => {
               if (serverPagination) {
                 serverPagination.onChange(1, Number(event.target.value));
+
                 return;
               }
               table.setPageSize(Number(event.target.value));

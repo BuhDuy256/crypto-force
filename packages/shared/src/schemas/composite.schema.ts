@@ -3,7 +3,9 @@ import { compositeStrategyDefinitionSchema } from './engine.schema';
 import type { CompositeStrategyDefinition, SingleStrategyDefinition } from './engine.schema';
 
 const compositeBlockSchema = z.enum(['MA', 'RSI', 'Bollinger Bands', 'Support / Resistance']);
+
 type CompositeBlock = z.infer<typeof compositeBlockSchema>;
+
 const compositeVoteMethodSchema = z.enum(['majority', 'weighted']);
 
 /** Explicit parameters of each Composite Builder block. The Builder sends block names only. */
@@ -62,6 +64,7 @@ export const compositeInputSchema = z
         message: 'Choose each building block once.',
       });
     }
+
     if (input.weights.length !== input.blocks.length) {
       context.addIssue({
         code: 'custom',
@@ -70,6 +73,7 @@ export const compositeInputSchema = z
       });
     }
     const total = input.weights.reduce((sum, weight) => sum + weight, 0);
+
     if (input.voteMethod === 'weighted' && total <= 0) {
       context.addIssue({
         code: 'custom',

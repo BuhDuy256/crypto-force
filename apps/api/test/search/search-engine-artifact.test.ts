@@ -34,6 +34,7 @@ async function storedArtifactCount(digest: string): Promise<number> {
     'SELECT count(*)::int AS count FROM search_engine_artifacts WHERE digest = $1',
     [digest],
   );
+
   return (result.rows[0] as { count: number }).count;
 }
 
@@ -50,6 +51,7 @@ it('loads the built artifact file with its digest and engine version', async () 
     .update(await readFile(artifactPath))
     .digest('hex');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as { engineVersion: string };
+
   expect(await loadSearchEngineArtifactFile(artifactPath)).toMatchObject({
     digest: expectedDigest,
     abiVersion: 1,
@@ -59,8 +61,10 @@ it('loads the built artifact file with its digest and engine version', async () 
 
 it('rejects a file with another ABI version', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'cf-api-artifact-'));
+
   try {
     const path = join(folder, 'artifact.mjs');
+
     await writeFile(path, 'export const SEARCH_ENGINE_ABI_VERSION = 2;');
     await expect(loadSearchEngineArtifactFile(path)).rejects.toThrow(/ARTIFACT_ABI_UNSUPPORTED/);
   } finally {
@@ -70,8 +74,10 @@ it('rejects a file with another ABI version', async () => {
 
 it('registers the artifact one time', async () => {
   const loaded = await loadSearchEngineArtifactFile(artifactPath);
+
   registeredDigest = loaded.digest;
   const repository = createSearchArtifactRepository(db);
+
   await repository.register(loaded);
   await repository.register(loaded);
   expect(await storedArtifactCount(loaded.digest)).toBe(1);

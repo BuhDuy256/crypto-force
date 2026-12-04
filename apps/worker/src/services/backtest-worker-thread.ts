@@ -20,8 +20,10 @@ const FIELDS_PER_CANDLE = 7;
 function unpackCandles(packed: Float64Array): EngineCandle[] {
   const count = Math.floor(packed.length / FIELDS_PER_CANDLE);
   const candles: EngineCandle[] = new Array<EngineCandle>(count);
+
   for (let index = 0; index < count; index += 1) {
     const offset = index * FIELDS_PER_CANDLE;
+
     candles[index] = {
       openTime: packed[offset] ?? 0,
       open: packed[offset + 1] ?? 0,
@@ -32,6 +34,7 @@ function unpackCandles(packed: Float64Array): EngineCandle[] {
       isClosed: (packed[offset + 6] ?? 1) === 1,
     };
   }
+
   return candles;
 }
 

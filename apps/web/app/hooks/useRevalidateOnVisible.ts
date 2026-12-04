@@ -12,7 +12,9 @@ export function useRevalidateOnVisible() {
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void revalidate();
     };
+
     document.addEventListener('visibilitychange', onVisibilityChange);
+
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

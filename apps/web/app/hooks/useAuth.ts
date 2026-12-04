@@ -74,6 +74,7 @@ export function useSignOut(ownerId: string) {
     mutationFn: signOut,
     onSuccess: async () => {
       queryClient.clear();
+
       try {
         await navigate('/');
       } finally {
@@ -91,6 +92,7 @@ export function useSignOut(ownerId: string) {
       toast.error('Couldn’t sign out. Check your connection and try again.');
     },
   });
+
   return {
     ...mutation,
     requiresConfirmation: (run: BacktestRun | null) => run?.status === 'running',
@@ -110,6 +112,7 @@ export function useIsSignedIn() {
     gcTime: 0,
     retry: false,
   });
+
   return data != null;
 }
 

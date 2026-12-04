@@ -36,12 +36,15 @@ export function createMarketDataService({
     const timing: RequestTiming = {
       providerDurationMs: 0,
     };
+
     try {
       const result = await operation(timing);
+
       logger.info(
         { ...context, ...timing, durationMs: performance.now() - start, outcome: 'success' },
         'The market data request succeeded.',
       );
+
       return result;
     } catch (error) {
       const kind = error instanceof MarketDataProviderError ? error.kind : 'unexpected';
@@ -70,12 +73,15 @@ export function createMarketDataService({
           : undefined,
         upstreamStatus: error instanceof MarketDataProviderError ? error.upstreamStatus : undefined,
       };
+
       if (kind === 'invalid') logger.error(fields, 'The market data is invalid.');
       else logger.warn(fields, 'The market data request failed.');
+
       if (kind === 'invalid')
         throw new AppError(502, 'MARKET_DATA_INVALID', 'The market data is invalid.', {
           cause: error,
         });
+
       if (kind === 'unavailable')
         throw new AppError(503, 'MARKET_DATA_UNAVAILABLE', 'The market data is unavailable.', {
           cause: error,
@@ -89,6 +95,7 @@ export function createMarketDataService({
       return run({ ...input, requestedCount: REQUEST_CANDLES }, async (timing) => {
         const start = performance.now();
         let snapshot;
+
         try {
           snapshot = await provider.getCandles({ ...input, limit: REQUEST_CANDLES });
         } finally {
@@ -101,6 +108,7 @@ export function createMarketDataService({
           dataTime: snapshot.dataTime,
           warmupCount: Math.max(0, snapshot.candles.length - DISPLAY_CANDLES),
         });
+
         if (!parsed.success) {
           timing.violations = parsed.error.issues.map((issue) => {
             const index =
@@ -108,6 +116,7 @@ export function createMarketDataService({
                 ? issue.path[1]
                 : undefined;
             const openTime = index === undefined ? undefined : snapshot.candles[index]?.openTime;
+
             return {
               path: issue.path.join('.'),
               rule: issue.message,
@@ -116,6 +125,7 @@ export function createMarketDataService({
           });
           throw new MarketDataProviderError('invalid', { cause: parsed.error });
         }
+
         return parsed.data;
       });
     },
@@ -123,14 +133,17 @@ export function createMarketDataService({
       return run({ pair }, async (timing) => {
         const start = performance.now();
         let summary;
+
         try {
           summary = await provider.getSummary(pair);
         } finally {
           timing.providerDurationMs = performance.now() - start;
         }
         const parsed = marketSummarySchema.safeParse(summary);
+
         if (!parsed.success || parsed.data.pair !== pair)
           throw new MarketDataProviderError('invalid');
+
         return parsed.data;
       });
     },

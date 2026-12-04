@@ -62,30 +62,46 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 function parseIpv4(address: string): [number, number, number, number] | null {
   const parts = address.split('.');
+
   if (parts.length !== 4) return null;
   const octets = parts.map((part) => (/^\d{1,3}$/.test(part) ? Number(part) : Number.NaN));
   const [first, second, third, fourth] = octets;
+
   if (first === undefined || second === undefined || third === undefined || fourth === undefined) {
     return null;
   }
+
   if (octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) return null;
+
   return [first, second, third, fourth];
 }
 
 function isPublicIpv4(address: string): boolean {
   const parsed = parseIpv4(address);
+
   if (parsed === null) return false;
   const [first, second, third] = parsed;
+
   if (first === 0 || first === 10 || first === 127) return false;
+
   if (first === 100 && second >= 64 && second <= 127) return false;
+
   if (first === 169 && second === 254) return false;
+
   if (first === 172 && second >= 16 && second <= 31) return false;
+
   if (first === 192 && second === 168) return false;
+
   if (first === 192 && second === 0 && (third === 0 || third === 2)) return false;
+
   if (first === 198 && (second === 18 || second === 19)) return false;
+
   if (first === 198 && second === 51 && third === 100) return false;
+
   if (first === 203 && second === 0 && third === 113) return false;
+
   if (first >= 224) return false;
+
   return true;
 }
 
@@ -96,15 +112,20 @@ function stripBrackets(hostname: string): string {
 function parseIpv6Groups(address: string): number[] | null {
   let value = stripBrackets(address.trim().toLowerCase());
   const zoneIndex = value.indexOf('%');
+
   if (zoneIndex !== -1) value = value.slice(0, zoneIndex);
 
   const lastColon = value.lastIndexOf(':');
+
   if (lastColon === -1) return null;
   const tail = value.slice(lastColon + 1);
+
   if (tail.includes('.')) {
     const ipv4 = parseIpv4(tail);
+
     if (ipv4 === null) return null;
     const [first, second, third, fourth] = ipv4;
+
     value = `${value.slice(0, lastColon + 1)}${((first << 8) | second).toString(16)}:${(
       (third << 8) |
       fourth
@@ -112,67 +133,91 @@ function parseIpv6Groups(address: string): number[] | null {
   }
 
   const halves = value.split('::');
+
   if (halves.length > 2) return null;
   const head = halves[0] === undefined || halves[0] === '' ? [] : halves[0].split(':');
   const tailGroups =
     halves.length === 2 && halves[1] !== undefined && halves[1] !== '' ? halves[1].split(':') : [];
   const groups = [...head, ...tailGroups];
   const missing = 8 - groups.length;
+
   if (halves.length === 1 && missing !== 0) return null;
+
   if (halves.length === 2 && missing < 1) return null;
 
   const numbers: number[] = [];
+
   for (const part of groups) {
     if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
     numbers.push(Number.parseInt(part, 16));
   }
+
   if (halves.length === 2) numbers.splice(head.length, 0, ...new Array<number>(missing).fill(0));
+
   return numbers;
 }
 
 function isPublicIpv6(address: string): boolean {
   const groups = parseIpv6Groups(address);
+
   if (groups === null) return false;
   const first = groups[0];
+
   if (first === undefined) return false;
+
   if (groups.every((group) => group === 0)) return false;
+
   if (groups.slice(0, 7).every((group) => group === 0) && groups[7] === 1) return false;
+
   if ((first & 0xfe00) === 0xfc00) return false;
+
   if ((first & 0xffc0) === 0xfe80) return false;
+
   if ((first & 0xff00) === 0xff00) return false;
 
   const embedded = groups[6];
   const low = groups[7];
+
   if (embedded === undefined || low === undefined) return false;
+
   if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
     return isPublicIpv4(`${embedded >> 8}.${embedded & 0xff}.${low >> 8}.${low & 0xff}`);
   }
+
   if (groups.slice(0, 6).every((group) => group === 0)) {
     return isPublicIpv4(`${embedded >> 8}.${embedded & 0xff}.${low >> 8}.${low & 0xff}`);
   }
+
   return true;
 }
 
 export function isPublicIpAddress(ip: string): boolean {
   const address = ip.trim();
+
   if (address === '') return false;
+
   return address.includes(':') ? isPublicIpv6(address) : isPublicIpv4(address);
 }
 
 function parseLiteralAddress(hostname: string): ResolvedAddress | null {
   const address = stripBrackets(hostname);
+
   if (parseIpv4(address) !== null) return { address, family: 4 };
+
   if (parseIpv6Groups(address) !== null) return { address, family: 6 };
+
   return null;
 }
 
 function parseHttpUrl(value: string): URL {
   let url: URL;
+
   try {
     url = new URL(value);
   } catch (error) {
     throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE', { cause: error });
   }
+
   return assertHttpUrl(url);
 }
 
@@ -180,6 +225,7 @@ function assertHttpUrl(url: URL): URL {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new SafeUrlFetchError('URL_NOT_PUBLIC');
   }
+
   return url;
 }
 
@@ -189,15 +235,19 @@ function headerValue(
 ): string | undefined {
   for (const [key, value] of Object.entries(headers)) {
     if (key.toLowerCase() !== name) continue;
+
     return Array.isArray(value) ? value[0] : value;
   }
+
   return undefined;
 }
 
 function isReadableContentType(value: string | undefined): boolean {
   if (value === undefined) return false;
   const mime = value.split(';')[0]?.trim().toLowerCase();
+
   if (mime === undefined || mime === '') return false;
+
   return mime.startsWith('text/') || mime === 'application/xhtml+xml';
 }
 
@@ -218,6 +268,7 @@ function createDefaultFetch(): SafeUrlFetch {
         },
         signal,
       };
+
       if (secure) options.servername = hostname;
 
       const handleResponse = (incoming: IncomingMessage) => {
@@ -234,6 +285,7 @@ function createDefaultFetch(): SafeUrlFetch {
       const request = secure
         ? httpsRequest(options, handleResponse)
         : httpRequest(requestOptions, handleResponse);
+
       request.on('error', (error) => {
         reject(error);
       });
@@ -260,6 +312,7 @@ export function createSafeUrlFetcher({
       const resolved =
         parseLiteralAddress(current.hostname) ?? (await lookup(stripBrackets(current.hostname)));
       const address = stripBrackets(resolved.address);
+
       if (!isPublicIpAddress(address)) throw new SafeUrlFetchError('URL_NOT_PUBLIC');
 
       const response = await fetch({
@@ -276,10 +329,13 @@ export function createSafeUrlFetcher({
           throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE');
         }
         const location = headerValue(response.headers, 'location');
+
         response.cancel?.();
+
         if (location === undefined || location === '') {
           throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE');
         }
+
         try {
           current = new URL(location, current);
         } catch (error) {
@@ -293,13 +349,16 @@ export function createSafeUrlFetcher({
         response.cancel?.();
         throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE');
       }
+
       if (!isReadableContentType(headerValue(response.headers, 'content-type'))) {
         response.cancel?.();
         throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE');
       }
       const contentLength = headerValue(response.headers, 'content-length');
+
       if (contentLength !== undefined) {
         const length = Number(contentLength);
+
         if (Number.isFinite(length) && length > maxBytes) {
           response.cancel?.();
           throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE');
@@ -308,14 +367,17 @@ export function createSafeUrlFetcher({
 
       const chunks: Uint8Array[] = [];
       let size = 0;
+
       for await (const chunk of response.body) {
         size += chunk.byteLength;
+
         if (size > maxBytes) {
           response.cancel?.();
           throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE');
         }
         chunks.push(chunk);
       }
+
       return { finalUrl: current.toString(), text: Buffer.concat(chunks).toString('utf8') };
     }
   }
@@ -327,6 +389,7 @@ export function createSafeUrlFetcher({
       const abort = () => {
         controller.abort();
       };
+
       if (signal !== undefined) {
         if (signal.aborted) controller.abort();
         else signal.addEventListener('abort', abort, { once: true });
@@ -344,6 +407,7 @@ export function createSafeUrlFetcher({
         return await Promise.race([run(initialUrl, controller.signal), deadline]);
       } catch (error) {
         if (error instanceof SafeUrlFetchError) throw error;
+
         if (controller.signal.aborted)
           throw new SafeUrlFetchError('PREVIEW_TIMEOUT', { cause: error });
         throw new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE', { cause: error });

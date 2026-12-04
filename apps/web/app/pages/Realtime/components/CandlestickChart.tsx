@@ -25,6 +25,7 @@ export function CandlestickChart({
           .find((candidate) => candidate.openTime === selected);
   const ma = candle ? ma20.find((point) => point.time * 1000 === candle.openTime) : undefined;
   const price = (value: number) => formatPrice(history.pair, value);
+
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div

@@ -8,11 +8,14 @@ import { useEffect, useRef } from 'react';
 export function useRetryFocus<T extends HTMLElement>(showRetry: boolean) {
   const containerRef = useRef<T>(null);
   const retryHadFocus = useRef(false);
+
   useEffect(() => {
     const focusLost = document.activeElement === null || document.activeElement === document.body;
+
     if (!showRetry && retryHadFocus.current && focusLost) containerRef.current?.focus();
     retryHadFocus.current = false;
   }, [showRetry]);
+
   return {
     containerRef,
     /** Call from the Retry click handler with the button that received the click. */

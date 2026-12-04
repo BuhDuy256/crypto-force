@@ -45,6 +45,7 @@ let ipCounter = 0;
 export function freshIp() {
   ipCounter += 1;
   const worker = Number(process.env.TEST_WORKER_INDEX ?? 0);
+
   return `10.${String(100 + worker)}.${String(ipCounter >> 8)}.${String(ipCounter & 255)}`;
 }
 
@@ -68,7 +69,9 @@ export async function apiClient(ip = freshIp()) {
 
 async function post(api: APIRequestContext, path: string, data: object) {
   const response = await api.post(path, { data });
+
   expect(response.status(), `${path} → ${String(response.status())}`).toBe(200);
+
   return response;
 }
 
@@ -76,27 +79,33 @@ async function post(api: APIRequestContext, path: string, data: object) {
 export async function createUnverifiedUser(label = 'unverified', callbackURL = '/sign-in') {
   const user = newUser(label);
   const api = await apiClient();
+
   await post(api, '/api/auth/sign-up/email', { ...user, callbackURL });
   await api.dispose();
+
   return user;
 }
 
 /** A verified email/password account. */
 export async function createVerifiedUser(label = 'verified') {
   const user = await createUnverifiedUser(label);
+
   await query('UPDATE "user" SET email_verified = true WHERE email = $1', [user.email]);
+
   return user;
 }
 
 /** Signs `user` in through the API and gives the session cookie to the browser context. */
 export async function signInAs(context: BrowserContext, user: TestUser, remember = true) {
   const api = await apiClient();
+
   await post(api, '/api/auth/sign-in/email', {
     email: user.email,
     password: user.password,
     rememberMe: remember,
   });
   const { cookies } = await api.storageState();
+
   await api.dispose();
   await context.addCookies(cookies);
 }
@@ -104,6 +113,7 @@ export async function signInAs(context: BrowserContext, user: TestUser, remember
 export async function sessionEmail(api: APIRequestContext) {
   const response = await api.get('/api/auth/get-session');
   const body = (await response.json()) as { user: { email: string } } | null;
+
   return body?.user.email ?? null;
 }
 
@@ -114,19 +124,24 @@ export async function sessionAcceptedFor(cookieValue: string) {
     extraHTTPHeaders: { cookie: `better-auth.session_token=${cookieValue}`, Origin: APP_ORIGIN },
   });
   const email = await sessionEmail(api);
+
   await api.dispose();
+
   return email;
 }
 
 export async function sessionCookie(context: BrowserContext) {
   const cookies = await context.cookies();
+
   return cookies.find((cookie) => cookie.name.endsWith('session_token'));
 }
 
 export async function passwordWorks(email: string, password: string) {
   const api = await apiClient();
   const response = await api.post('/api/auth/sign-in/email', { data: { email, password } });
+
   await api.dispose();
+
   return response.status() === 200;
 }
 
@@ -145,6 +160,7 @@ export function consoleEmails(): ConsoleEmail[] {
     .split(/\r?\n/)
     .map((line) => line.replace(ANSI_COLOR, '').replace(/^\S+ dev: /, ''))
     .join('\n');
+
   return raw
     .split('--- Email (not sent) ---')
     .slice(1)
@@ -152,6 +168,7 @@ export function consoleEmails(): ConsoleEmail[] {
       const body = block.split('------------------------')[0] ?? '';
       const to = /^To: (.+)$/m.exec(body)?.[1]?.trim() ?? '';
       const subject = /^Subject: (.+)$/m.exec(body)?.[1]?.trim() ?? '';
+
       return { to, subject, text: body };
     });
 }
@@ -162,21 +179,26 @@ export function emailsTo(address: string) {
 
 export async function waitForEmail(to: string, subject: string, count = 1) {
   let found: ConsoleEmail | undefined;
+
   await expect
     .poll(
       () => {
         found = emailsTo(to).filter((email) => email.subject.includes(subject))[count - 1];
+
         return found !== undefined;
       },
       { message: `email "${subject}" #${String(count)} to ${to}`, timeout: 15_000 },
     )
     .toBe(true);
+
   return found as ConsoleEmail;
 }
 
 export function linkIn(email: ConsoleEmail) {
   const match = /https?:\/\/\S+/.exec(email.text);
+
   if (!match) throw new Error(`Email "${email.subject}" has no link`);
+
   return match[0];
 }
 
@@ -187,8 +209,10 @@ export async function verificationLink(email: string, count = 1) {
 /** Sends a reset link through the API and returns it. */
 export async function resetLink(email: string, count = 1) {
   const api = await apiClient();
+
   await post(api, '/api/auth/request-password-reset', { email, redirectTo: '/reset-password' });
   await api.dispose();
+
   return linkIn(await waitForEmail(email, 'Reset', count));
 }
 
@@ -217,23 +241,28 @@ export async function expiredVerificationLink(link: string) {
   const payload = JSON.parse(
     Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'),
   ) as { email: string };
+
   url.searchParams.set(
     'token',
     await createEmailVerificationToken(authSecret(), payload.email, undefined, -60),
   );
+
   return url.toString();
 }
 
 export function tamperToken(link: string, where: 'query' | 'path') {
   const url = new URL(link);
   const flip = (value: string) => value.slice(0, -1) + (value.endsWith('A') ? 'B' : 'A');
+
   if (where === 'query') {
     url.searchParams.set('token', flip(url.searchParams.get('token') ?? ''));
   } else {
     const parts = url.pathname.split('/');
+
     parts[parts.length - 1] = flip(parts[parts.length - 1] ?? '');
     url.pathname = parts.join('/');
   }
+
   return url.toString();
 }
 
@@ -242,6 +271,7 @@ export async function isEmailVerified(email: string) {
     'SELECT email_verified FROM "user" WHERE email = $1',
     [email],
   );
+
   return rows[0]?.email_verified;
 }
 
@@ -250,6 +280,7 @@ export async function countUsers(email: string) {
     'SELECT count(*) FROM "user" WHERE lower(email) = lower($1)',
     [email],
   );
+
   return Number(rows[0]?.count ?? 0);
 }
 
@@ -270,14 +301,17 @@ export const authForm = (page: Page) => ({
 
 export async function fillSignIn(page: Page, email: string, password: string, remember = true) {
   const form = authForm(page);
+
   await form.email.fill(email);
   await form.password.fill(password);
+
   if (!remember) await form.remember.uncheck();
   await form.signIn.click();
 }
 
 export async function fillSignUp(page: Page, user: TestUser) {
   const form = authForm(page);
+
   await form.name.fill(user.name);
   await form.email.fill(user.email);
   await form.password.fill(user.password);
@@ -314,6 +348,7 @@ export { expect };
 export async function createGoogleOnlyUser() {
   const id = randomUUID();
   const email = `g1-${id}@example.test`;
+
   await query(
     `INSERT INTO "user" (id, name, email, email_verified) VALUES ($1, 'Google User', $2, true)`,
     [id, email],
@@ -322,6 +357,7 @@ export async function createGoogleOnlyUser() {
     `INSERT INTO account (id, account_id, provider_id, user_id) VALUES ($1, $2, 'google', $3)`,
     [randomUUID(), `google-sub-${id}`, id],
   );
+
   return email;
 }
 
@@ -333,8 +369,10 @@ export function contextWithIp(browser: Browser, ip = freshIp()) {
 /** The visible message of a field, linked by aria-describedby. */
 export async function fieldMessage(page: Page, field: Locator) {
   const id = await field.getAttribute('aria-describedby');
+
   if (!id) return null;
   const text = await page.locator(`#${id}`).textContent();
+
   return text?.trim() ?? null;
 }
 

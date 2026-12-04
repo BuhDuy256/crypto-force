@@ -19,10 +19,13 @@ const searchDatabaseLockId = 76_202_001;
 function databaseUrls() {
   if (!process.env.DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
   const databaseUrl = process.env.DATABASE_URL;
+
   if (!databaseUrl) throw new Error('DATABASE_URL is not set. Copy .env.example to .env.');
   const adminUrl = new URL(databaseUrl);
   const testUrl = new URL(databaseUrl);
+
   testUrl.pathname = `${adminUrl.pathname}_worker_search_test`;
+
   return {
     adminUrl: adminUrl.toString(),
     testUrl: testUrl.toString(),
@@ -35,7 +38,9 @@ export async function createSearchTestDatabase(): Promise<pg.Pool> {
   const { adminUrl, testUrl, name } = databaseUrls();
   const quotedName = `"${name.replaceAll('"', '""')}"`;
   const admin = new pg.Client({ connectionString: adminUrl });
+
   await admin.connect();
+
   try {
     await admin.query(`SELECT pg_advisory_lock(${searchDatabaseLockId})`);
     await admin.query(`DROP DATABASE IF EXISTS ${quotedName} WITH (FORCE)`);
@@ -52,20 +57,24 @@ export async function createSearchTestDatabase(): Promise<pg.Pool> {
   const files = readdirSync(migrationsFolder)
     .filter((file) => file.endsWith('.sql'))
     .sort();
+
   for (const file of files) {
     await pool.query(readFileSync(join(migrationsFolder, file), 'utf8'));
   }
+
   return pool;
 }
 
 /** Inserts one account for a Search test. */
 export async function insertSearchUser(pool: pg.Pool): Promise<string> {
   const id = randomUUID();
+
   await pool.query('INSERT INTO "user" (id, name, email) VALUES ($1, $2, $3)', [
     id,
     'Search Test',
     `${id}@example.test`,
   ]);
+
   return id;
 }
 
@@ -118,6 +127,7 @@ export async function insertSearchSession(
     ...createDefaultSearchConfiguration(7),
     stopConditions,
   };
+
   await pool.query(
     `INSERT INTO search_engine_artifacts (digest, abi_version, engine_version, byte_size, bytes)
      VALUES ($1, 1, 'test', 3, $2) ON CONFLICT (digest) DO NOTHING`,
@@ -126,6 +136,7 @@ export async function insertSearchSession(
 
   const snapshotId = randomUUID();
   const encoded = inputState === 'ready' ? encodeCandleSnapshot(testCandles) : null;
+
   await pool.query(
     `INSERT INTO search_snapshots
       (id, user_id, input_state, input_started_at, ready_at, configuration_json, evaluation_json,
@@ -157,6 +168,7 @@ export async function insertSearchSession(
       encoded?.lastOpenTimeMs ?? null,
     ],
   );
+
   for (const chunk of encoded?.chunks ?? []) {
     await pool.query(
       `INSERT INTO search_candle_chunks (snapshot_id, chunk_index, payload, candle_count, payload_digest)
@@ -166,11 +178,13 @@ export async function insertSearchSession(
   }
 
   const sessionId = randomUUID();
+
   await pool.query(
     `INSERT INTO search_sessions
       (id, user_id, snapshot_id, input_mode, status, activity, active_since)
      VALUES ($1, $2, $3, 'initial', 'running', $4, statement_timestamp())`,
     [sessionId, userId, snapshotId, inputState === 'loading' ? 'loading_input' : null],
   );
+
   return { userId, sessionId, snapshotId };
 }

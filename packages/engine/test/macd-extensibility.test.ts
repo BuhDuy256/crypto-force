@@ -39,8 +39,10 @@ function makeFlatCandles(count: number, price: number): EngineCandle[] {
 function makeWaveCandles(count: number): EngineCandle[] {
   const closes = Array.from({ length: count }, (_, index) => {
     const wave = Math.sin(index / 5) * 15 + Math.cos(index / 11) * 8;
+
     return Math.max(5, 100 + wave);
   });
+
   return makeCandles(closes);
 }
 
@@ -204,6 +206,7 @@ describe('macdStrategy plugin', () => {
     );
 
     let allPrefixesIdentical = true;
+
     for (const signalMode of ['crossover', 'histogram'] as const) {
       const definition: MacdStrategyDefinition = {
         kind: 'macd',
@@ -221,6 +224,7 @@ describe('macdStrategy plugin', () => {
       const mutatedPrefix = JSON.stringify(
         macdStrategy.generateSignals(mutated, definition).slice(0, 31),
       );
+
       if (mutatedPrefix !== originalPrefix) {
         allPrefixesIdentical = false;
       }
@@ -253,6 +257,7 @@ describe('macdStrategy plugin', () => {
       const second = runBacktest({ candles, strategy: definition, config });
       const sumTradeNet = first.trades.reduce((sum, trade) => sum + trade.netPnlUsd, 0);
       const finalEquity = first.equityCurve.at(-1)?.accountValueUsd ?? 0;
+
       return {
         tradeCount: first.trades.length,
         isDeterministic: JSON.stringify(first.summary) === JSON.stringify(second.summary),

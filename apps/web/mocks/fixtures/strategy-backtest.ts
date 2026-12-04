@@ -234,19 +234,24 @@ function interpolate(points: ReadonlyArray<readonly [number, number]>, position:
   for (let index = 1; index < points.length; index += 1) {
     const start = points[index - 1];
     const end = points[index];
+
     if (!start || !end) continue;
+
     if (position <= end[0]) {
       return start[1] + ((end[1] - start[1]) * (position - start[0])) / (end[0] - start[0]);
     }
   }
   const last = points[points.length - 1];
+
   return last ? last[1] : 0;
 }
 
 function seededRandom(seed: number): () => number {
   let state = seed;
+
   return () => {
     state = (state * 16807) % 2147483647;
+
     return (state - 1) / 2147483646;
   };
 }
@@ -254,6 +259,7 @@ function seededRandom(seed: number): () => number {
 function spreadCents(totalCents: number, count: number): number[] {
   const base = Math.floor(totalCents / count);
   const remainder = totalCents - base * count;
+
   return Array.from({ length: count }, (_, index) => base + (index < remainder ? 1 : 0));
 }
 
@@ -264,20 +270,25 @@ function pad2(value: number): string {
 function formatOpenedAt(timeSec: number): string {
   const date = new Date(timeSec * 1000);
   const month = MONTHS[date.getUTCMonth()] ?? '';
+
   return `${pad2(date.getUTCDate())} ${month}, ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}`;
 }
 
 function formatHeld(seconds: number): string {
   const minutes = Math.round(seconds / 60);
+
   return `${String(Math.floor(minutes / 60))}h ${pad2(minutes % 60)}m`;
 }
 
 /** Account value in cents after each trade. Index 0 is the starting capital. */
 function equityPathCents(): number[] {
   const random = seededRandom(4242);
+
   return Array.from({ length: TOTAL_TRADES + 1 }, (_, index) => {
     const target = Math.round(interpolate(EQUITY_WAYPOINTS, index / TOTAL_TRADES) * 100);
+
     if (index === 0 || index === TOTAL_TRADES) return target;
+
     return target + Math.round((random() - 0.5) * 40);
   });
 }
@@ -286,6 +297,7 @@ function equityPathCents(): number[] {
 function priceAt(timeSec: number): number {
   const position = (timeSec - PRICE_START_SEC) / (PRICE_CANDLE_SEC * PRICE_CANDLE_COUNT);
   const wrapped = position - Math.floor(position);
+
   return interpolate(PRICE_WAYPOINTS, wrapped) + Math.sin(timeSec / 2400) * 90;
 }
 
@@ -347,6 +359,7 @@ function buildTradeRows(feeCents: number[], slippageCents: number[]): TradeRows 
     accountCents += netCents;
     peakCents = Math.max(peakCents, accountCents);
     const progress = index / TOTAL_TRADES;
+
     equityCurve.push({
       timeSec: openedTimeSec + heldSec,
       accountValueUsd: accountCents / 100,
@@ -367,7 +380,9 @@ function buildPriceSeries(): BacktestPriceCandle[] {
     const openTime = PRICE_START_SEC + index * PRICE_CANDLE_SEC;
     const open = index === 0 ? round2(priceAt(openTime)) : (closes[index - 1] ?? 0);
     const close = round2(priceAt(openTime + PRICE_CANDLE_SEC - 1) + (random() - 0.5) * 60);
+
     closes.push(close);
+
     return {
       timeSec: openTime,
       open,
@@ -390,16 +405,20 @@ function buildPriceSeries(): BacktestPriceCandle[] {
 function maxDrawdownPercent(curve: BacktestEquityPoint[]): number {
   let peak = curve[0]?.accountValueUsd ?? CAPITAL_CENTS / 100;
   let worst = 0;
+
   for (const point of curve) {
     peak = Math.max(peak, point.accountValueUsd);
     worst = Math.min(worst, ((point.accountValueUsd - peak) / peak) * 100);
   }
+
   return round2(worst);
 }
 
 function signedPercent(value: number): string {
   const body = `${Math.abs(value).toFixed(2)}%`;
+
   if (value > 0) return `+${body}`;
+
   return value < 0 ? `−${body}` : body;
 }
 

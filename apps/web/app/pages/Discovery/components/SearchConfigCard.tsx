@@ -10,6 +10,7 @@ const limits = [
   { key: 'minutes', label: 'Search time (minutes)', min: 1, max: 1440, initial: 60 },
   { key: 'stagnant', label: 'Rounds without a better candidate', min: 1, max: 500, initial: 50 },
 ] as const;
+
 export function SearchConfigCard({
   form,
   open,
@@ -22,6 +23,7 @@ export function SearchConfigCard({
   locked: boolean;
 }) {
   const values = form.watch();
+
   return (
     <Card>
       <CardHeader>
@@ -93,6 +95,7 @@ export function SearchConfigCard({
               <FieldGroup className="grid gap-4 sm:grid-cols-3">
                 {limits.map((limit) => {
                   const error = form.formState.errors[limit.key]?.message;
+
                   return (
                     <Field key={limit.key} data-invalid={Boolean(error)}>
                       <FieldLabel className="min-h-11">

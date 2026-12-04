@@ -15,6 +15,7 @@ import { getTestDatabaseUrl } from '../test-database';
 
 const pool = new Pool({ connectionString: getTestDatabaseUrl().testUrl });
 const userIds: string[] = [];
+
 afterEach(async () => {
   await pool.query('DELETE FROM "user" WHERE id = ANY($1)', [userIds.splice(0)]);
 });
@@ -24,6 +25,7 @@ afterAll(async () => {
 
 const artifactDigest = 'a'.repeat(64);
 const incarnation = randomUUID();
+
 beforeAll(async () => {
   await pool.query(
     "INSERT INTO search_engine_artifacts (digest, abi_version, engine_version, byte_size, bytes) VALUES ($1, 1, '1.1.0', 3, decode('616263', 'hex')) ON CONFLICT DO NOTHING",
@@ -37,22 +39,27 @@ beforeAll(async () => {
 
 function postgresError(error: unknown): { code: string; constraint?: string } | undefined {
   let current: unknown = error;
+
   for (let depth = 0; depth < 4; depth += 1) {
     if (typeof current !== 'object' || current === null) return undefined;
     const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+
     if (typeof code === 'string') {
       return typeof constraint === 'string' ? { code, constraint } : { code };
     }
     current = (current as { cause?: unknown }).cause;
   }
+
   return undefined;
 }
 
 type Row = Record<string, unknown>;
+
 async function insert(table: string, values: Row, client: Pool | PoolClient = pool): Promise<Row> {
   const keys = Object.keys(values);
   const params = keys.map((key) => {
     const value = values[key];
+
     return value !== null && typeof value === 'object' && !(value instanceof Date)
       ? JSON.stringify(value)
       : value;
@@ -61,17 +68,22 @@ async function insert(table: string, values: Row, client: Pool | PoolClient = po
     `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map((_, index) => `$${index + 1}`).join(', ')}) RETURNING *`,
     params,
   );
+
   return result.rows[0] as Row;
 }
+
 async function expectCode(action: Promise<unknown>, code: string) {
   const error = await action.then(
     () => undefined,
     (caught: unknown) => caught,
   );
+
   expect(postgresError(error)?.code).toBe(code);
 }
+
 async function fixture() {
   const userId = `search-coordination-${randomUUID()}`;
+
   await pool.query('INSERT INTO "user" (id, name, email) VALUES ($1, $2, $3)', [
     userId,
     'Search Coordination',
@@ -122,8 +134,10 @@ async function fixture() {
     attempt_token: randomUUID(),
     state: 'pending',
   });
+
   return { userId, session, candidate, attempt };
 }
+
 const permit = (overrides: Row = {}): Row => ({
   attempt_token: randomUUID(),
   process_incarnation: incarnation,
@@ -135,6 +149,7 @@ const permit = (overrides: Row = {}): Row => ({
 describe('Search coordination schema', () => {
   it('keeps one dispatch intent for each logical delivery and binds evaluate intents to an attempt', async () => {
     const { session, candidate, attempt } = await fixture();
+
     await insert('search_dispatch', {
       session_id: session.id,
       kind: 'coordinate',
@@ -178,6 +193,7 @@ describe('Search coordination schema', () => {
       dedup_key: 'evaluate:1:1',
       state: 'pending',
     });
+
     expect(evaluate.send_count).toBe('0');
   });
   it('stores one terminal notification for each session and rejects a status that is not terminal', async () => {
@@ -189,6 +205,7 @@ describe('Search coordination schema', () => {
       terminal_status: 'stopped',
       event_revision: 5,
     };
+
     await insert('search_notifications', values);
     await expectCode(
       insert('search_notifications', { ...values, event_id: randomUUID() }),
@@ -211,6 +228,7 @@ describe('Search coordination schema', () => {
       session_id: session.id,
       state: 'live',
     };
+
     await insert('search_operations', values);
     await expectCode(insert('search_operations', values), '23505');
     await expectCode(
@@ -225,22 +243,26 @@ describe('Search coordination schema', () => {
       'SELECT session_id, resource_id, state FROM search_operations WHERE user_id = $1',
       [userId],
     );
+
     expect(rows).toEqual([{ session_id: null, resource_id: session.id, state: 'expired' }]);
   });
   it('seeds one capacity row with eight permits', async () => {
     const { rows } = await pool.query('SELECT id, limit_count FROM search_capacity');
+
     expect(rows).toEqual([{ id: true, limit_count: 8 }]);
     await expectCode(insert('search_capacity', { id: false, limit_count: 8 }), '23514');
     await expectCode(insert('search_capacity', { id: true, limit_count: 8 }), '23505');
   });
   it('gives each account two permits by default and deletes its schedule with the account', async () => {
     const { userId } = await fixture();
+
     expect((await insert('search_account_schedule', { user_id: userId })).limit_count).toBe(2);
     await pool.query('DELETE FROM "user" WHERE id = $1', [userId]);
     const { rows } = await pool.query(
       'SELECT count(*)::int AS count FROM search_account_schedule WHERE user_id = $1',
       [userId],
     );
+
     expect(rows[0]).toEqual({ count: 0 });
   });
   it('binds each permit to a registered worker process and rejects a heartbeat before the start', async () => {
@@ -260,6 +282,7 @@ describe('Search coordination schema', () => {
   });
   it('releases a permit only with a time and a proof, and keeps it when its session or account goes', async () => {
     const { userId, session, candidate, attempt } = await fixture();
+
     await expectCode(insert('search_permits', permit({ state: 'released' })), '23514');
     await expectCode(
       insert('search_permits', permit({ released_at: new Date('2026-12-04T00:00:00Z') })),
@@ -274,6 +297,7 @@ describe('Search coordination schema', () => {
         attempt_no: attempt.attempt_no,
       }),
     );
+
     await expectCode(
       insert('search_permits', permit({ attempt_token: held.attempt_token })),
       '23505',
@@ -283,6 +307,7 @@ describe('Search coordination schema', () => {
       'SELECT session_id, candidate_id, state FROM search_permits WHERE id = $1',
       [held.id],
     );
+
     expect(rows).toEqual([{ session_id: null, candidate_id: null, state: 'held' }]);
     await pool.query('DELETE FROM search_permits WHERE id = $1', [held.id]);
   });
@@ -290,6 +315,7 @@ describe('Search coordination schema', () => {
     const { rows } = await pool.query<{ indexname: string }>(
       "SELECT indexname FROM pg_indexes WHERE tablename IN ('search_dispatch', 'search_permits', 'search_notifications', 'search_worker_processes')",
     );
+
     expect(rows.map((row) => row.indexname)).toEqual(
       expect.arrayContaining([
         'search_dispatch_available_idx',

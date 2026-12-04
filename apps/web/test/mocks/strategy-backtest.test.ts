@@ -94,6 +94,7 @@ interface ExpectedTotals {
 
 function expectTradeRowTotals(result: BacktestResultSummary, expected: ExpectedTotals): void {
   const { trades } = result;
+
   expect(trades.length).toBe(expected.trades);
   expect(result.totalTrades).toBe(expected.trades);
   expect(result.grossPnlUsd).toBeCloseTo(expected.grossUsd, 6);
@@ -104,6 +105,7 @@ function expectTradeRowTotals(result: BacktestResultSummary, expected: ExpectedT
   expect(result.totalSlippageUsd).toBeCloseTo(expected.slippageUsd, 6);
   expect(result.netPnlUsd).toBeCloseTo(expected.netUsd, 6);
   const lastPoint = result.equityCurve[result.equityCurve.length - 1];
+
   expect(lastPoint?.accountValueUsd).toBeCloseTo(100 + expected.netUsd, 6);
 }
 
@@ -118,12 +120,14 @@ function expectEveryTradeCost(
 
 function expectValidDetail(runs: BacktestRun[], result: BacktestResultSummary): void {
   const completedRun = runs[0];
+
   expect(completedRun).toBeDefined();
   const detail = {
     ...completedRun,
     drift: { deletedFromLibrary: false, currentName: null, currentVersion: null },
     result,
   };
+
   expect(backtestRunDetailSchema.safeParse(detail).success).toBe(true);
 }
 
@@ -137,6 +141,7 @@ describe('strategy and backtest development fixtures', () => {
   it('produces schema-valid backtest runs and preserves P/L accounting invariance', () => {
     const runs = seedBacktestRuns();
     const result = createMockRunResult(0.08, 5);
+
     expectValidRuns(runs);
     expectAccountingInvariant(result);
     expectValidDetail(runs, result);
@@ -144,6 +149,7 @@ describe('strategy and backtest development fixtures', () => {
 
   it('returns 178 trade rows whose fee, slippage, and net P/L add up to the summary totals', () => {
     const prototypeRun = createMockRunResult(0.08, 5);
+
     expectEveryTradeCost(prototypeRun, 0.05, 0.03);
     expectTradeRowTotals(prototypeRun, {
       trades: 178,
@@ -169,6 +175,7 @@ let server: SetupServer | undefined;
 
 async function readLibrary(): Promise<StrategyLibraryItem[]> {
   const response = await fetch(`${REQUEST_ORIGIN}/api/strategies`);
+
   return strategyListResponseSchema.parse(await response.json()).items;
 }
 
@@ -208,7 +215,9 @@ async function createMaRsiComposite(): Promise<StrategyLibraryItem> {
     voteMethod: 'weighted',
     weights: [1, 1],
   });
+
   expect(response.status).toBe(201);
+
   return readItem(response);
 }
 
@@ -223,6 +232,7 @@ describe('composite HTTP stubs', () => {
       import('msw/node'),
       import('../../mocks/strategy.handlers'),
     ]);
+
     server = setupServer(...strategyHandlers);
     server.listen({ onUnhandledFrame: 'error' });
   });
@@ -230,6 +240,7 @@ describe('composite HTTP stubs', () => {
   afterEach(() => {
     server?.close();
     server = undefined;
+
     if (originalLocation) {
       Object.defineProperty(globalThis, 'location', originalLocation);
     } else {
@@ -239,6 +250,7 @@ describe('composite HTTP stubs', () => {
 
   it('creates a weighted composite with normalized weights at version 1.0.0', async () => {
     const item = await createMaRsiComposite();
+
     expect(item.kind).toBe('composite');
     expect(item.name).toBe('MA + RSI');
     expect(item.source).toBe('Built in Discovery');
@@ -258,6 +270,7 @@ describe('composite HTTP stubs', () => {
   it('gives the second identical selection a new ID and a numbered name', async () => {
     const first = await createMaRsiComposite();
     const second = await createMaRsiComposite();
+
     expect(second.id).not.toBe(first.id);
     expect(second.name).toBe('MA + RSI 2');
   });
@@ -265,6 +278,7 @@ describe('composite HTTP stubs', () => {
   it('lists a created composite in the library', async () => {
     const created = await createMaRsiComposite();
     const library = await readLibrary();
+
     expect(library.some((item) => item.id === created.id)).toBe(true);
   });
 
@@ -275,8 +289,10 @@ describe('composite HTTP stubs', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ blocks: ['MA', 'RSI'], voteMethod: 'majority', weights: [0.5, 0.5] }),
     });
+
     expect(response.status).toBe(200);
     const updated = await readItem(response);
+
     expect(updated.id).toBe(created.id);
     expect(updated.name).toBe(created.name);
     expect(updated.createdAt).toBe(created.createdAt);
@@ -298,19 +314,23 @@ describe('composite HTTP stubs', () => {
       headers: { 'content-type': 'application/json' },
       body,
     });
+
     expect(missingResponse.status).toBe(404);
     expect((await readError(missingResponse)).error.code).toBe('NOT_FOUND');
 
     const before = (await readLibrary()).find((item) => item.id === 'st-macd');
+
     expect(before).toBeDefined();
     const response = await fetch(`${REQUEST_ORIGIN}/api/composites/st-macd`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body,
     });
+
     expect(response.status).toBe(404);
     expect((await readError(response)).error.code).toBe('NOT_FOUND');
     const after = (await readLibrary()).find((item) => item.id === 'st-macd');
+
     expect(after).toEqual(before);
   });
 
@@ -321,6 +341,7 @@ describe('composite HTTP stubs', () => {
       voteMethod: 'weighted',
       weights: [0, 0],
     });
+
     expect(response.status).toBe(400);
     expect((await readError(response)).error.code).toBe('INVALID_INPUT');
     expect(await readLibrary()).toHaveLength(before.length);
@@ -333,6 +354,7 @@ describe('composite HTTP stubs', () => {
         voteMethod: 'weighted',
         weights: [1, 1],
       });
+
       expect(response.status).toBe(201);
     }
     expect(await readLibrary()).toHaveLength(200);
@@ -342,6 +364,7 @@ describe('composite HTTP stubs', () => {
       weights: [1, 1],
     });
     const error = await readError(response);
+
     expect(error.error.message).toBe(
       'Your library is full (200 items). Delete an item to save a new one.',
     );
@@ -355,8 +378,10 @@ describe('composite HTTP stubs', () => {
       `${REQUEST_ORIGIN}/api/strategies/${created.id}/duplicate`,
       { method: 'POST' },
     );
+
     expect(duplicateResponse.status).toBe(201);
     const duplicate = await readItem(duplicateResponse);
+
     expect(duplicate.blocks).toEqual(['MA', 'RSI']);
     expect(duplicate.voteMethod).toBe('weighted');
     expect(duplicate.weights).toEqual([0.5, 0.5]);
@@ -366,8 +391,10 @@ describe('composite HTTP stubs', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Momentum blend' }),
     });
+
     expect(renameResponse.status).toBe(200);
     const renamed = await readItem(renameResponse);
+
     expect(renamed.name).toBe('Momentum blend');
     expect(renamed.blocks).toEqual(['MA', 'RSI']);
     expect(renamed.voteMethod).toBe('weighted');
@@ -376,12 +403,15 @@ describe('composite HTTP stubs', () => {
     const deleteResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/${created.id}`, {
       method: 'DELETE',
     });
+
     expect(deleteResponse.status).toBe(200);
     const restoreResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/${created.id}/restore`, {
       method: 'POST',
     });
+
     expect(restoreResponse.status).toBe(200);
     const restored = await readItem(restoreResponse);
+
     expect(restored.blocks).toEqual(['MA', 'RSI']);
     expect(restored.voteMethod).toBe('weighted');
     expect(restored.weights).toEqual([0.5, 0.5]);
@@ -399,6 +429,7 @@ describe('strategy HTTP stubs', () => {
       import('msw/node'),
       import('../../mocks/strategy.handlers'),
     ]);
+
     server = setupServer(...strategyHandlers);
     server.listen({ onUnhandledFrame: 'error' });
   });
@@ -406,6 +437,7 @@ describe('strategy HTTP stubs', () => {
   afterEach(() => {
     server?.close();
     server = undefined;
+
     if (originalLocation) {
       Object.defineProperty(globalThis, 'location', originalLocation);
     } else {
@@ -415,13 +447,16 @@ describe('strategy HTTP stubs', () => {
 
   it('returns strategy detail with matching seeded runs and 404 for an unknown ID', async () => {
     const detailResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-rsi-bb`);
+
     expect(detailResponse.status).toBe(200);
     const detail = await readDetail(detailResponse);
+
     expect(detail.id).toBe('st-rsi-bb');
     expect(detail.recentRuns).toHaveLength(1);
     expect(detail.recentRuns[0]?.strategyId).toBe('st-rsi-bb');
 
     const missingDetail = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-missing`);
+
     expect(missingDetail.status).toBe(404);
   });
 
@@ -429,22 +464,28 @@ describe('strategy HTTP stubs', () => {
     const firstResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-rsi-bb/signal-source`, {
       method: 'POST',
     });
+
     expect(firstResponse.status).toBe(200);
     const first = await readItem(firstResponse);
+
     expect(first.isSignalSource).toBe(true);
 
     const afterFirst = await readLibrary();
+
     expect(afterFirst.find((item) => item.id === 'st-rsi-bb')?.isSignalSource).toBe(true);
     expect(afterFirst.find((item) => item.id === 'st-macd')?.isSignalSource).toBe(false);
 
     const secondResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-macd/signal-source`, {
       method: 'POST',
     });
+
     expect(secondResponse.status).toBe(200);
     const second = await readItem(secondResponse);
+
     expect(second.isSignalSource).toBe(true);
 
     const afterSecond = await readLibrary();
+
     expect(afterSecond.find((item) => item.id === 'st-macd')?.isSignalSource).toBe(true);
     expect(afterSecond.find((item) => item.id === 'st-rsi-bb')?.isSignalSource).toBe(false);
   });
@@ -453,8 +494,10 @@ describe('strategy HTTP stubs', () => {
     const deleteResponse = await fetch(`${REQUEST_ORIGIN}/api/strategies/st-macd`, {
       method: 'DELETE',
     });
+
     expect(deleteResponse.status).toBe(200);
     const deleted = await readDeleted(deleteResponse);
+
     expect(deleted.deletedId).toBe('st-macd');
     expect(Number.isNaN(Date.parse(deleted.undoExpiresAt))).toBe(false);
   });
@@ -483,8 +526,10 @@ describe('strategy HTTP stubs', () => {
         executableDefinition: initialDefinition,
       }),
     });
+
     expect(createResponse.status).toBe(201);
     const created = await readItem(createResponse);
+
     expect(created.executableDefinition).toEqual(initialDefinition);
 
     const updatedDefinition = { ...initialDefinition, stopLossPercent: 3, takeProfitPercent: 6 };
@@ -502,8 +547,10 @@ describe('strategy HTTP stubs', () => {
         executableDefinition: updatedDefinition,
       }),
     });
+
     expect(updateResponse.status).toBe(200);
     const updated = await readItem(updateResponse);
+
     expect(updated.executableDefinition).toEqual(updatedDefinition);
   });
 });
@@ -520,6 +567,7 @@ describe('backtest HTTP stubs', () => {
       import('../../mocks/strategy.handlers'),
       import('../../mocks/backtest.handlers'),
     ]);
+
     server = setupServer(...strategyHandlers, ...backtestHandlers);
     server.listen({ onUnhandledFrame: 'error' });
   });
@@ -527,6 +575,7 @@ describe('backtest HTTP stubs', () => {
   afterEach(() => {
     server?.close();
     server = undefined;
+
     if (originalLocation) {
       Object.defineProperty(globalThis, 'location', originalLocation);
     } else {
@@ -538,8 +587,10 @@ describe('backtest HTTP stubs', () => {
     const page2Response = await fetch(
       `${REQUEST_ORIGIN}/api/backtests/R-1042/trades?page=2&pageSize=25`,
     );
+
     expect(page2Response.status).toBe(200);
     const page2 = await readTradesPage(page2Response);
+
     expect(page2.page).toBe(2);
     expect(page2.pageSize).toBe(25);
     expect(page2.total).toBe(178);
@@ -550,14 +601,17 @@ describe('backtest HTTP stubs', () => {
     const lastPageResponse = await fetch(
       `${REQUEST_ORIGIN}/api/backtests/R-1042/trades?page=8&pageSize=25`,
     );
+
     expect(lastPageResponse.status).toBe(200);
     const lastPage = await readTradesPage(lastPageResponse);
+
     expect(lastPage.items).toHaveLength(3);
     expect(lastPage.items[0]?.index).toBe(176);
 
     const missingResponse = await fetch(
       `${REQUEST_ORIGIN}/api/backtests/R-9999/trades?page=1&pageSize=10`,
     );
+
     expect(missingResponse.status).toBe(404);
   });
 
@@ -577,10 +631,12 @@ describe('backtest HTTP stubs', () => {
         slippageBps: 5,
       }),
     });
+
     expect(createResponse.status).toBe(201);
 
     for (let read = 0; read < 4; read += 1) {
       const completedDetail = await fetch(`${REQUEST_ORIGIN}/api/backtests/R-1042`);
+
       expect(completedDetail.status).toBe(200);
     }
 
@@ -599,6 +655,7 @@ describe('backtest HTTP stubs', () => {
         slippageBps: 5,
       }),
     });
+
     expect(conflictResponse.status).toBe(409);
   });
 });

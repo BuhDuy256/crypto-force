@@ -18,6 +18,7 @@ test('maps Builder blocks to executable definitions with explicit parameters', (
       voteMethod: 'weighted',
       weights: [0.6, 0.4],
     });
+
   expect(definitionOf().blocks.map((block) => block.kind)).toEqual([
     'ma_crossover',
     'support_resistance',
@@ -39,6 +40,7 @@ test('maps Builder blocks to executable definitions with explicit parameters', (
 
 test('requires supported distinct blocks and positive weighted total', () => {
   const input = { blocks: ['MA', 'RSI'], voteMethod: 'weighted', weights: [0.4, 0.3] };
+
   expect(compositeInputSchema.safeParse(input).success).toBe(true);
   expect(compositeInputSchema.safeParse({ ...input, blocks: ['MA'] }).success).toBe(false);
   expect(compositeInputSchema.safeParse({ ...input, blocks: ['MA', 'MA'] }).success).toBe(false);
@@ -49,6 +51,7 @@ test('requires supported distinct blocks and positive weighted total', () => {
 
 test('rejects unknown fields and accepts a zero total for Majority vote', () => {
   const input = { blocks: ['MA', 'RSI'], voteMethod: 'majority', weights: [0, 0] };
+
   expect(compositeInputSchema.safeParse(input).success).toBe(true);
   expect(compositeInputSchema.safeParse({ ...input, votes: 2 }).success).toBe(false);
   expect(compositeInputSchema.safeParse({ ...input, weights: [1.1, 0] }).success).toBe(false);
@@ -57,6 +60,7 @@ test('rejects unknown fields and accepts a zero total for Majority vote', () => 
 
 test('accepts an optional positive expectedRevision on composite edits', () => {
   const input = { blocks: ['MA', 'RSI'], voteMethod: 'weighted', weights: [0.4, 0.3] };
+
   expect(compositeInputSchema.safeParse({ ...input, expectedRevision: 3 }).success).toBe(true);
   expect(compositeInputSchema.safeParse({ ...input, expectedRevision: 0 }).success).toBe(false);
   expect(compositeInputSchema.safeParse({ ...input, expectedRevision: 1.5 }).success).toBe(false);

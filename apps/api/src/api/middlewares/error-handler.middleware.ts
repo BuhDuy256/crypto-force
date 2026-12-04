@@ -34,18 +34,22 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _nex
     res
       .status(400)
       .json({ error: { code: 'INVALID_BODY', message: 'The request body is not valid.' } });
+
     return;
   }
 
   if (error instanceof AppError) {
     const { activeRun, retryAfterSec } = detailsOf(error);
+
     if (error.statusCode === 429 && typeof retryAfterSec === 'number') {
       res.setHeader('X-Retry-After', String(Math.ceil(retryAfterSec)));
     }
     const envelope = { error: { code: error.code, message: error.message } };
+
     res
       .status(error.statusCode)
       .json(activeRun === undefined ? envelope : { ...envelope, activeRun });
+
     return;
   }
 

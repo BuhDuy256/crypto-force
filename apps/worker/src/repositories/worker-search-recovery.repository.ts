@@ -20,6 +20,7 @@ interface RecoverySession {
   coordinator_epoch: string;
   infra_retry_count: string;
 }
+
 interface Attempt {
   candidate_id: string;
   attempt_no: number;
@@ -32,10 +33,13 @@ interface RetrySchedule {
 
 async function transaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
+
   try {
     await client.query('BEGIN');
     const result = await work(client);
+
     await client.query('COMMIT');
+
     return result;
   } catch (error) {
     await client.query('ROLLBACK');
@@ -60,6 +64,7 @@ async function lockSession(
       [sessionId],
     )
   ).rows[0];
+
   if (
     !row ||
     !['running', 'pausing'].includes(row.status) ||
@@ -74,6 +79,7 @@ async function lockSession(
     'SELECT a.candidate_id FROM search_attempts a JOIN search_candidates c ON c.id = a.candidate_id WHERE c.session_id = $1 ORDER BY a.candidate_id, a.attempt_no FOR UPDATE OF a',
     [sessionId],
   );
+
   return row;
 }
 
@@ -87,6 +93,7 @@ async function insertRetry(
   schedule: RetrySchedule | null = null,
 ): Promise<void> {
   const number = attempt.attempt_no + 1;
+
   await client.query(
     `INSERT INTO search_attempts (candidate_id, attempt_no, coordinator_epoch, attempt_token, state, retry_kind, created_at, retry_at)
      VALUES ($1, $2, $3, gen_random_uuid(), 'pending', $4,
@@ -123,11 +130,13 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
          ORDER BY lease_until NULLS FIRST, id LIMIT $1`,
         [limit],
       );
+
       return result.rows.map((row) => row.id);
     },
     async recoverAttempts({ sessionId, coordinatorEpoch }) {
       return transaction(pool, async (client) => {
         const session = await lockSession(client, sessionId, coordinatorEpoch);
+
         if (!session) return { kind: 'fenced' } as const;
         const pending = await client.query<Attempt>(
           `UPDATE search_attempts a SET coordinator_epoch = $2, attempt_token = gen_random_uuid()
@@ -135,6 +144,7 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
            AND a.state = 'pending' AND a.coordinator_epoch < $2 RETURNING a.candidate_id, a.attempt_no`,
           [sessionId, String(coordinatorEpoch)],
         );
+
         for (const attempt of pending.rows) {
           await client.query(
             `UPDATE search_dispatch SET state = 'pending', available_at = statement_timestamp(), claim_token = NULL, claim_until = NULL
@@ -149,6 +159,7 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
            AND (a.coordinator_epoch < $2 OR EXISTS (SELECT 1 FROM search_permits p WHERE p.attempt_token = a.attempt_token AND p.state = 'released'))`,
           [sessionId, String(coordinatorEpoch)],
         );
+
         if (recoverable.rows.length === 0)
           return {
             kind: 'done',
@@ -157,11 +168,13 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
             failed: false,
           } as const;
         const retry = decideInfrastructureRetry(Number(session.infra_retry_count));
+
         if (!retry.retry) {
           await client.query(
             "SELECT search_finish_session($1, 'failed', '[]'::jsonb, 'INFRASTRUCTURE_RETRY_EXHAUSTED')",
             [sessionId],
           );
+
           return { kind: 'done', moved: pending.rows.length, superseded: 0, failed: true } as const;
         }
         const schedule = (
@@ -171,7 +184,9 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
             [retry.delayMs],
           )
         ).rows[0];
+
         if (!schedule) throw new Error('The Search retry schedule is missing.');
+
         for (const attempt of recoverable.rows) {
           await client.query(
             "UPDATE search_attempts SET state = 'superseded' WHERE candidate_id = $1 AND attempt_no = $2",
@@ -193,6 +208,7 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
            activity = 'recovering', event_revision = event_revision + 1 WHERE id = $1`,
           [sessionId, schedule.retry_at],
         );
+
         return {
           kind: 'done',
           moved: pending.rows.length,
@@ -212,8 +228,10 @@ export function createWorkerSearchRecoveryRepository(pool: Pool): WorkerSearchRe
            AND NOT EXISTS (SELECT 1 FROM search_permits p WHERE p.attempt_token = a.attempt_token AND p.state IN ('held', 'quarantined'))`,
           [sessionId],
         );
+
         for (const attempt of due.rows)
           await insertRetry(client, sessionId, coordinatorEpoch, attempt, 'candidate', 0);
+
         return { kind: 'done', scheduled: due.rows.length } as const;
       });
     },

@@ -34,6 +34,7 @@ export const apiEnvSchema = backendEnvSchema
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(20),
     WS_MAX_CONNECTIONS_PER_USER: z.coerce.number().int().min(1).default(4),
     /** Separate quota for `/api/backtests/ws` (ADR-019). */
+    WS_SEARCH_MAX_CONNECTIONS_PER_USER: z.coerce.number().int().min(1).default(5),
     WS_BACKTEST_MAX_CONNECTIONS_PER_USER: z.coerce.number().int().min(1).default(4),
     BINANCE_WS_URL: z.url({ protocol: /^wss?$/ }).default('wss://stream.binance.com:9443/stream'),
     /** River AI API key for strategy extraction (ADR-021). Required in production. */
@@ -49,6 +50,7 @@ export const apiEnvSchema = backendEnvSchema
         message: 'RESEND_API_KEY and EMAIL_FROM are required in production.',
       });
     }
+
     if (env.NODE_ENV === 'production' && !env.RIVER_API_KEY) {
       ctx.addIssue({
         code: 'custom',
@@ -56,6 +58,7 @@ export const apiEnvSchema = backendEnvSchema
         message: 'Set RIVER_API_KEY in production.',
       });
     }
+
     if (Boolean(env.RESEND_API_KEY) !== Boolean(env.EMAIL_FROM)) {
       ctx.addIssue({
         code: 'custom',
@@ -63,6 +66,7 @@ export const apiEnvSchema = backendEnvSchema
         message: 'Set RESEND_API_KEY and EMAIL_FROM together.',
       });
     }
+
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
       ctx.addIssue({
         code: 'custom',

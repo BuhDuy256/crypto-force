@@ -18,6 +18,7 @@ port.on(
   }) => {
     void (async () => {
       let artifact = artifacts.get(input.artifactPath);
+
       if (!artifact) {
         artifact = (await import(
           pathToFileURL(input.artifactPath).href
@@ -30,6 +31,7 @@ port.on(
         candles: input.candles,
         cancelFlag: new Int32Array(input.cancelBuffer),
       });
+
       port.postMessage({ taskId: input.taskId, result });
     })();
   },

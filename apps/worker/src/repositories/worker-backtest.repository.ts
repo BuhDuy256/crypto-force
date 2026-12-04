@@ -28,6 +28,7 @@ interface OrphanCandidate {
 
 function dateString(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
+
   if (typeof value === 'string') return value;
   throw new Error('The run timestamp is invalid.');
 }
@@ -76,6 +77,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
         [runId, userId],
       );
       const row = result.rows[0];
+
       return row
         ? {
             run: runFromRow(row),
@@ -90,6 +92,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
         to_char(to_date, 'YYYY-MM-DD') AS to_date FROM backtest_runs WHERE id = $1`,
         [runId],
       );
+
       return result.rows[0] ? runFromRow(result.rows[0]) : null;
     },
     async updateProgressAndHeartbeat(
@@ -101,6 +104,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
         "UPDATE backtest_runs SET progress_percent = GREATEST(progress_percent, $2), last_heartbeat_at = $3 WHERE id = $1 AND status = 'running'",
         [runId, Math.floor(progressPercent), now],
       );
+
       return result.rowCount === 1;
     },
     async isCancelRequested(runId: string): Promise<boolean> {
@@ -108,6 +112,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
         "SELECT cancel_requested_at IS NOT NULL AS requested FROM backtest_runs WHERE id = $1 AND status = 'running'",
         [runId],
       );
+
       return result.rows[0]?.requested === true;
     },
     async commitCompleted(
@@ -116,6 +121,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
       endedAt: Date,
     ): Promise<boolean> {
       const client = await pool.connect();
+
       try {
         await client.query('BEGIN');
         const { engine } = output;
@@ -154,8 +160,10 @@ export function createWorkerBacktestRepository(pool: Pool) {
             s.buyAndHoldPercent,
           ],
         );
+
         if (updated.rowCount !== 1) {
           await client.query('ROLLBACK');
+
           return false;
         }
         await client.query(
@@ -183,6 +191,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
           ],
         );
         await client.query('COMMIT');
+
         return true;
       } catch (error) {
         await client.query('ROLLBACK');
@@ -212,6 +221,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
           guard?.maxStartedBefore ?? endedAt,
         ],
       );
+
       return result.rowCount === 1;
     },
     async commitCancelled(runId: string, endedAt: Date): Promise<boolean> {
@@ -219,6 +229,7 @@ export function createWorkerBacktestRepository(pool: Pool) {
         "UPDATE backtest_runs SET status = 'cancelled', ended_at = $2, cancel_requested_at = NULL WHERE id = $1 AND status = 'running'",
         [runId, endedAt],
       );
+
       return result.rowCount === 1;
     },
     async findOrphanedRunningRuns(
@@ -232,8 +243,10 @@ export function createWorkerBacktestRepository(pool: Pool) {
         FROM backtest_runs WHERE status = 'running' AND (started_at < $1 OR started_at < $2)`,
         [staleBefore, maxStartedBefore],
       );
+
       return result.rows.map((row) => {
         if (typeof row.user_id !== 'string') throw new Error('The run owner is invalid.');
+
         return {
           run: runFromRow(row),
           userId: row.user_id,

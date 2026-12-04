@@ -19,6 +19,7 @@ export function describeArtifact(): {
   generatorVersions: { random: string; domain_guided: string };
 } {
   const space = createDefaultSearchConfiguration(0).space;
+
   return {
     abiVersion: SEARCH_ENGINE_ABI_VERSION,
     engineVersion: ENGINE_VERSION,
@@ -39,6 +40,7 @@ export function openSearchStream(input: { configuration: unknown }): {
   next(): SearchCandidate | null;
 } {
   const parsed = searchConfigurationSchema.safeParse(input.configuration);
+
   if (!parsed.success) {
     throw new Error(`INVALID_CONFIGURATION: ${parsed.error.message}`);
   }
@@ -48,6 +50,7 @@ export function openSearchStream(input: { configuration: unknown }): {
     configuration.method === 'random'
       ? new RandomGenerator(space, configuration.seed)
       : new DomainGuidedGenerator(space, configuration.seed);
+
   return {
     generatorId: generator.id,
     generatorVersion: generator.version,
@@ -81,6 +84,7 @@ export function evaluateSearchCandidate(input: {
 }): CandidateResult {
   try {
     const definition = executableStrategyDefinitionSchema.safeParse(input.definition);
+
     if (!definition.success) {
       return {
         kind: 'failure',
@@ -89,6 +93,7 @@ export function evaluateSearchCandidate(input: {
       };
     }
     const config = engineBacktestConfigSchema.safeParse(input.config);
+
     if (!config.success) {
       return {
         kind: 'failure',
@@ -96,6 +101,7 @@ export function evaluateSearchCandidate(input: {
         message: 'The backtest configuration is not valid.',
       };
     }
+
     if (input.candles.length % 6 !== 0) {
       return {
         kind: 'failure',
@@ -104,6 +110,7 @@ export function evaluateSearchCandidate(input: {
       };
     }
     const candles: EngineCandle[] = [];
+
     for (let offset = 0; offset < input.candles.length; offset += 6) {
       candles.push({
         openTime: input.candles[offset] ?? NaN,
@@ -122,6 +129,7 @@ export function evaluateSearchCandidate(input: {
           input.cancelFlag !== undefined && Atomics.load(input.cancelFlag, 0) === 1,
       },
     ).summary;
+
     return {
       kind: 'success',
       metrics: {

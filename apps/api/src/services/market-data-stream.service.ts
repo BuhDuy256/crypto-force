@@ -60,6 +60,7 @@ export function createMarketDataStreamHub({
   let closed = false;
 
   const eventLoopMonitor = monitorEventLoopDelay({ resolution: 20 });
+
   eventLoopMonitor.enable();
 
   function handleCandle(event: StreamCandleEvent) {
@@ -73,12 +74,14 @@ export function createMarketDataStreamHub({
       ...(event.sourceTime !== undefined ? { sourceTime: event.sourceTime } : {}),
     };
     const parsed = wsServerMessageSchema.safeParse(message);
+
     if (!parsed.success) {
       droppedInvalidEvents += 1;
       logger.warn(
         { pair: event.pair, timeframe: event.timeframe, droppedInvalidEvents },
         'Dropped invalid live candle event.',
       );
+
       return;
     }
 
@@ -88,10 +91,13 @@ export function createMarketDataStreamHub({
 
     const key = `kline:${event.pair}:${event.timeframe}`;
     const topic = topics.get(key);
+
     if (topic) {
       topic.lastValidEventAt = event.dataTime;
+
       if (topic.subscribers.size > 0) {
         const serialized = JSON.stringify(parsed.data);
+
         for (const sink of topic.subscribers.values()) {
           sink(serialized);
         }
@@ -101,6 +107,7 @@ export function createMarketDataStreamHub({
     const dispatchDurationMs = performance.now() - start;
     const upstreamDelayMs =
       event.sourceTime !== undefined ? event.dataTime - event.sourceTime : undefined;
+
     logger.debug(
       {
         pair: event.pair,
@@ -119,21 +126,26 @@ export function createMarketDataStreamHub({
       ...(event.sourceTime !== undefined ? { sourceTime: event.sourceTime } : {}),
     };
     const parsed = wsServerMessageSchema.safeParse(message);
+
     if (!parsed.success) {
       droppedInvalidEvents += 1;
       logger.warn(
         { pair: event.summary.pair, droppedInvalidEvents },
         'Dropped invalid live summary event.',
       );
+
       return;
     }
 
     const key = `summary:${event.summary.pair}`;
     const topic = topics.get(key);
+
     if (topic) {
       topic.lastValidEventAt = event.summary.dataTime;
+
       if (topic.subscribers.size > 0) {
         const serialized = JSON.stringify(parsed.data);
+
         for (const sink of topic.subscribers.values()) {
           sink(serialized);
         }
@@ -143,6 +155,7 @@ export function createMarketDataStreamHub({
 
   function handleStatus(status: StreamStatusEvent) {
     upstreamAvailable = status.upstream === 'available';
+
     for (const listener of statusListeners) {
       listener(status);
     }
@@ -152,6 +165,7 @@ export function createMarketDataStreamHub({
       resyncRequired: status.resyncRequired,
       serverTime: now(),
     });
+
     for (const sink of clientSinks.values()) {
       sink(serialized);
     }
@@ -165,6 +179,7 @@ export function createMarketDataStreamHub({
     if (clientSinks.size === 0) return;
     let activeTopics = 0;
     let totalSubscribers = 0;
+
     for (const topic of topics.values()) {
       if (topic.subscribers.size > 0) {
         activeTopics += 1;
@@ -177,6 +192,7 @@ export function createMarketDataStreamHub({
         ? 0
         : Number((totalSubscribers / upstreamSubscriptions).toFixed(2));
     const memory = process.memoryUsage();
+
     logger.info(
       {
         activeWsClients: clientSinks.size,
@@ -197,6 +213,7 @@ export function createMarketDataStreamHub({
     if (topic.idleTimer !== undefined) return;
     topic.idleTimer = setTimeout(() => {
       topic.idleTimer = undefined;
+
       if (topic.subscribers.size === 0 && topics.get(key) === topic) {
         topics.delete(key);
         streamProvider.unsubscribe(topic.channel);
@@ -210,6 +227,7 @@ export function createMarketDataStreamHub({
       clientSinks.set(clientId, sink);
       const key = channelKey(channel);
       let topic = topics.get(key);
+
       if (topic) {
         if (topic.idleTimer !== undefined) {
           clearTimeout(topic.idleTimer);
@@ -225,33 +243,43 @@ export function createMarketDataStreamHub({
         streamProvider.subscribe(channel);
       }
       const owned = clientTopics.get(clientId) ?? new Set<string>();
+
       owned.add(key);
       clientTopics.set(clientId, owned);
     },
     unsubscribe(clientId, channel) {
       const key = channelKey(channel);
       const owned = clientTopics.get(clientId);
+
       if (owned) {
         owned.delete(key);
+
         if (owned.size === 0) {
           clientTopics.delete(clientId);
           clientSinks.delete(clientId);
         }
       }
       const topic = topics.get(key);
+
       if (!topic) return;
+
       if (!topic.subscribers.delete(clientId)) return;
+
       if (topic.subscribers.size === 0) {
         scheduleIdleUnsubscribe(key, topic);
       }
     },
     removeClient(clientId) {
       const owned = clientTopics.get(clientId);
+
       clientTopics.delete(clientId);
       clientSinks.delete(clientId);
+
       if (!owned) return;
+
       for (const key of owned) {
         const topic = topics.get(key);
+
         if (topic && topic.subscribers.delete(clientId) && topic.subscribers.size === 0) {
           scheduleIdleUnsubscribe(key, topic);
         }
@@ -262,6 +290,7 @@ export function createMarketDataStreamHub({
     },
     onStatus(handler) {
       statusListeners.add(handler);
+
       return () => {
         statusListeners.delete(handler);
       };
@@ -270,6 +299,7 @@ export function createMarketDataStreamHub({
       closed = true;
       clearInterval(metricsTimer);
       eventLoopMonitor.disable();
+
       for (const topic of topics.values()) {
         if (topic.idleTimer !== undefined) {
           clearTimeout(topic.idleTimer);

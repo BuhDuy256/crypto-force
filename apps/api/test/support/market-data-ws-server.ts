@@ -49,13 +49,17 @@ const referenceDataset = JSON.parse(
 
 process.loadEnvFile(new URL('../../../../.env', import.meta.url));
 const configured = process.env.DATABASE_URL;
+
 if (!configured) throw new Error('DATABASE_URL is missing.');
 const target = new URL(configured);
+
 target.pathname += '_market_data_ws_test';
 const databaseName = target.pathname.slice(1);
 const quoted = `"${databaseName.replaceAll('"', '""')}"`;
 const admin = new pg.Client({ connectionString: configured });
+
 await admin.connect();
+
 try {
   await admin.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
   await admin.query(`CREATE DATABASE ${quoted}`);
@@ -63,14 +67,18 @@ try {
   await admin.end();
 }
 const { db, pool } = createDatabase(target.toString());
+
 await migrate(drizzle({ client: pool }), {
   migrationsFolder: fileURLToPath(new URL('../../drizzle', import.meta.url)),
 });
 
 function rawDataToString(raw: RawData): string {
   if (typeof raw === 'string') return raw;
+
   if (Buffer.isBuffer(raw)) return raw.toString('utf8');
+
   if (Array.isArray(raw)) return Buffer.concat(raw).toString('utf8');
+
   return Buffer.from(raw).toString('utf8');
 }
 
@@ -92,6 +100,7 @@ let pauseServerHeartbeats = false;
 let replayOffsetMs = 0;
 
 const realSetInterval = globalThis.setInterval;
+
 globalThis.setInterval = ((
   callback: (...args: unknown[]) => void,
   ms?: number,
@@ -107,6 +116,7 @@ const BASE_REPLAY_NOW = referenceDataset.liveCloseRollover5m.closingCandle.openT
 const currentReplayNow = () => BASE_REPLAY_NOW + replayOffsetMs;
 
 const fakeUpstreamWs = new WebSocketServer({ host: '127.0.0.1', port: 3019 });
+
 await once(fakeUpstreamWs, 'listening');
 fakeUpstreamWs.on('connection', (socket) => {
   upstreamSockets.add(socket);
@@ -115,6 +125,7 @@ fakeUpstreamWs.on('connection', (socket) => {
   });
   socket.on('message', (raw) => {
     const body = JSON.parse(rawDataToString(raw)) as { id?: number };
+
     if (body.id !== undefined) socket.send(JSON.stringify({ result: null, id: body.id }));
   });
 });
@@ -133,6 +144,7 @@ const auth = createAuth({
     {
       send(message) {
         sent.push(message.text);
+
         return Promise.resolve();
       },
     },
@@ -146,22 +158,27 @@ const auth = createAuth({
 
 const fakeFetch: typeof globalThis.fetch = (input) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
+
   if (
     url.origin !== 'https://api.binance.com' ||
     !['/api/v3/klines', '/api/v3/ticker/24hr'].includes(url.pathname)
   ) {
     unexpected.push(url.origin);
+
     return Promise.reject(
       new Error('The WS test server blocked an unknown upstream HTTP endpoint.'),
     );
   }
   restLedger.push(url.toString());
   const interval = url.searchParams.get('interval') ?? '5m';
+
   if (restFailureTimeframe === interval) {
     return Promise.resolve(new Response('Private upstream sentinel.', { status: 503 }));
   }
+
   if (url.pathname === '/api/v3/ticker/24hr') {
     const pair = url.searchParams.get('symbol') ?? 'BTCUSDT';
+
     return Promise.resolve(
       Response.json({
         symbol: pair,
@@ -182,18 +199,23 @@ const fakeFetch: typeof globalThis.fetch = (input) => {
   const body = klines(519, step);
   const nowValue = currentReplayNow();
   const shift = Math.floor(nowValue / step) * step - (1735689600000 + 518 * step);
+
   for (const row of body) {
     row[0] = Number(row[0]) + shift;
     row[6] = Number(row[6]) + shift;
   }
+
   if (interval === '1m' && url.searchParams.get('symbol') === 'BTCUSDT') {
     const base1m = klines(519, 60_000);
+
     if (replayOffsetMs === 0) {
       // At offset 0, the 519th 1m candle (1735720680000) is still open (closeTime > currentReplayNow()).
       const lastRow = base1m[518];
+
       if (lastRow) {
         lastRow[6] = currentReplayNow() + 60_000;
       }
+
       return Promise.resolve(Response.json(base1m));
     }
     // When replayOffsetMs > 0 (after 30s, 120s, 300s disconnects), replace the tail with
@@ -231,26 +253,33 @@ const fakeFetch: typeof globalThis.fetch = (input) => {
     const combined = [...historicalClosed, ...closedRows, nextOpenRow].filter(
       (row) => Number(row[0]) !== referenceDataset.realMarketGap.missingOpenTime,
     );
+
     return Promise.resolve(Response.json(combined.slice(-519)));
   }
+
   if (url.searchParams.get('symbol') === 'ETHUSDT') {
     for (const row of body) {
       for (const index of [1, 2, 3, 4]) row[index] = String(Number(row[index]) + 100);
     }
   }
+
   return Promise.resolve(Response.json(body));
 };
 
 const nativeFetch = globalThis.fetch;
+
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
+
   if (
     url.origin === 'https://api.pwnedpasswords.com' &&
     /^\/range\/[A-F0-9]{5}$/.test(url.pathname)
   )
     return Promise.resolve(new Response(''));
+
   if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return nativeFetch(input, init);
   unexpected.push(url.origin);
+
   return Promise.reject(new Error('The WS test server blocked an external request.'));
 };
 
@@ -297,14 +326,17 @@ const wsSessionService = createWsSessionService({
 });
 
 const app = express();
+
 app.disable('x-powered-by');
 app.use((req, _res, next) => {
   if (req.path.startsWith('/api/market-data/')) {
     apiRestRequests.push(req.originalUrl);
+
     if (holdBackfill) {
       void heldBackfill.promise.then(() => {
         next();
       });
+
       return;
     }
   }
@@ -335,12 +367,14 @@ const gatewayUpgradeListeners = server.listeners('upgrade') as ((
   socket: Duplex,
   head: Buffer,
 ) => void)[];
+
 server.removeAllListeners('upgrade');
 server.on('upgrade', (req, socket, head) => {
   if (req.url === '/api/market-data/ws') {
     if (rejectClientUpgrade) {
       socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
       socket.destroy();
+
       return;
     }
     const proceed = () => {
@@ -350,17 +384,22 @@ server.on('upgrade', (req, socket, head) => {
         clientUpgradeSockets.delete(socket);
         activeClientWs = Math.max(0, activeClientWs - 1);
       });
+
       for (const listener of gatewayUpgradeListeners) {
         listener(req, socket, head);
       }
     };
+
     if (holdClientUpgrade) {
       void heldClientUpgrade.promise.then(proceed);
+
       return;
     }
     proceed();
+
     return;
   }
+
   for (const listener of gatewayUpgradeListeners) {
     listener(req, socket, head);
   }
@@ -370,6 +409,7 @@ revokeRef.current = (sessionId) => {
 };
 
 const control = express();
+
 control.use(express.json());
 control.post('/__ws/reset', (_req, res) => {
   sent.length = 0;
@@ -397,19 +437,25 @@ control.post('/__ws/client-ws-control', (req, res) => {
     pauseServerHeartbeats?: boolean;
     advanceReplayMs?: number;
   };
+
   if (body.rejectUpgrade !== undefined) rejectClientUpgrade = body.rejectUpgrade;
+
   if (body.pauseServerHeartbeats !== undefined) pauseServerHeartbeats = body.pauseServerHeartbeats;
+
   if (body.holdUpgrade !== undefined) {
     holdClientUpgrade = body.holdUpgrade;
+
     if (!holdClientUpgrade) {
       heldClientUpgrade.resolve(undefined);
       heldClientUpgrade = deferred<undefined>();
     }
   }
+
   if (body.advanceReplayMs !== undefined) {
     replayOffsetMs = body.advanceReplayMs;
     cachedProvider = createCachedProvider();
   }
+
   if (body.dropActiveClients) {
     for (const sock of [...clientUpgradeSockets]) {
       sock.destroy();
@@ -424,6 +470,7 @@ control.post('/__ws/client-ws-control', (req, res) => {
 });
 control.post('/__ws/emit', (req, res) => {
   const payload = JSON.stringify(req.body);
+
   for (const socket of upstreamSockets) socket.send(payload);
   res.json({ deliveredToUpstreamSockets: upstreamSockets.size });
 });
@@ -437,10 +484,14 @@ control.post('/__ws/rest-control', (req, res) => {
     holdBackfill?: boolean;
     clearCache?: boolean;
   };
+
   if (body.clearCache) cachedProvider = createCachedProvider();
+
   if (body.failTimeframe !== undefined) restFailureTimeframe = body.failTimeframe;
+
   if (body.holdBackfill !== undefined) {
     holdBackfill = body.holdBackfill;
+
     if (!holdBackfill) {
       heldBackfill.resolve(undefined);
       heldBackfill = deferred<undefined>();
@@ -462,6 +513,7 @@ control.get('/__ws/mail', (_req, res) => {
 });
 
 const controlServer = control.listen(3018, '127.0.0.1');
+
 server.listen(3017, '127.0.0.1');
 await once(server, 'listening');
 
@@ -476,5 +528,6 @@ const stop = () => {
     });
   });
 };
+
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);

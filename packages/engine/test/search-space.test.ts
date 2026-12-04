@@ -37,13 +37,17 @@ describe('Indexed Search space', () => {
       .register({ kind: 'ma_crossover', getWarmupBars: () => 123, generateSignals: () => [] })
       .register({ kind: 'rsi', getWarmupBars: () => 17, generateSignals: () => [] });
     const input = tiny();
+
     input.risk = { allowShort: false, stopLossPercent: null, takeProfitPercent: null };
     const space = createSearchSpace(input, 'random', registry);
+
     input.risk.allowShort = true;
     input.voteMethods.pop();
     const definition = space.at(3n);
+
     expect({ warmup: space.requiredWarmupBars }).toEqual({ warmup: 123 });
     expect(space.at(0n)).toMatchObject({ allowShort: false });
+
     if (definition.kind !== 'composite') throw new Error('The test requires a composite.');
     definition.weights[0] = 100;
     definition.blocks.pop();
@@ -54,6 +58,7 @@ describe('Indexed Search space', () => {
   });
   it('counts valid candidates, excluded candidates, and maximum warm-up', () => {
     const space = createSearchSpace(tiny(), 'random');
+
     expect({ size: space.size }).toEqual({ size: 12n });
     expect({ excluded: space.excludedCount }).toEqual({ excluded: 11n });
     expect({ warmup: space.requiredWarmupBars }).toEqual({ warmup: 19 });
@@ -76,6 +81,7 @@ describe('Indexed Search space', () => {
   it('keeps weight ownership when blocks change order', () => {
     const space = createSearchSpace(tiny(), 'random');
     const definition = space.at(3n);
+
     if (definition.kind !== 'composite') throw new Error('The test requires a composite.');
     const reordered = {
       ...definition,
@@ -84,6 +90,7 @@ describe('Indexed Search space', () => {
     };
     const expected =
       '{"blocks":[{"allowShort":true,"fastPeriod":10,"kind":"ma_crossover","maType":"sma","signalMode":"trend","slowPeriod":20,"stopLossPercent":null,"takeProfitPercent":null},{"allowShort":true,"kind":"rsi","overbought":75,"oversold":25,"period":14,"stopLossPercent":null,"takeProfitPercent":null}],"kind":"composite","stopLossPercent":null,"takeProfitPercent":null,"voteMethod":"weighted","weights":[0.1,0.9]}';
+
     expect(canonicalSearchIdentity(definition)).toBe(expected);
     expect(canonicalSearchIdentity(reordered)).toBe(expected);
     expect(canonicalSearchIdentity({ ...definition, weights: [1, 9] })).toBe(expected);
@@ -118,6 +125,7 @@ describe('Indexed Search space', () => {
     };
     const expected =
       '{"blocks":[{"allowShort":true,"kind":"bollinger_bands","mode":"reversion","period":20,"stdDevMultiplier":2,"stopLossPercent":null,"takeProfitPercent":null},{"allowShort":true,"kind":"rsi","overbought":75,"oversold":25,"period":14,"stopLossPercent":null,"takeProfitPercent":null}],"kind":"composite","stopLossPercent":5,"takeProfitPercent":10,"voteMethod":"weighted","weights":[0.1,0.9]}';
+
     for (const weights of [
       [0.1, 0.9],
       [0.01, 0.09],
@@ -143,11 +151,13 @@ describe('Indexed Search space', () => {
     const input = tiny();
     const space = createSearchSpace(input, 'random');
     const firstBlock = input.blocks[0];
+
     if (firstBlock?.kind !== 'ma_crossover') throw new Error('The test requires an MA grid.');
     firstBlock.parameters.fastPeriod.push(15);
     firstBlock.parameters.slowPeriod[0] = 200;
     input.blocks.pop();
     const definition = space.at(0n);
+
     if (definition.kind !== 'ma_crossover') throw new Error('The test requires MA.');
     definition.fastPeriod = 999;
     expect({ size: space.size }).toEqual({ size: 12n });
@@ -156,6 +166,7 @@ describe('Indexed Search space', () => {
   it('indexes a large domain without enumerating candidate products', () => {
     const input = createDefaultSearchConfiguration(0).space;
     const numbers = (start: number) => Array.from({ length: 20 }, (_, index) => start + index);
+
     input.blocks = [
       {
         kind: 'ma_crossover',
@@ -188,6 +199,7 @@ describe('Indexed Search space', () => {
       },
     ];
     const space = createSearchSpace(input, 'domain_guided');
+
     expect({ size: space.size }).toEqual({ size: 697077760000000n });
     expect({ excluded: space.excludedCount }).toEqual({ excluded: 0n });
     expect({ warmup: space.requiredWarmupBars }).toEqual({ warmup: 40 });

@@ -9,6 +9,7 @@ const runsLast = (spec: TestSpecification) => spec.moduleId.endsWith('token-entr
 class AuthTestSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]) {
     const sorted = await super.sort(files);
+
     return [
       ...sorted.filter(runsFirst),
       ...sorted.filter((spec) => !runsFirst(spec) && !runsLast(spec)),

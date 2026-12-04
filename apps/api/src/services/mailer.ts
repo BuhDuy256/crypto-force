@@ -29,9 +29,11 @@ export function createMailer(config: MailerConfig, logger: Logger): Mailer {
 
   if (resendApiKey && from) {
     const resend = new Resend(resendApiKey);
+
     return {
       async send(message) {
         const { error } = await resend.emails.send({ from, ...message });
+
         if (error) {
           logger.error({ err: error, subject: message.subject }, 'Failed to send email');
           throw new Error(`Resend rejected the email: ${error.message}`);
@@ -45,11 +47,13 @@ export function createMailer(config: MailerConfig, logger: Logger): Mailer {
   }
 
   logger.warn('RESEND_API_KEY is not set; emails are printed to the console.');
+
   return {
     send(message) {
       console.info(
         `\n--- Email (not sent) ---\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n------------------------\n`,
       );
+
       return Promise.resolve();
     },
   };

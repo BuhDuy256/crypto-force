@@ -149,59 +149,76 @@ type Row = Record<string, unknown>;
 
 function textOf(row: Row, column: string): string {
   const value = row[column];
+
   if (typeof value !== 'string') throw new Error(`The Search ledger column ${column} is not text.`);
+
   return value;
 }
 
 function optionalTextOf(row: Row, column: string): string | null {
   const value = row[column];
+
   if (value === null || value === undefined) return null;
+
   if (typeof value !== 'string') throw new Error(`The Search ledger column ${column} is not text.`);
+
   return value;
 }
 
 function numericOf(value: unknown): number {
   const result =
     typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
+
   if (!Number.isFinite(result)) {
     throw new Error('The Search ledger numeric value is not a finite number.');
   }
+
   return result;
 }
 
 function optionalNumericOf(value: unknown): number | null {
   if (value === null || value === undefined) return null;
+
   return numericOf(value);
 }
 
 function countOf(row: Row, column: string): number {
   const result = numericOf(row[column]);
+
   if (!Number.isSafeInteger(result)) {
     throw new Error(`The Search ledger column ${column} is not an integer count.`);
   }
+
   return result;
 }
 
 function bigintOf(value: unknown): bigint {
   if (typeof value === 'bigint') return value;
+
   if (typeof value === 'string' && /^\d+$/.test(value)) return BigInt(value);
+
   if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
   throw new Error('The Search ledger counter is not a nonnegative integer.');
 }
 
 function dateOf(row: Row, column: string): Date {
   const value = row[column];
+
   if (!(value instanceof Date))
     throw new Error(`The Search ledger column ${column} is not a timestamp.`);
+
   return value;
 }
 
 function optionalDateOf(row: Row, column: string): Date | null {
   const value = row[column];
+
   if (value === null || value === undefined) return null;
+
   if (!(value instanceof Date)) {
     throw new Error(`The Search ledger column ${column} is not a timestamp.`);
   }
+
   return value;
 }
 
@@ -210,9 +227,11 @@ function nodeMajorOf(manifest: unknown): number {
     throw new Error('The snapshot build manifest is not an object.');
   }
   const value = (manifest as Row).nodeMajor;
+
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
     throw new Error('The snapshot build manifest has no Node major.');
   }
+
   return value;
 }
 
@@ -240,6 +259,7 @@ function loopStateOf(row: Row, now: Date): SearchLoopState {
 
 function loopContextOf(configuration: SearchConfiguration, domainSize: string): SearchLoopContext {
   if (!/^\d+$/.test(domainSize)) throw new Error('The snapshot domain size is not an integer.');
+
   return { stopConditions: configuration.stopConditions, domainSize: BigInt(domainSize) };
 }
 
@@ -247,6 +267,7 @@ function configurationOf(value: unknown): SearchConfiguration {
   if (typeof value !== 'object' || value === null) {
     throw new Error('The snapshot configuration is not an object.');
   }
+
   return value as SearchConfiguration;
 }
 
@@ -256,10 +277,13 @@ function isRunning(status: SearchStatus): boolean {
 
 async function inTransaction<T>(pool: Pool, run: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
+
   try {
     await client.query('BEGIN');
     const result = await run(client);
+
     await client.query('COMMIT');
+
     return result;
   } catch (error) {
     await client.query('ROLLBACK');
@@ -272,7 +296,9 @@ async function inTransaction<T>(pool: Pool, run: (client: PoolClient) => Promise
 async function databaseNow(client: PoolClient): Promise<Date> {
   const result = await client.query<{ now: Date }>('SELECT statement_timestamp() AS now');
   const row = result.rows[0];
+
   if (!row) throw new Error('The database did not return a timestamp.');
+
   return row.now;
 }
 
@@ -288,6 +314,7 @@ async function lockSession(client: PoolClient, sessionId: string): Promise<Row |
   const result = await client.query<Row>('SELECT * FROM search_sessions WHERE id = $1 FOR UPDATE', [
     sessionId,
   ]);
+
   return result.rows[0] ?? null;
 }
 
@@ -296,6 +323,7 @@ async function lockCandidate(client: PoolClient, candidateId: string): Promise<R
     'SELECT * FROM search_candidates WHERE id = $1 FOR UPDATE',
     [candidateId],
   );
+
   return result.rows[0] ?? null;
 }
 
@@ -304,6 +332,7 @@ async function lockAttempt(client: PoolClient, attemptToken: string): Promise<Ro
     'SELECT * FROM search_attempts WHERE attempt_token = $1 FOR UPDATE',
     [attemptToken],
   );
+
   return result.rows[0] ?? null;
 }
 
@@ -318,7 +347,9 @@ async function attemptContext(
     [attemptToken],
   );
   const row = result.rows[0];
+
   if (!row) return null;
+
   return { sessionId: textOf(row, 'session_id'), candidateId: textOf(row, 'candidate_id') };
 }
 
@@ -331,6 +362,7 @@ async function loadSnapshot(
     `SELECT * FROM search_snapshots WHERE id = $1${lock ? ' FOR UPDATE' : ''}`,
     [snapshotId],
   );
+
   return result.rows[0] ?? null;
 }
 
@@ -416,6 +448,7 @@ function successMetricsFrom(value: unknown): {
     profitFactor: optionalNumericOf(row.profitFactor),
     sharpeRatio: optionalNumericOf(row.sharpeRatio),
   };
+
   return { score: metrics.score, totalTrades: metrics.totalTrades, metrics };
 }
 
@@ -425,21 +458,26 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
       return inTransaction(pool, async (client) => {
         await lockUserForSession(client, sessionId);
         const session = await lockSession(client, sessionId);
+
         if (!session) return { kind: 'ended' } as const;
         const status = searchStatusSchema.parse(session.status);
+
         if (!isRunning(status)) return { kind: 'ended' } as const;
         const leaseUntil = optionalDateOf(session, 'lease_until');
         const now = await databaseNow(client);
+
         if (leaseUntil !== null && leaseUntil.getTime() > now.getTime()) {
           return { kind: 'held' } as const;
         }
         const coordinatorEpoch = bigintOf(session.coordinator_epoch) + 1n;
+
         await client.query(
           `UPDATE search_sessions SET coordinator_epoch = $2::bigint, coordinator_id = $3,
              lease_until = statement_timestamp() + interval '30 seconds'
            WHERE id = $1`,
           [sessionId, String(coordinatorEpoch), coordinatorId],
         );
+
         return { kind: 'acquired', coordinatorEpoch } as const;
       });
     },
@@ -448,15 +486,20 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
       return inTransaction(pool, async (client) => {
         await lockUserForSession(client, sessionId);
         const session = await lockSession(client, sessionId);
+
         if (!session) return 'lost';
+
         if (!isRunning(searchStatusSchema.parse(session.status))) return 'lost';
+
         if (optionalTextOf(session, 'coordinator_id') !== coordinatorId) return 'lost';
+
         if (bigintOf(session.coordinator_epoch) !== coordinatorEpoch) return 'lost';
         await client.query(
           `UPDATE search_sessions SET lease_until = statement_timestamp() + interval '30 seconds'
            WHERE id = $1`,
           [sessionId],
         );
+
         return 'renewed';
       });
     },
@@ -475,7 +518,9 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
         [sessionId],
       );
       const row = result.rows[0];
+
       if (!row) return null;
+
       return {
         sessionId: textOf(row, 'id'),
         userId: textOf(row, 'user_id'),
@@ -503,12 +548,17 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
       return inTransaction(pool, async (client) => {
         await lockUserForSession(client, sessionId);
         const session = await lockSession(client, sessionId);
+
         if (!session) return 'fenced';
+
         if (bigintOf(session.coordinator_epoch) !== coordinatorEpoch) return 'fenced';
+
         if (!isRunning(searchStatusSchema.parse(session.status))) return 'fenced';
         const snapshotId = textOf(session, 'snapshot_id');
         const stored = await loadSnapshot(client, snapshotId, true);
+
         if (!stored || stored.input_state !== 'loading') return 'fenced';
+
         for (const chunk of snapshot.chunks) {
           await client.query(
             `INSERT INTO search_candle_chunks
@@ -537,6 +587,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
            WHERE id = $1`,
           [sessionId],
         );
+
         return 'published';
       });
     },
@@ -545,14 +596,17 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
       return inTransaction(pool, async (client) => {
         await lockUserForSession(client, sessionId);
         const session = await lockSession(client, sessionId);
+
         if (!session || bigintOf(session.coordinator_epoch) !== coordinatorEpoch) {
           return 'fenced';
         }
         const status = searchStatusSchema.parse(session.status);
+
         if (status !== 'running' && status !== 'pausing' && status !== 'paused') {
           return 'fenced';
         }
         await finishSession(client, sessionId, 'failed', [], failureCode);
+
         return 'failed';
       });
     },
@@ -561,29 +615,38 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
       return inTransaction(pool, async (client) => {
         await lockUserForSession(client, sessionId);
         const session = await lockSession(client, sessionId);
+
         if (!session) return { kind: 'fenced' } as const;
+
         if (bigintOf(session.coordinator_epoch) !== coordinatorEpoch) {
           return { kind: 'fenced' } as const;
         }
+
         if (searchStatusSchema.parse(session.status) !== 'running') {
           return { kind: 'fenced' } as const;
         }
         const emitted = countOf(session, 'emitted_count');
+
         if (candidate.sequence <= emitted) {
           const stored = await client.query<Row>(
             'SELECT identity FROM search_candidates WHERE session_id = $1 AND sequence = $2',
             [sessionId, candidate.sequence],
           );
+
           if (stored.rows[0]?.identity === candidate.identity) return { kind: 'replayed' } as const;
           await finishSession(client, sessionId, 'failed', [], 'REPLAY_MISMATCH');
+
           return { kind: 'mismatch' } as const;
         }
+
         if (candidate.sequence > emitted + 1) {
           throw new Error('Search admission sequence gap.');
         }
 
         const snapshot = await loadSnapshot(client, textOf(session, 'snapshot_id'), false);
+
         if (!snapshot) throw new Error('The Search snapshot is missing.');
+
         if (snapshot.input_state !== 'ready') {
           return { kind: 'rejected', reason: 'input_not_ready' } as const;
         }
@@ -591,10 +654,12 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
         const context = loopContextOf(configuration, textOf(snapshot, 'domain_size'));
         const now = await databaseNow(client);
         const decision = decideAdmission(loopStateOf(session, now), context);
+
         if (!decision.admit) return { kind: 'rejected', reason: decision.reason } as const;
 
         const candidateId = randomUUID();
         const attemptToken = randomUUID();
+
         await client.query(
           `INSERT INTO search_candidates
              (id, user_id, session_id, sequence, round_number, identity, identity_digest,
@@ -623,6 +688,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
            VALUES ($1, $2, 1, 'evaluate', $3, 'pending') RETURNING id`,
           [sessionId, candidateId, `evaluate:${candidateId}:1`],
         );
+
         await client.query(
           `UPDATE search_sessions SET emitted_count = $2, reserved_count = $3, round_number = $4,
              round_admitted = $5, event_revision = event_revision + 1
@@ -635,6 +701,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
             decision.state.roundAdmitted,
           ],
         );
+
         return {
           kind: 'admitted',
           candidateId,
@@ -647,22 +714,29 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
     async startAttempt({ attemptToken, coordinatorEpoch }) {
       return inTransaction(pool, async (client) => {
         const context = await attemptContext(client, attemptToken);
+
         if (!context) return { kind: 'fenced' } as const;
         await lockUserForSession(client, context.sessionId);
         const session = await lockSession(client, context.sessionId);
+
         if (!session) return { kind: 'fenced' } as const;
         const candidate = await lockCandidate(client, context.candidateId);
+
         if (!candidate) return { kind: 'fenced' } as const;
         const attempt = await lockAttempt(client, attemptToken);
+
         if (!attempt) return { kind: 'fenced' } as const;
 
         if (optionalTextOf(attempt, 'state') !== 'pending') return { kind: 'fenced' } as const;
+
         if (bigintOf(attempt.coordinator_epoch) !== coordinatorEpoch) {
           return { kind: 'fenced' } as const;
         }
+
         if (!isRunning(searchStatusSchema.parse(session.status))) {
           return { kind: 'fenced' } as const;
         }
+
         if (bigintOf(session.coordinator_epoch) !== coordinatorEpoch) {
           return { kind: 'fenced' } as const;
         }
@@ -675,6 +749,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
           [context.candidateId, countOf(attempt, 'attempt_no'), SEARCH_CANDIDATE_TIMEOUT_MS],
         );
         const attemptRow = started.rows[0];
+
         if (!attemptRow) throw new Error('The Search attempt did not start.');
         await client.query(
           `UPDATE search_sessions SET activity = NULL, event_revision = event_revision + 1
@@ -682,6 +757,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
           [context.sessionId],
         );
         const snapshot = await loadSnapshot(client, textOf(session, 'snapshot_id'), false);
+
         if (!snapshot) throw new Error('The Search snapshot is missing.');
 
         return {
@@ -705,19 +781,27 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
     async recordCompletion({ attemptToken, coordinatorEpoch, outcome }) {
       return inTransaction(pool, async (client) => {
         const context = await attemptContext(client, attemptToken);
+
         if (!context) return 'fenced';
         await lockUserForSession(client, context.sessionId);
         const session = await lockSession(client, context.sessionId);
+
         if (!session) return 'fenced';
         const candidate = await lockCandidate(client, context.candidateId);
+
         if (!candidate) return 'fenced';
         const attempt = await lockAttempt(client, attemptToken);
+
         if (!attempt) return 'fenced';
 
         if (optionalTextOf(attempt, 'state') === 'completed') return 'duplicate';
+
         if (optionalTextOf(attempt, 'state') !== 'running') return 'fenced';
+
         if (optionalTextOf(candidate, 'state') !== 'pending') return 'fenced';
+
         if (bigintOf(attempt.coordinator_epoch) !== coordinatorEpoch) return 'fenced';
+
         if (bigintOf(session.coordinator_epoch) !== coordinatorEpoch) return 'fenced';
 
         const candidateId = context.candidateId;
@@ -734,6 +818,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
             ...(metrics.profitFactor === null ? [] : [metrics.profitFactor]),
             ...(metrics.sharpeRatio === null ? [] : [metrics.sharpeRatio]),
           ].every(Number.isFinite);
+
           if (!finite || !Number.isSafeInteger(metrics.totalTrades)) {
             await client.query(
               `UPDATE search_attempts SET state = 'completed', completed_at = statement_timestamp(),
@@ -751,6 +836,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
                  failure_reason = $3 WHERE id = $1`,
               [candidateId, 'INVALID_METRICS', 'The engine returned non-finite metrics.'],
             );
+
             return 'recorded';
           }
           await client.query(
@@ -762,10 +848,12 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
           await client.query("UPDATE search_candidates SET state = 'completed' WHERE id = $1", [
             candidateId,
           ]);
+
           return 'recorded';
         }
 
         const retry = decideCandidateRetry(attemptNo, outcome.failure);
+
         if (retry.retry) {
           await client.query(
             `UPDATE search_attempts SET state = 'completed', completed_at = statement_timestamp(),
@@ -775,6 +863,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
              WHERE candidate_id = $1 AND attempt_no = $2`,
             [candidateId, attemptNo, outcome.code, retry.delayMs, outcome.message],
           );
+
           return 'recorded';
         }
         await client.query(
@@ -788,6 +877,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
            WHERE id = $1`,
           [candidateId, outcome.code, outcome.message],
         );
+
         return 'recorded';
       });
     },
@@ -796,13 +886,16 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
       return inTransaction(pool, async (client) => {
         await lockUserForSession(client, sessionId);
         const session = await lockSession(client, sessionId);
+
         if (!session || bigintOf(session.coordinator_epoch) !== coordinatorEpoch) {
           return { applied: 0, transition: { kind: 'fenced' as const } };
         }
+
         if (!isRunning(searchStatusSchema.parse(session.status))) {
           return { applied: 0, transition: { kind: 'fenced' as const } };
         }
         const snapshot = await loadSnapshot(client, textOf(session, 'snapshot_id'), false);
+
         if (!snapshot) throw new Error('The Search snapshot is missing.');
         const configuration = configurationOf(snapshot.configuration_json);
         const context = loopContextOf(configuration, textOf(snapshot, 'domain_size'));
@@ -820,6 +913,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
             [sessionId, state.acceptedSequence + 1],
           );
           const candidate = candidateResult.rows[0];
+
           if (!candidate) break;
           const candidateId = textOf(candidate, 'id');
           const attemptResult = await client.query<Row>(
@@ -830,6 +924,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
             [candidateId],
           );
           const attempt = attemptResult.rows[0];
+
           if (!attempt) throw new Error('A completed Search candidate has no completed attempt.');
           const attemptNo = countOf(attempt, 'attempt_no');
 
@@ -840,6 +935,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
               { kind: 'success', score: success.score, totalTrades: success.totalTrades },
               context,
             );
+
             if (result.applied) {
               await updateCandidateSuccess(client, candidateId, attemptNo, success.metrics);
               state = result.state;
@@ -849,6 +945,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
             transition = result.transition;
           } else {
             const result = applyAcceptance(state, { kind: 'failure' }, context);
+
             if (result.applied) {
               await updateCandidateFailure(
                 client,
@@ -862,6 +959,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
             }
             transition = result.transition;
           }
+
           if (transition.kind !== 'continue') break;
         }
 
@@ -892,11 +990,13 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
             ],
           );
         }
+
         if (transition.kind === 'completed') {
           await finishSession(client, sessionId, 'completed', transition.reasons, null);
         } else if (transition.kind === 'failed') {
           await finishSession(client, sessionId, 'failed', [], 'CANDIDATE_FAILURE_STREAK');
         }
+
         return { applied, transition };
       });
     },
@@ -905,12 +1005,15 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
       return inTransaction(pool, async (client) => {
         await lockUserForSession(client, sessionId);
         const session = await lockSession(client, sessionId);
+
         if (!session || bigintOf(session.coordinator_epoch) !== coordinatorEpoch) {
           return 'fenced';
         }
         const status = searchStatusSchema.parse(session.status);
+
         if (status !== 'running' && status !== 'pausing' && status !== 'paused') return 'fenced';
         const snapshot = await loadSnapshot(client, textOf(session, 'snapshot_id'), false);
+
         if (!snapshot) throw new Error('The Search snapshot is missing.');
         const configuration = configurationOf(snapshot.configuration_json);
         const context = loopContextOf(configuration, textOf(snapshot, 'domain_size'));
@@ -918,11 +1021,15 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
         const state = loopStateOf(session, now);
 
         const reasons = collectStopReasons(state, context);
+
         if (reasons.length > 0) {
           await finishSession(client, sessionId, 'completed', reasons, null);
+
           return 'completed';
         }
+
         if (status === 'paused') return 'paused';
+
         if (status === 'running') return 'running';
 
         const unfinished = await client.query<{ count: string }>(
@@ -934,9 +1041,12 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
           inputLoading,
           unfinished: Number(unfinished.rows[0]?.count ?? '0'),
         });
+
         if (decision.kind === 'wait') return 'pausing';
+
         if (decision.kind === 'completed') {
           await finishSession(client, sessionId, 'completed', decision.reasons, null);
+
           return 'completed';
         }
         await client.query(
@@ -951,6 +1061,7 @@ export function createWorkerSearchRepository(pool: Pool): WorkerSearchRepository
            WHERE id = $1`,
           [sessionId, SEARCH_PAUSED_TTL_MS],
         );
+
         return 'paused';
       });
     },

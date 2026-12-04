@@ -41,6 +41,7 @@ afterAll(async () => {
 
 function createClock(start = '2026-01-01T00:00:00.000Z') {
   let current = new Date(start);
+
   return {
     now: () => new Date(current),
     advance(milliseconds: number) {
@@ -51,13 +52,16 @@ function createClock(start = '2026-01-01T00:00:00.000Z') {
 
 function setup(start?: string) {
   const clock = createClock(start);
+
   return { clock, repo: createStrategyRepository(db, { now: clock.now }) };
 }
 
 async function createUser(): Promise<string> {
   const id = `strategy-repository-${randomUUID()}`;
+
   await db.insert(user).values({ id, name: 'Strategy Repository', email: `${id}@example.com` });
   userIds.push(id);
+
   return id;
 }
 
@@ -100,6 +104,7 @@ async function countVersionRows(strategyId: string): Promise<number> {
     .select({ value: count() })
     .from(strategyVersions)
     .where(eq(strategyVersions.strategyId, strategyId));
+
   return row?.value ?? -1;
 }
 
@@ -108,6 +113,7 @@ async function countActive(userId: string): Promise<number> {
     .select({ value: count() })
     .from(strategies)
     .where(and(eq(strategies.userId, userId), isNull(strategies.deletedAt)));
+
   return row?.value ?? -1;
 }
 
@@ -128,6 +134,7 @@ async function seedActiveStrategies(userId: string, amount: number): Promise<voi
     tags: [],
     currentVersion: '1.0.0',
   }));
+
   await db.insert(strategies).values(rows);
 }
 
@@ -138,16 +145,21 @@ async function seedActiveStrategies(userId: string, amount: number): Promise<voi
  */
 async function expectWaitsForUserLock<T>(userId: string, operation: () => Promise<T>): Promise<T> {
   const client = new pg.Client({ connectionString: getTestDatabaseUrl().testUrl });
+
   await client.connect();
+
   try {
     const pidResult = await client.query<{ pid: number }>('select pg_backend_pid() as pid');
     const pid = pidResult.rows[0]?.pid;
+
     if (pid === undefined) throw new Error('PostgreSQL returned no backend pid.');
     await client.query('select pg_advisory_lock(hashtext($1))', [userId]);
 
     const pending = operation();
+
     // Keep an early failure from becoming an unhandled rejection while the poll waits.
     pending.catch(() => undefined);
+
     try {
       await expect
         .poll(
@@ -166,6 +178,7 @@ async function expectWaitsForUserLock<T>(userId: string, operation: () => Promis
                and held.pid = $1`,
               [pid],
             );
+
             return result.rows[0]?.count ?? 0;
           },
           { timeout: 2_000, interval: 25 },
@@ -183,6 +196,7 @@ async function expectWaitsForUserLock<T>(userId: string, operation: () => Promis
 
 function rejectionCode(result: PromiseSettledResult<unknown>): string | undefined {
   if (result.status !== 'rejected') return undefined;
+
   return result.reason instanceof StrategyRepositoryError ? result.reason.code : undefined;
 }
 
@@ -192,6 +206,7 @@ describe('versioned saves and renames', () => {
     const userId = await createUser();
 
     const created = await repo.createWithLimitLock(userId, createInput());
+
     expect(created.currentVersion).toBe('1.0.0');
     expect(created.revision).toBe(1);
     expect(await countVersionRows(created.id)).toBe(1);
@@ -202,6 +217,7 @@ describe('versioned saves and renames', () => {
       rules: ['Entry: RSI below 25', 'Exit: RSI above 75'],
       expectedRevision: 1,
     });
+
     expect(updated.currentVersion).toBe('1.0.1');
     expect(updated.revision).toBe(2);
     expect(updated.rules).toEqual(['Entry: RSI below 25', 'Exit: RSI above 75']);
@@ -209,12 +225,14 @@ describe('versioned saves and renames', () => {
 
     clock.advance(1_000);
     const renamed = await repo.renameWithOptimisticLock(userId, created.id, 'Momentum Reversal', 2);
+
     expect(renamed.name).toBe('Momentum Reversal');
     expect(renamed.currentVersion).toBe('1.0.1');
     expect(renamed.revision).toBe(3);
     expect(await countVersionRows(created.id)).toBe(2);
 
     const stored = await repo.findByIdForUser(userId, created.id);
+
     expect(stored?.name).toBe('Momentum Reversal');
     expect(stored?.rules).toEqual(['Entry: RSI below 25', 'Exit: RSI above 75']);
   });
@@ -224,11 +242,13 @@ describe('versioned saves and renames', () => {
     const userId = await createUser();
 
     const first = await repo.createWithLimitLock(userId, createInput({ name: 'Alpha' }));
+
     await expect(
       repo.createWithLimitLock(userId, createInput({ name: 'alpha' })),
     ).rejects.toMatchObject({ code: 'STRATEGY_NAME_TAKEN' });
 
     const second = await repo.createWithLimitLock(userId, createInput({ name: 'Beta' }));
+
     await expect(
       repo.updateVersionWithOptimisticLock(userId, second.id, {
         ...updateInput({ name: 'ALPHA' }),
@@ -237,9 +257,11 @@ describe('versioned saves and renames', () => {
     ).rejects.toMatchObject({ code: 'STRATEGY_NAME_TAKEN' });
 
     const stored = await repo.findByIdForUser(userId, first.id);
+
     expect(stored?.name).toBe('Alpha');
 
     const unchanged = await repo.findByIdForUser(userId, second.id);
+
     expect(unchanged?.name).toBe('Beta');
     expect(unchanged?.revision).toBe(1);
     expect(await countVersionRows(second.id)).toBe(1);
@@ -259,6 +281,7 @@ describe('versioned saves and renames', () => {
     });
 
     const stored = await repo.findByIdForUser(userId, alpha.id);
+
     expect(stored?.name).toBe('Alpha');
     expect(stored?.revision).toBe(1);
     expect(stored?.currentVersion).toBe('1.0.0');
@@ -292,6 +315,7 @@ describe('optimistic locking', () => {
     ]);
 
     const stored = await repo.findByIdForUser(userId, created.id);
+
     expect(stored?.revision).toBe(2);
     expect(stored?.currentVersion).toBe('1.0.1');
     expect(await countVersionRows(created.id)).toBe(2);
@@ -302,6 +326,7 @@ describe('library capacity', () => {
   it('keeps 200 active items when eight creates race at 199', async () => {
     const { repo } = setup();
     const userId = await createUser();
+
     await seedActiveStrategies(userId, 199);
 
     const results = await Promise.allSettled(
@@ -314,6 +339,7 @@ describe('library capacity', () => {
     const rejected = results
       .map(rejectionCode)
       .filter((code): code is string => code !== undefined);
+
     expect(rejected).toHaveLength(7);
     expect(new Set(rejected)).toEqual(new Set(['LIBRARY_LIMIT_REACHED']));
     expect(await countActive(userId)).toBe(200);
@@ -322,12 +348,15 @@ describe('library capacity', () => {
   it('frees a capacity slot when an item is soft-deleted', async () => {
     const { repo } = setup();
     const userId = await createUser();
+
     await seedActiveStrategies(userId, 199);
     const last = await repo.createWithLimitLock(userId, createInput({ name: 'Last Slot' }));
+
     expect(await countActive(userId)).toBe(200);
 
     await repo.softDelete(userId, last.id);
     const replacement = await repo.createWithLimitLock(userId, createInput({ name: 'Freed Slot' }));
+
     expect(replacement.name).toBe('Freed Slot');
     expect(await countActive(userId)).toBe(200);
   });
@@ -336,6 +365,7 @@ describe('library capacity', () => {
     const { repo } = setup();
     const userId = await createUser();
     const item = await repo.createWithLimitLock(userId, createInput());
+
     await repo.softDelete(userId, item.id);
     await seedActiveStrategies(userId, 200);
 
@@ -349,6 +379,7 @@ describe('library capacity', () => {
   it('refuses a duplicate when the library is full', async () => {
     const { repo } = setup();
     const userId = await createUser();
+
     await seedActiveStrategies(userId, 199);
     const source = await repo.createWithLimitLock(userId, createInput({ name: 'Source' }));
 
@@ -366,17 +397,20 @@ describe('soft delete and restore', () => {
 
     const inside = await repo.createWithLimitLock(userId, createInput({ name: 'Inside Window' }));
     const deleted = await repo.softDelete(userId, inside.id);
+
     expect(deleted.deletedId).toBe(inside.id);
     expect(deleted.undoExpiresAt).toBe('2026-01-01T00:00:15.000Z');
     expect(await repo.findByIdForUser(userId, inside.id)).toBeNull();
 
     clock.advance(15_000);
     const restored = await repo.restoreWithinWindow(userId, inside.id);
+
     expect(restored.id).toBe(inside.id);
     expect(restored.currentVersion).toBe('1.0.0');
     expect(await repo.findByIdForUser(userId, inside.id)).not.toBeNull();
 
     const outside = await repo.createWithLimitLock(userId, createInput({ name: 'Outside Window' }));
+
     await repo.softDelete(userId, outside.id);
     clock.advance(15_001);
     await expect(repo.restoreWithinWindow(userId, outside.id)).rejects.toMatchObject({
@@ -389,6 +423,7 @@ describe('soft delete and restore', () => {
     const { repo } = setup();
     const userId = await createUser();
     const deleted = await repo.createWithLimitLock(userId, createInput({ name: 'Alpha' }));
+
     await repo.softDelete(userId, deleted.id);
     await repo.createWithLimitLock(userId, createInput({ name: 'Alpha' }));
 
@@ -402,8 +437,10 @@ describe('soft delete and restore', () => {
     const { clock, repo } = setup();
     const userId = await createUser();
     const older = await repo.createWithLimitLock(userId, createInput({ name: 'Older' }));
+
     clock.advance(1_000);
     const newer = await repo.createWithLimitLock(userId, createInput({ name: 'Newer' }));
+
     expect((await repo.listByUser(userId)).items.map((item) => item.name)).toEqual([
       'Newer',
       'Older',
@@ -434,6 +471,7 @@ describe('soft delete and restore', () => {
     const { repo } = setup();
     const userId = await createUser();
     const item = await repo.createWithLimitLock(userId, createInput({ name: 'Gone' }));
+
     await repo.softDelete(userId, item.id);
 
     await expect(
@@ -450,6 +488,7 @@ describe('soft delete and restore', () => {
     });
 
     const restored = await repo.restoreWithinWindow(userId, item.id);
+
     expect(restored.name).toBe('Gone');
     await expect(repo.restoreWithinWindow(userId, item.id)).rejects.toMatchObject({
       code: 'STRATEGY_NOT_FOUND',
@@ -461,13 +500,16 @@ describe('soft delete and restore', () => {
     const { clock, repo } = setup();
     const userId = await createUser();
     const older = await repo.createWithLimitLock(userId, createInput({ name: 'Older' }));
+
     await repo.softDelete(userId, older.id);
 
     clock.advance(60_000);
     const newer = await repo.createWithLimitLock(userId, createInput({ name: 'Newer' }));
+
     await repo.softDelete(userId, newer.id);
 
     const purged = await repo.purgeExpiredDeleted(new Date('2026-01-01T00:00:30.000Z'));
+
     expect(purged).toBe(1);
     expect(await countVersionRows(older.id)).toBe(0);
     expect(await countVersionRows(newer.id)).toBe(1);
@@ -482,9 +524,11 @@ describe('signal source', () => {
     const second = await repo.createWithLimitLock(userId, createInput({ name: 'Beta' }));
 
     const chosenFirst = await repo.setSignalSource(userId, first.id);
+
     expect(chosenFirst.isSignalSource).toBe(true);
 
     const chosenSecond = await repo.setSignalSource(userId, second.id);
+
     expect(chosenSecond.isSignalSource).toBe(true);
     expect((await repo.findByIdForUser(userId, first.id))?.isSignalSource).toBe(false);
     expect((await repo.findByIdForUser(userId, second.id))?.isSignalSource).toBe(true);
@@ -492,9 +536,11 @@ describe('signal source', () => {
     await repo.softDelete(userId, second.id);
     expect(await repo.findByIdForUser(userId, second.id)).toBeNull();
     const deletedRow = await readSignalSourceFlag(second.id);
+
     expect(deletedRow.rows[0]?.is_signal_source).toBe(false);
 
     const restoredSecond = await repo.restoreWithinWindow(userId, second.id);
+
     expect(restoredSecond.isSignalSource).toBe(false);
   });
 });
@@ -506,26 +552,31 @@ describe('advisory lock', () => {
     const first = await repo.createWithLimitLock(userId, createInput({ name: 'First' }));
     const second = await repo.createWithLimitLock(userId, createInput({ name: 'Second' }));
     const deleted = await repo.createWithLimitLock(userId, createInput({ name: 'Deleted' }));
+
     await repo.softDelete(userId, deleted.id);
 
     const created = await expectWaitsForUserLock(userId, () =>
       repo.createWithLimitLock(userId, createInput({ name: 'Locked Create' })),
     );
+
     expect(created.name).toBe('Locked Create');
 
     const copy = await expectWaitsForUserLock(userId, () =>
       repo.duplicateWithLimitLock(userId, first.id),
     );
+
     expect(copy.name).toBe('First (copy)');
 
     const restored = await expectWaitsForUserLock(userId, () =>
       repo.restoreWithinWindow(userId, deleted.id),
     );
+
     expect(restored.id).toBe(deleted.id);
 
     const chosen = await expectWaitsForUserLock(userId, () =>
       repo.setSignalSource(userId, second.id),
     );
+
     expect(chosen.isSignalSource).toBe(true);
   });
 });
@@ -557,6 +608,7 @@ describe('ownership isolation', () => {
     });
 
     const stored = await repo.findByIdForUser(ownerId, item.id);
+
     expect(stored?.name).toBe('Momentum Breakout');
 
     await repo.softDelete(ownerId, item.id);
@@ -576,6 +628,7 @@ describe('list filters and order', () => {
       userId,
       createInput({ name: 'Alpha Trend', tags: ['momentum'] }),
     );
+
     clock.advance(1_000);
     const second = await repo.createWithLimitLock(
       userId,
@@ -589,6 +642,7 @@ describe('list filters and order', () => {
         executableDefinition: null,
       }),
     );
+
     clock.advance(1_000);
     const third = await repo.createWithLimitLock(
       userId,
@@ -604,21 +658,26 @@ describe('list filters and order', () => {
     );
 
     const all = await repo.listByUser(userId);
+
     expect(all.items.map((item) => item.id)).toEqual([third.id, second.id, first.id]);
     expect(all.totalCount).toBe(3);
 
     const composites = await repo.listByUser(userId, { kind: 'composite' });
+
     expect(composites.items.map((item) => item.name)).toEqual(['Bollinger Reversion', 'MA + RSI']);
     expect(composites.totalCount).toBe(2);
 
     const byTag = await repo.listByUser(userId, { q: 'momentum' });
+
     expect(byTag.items.map((item) => item.name)).toEqual(['Alpha Trend']);
 
     const byName = await repo.listByUser(userId, { q: 'bollinger' });
+
     expect(byName.items.map((item) => item.name)).toEqual(['Bollinger Reversion']);
 
     await repo.softDelete(userId, second.id);
     const afterDelete = await repo.listByUser(userId);
+
     expect(afterDelete.items.map((item) => item.id)).toEqual([third.id, first.id]);
     expect(afterDelete.totalCount).toBe(2);
   });
@@ -626,15 +685,18 @@ describe('list filters and order', () => {
   it('matches the percent and underscore search characters literally', async () => {
     const { repo } = setup();
     const userId = await createUser();
+
     await repo.createWithLimitLock(userId, createInput({ name: 'Alpha 100%' }));
     await repo.createWithLimitLock(userId, createInput({ name: 'Alpha 1000' }));
     await repo.createWithLimitLock(userId, createInput({ name: 'A_B' }));
     await repo.createWithLimitLock(userId, createInput({ name: 'AXB' }));
 
     const percent = await repo.listByUser(userId, { q: '100%' });
+
     expect(percent.items.map((item) => item.name)).toEqual(['Alpha 100%']);
 
     const underscore = await repo.listByUser(userId, { q: 'A_B' });
+
     expect(underscore.items.map((item) => item.name)).toEqual(['A_B']);
   });
 });
@@ -647,6 +709,7 @@ describe('duplicate', () => {
       userId,
       createInput({ name: 'Momentum Breakout', tags: ['momentum', 'breakout'] }),
     );
+
     await repo.updateVersionWithOptimisticLock(userId, source.id, {
       ...updateInput(),
       tags: ['momentum', 'breakout'],
@@ -654,6 +717,7 @@ describe('duplicate', () => {
     });
 
     const firstCopy = await repo.duplicateWithLimitLock(userId, source.id);
+
     expect(firstCopy.name).toBe('Momentum Breakout (copy)');
     expect(firstCopy.currentVersion).toBe('1.0.0');
     expect(firstCopy.revision).toBe(1);
@@ -661,6 +725,7 @@ describe('duplicate', () => {
     expect(firstCopy.rules).toEqual(['Entry: RSI below 20', 'Exit: RSI above 80']);
 
     const secondCopy = await repo.duplicateWithLimitLock(userId, source.id);
+
     expect(secondCopy.name).toBe('Momentum Breakout (copy) 2');
     expect(secondCopy.currentVersion).toBe('1.0.0');
     expect(secondCopy.id).not.toBe(firstCopy.id);
@@ -671,10 +736,12 @@ describe('duplicate', () => {
     const userId = await createUser();
     const source = await repo.createWithLimitLock(userId, createInput({ name: 'Source' }));
     const firstCopy = await repo.duplicateWithLimitLock(userId, source.id);
+
     expect(firstCopy.name).toBe('Source (copy)');
 
     await repo.softDelete(userId, firstCopy.id);
     const secondCopy = await repo.duplicateWithLimitLock(userId, source.id);
+
     expect(secondCopy.name).toBe('Source (copy)');
     expect(secondCopy.id).not.toBe(firstCopy.id);
   });

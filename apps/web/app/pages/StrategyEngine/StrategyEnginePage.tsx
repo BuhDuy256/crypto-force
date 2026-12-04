@@ -109,16 +109,21 @@ function rulesForSave(preview: StrategyPreviewResponse, hasShort: boolean): stri
       .map((part) => part.trim())
       .filter((part) => part !== ''),
   );
+
   return preview.rules.filter((rule) => {
     const trimmed = rule.trim();
+
     return !shortParts.has(trimmed) && !trimmed.toUpperCase().startsWith('SHORT');
   });
 }
 
 function validationTitleForPath(path: readonly PropertyKey[]): string {
   const first = path[0];
+
   if (first === 'exitLong' || first === 'exitShort') return 'Exit rule';
+
   if (first === 'entryLong' || first === 'entryShort') return 'Entry rule';
+
   return 'Strategy definition';
 }
 
@@ -127,6 +132,7 @@ function parseDefinitionForSave(
   hasShort: boolean,
 ): { definition: ExecutableStrategyDefinition | null; issues: StrategyValidationCheck[] } {
   let parsedJson: unknown;
+
   try {
     parsedJson = JSON.parse(preview.definitionJson) as unknown;
   } catch {
@@ -143,6 +149,7 @@ function parseDefinitionForSave(
   }
 
   const initial = executableStrategyDefinitionSchema.safeParse(parsedJson);
+
   if (!initial.success) {
     return {
       definition: null,
@@ -168,6 +175,7 @@ function parseDefinitionForSave(
         : { ...definition, allowShort: hasShort };
 
   const reparsed = executableStrategyDefinitionSchema.safeParse(candidate);
+
   if (!reparsed.success) {
     return {
       definition: null,
@@ -178,6 +186,7 @@ function parseDefinitionForSave(
       })),
     };
   }
+
   return { definition: reparsed.data, issues: [] };
 }
 
@@ -193,16 +202,20 @@ function mergeValidationChecks(
   issues: readonly StrategyValidationCheck[],
 ): StrategyValidationCheck[] {
   if (preview === null) return [];
+
   if (preview.canSave === false || issues.length === 0) return preview.checks;
   const merged = [...preview.checks];
+
   for (const issue of issues) {
     const existingIndex = merged.findIndex((check) => check.title === issue.title);
+
     if (existingIndex >= 0) {
       merged[existingIndex] = issue;
     } else {
       merged.push(issue);
     }
   }
+
   return merged;
 }
 
@@ -211,11 +224,15 @@ function freeName(base: string, items: StrategyLibraryItem[], exceptId: string |
   const taken = new Set(
     items.filter((item) => item.id !== exceptId).map((item) => item.name.trim().toLowerCase()),
   );
+
   if (!taken.has(base.toLowerCase())) return base;
+
   for (let number = 2; number < 100; number += 1) {
     const candidate = `${base.slice(0, 60 - String(number).length - 1)} ${String(number)}`;
+
     if (!taken.has(candidate.toLowerCase())) return candidate;
   }
+
   return base;
 }
 
@@ -290,6 +307,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   const totalCount = listQuery.data?.totalCount ?? 0;
   const currentItem = editId === null ? null : (items.find((item) => item.id === editId) ?? null);
   const [editSnapshot, setEditSnapshot] = useState<StrategyLibraryItem | null>(currentItem);
+
   if (editSnapshot === null && currentItem !== null) setEditSnapshot(currentItem);
   const editItem = editSnapshot ?? currentItem;
 
@@ -301,6 +319,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   const [initialDraft] = useState<StrategyDraftSnapshot | null>(() => {
     if (initialLandingIdea !== null) return null;
     const draft = readStrategyDraft(window.localStorage, ownerId);
+
     return draft !== null && draft.editId === editId ? draft : null;
   });
   const [draftActive, setDraftActive] = useState(initialDraft !== null);
@@ -386,6 +405,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
 
   function handleClear(): void {
     const previousPrompt = form.prompt;
+
     if (fromLanding) {
       clearLandingIdea(window.localStorage);
       setFromLanding(false);
@@ -406,18 +426,22 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   function handlePreview(): void {
     if (form.inputMode === 'url') {
       const trimmedUrl = form.url.trim();
+
       if (!isValidStrategyUrl(trimmedUrl)) {
         setUrlError('Enter a full link starting with https://');
+
         return;
       }
     } else if (form.prompt.trim() === '') {
       toast.error('Describe the entry, exit and stop loss of your strategy.');
+
       return;
     }
 
     setUrlError(null);
     setPreviewError(null);
     const requestId = previewRequestId.current + 1;
+
     previewRequestId.current = requestId;
     const input =
       form.inputMode === 'prompt'
@@ -427,6 +451,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
     previewMutation.mutate(input, {
       onSuccess: (data) => {
         if (previewRequestId.current !== requestId) return;
+
         if (fromLanding) {
           clearLandingIdea(window.localStorage);
           setFromLanding(false);
@@ -435,6 +460,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
         setJustSaved(false);
         setFormOverride((current) => {
           const base = current ?? form;
+
           return {
             ...base,
             hasShort: data.hasShortExample,
@@ -468,6 +494,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   function handleStopEditing(): void {
     if (isStrategyDraftDirty(toDraftContent(form, editId), toDraftContent(baseline, editId))) {
       setStopEditOpen(true);
+
       return;
     }
     clearStrategyDraft(window.localStorage, ownerId);
@@ -482,26 +509,36 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
 
   async function handleSave(): Promise<void> {
     setNameTouched(true);
+
     if (trimmedName === '') {
       toast.error('Enter a strategy name.');
+
       return;
     }
+
     if (duplicateName) {
       toast.error('Your library already has that name. Enter another name.');
+
       return;
     }
+
     if (preview === null) {
       toast.error('Open a strategy preview before saving.');
+
       return;
     }
+
     if (!effectiveCanSave) {
       toast.error('Include entry and exit rules before saving.');
+
       return;
     }
 
     const executableDefinition = definitionForSave(preview, form.hasShort);
+
     if (executableDefinition === null) {
       toast.error('Include entry and exit rules before saving.');
+
       return;
     }
     const input = {
@@ -534,6 +571,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
       setFormOverride(formFromItem(saved));
       setPreviewState(undefined);
       setJustSaved(true);
+
       if (editItem === null) {
         setSearchParams({ edit: saved.id }, { replace: true });
       }

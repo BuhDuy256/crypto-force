@@ -29,18 +29,21 @@ const expectedRecords = Buffer.from(
     '0000019b77b66200405a000000000000405a4000000000004059c00000000000405a200000000000402c000000000000',
   'hex',
 );
+
 function codeOf(action: () => unknown) {
   try {
     action();
   } catch (error) {
     return error instanceof Error && 'code' in error ? error.code : 'OTHER';
   }
+
   return 'NONE';
 }
 
 describe('Candle snapshot codec', () => {
   it('writes the exact record layout in whole-record chunks', () => {
     const encoded = encodeCandleSnapshot(candles, 2);
+
     expect(encoded.chunks.map((chunk) => [chunk.chunkIndex, chunk.candleCount])).toEqual([
       [0, 2],
       [1, 2],
@@ -87,13 +90,16 @@ describe('Candle snapshot codec', () => {
   });
   it('decodes the encoded chunks to the same closed candles', () => {
     const encoded = encodeCandleSnapshot(candles, 2);
+
     expect(decodeCandleSnapshot(encoded.chunks, encoded.digest)).toEqual(candles);
   });
   it('rejects changed bytes, wrong order, a missing chunk, a partial record, and a wrong digest', () => {
     const encoded = encodeCandleSnapshot(candles, 2);
     const [first, second, third] = encoded.chunks;
+
     if (!first || !second || !third) throw new Error('The test needs three chunks.');
     const changed = Buffer.from(first.payload);
+
     changed.writeUInt8(changed.readUInt8(47) ^ 1, 47);
     expect(
       codeOf(() =>
@@ -105,6 +111,7 @@ describe('Candle snapshot codec', () => {
     );
     expect(codeOf(() => decodeCandleSnapshot([first, third], encoded.digest))).toBe('CHUNK_ORDER');
     const partial = first.payload.subarray(0, 40);
+
     expect(
       codeOf(() =>
         decodeCandleSnapshot(
@@ -235,9 +242,11 @@ describe('Candle snapshot boundaries', () => {
 describe('Candle snapshot decoded values', () => {
   it.each(['unsafe timestamp', 'non-finite price'])('rejects a signed record with %s', (fault) => {
     const payload = Buffer.from(goldenPayload);
+
     if (fault === 'unsafe timestamp') payload.writeBigInt64BE(9_007_199_254_740_993n);
     else payload.writeDoubleBE(Number.NaN, 8);
     const digest = sha256(Buffer.concat([Buffer.from('cf-search-candles-v1\0', 'utf8'), payload]));
+
     expect(
       codeOf(() =>
         decodeCandleSnapshot([{ chunkIndex: 0, payload, payloadDigest: sha256(payload) }], digest),

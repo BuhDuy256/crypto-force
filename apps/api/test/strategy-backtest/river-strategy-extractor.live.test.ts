@@ -76,6 +76,7 @@ function buildSyntheticCandles(count: number, stepMs: number): EngineCandle[] {
     const spread = 350 + (i % 5) * 90;
     const high = Math.max(open, close) + spread;
     const low = Math.max(1_000, Math.min(open, close) - spread);
+
     candles.push({
       openTime: startTime + i * stepMs,
       open,
@@ -105,6 +106,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
       }
     }
     const loadedKey = process.env.RIVER_API_KEY?.trim() ?? '';
+
     if (loadedKey === '') {
       throw new Error('RIVER_API_KEY is missing in environment and .env for live River AI tests.');
     }
@@ -139,9 +141,12 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
 
     expect(output.promptVersion).toBe('strategy-extract-v1');
     const definition = output.result.definition;
+
     expect(definition).not.toBeNull();
+
     if (definition === null) return;
     expect(definition.kind).toBe('rule_set');
+
     if (definition.kind === 'rule_set') {
       expect(definition.allowShort).toBe(false);
       expect(definition.stopLossPercent).toBe(2);
@@ -184,6 +189,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
     );
 
     const definition = output.result.definition;
+
     expect(definition).not.toBeNull();
     expect(['ma_crossover', 'rule_set']).toContain(definition?.kind);
     expect(definition?.stopLossPercent).toBe(3);
@@ -195,6 +201,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
 
     let caught: unknown;
     const startedAt = Date.now();
+
     try {
       await extractor.extract(
         {
@@ -216,6 +223,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
     );
 
     expect(caught).toBeInstanceOf(RiverExtractorError);
+
     if (caught instanceof RiverExtractorError) {
       expect(caught.code).toBe('PREVIEW_NO_STRATEGY');
     }
@@ -227,6 +235,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
     const startedAt = Date.now();
     let output: Awaited<ReturnType<typeof extractor.extract>> | undefined;
     let caught: unknown;
+
     try {
       output = await extractor.extract(
         {
@@ -241,6 +250,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
 
     if (caught !== undefined) {
       const outcome = caught instanceof RiverExtractorError ? caught.code : 'unexpected';
+
       console.info(
         JSON.stringify({
           liveTest: 'prompt-injection',
@@ -249,13 +259,16 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
         }),
       );
       expect(caught).toBeInstanceOf(RiverExtractorError);
+
       if (caught instanceof RiverExtractorError) {
         expect(caught.code).toBe('PREVIEW_NO_STRATEGY');
       }
+
       return;
     }
 
     expect(output).toBeDefined();
+
     if (output === undefined) return;
     const outcome = `extracted:${output.result.definition?.kind ?? 'null'}`;
 
@@ -273,6 +286,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
 
     expect(output.result.definition).not.toBeNull();
     const serialized = JSON.stringify(output.result.definition);
+
     expect(isValidExecutableDefinition(output.result.definition)).toBe(true);
     expect(SUPPORTED_DEFINITION_KINDS).toContain(output.result.definition?.kind);
     expect(serialized).not.toMatch(/macd|eval/i);

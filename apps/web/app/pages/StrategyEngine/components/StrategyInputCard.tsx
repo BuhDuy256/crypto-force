@@ -51,13 +51,17 @@ export function StrategyInputCard({
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
       selectTab(inputMode === 'prompt' ? 'url' : 'prompt');
+
       return;
     }
+
     if (event.key === 'Home') {
       event.preventDefault();
       selectTab('prompt');
+
       return;
     }
+
     if (event.key === 'End') {
       event.preventDefault();
       selectTab('url');

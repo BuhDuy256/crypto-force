@@ -52,6 +52,7 @@ function voteLabel(item: StrategyLibraryItem): string {
 
 function weightLabel(item: StrategyLibraryItem, index: number): string {
   if (item.voteMethod !== 'weighted') return 'weight equal';
+
   return `weight ${(item.weights?.[index] ?? 0).toFixed(2)}`;
 }
 
@@ -68,6 +69,7 @@ export function StrategyDetailDrawer({
   onClose,
 }: StrategyDetailDrawerProps) {
   const [pendingCopy, setPendingCopy] = useState<StrategyLibraryItem | null>(null);
+
   if (pendingCopy !== null && savedItem.id === pendingCopy.id) {
     setPendingCopy(null);
   }
@@ -107,22 +109,28 @@ export function StrategyDetailDrawer({
 
   async function saveRename(): Promise<void> {
     const name = renameValue.trim();
+
     if (name === '') {
       setRenameError('Enter a name.');
+
       return;
     }
     const duplicate = items.some(
       (entry) => entry.id !== item.id && entry.name.trim().toLowerCase() === name.toLowerCase(),
     );
+
     if (duplicate) {
       setRenameError(`Another item is already called “${name}”.`);
+
       return;
     }
+
     try {
       const renamed = await renameMutation.mutateAsync({
         id: item.id,
         input: { name, expectedRevision: renameRevision },
       });
+
       setRenaming(false);
       setRenameValue(renamed.name);
       setRenameError(null);
@@ -136,8 +144,10 @@ export function StrategyDetailDrawer({
     if (event.key === 'Enter') {
       event.preventDefault();
       void saveRename();
+
       return;
     }
+
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -148,6 +158,7 @@ export function StrategyDetailDrawer({
   async function handleDuplicate(): Promise<void> {
     try {
       const copy = await duplicateMutation.mutateAsync(item.id);
+
       setPendingCopy(copy);
       setRenameValue(copy.name);
       setRenameRevision(copy.revision);
@@ -162,8 +173,10 @@ export function StrategyDetailDrawer({
 
   async function handleDelete(): Promise<void> {
     const deleted = item;
+
     try {
       const deletion = await deleteMutation.mutateAsync(deleted.id);
+
       setDeleteDialogOpen(false);
       onClose();
       toast(`Deleted ${deleted.name}.`, {
@@ -176,6 +189,7 @@ export function StrategyDetailDrawer({
           onClick: () => {
             if (Date.now() >= Date.parse(deletion.undoExpiresAt)) {
               toast.error('The Undo period expired.');
+
               return;
             }
             restoreMutation.mutate(deleted.id, {

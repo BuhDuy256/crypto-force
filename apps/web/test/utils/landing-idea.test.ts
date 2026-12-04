@@ -9,6 +9,7 @@ import { clearLandingIdea, readLandingIdea, writeLandingIdea } from '~/utils/lan
 
 function createMemoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   const store = new Map<string, string>();
+
   return {
     getItem: (key) => store.get(key) ?? null,
     setItem: (key, value) => {

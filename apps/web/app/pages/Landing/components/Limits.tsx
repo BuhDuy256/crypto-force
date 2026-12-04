@@ -18,6 +18,7 @@ const limits = [
 
 export function Limits() {
   const signedIn = useIsSignedIn();
+
   return (
     <section id="limits" className="border-y bg-card">
       <div

@@ -20,7 +20,9 @@ export default async function setup() {
   const quotedName = `"${name.replaceAll('"', '""')}"`;
 
   const admin = new pg.Client({ connectionString: adminUrl });
+
   await admin.connect();
+
   try {
     await admin.query(`DROP DATABASE IF EXISTS ${quotedName} WITH (FORCE)`);
     await admin.query(`CREATE DATABASE ${quotedName}`);
@@ -29,6 +31,7 @@ export default async function setup() {
   }
 
   const pool = new pg.Pool({ connectionString: testUrl });
+
   try {
     await migrate(drizzle({ client: pool }), {
       migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)),

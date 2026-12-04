@@ -18,8 +18,10 @@ export function VerifyEmailPage({ email, next }: VerifyEmailPageProps) {
 
   const continueAfterConfirming = async () => {
     const session = await sessionCheck.mutateAsync().catch(() => null);
+
     if (session) {
       await navigate(destination, { replace: true });
+
       return;
     }
     // Confirmed on another device (or not yet): this browser has no session, so sign in here.

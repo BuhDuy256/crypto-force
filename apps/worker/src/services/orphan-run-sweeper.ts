@@ -23,6 +23,7 @@ export function createOrphanRunSweeper({
 }) {
   let timer: ReturnType<typeof setInterval> | undefined;
   let pending: Promise<number> | undefined;
+
   async function sweep(): Promise<number> {
     const current = now();
     const candidates = await repository.findOrphanedRunningRuns(
@@ -30,9 +31,12 @@ export function createOrphanRunSweeper({
       new Date(current.getTime() - maxRunMs),
     );
     let recovered = 0;
+
     for (const candidate of candidates) {
       const active = await hasActiveQueueJob(candidate.run.id);
+
       if (active && !candidate.heartbeatStale && !candidate.runtimeExceeded) continue;
+
       if (
         !(await repository.commitFailed(
           candidate.run.id,
@@ -49,6 +53,7 @@ export function createOrphanRunSweeper({
         continue;
       recovered += 1;
       const run = await repository.loadRun(candidate.run.id);
+
       if (run)
         await progressBus.publish({ type: 'failed', runId: run.id, userId: candidate.userId, run });
       logger.warn(
@@ -61,14 +66,18 @@ export function createOrphanRunSweeper({
         'Recovered an orphaned Backtest run.',
       );
     }
+
     return recovered;
   }
+
   function sweepOnce(): Promise<number> {
     pending ??= sweep().finally(() => {
       pending = undefined;
     });
+
     return pending;
   }
+
   return {
     sweepOnce,
     start() {

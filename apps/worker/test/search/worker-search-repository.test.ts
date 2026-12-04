@@ -33,6 +33,7 @@ interface SessionRow {
 
 let pool: pg.Pool;
 let repo: WorkerSearchRepository;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
   repo = createWorkerSearchRepository(pool);
@@ -67,36 +68,45 @@ const bad = {
   code: 'ENGINE_ERROR',
   message: 'The engine failed.',
 };
+
 type Stop = {
   candidates: number | null;
   timeMinutes: number | null;
   stagnantRounds: number | null;
 };
+
 async function leased(
   stopConditions: Stop = { candidates: 100, timeMinutes: null, stagnantRounds: null },
   inputState: 'ready' | 'loading' = 'ready',
 ) {
   const fixture = await insertSearchSession(pool, { stopConditions, inputState });
   const lease = await repo.acquireLease({ sessionId: fixture.sessionId, coordinatorId: 'c1' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
+
   return { ...fixture, epoch: lease.coordinatorEpoch };
 }
+
 async function admit(s: { sessionId: string; epoch: bigint }, sequence: number) {
   const result = await repo.admitCandidate({
     sessionId: s.sessionId,
     coordinatorEpoch: s.epoch,
     candidate: { sequence, identity: `id-${sequence}`, definition: rsi(sequence + 1) },
   });
+
   if (result.kind !== 'admitted') throw new Error(result.kind);
   await repo.startAttempt({ attemptToken: result.attemptToken, coordinatorEpoch: s.epoch });
+
   return result.attemptToken;
 }
+
 const row = async (id: string) =>
   (await pool.query<SessionRow>('SELECT * FROM search_sessions WHERE id = $1', [id])).rows[0];
 const count = async (sql: string, id: string) => (await pool.query(sql, [id])).rowCount;
 
 it('admits candidates in sequence and rejects an admission over the candidate budget', async () => {
   const s = await leased({ candidates: 2, timeMinutes: null, stagnantRounds: null });
+
   await admit(s, 1);
   await admit(s, 2);
   expect(
@@ -118,6 +128,7 @@ it('accepts completions only in sequence order and ignores a duplicate', async (
   const s = await leased();
   const first = await admit(s, 1);
   const second = await admit(s, 2);
+
   expect(
     await repo.recordCompletion({
       attemptToken: second,
@@ -144,6 +155,7 @@ it('accepts completions only in sequence order and ignores a duplicate', async (
 it('fences a completion of an older coordinator epoch', async () => {
   const s = await leased();
   const token = await admit(s, 1);
+
   await pool.query(
     "UPDATE search_sessions SET lease_until = statement_timestamp() - interval '1 second' WHERE id = $1",
     [s.sessionId],
@@ -158,6 +170,7 @@ it('fences a completion of an older coordinator epoch', async () => {
 });
 it('completes at the candidate limit with a 30-day retention', async () => {
   const s = await leased({ candidates: 1, timeMinutes: null, stagnantRounds: null });
+
   await repo.recordCompletion({
     attemptToken: await admit(s, 1),
     coordinatorEpoch: s.epoch,
@@ -168,15 +181,18 @@ it('completes at the candidate limit with a 30-day retention', async () => {
       .transition,
   ).toEqual({ kind: 'completed', reasons: ['candidates'] });
   const ended = await row(s.sessionId);
+
   if (!ended) throw new Error('The session row is missing.');
   expect(ended).toMatchObject({ status: 'completed', stop_reasons_json: ['candidates'] });
   expect(ended.expires_at.getTime() - ended.ended_at.getTime()).toBe(2_592_000_000);
 });
 it('fails on the failure streak and discards and fences the unapplied candidate', async () => {
   const s = await leased();
+
   await pool.query('UPDATE search_sessions SET failure_streak = 9 WHERE id = $1', [s.sessionId]);
   const first = await admit(s, 1);
   const second = await admit(s, 2);
+
   await repo.recordCompletion({ attemptToken: first, coordinatorEpoch: s.epoch, outcome: bad });
   expect(
     (await repo.applyAcceptedPrefix({ sessionId: s.sessionId, coordinatorEpoch: s.epoch }))
@@ -213,6 +229,7 @@ it('fails on the failure streak and discards and fences the unapplied candidate'
 });
 it('resets the infrastructure retry count after an accepted success', async () => {
   const s = await leased();
+
   await pool.query('UPDATE search_sessions SET infra_retry_count = 2 WHERE id = $1', [s.sessionId]);
   await repo.recordCompletion({
     attemptToken: await admit(s, 1),
@@ -235,6 +252,7 @@ it('publishes the input one time with the current epoch', async () => {
       isClosed: true,
     })),
   );
+
   expect(
     await repo.publishInput({
       sessionId: s.sessionId,
@@ -266,6 +284,7 @@ it('publishes the input one time with the current epoch', async () => {
 });
 it('pauses a draining session and expires the pause after seven days', async () => {
   const s = await leased();
+
   await pool.query("UPDATE search_sessions SET status = 'pausing' WHERE id = $1", [s.sessionId]);
   expect(
     await repo.settleSession({
@@ -275,6 +294,7 @@ it('pauses a draining session and expires the pause after seven days', async () 
     }),
   ).toBe('paused');
   const paused = await row(s.sessionId);
+
   if (!paused) throw new Error('The session row is missing.');
   expect(paused).toMatchObject({
     status: 'paused',

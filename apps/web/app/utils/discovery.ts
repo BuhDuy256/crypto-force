@@ -2,6 +2,7 @@ import { executableStrategyDefinitionSchema } from '@crypto-force/shared';
 import { z } from 'zod';
 
 const limit = (min: number, max: number) => z.number().int().min(min).max(max).nullable();
+
 export const discoveryConfigSchema = z
   .object({
     method: z.enum(['random', 'domain', 'genetic']),

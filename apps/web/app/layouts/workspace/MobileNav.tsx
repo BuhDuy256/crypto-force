@@ -57,6 +57,7 @@ export function MobileNav({ name, email, signingOut, onSignOut }: MobileNavProps
         <nav aria-label="Main" className="flex flex-col">
           {WORKSPACE_TABS.map(({ to, label }) => {
             const active = isTabActive(to, pathname);
+
             return (
               <Link
                 key={to}

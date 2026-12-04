@@ -21,7 +21,9 @@ it('rejects inconsistent prices, unordered times', () => {
     warmupCount: 0,
     dataTime: 1799971260000,
   };
+
   expect(candleHistorySchema.safeParse(history).success).toBe(true);
+
   for (const invalid of [
     { ...history, candles: [{ ...candle, high: 95 }] },
     { ...history, candles: [{ ...candle, low: 106 }] },

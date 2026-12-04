@@ -52,6 +52,7 @@ try {
 
 const boss = new PgBoss(env.DATABASE_URL);
 const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_MAX });
+
 pool.on('error', (error) => {
   logger.error({ err: error }, 'The worker database connection failed.');
 });
@@ -81,6 +82,7 @@ const sweeper = createOrphanRunSweeper({
   now: () => new Date(),
   async hasActiveQueueJob(runId) {
     const jobs = await boss.findJobs<BacktestJobPayload>(BACKTEST_QUEUE_NAME, { data: { runId } });
+
     return jobs.some(
       (job) => job.state === 'created' || job.state === 'retry' || job.state === 'active',
     );
@@ -99,6 +101,7 @@ await boss.work<BacktestJobPayload>(
   { localConcurrency: env.BACKTEST_WORKER_CONCURRENCY, pollingIntervalSeconds: 0.5 },
   async (jobs) => {
     candleSource.beginBurst();
+
     try {
       for (const job of jobs) await handlerForJob(job.id)(backtestJobPayloadSchema.parse(job.data));
     } finally {
@@ -118,6 +121,7 @@ const liveness = createProcessLiveness({
   stopSearchThreads: () => searchThreads.stopAll(),
   exit: (code) => process.exit(code),
 });
+
 await liveness.register();
 liveness.start();
 await registerWorkerSearchArtifact(pool, defaultSearchEngineArtifactPath());
@@ -128,6 +132,7 @@ const permits = createWorkerSearchPermitRepository(pool);
 const dispatch = createWorkerSearchDispatchRepository(pool);
 const searchBus = createWorkerSearchBus({ connectionString: env.DATABASE_URL, logger });
 const searchQueue = createPgBossSearchJobQueue({ boss });
+
 await searchQueue.start();
 const snapshotCandles = createSnapshotCandleCache({ pool });
 const coordinator = createSearchSessionCoordinator({
@@ -174,6 +179,7 @@ const evaluate = createSearchEvaluateHandler({
   logger,
 });
 const dispatcher = createSearchDispatcher({ pool, queue: searchQueue, bus: searchBus, logger });
+
 await boss.work(
   SEARCH_EVALUATE_QUEUE_NAME,
   { localConcurrency: env.SEARCH_WORKER_CONCURRENCY, pollingIntervalSeconds: 0.5 },
@@ -187,8 +193,10 @@ await boss.work(
   (jobs) => {
     for (const job of jobs) {
       const parsed = searchJobPayloadSchema.safeParse(job.data);
+
       if (parsed.success && parsed.data.kind === 'coordinate') manager.wake(parsed.data.sessionId);
     }
+
     return Promise.resolve();
   },
 );
@@ -197,11 +205,13 @@ manager.start();
 logger.info({ processIncarnation: liveness.processIncarnation }, 'The Search worker started.');
 
 let shuttingDown = false;
+
 async function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'Shutting down worker');
   let failed = false;
+
   for (const close of [
     () => manager.stop(),
     () => dispatcher.stop(),

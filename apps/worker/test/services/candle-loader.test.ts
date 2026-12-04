@@ -71,6 +71,7 @@ describe('historical candle loader', () => {
     const source: CandleBatchSource = {
       fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
         calls.push({ startTimeMs, endTimeMs, limit });
+
         return Promise.resolve(
           candlesFrom(startTimeMs, Math.min(limit, expectedCount(startTimeMs, endTimeMs))),
         );
@@ -94,12 +95,15 @@ describe('historical candle loader', () => {
     const source: CandleBatchSource = {
       fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
         calls.push({ startTimeMs, limit });
+
         if (calls.length === 1) {
           const page = Array.from({ length: 1_000 }, (_, index) =>
             candleAt(startTimeMs + (index < 500 ? index : index + 10) * STEP_MS),
           );
+
           return Promise.resolve(page);
         }
+
         return Promise.resolve(
           candlesFrom(startTimeMs, Math.min(limit, expectedCount(startTimeMs, endTimeMs))),
         );
@@ -116,6 +120,7 @@ describe('historical candle loader', () => {
     const source: CandleBatchSource = {
       fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
         const begin = Math.max(startTimeMs, FROM_MS);
+
         return Promise.resolve(
           candlesFrom(begin, Math.min(limit, expectedCount(begin, endTimeMs))),
         );
@@ -145,6 +150,7 @@ describe('historical candle loader', () => {
     const source: CandleBatchSource = {
       fetchKlineBatch() {
         called = true;
+
         return Promise.resolve([]);
       },
     };
@@ -161,6 +167,7 @@ describe('historical candle loader', () => {
       fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
         page += 1;
         const begin = page === 1 ? startTimeMs : startTimeMs - STEP_MS;
+
         return Promise.resolve(
           candlesFrom(begin, Math.min(limit, expectedCount(begin, endTimeMs))),
         );
@@ -184,6 +191,7 @@ describe('historical candle loader', () => {
     const source: CandleBatchSource = {
       fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
         fetchCalls += 1;
+
         return Promise.resolve(
           candlesFrom(startTimeMs, Math.min(limit, expectedCount(startTimeMs, endTimeMs))),
         );
@@ -223,7 +231,9 @@ describe('burst-scoped cached candle batch source', () => {
     const source: CandleBatchSource = {
       async fetchKlineBatch({ startTimeMs, endTimeMs, limit }) {
         upstreamCalls += 1;
+
         if (upstreamCalls === 1) await firstGate;
+
         return candlesFrom(startTimeMs, Math.min(limit, expectedCount(startTimeMs, endTimeMs)));
       },
     };
@@ -252,6 +262,7 @@ describe('burst-scoped cached candle batch source', () => {
 
     releaseFirst?.();
     const secondCandles = await secondPromise;
+
     expect(secondCandles).toHaveLength(11);
     expect(upstreamCalls).toBe(1);
 
@@ -295,6 +306,7 @@ describe('Binance kline batch source', () => {
     const requested: URL[] = [];
     const fetch: typeof globalThis.fetch = (input) => {
       requested.push(new URL(input instanceof Request ? input.url : String(input)));
+
       return Promise.resolve(Response.json([KLINE_ROW]));
     };
     const source = batchSource(fetch);
@@ -319,6 +331,7 @@ describe('Binance kline batch source', () => {
       },
     ]);
     const url = requested[0];
+
     expect(url?.origin).toBe('https://api.binance.com');
     expect(url?.pathname).toBe('/api/v3/klines');
     expect(url?.searchParams.get('symbol')).toBe('BTCUSDT');
@@ -362,6 +375,7 @@ describe('Binance kline batch source', () => {
 
   it('rejects rows with non-decimal price strings or more rows than limit', async () => {
     const invalidPriceRow = [...KLINE_ROW];
+
     invalidPriceRow[1] = 'NaN';
     const invalidSource = batchSource(() => Promise.resolve(Response.json([invalidPriceRow])));
 
@@ -378,6 +392,7 @@ describe('Binance kline batch source', () => {
     const oversizedSource = batchSource(() =>
       Promise.resolve(Response.json([KLINE_ROW, KLINE_ROW])),
     );
+
     await expect(
       oversizedSource.fetchKlineBatch({
         pair: 'BTCUSDT',

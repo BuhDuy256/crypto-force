@@ -40,6 +40,7 @@ export function createBacktestJobHandler({
   return async function handleJob(input: BacktestJobPayload): Promise<void> {
     const payload = backtestJobPayloadSchema.parse(input);
     const snapshot = await repository.loadRunningSnapshot(payload.runId, payload.userId);
+
     if (!snapshot) return;
     const started = now().getTime();
     const run = snapshot.run;
@@ -68,15 +69,19 @@ export function createBacktestJobHandler({
       controller.abort();
       thread?.requestCancel();
     }
+
     async function checkCancellation() {
       if (await repository.isCancelRequested(run.id)) requestCancel();
     }
+
     async function tick() {
       await checkCancellation();
       const current = now();
       const active = await repository.updateProgressAndHeartbeat(run.id, progressPercent, current);
+
       if (!active) {
         requestCancel();
+
         return;
       }
       await progressBus.publish({
@@ -87,8 +92,10 @@ export function createBacktestJobHandler({
         updatedAt: current.toISOString(),
       });
     }
+
     function logTerminal(status: 'completed' | 'failed' | 'cancelled', failureCode?: string) {
       const enqueued = Date.parse(payload.enqueuedAt);
+
       logger.info(
         {
           event: `backtest.${status}`,
@@ -110,9 +117,11 @@ export function createBacktestJobHandler({
         'The Backtest job finished.',
       );
     }
+
     async function finish(outcome: BacktestThreadOutcome) {
       const endedAt = now();
       let changed: boolean;
+
       if (outcome.status === 'completed') {
         changed = await repository.commitCompleted(
           run.id,
@@ -133,10 +142,12 @@ export function createBacktestJobHandler({
       } else {
         changed = await repository.commitFailed(run.id, outcome.code, outcome.message, endedAt);
       }
+
       if (!changed) return;
       completion.committed = true;
       logTerminal(outcome.status, outcome.status === 'failed' ? outcome.code : undefined);
       const terminal = await repository.loadRun(run.id);
+
       if (!terminal) throw new Error('The committed Backtest run is absent.');
       await progressBus.publish({
         type: outcome.status,
@@ -145,8 +156,10 @@ export function createBacktestJobHandler({
         run: terminal,
       });
     }
+
     try {
       const parsed = executableStrategyDefinitionSchema.safeParse(snapshot.definition);
+
       if (!parsed.success)
         throw new BacktestEngineError(
           'INVALID_STRATEGY_RULES',
@@ -165,6 +178,7 @@ export function createBacktestJobHandler({
         slippageBps: run.slippageBps,
         warmupCount,
       });
+
       if (snapshot.cancelRequested) requestCancel();
       await repository.updateProgressAndHeartbeat(run.id, progressPercent, now());
       unsubscribe = await progressBus.subscribe((event) => {
@@ -197,11 +211,14 @@ export function createBacktestJobHandler({
           });
       }, 1000);
       await checkCancellation();
+
       if (controller.signal.aborted) {
         await finish({ status: 'cancelled', forced: false, workerThreadMs: 0 });
+
         return;
       }
       const fetchStarted = now().getTime();
+
       candleFetchStarted = fetchStarted;
       logger.info(
         {
@@ -225,6 +242,7 @@ export function createBacktestJobHandler({
         maxCandles: config.maxCandles,
         signal: controller.signal,
       });
+
       candleFetchMs = Math.max(0, now().getTime() - fetchStarted);
       candleCount = loaded.candles.length;
       const closes = loaded.candles.map((candle) => candle.close);
@@ -233,19 +251,26 @@ export function createBacktestJobHandler({
       const tradingIndices: number[] = [];
       let minLow = Infinity;
       let maxHigh = 0;
+
       for (let index = 0; index < loaded.candles.length; index += 1) {
         const candle = loaded.candles[index];
+
         if (!candle || candle.openTime < loaded.tradingStartTimeMs) continue;
         tradingIndices.push(index);
+
         if (candle.low < minLow) minLow = candle.low;
+
         if (candle.high > maxHigh) maxHigh = candle.high;
       }
       supportLevel = minLow;
       resistanceLevel = maxHigh;
       const sampledIndices = downsampleSeries(tradingIndices);
+
       priceSeries = sampledIndices.flatMap((index) => {
         const candle = loaded.candles[index];
+
         if (!candle) return [];
+
         return [
           {
             timeSec: Math.floor(candle.openTime / 1000),
@@ -283,15 +308,20 @@ export function createBacktestJobHandler({
         },
       });
       const outcome = await thread.result;
+
       workerThreadMs = outcome.workerThreadMs;
+
       if (execution.pending) await execution.pending;
+
       if (execution.failure) throw execution.failure;
       await finish(outcome);
     } catch (error) {
       if (candleFetchStarted !== undefined && candleFetchMs === 0) {
         candleFetchMs = Math.max(0, now().getTime() - candleFetchStarted);
       }
+
       if (completion.committed) throw error;
+
       if (controller.signal.aborted && !execution.failure) {
         await finish({ status: 'cancelled', forced: false, workerThreadMs });
       } else {

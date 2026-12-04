@@ -6,6 +6,7 @@ import { Button } from '~/components/ui/button';
 import { cn } from '~/utils/cn';
 
 type Block = CompositeInput['blocks'][number];
+
 type VoteMethod = CompositeInput['voteMethod'];
 
 interface BlockOption {
@@ -101,6 +102,7 @@ export function CompositeBuilderForm({
 
   function weightFor(block: Block): number {
     const index = value.blocks.indexOf(block);
+
     return index === -1 ? DEFAULT_WEIGHT : (value.weights[index] ?? DEFAULT_WEIGHT);
   }
 
@@ -112,6 +114,7 @@ export function CompositeBuilderForm({
     const weights = blocks.map((current) =>
       current === block ? DEFAULT_WEIGHT : weightFor(current),
     );
+
     onChange({ blocks, voteMethod: value.voteMethod, weights });
   }
 
@@ -134,6 +137,7 @@ export function CompositeBuilderForm({
 
   function changeWeight(block: Block, weight: number): void {
     const index = value.blocks.indexOf(block);
+
     if (index === -1) return;
     onChange({
       blocks: [...value.blocks],
@@ -151,6 +155,7 @@ export function CompositeBuilderForm({
         <div className="flex flex-col border-t">
           {BLOCK_OPTIONS.map((option) => {
             const block = option.block;
+
             if (block === null) {
               return (
                 <label
@@ -226,6 +231,7 @@ export function CompositeBuilderForm({
           >
             {VOTE_METHODS.map((method) => {
               const active = value.voteMethod === method.value;
+
               return (
                 <Button
                   key={method.value}
@@ -280,6 +286,7 @@ export function CompositeBuilderForm({
                 <ul className="m-0 flex list-none flex-col p-0">
                   {value.blocks.map((block) => {
                     const signal = SIGNAL_ROWS[block];
+
                     return (
                       <li
                         key={block}

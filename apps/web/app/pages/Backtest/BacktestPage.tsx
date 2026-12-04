@@ -67,10 +67,12 @@ const DEFAULT_VALUES: BacktestFormValues = {
 function readStringArray(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const rules: string[] = [];
+
   for (const rule of value) {
     if (typeof rule !== 'string') return undefined;
     rules.push(rule);
   }
+
   return rules;
 }
 
@@ -78,6 +80,7 @@ function readRouteState(value: unknown): BacktestRouteState {
   if (typeof value !== 'object' || value === null) return {};
   const record = value as Record<string, unknown>;
   const definition = executableStrategyDefinitionSchema.safeParse(record.unsavedDefinition);
+
   return {
     from: typeof record.from === 'string' ? record.from : undefined,
     strategyName: typeof record.strategyName === 'string' ? record.strategyName : undefined,
@@ -89,8 +92,10 @@ function readRouteState(value: unknown): BacktestRouteState {
 function activeRunFromError(error: unknown): BacktestRun | null {
   if (typeof error !== 'object' || error === null) return null;
   const candidate = error as { code?: unknown; activeRun?: unknown };
+
   if (candidate.code !== 'BACKTEST_ALREADY_RUNNING') return null;
   const parsed = backtestRunSchema.safeParse(candidate.activeRun);
+
   return parsed.success ? parsed.data : null;
 }
 
@@ -100,10 +105,13 @@ function readRunId(value: string | null): string | null {
 
 function latestCompletedRunId(runs: BacktestRun[]): string | null {
   let latest: BacktestRun | null = null;
+
   for (const run of runs) {
     if (run.status !== 'completed') continue;
+
     if (latest === null || run.startedAt > latest.startedAt) latest = run;
   }
+
   return latest?.id ?? null;
 }
 
@@ -170,6 +178,7 @@ function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
 
   if (strategyParam !== null && strategiesQuery.isError) {
     const errorMessage = strategiesQuery.error.message.trim();
+
     return (
       <section className={PAGE_CLASS}>
         <BacktestHeader />
@@ -201,7 +210,9 @@ function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
                   setSearchParams(
                     (previous) => {
                       const next = new URLSearchParams(previous);
+
                       next.delete('strategy');
+
                       return next;
                     },
                     { replace: true },
@@ -290,6 +301,7 @@ function BacktestWorkspace({
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
+
         if (tab === 'runs') {
           next.set('view', 'runs');
           next.delete('run');
@@ -297,6 +309,7 @@ function BacktestWorkspace({
           next.delete('view');
           next.delete('run');
         }
+
         return next;
       },
       { replace: true },
@@ -307,8 +320,10 @@ function BacktestWorkspace({
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
+
         next.set('view', 'runs');
         next.set('run', id);
+
         return next;
       },
       { replace: true },
@@ -319,8 +334,10 @@ function BacktestWorkspace({
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
+
         next.delete('run');
         next.set('view', 'runs');
+
         return next;
       },
       { replace: true },
@@ -335,13 +352,16 @@ function BacktestWorkspace({
   async function handleCreate(input: CreateBacktestInput): Promise<void> {
     try {
       const run = await createBacktest.mutateAsync(input);
+
       setWatchedRunId(run.id);
       setDismissedRunId(null);
       toast(`Backtest ${run.id} started. You can keep working in other tabs.`);
     } catch (error) {
       const active = activeRunFromError(error);
+
       if (active !== null) {
         setConflict({ activeRun: active, input });
+
         return;
       }
       toast.error(error instanceof Error ? error.message : 'Could not start the backtest.');
@@ -352,6 +372,7 @@ function BacktestWorkspace({
     cancelBacktest.mutate(id, {
       onSuccess: (run) => {
         const options = { id: `backtest-terminal:${run.id}` };
+
         if (run.status === 'cancelled') toast('Backtest cancelled. No result was saved.', options);
         else if (run.status === 'completed')
           toast.info('The backtest completed before cancellation.', options);
@@ -367,9 +388,11 @@ function BacktestWorkspace({
   async function handleCancelAndRun(): Promise<void> {
     if (conflict === null) return;
     setConflictBusy(true);
+
     try {
       await cancelBacktest.mutateAsync(conflict.activeRun.id);
       const run = await createBacktest.mutateAsync(conflict.input);
+
       setConflict(null);
       setWatchedRunId(run.id);
       setDismissedRunId(null);
@@ -396,6 +419,7 @@ function BacktestWorkspace({
             definition: run.executableDefinition ?? undefined,
           }
         : null;
+
     return {
       values: {
         pair: run.pair,
@@ -417,6 +441,7 @@ function BacktestWorkspace({
 
   function applyRunSettings(run: BacktestRunDetail, start: boolean): void {
     const { values, unsaved } = settingsFromRun(run);
+
     setUnsavedStrategy(unsaved);
     setNote(
       unsaved === null
@@ -425,6 +450,7 @@ function BacktestWorkspace({
     );
     setTab('setup');
     form.reset(values);
+
     if (start) {
       void form.handleSubmit((formValues) => {
         void handleCreate(toCreateBacktestInput(formValues));

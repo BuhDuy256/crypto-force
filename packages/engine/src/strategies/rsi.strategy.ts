@@ -16,9 +16,11 @@ export const rsiStrategy: StrategyPlugin<RsiStrategyDefinition> = {
 
     for (let i = 0; i < candles.length; i += 1) {
       const value = rsiSeries[i];
+
       if (value === null || value === undefined) {
         continue;
       }
+
       if (value <= definition.oversold) {
         signals[i] = 'BUY';
       } else if (value >= definition.overbought) {

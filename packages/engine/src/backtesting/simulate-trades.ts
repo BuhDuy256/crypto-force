@@ -94,6 +94,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
     }
     const processed = Math.max(0, barIndex - config.warmupCount + 1);
     const percent = Math.min(100, Math.floor((processed / totalTradingBars) * 100));
+
     if (percent > lastReportedPercent) {
       lastReportedPercent = percent;
       onProgress(percent);
@@ -107,11 +108,13 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
     const rawEntryPrice = bar.open;
     const entryPrice =
       side === 'LONG' ? rawEntryPrice * (1 + slippageRate) : rawEntryPrice * (1 - slippageRate);
+
     if (entryPrice <= 0) {
       return;
     }
     const entryFeeUsd = state.cashEquity * feeRate;
     const entryNotional = state.cashEquity - entryFeeUsd;
+
     if (entryNotional <= 0) {
       return;
     }
@@ -152,6 +155,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
     closeReason: EngineTradeCloseReason,
   ): void => {
     const pos = state.openPosition;
+
     if (!pos) {
       return;
     }
@@ -167,6 +171,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
     let netPnlUsd = grossPnlUsd - feeUsd - slippageUsd;
 
     let nextEquity = pos.equityAtEntry + netPnlUsd;
+
     if (nextEquity <= 0) {
       // Floor equity at 0 USD and stop opening new trades (BT-108), preserving BT-109 and BT-31.
       nextEquity = 0;
@@ -203,12 +208,14 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
 
   const computeMarkToMarketEquity = (closePrice: number): number => {
     const pos = state.openPosition;
+
     if (!pos) {
       return state.cashEquity;
     }
     const directionSign = pos.side === 'LONG' ? 1 : -1;
     const unrealized = pos.quantity * directionSign * (closePrice - pos.entryPrice);
     const value = pos.entryNotional + unrealized;
+
     return value > 0 ? value : 0;
   };
 
@@ -218,12 +225,14 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
     }
 
     const bar = candles[i];
+
     if (!bar) {
       continue;
     }
 
     // 1. Check open-gap SL/TP on an already open position before processing bar open signals (BT-74).
     const preOpenPos = state.openPosition;
+
     if (preOpenPos) {
       if (preOpenPos.side === 'LONG') {
         if (preOpenPos.stopLoss !== null && bar.open <= preOpenPos.stopLoss) {
@@ -242,6 +251,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
 
     // 2. Execute pending dedicated exit signal from bar i-1 at bar i's open (ADR-020, BT-93).
     let closedSideThisBar: 'LONG' | 'SHORT' | null = null;
+
     if (
       state.openPosition?.side === 'LONG' &&
       (state.pendingExitSignal === 'EXIT_LONG' || state.pendingExitSignal === 'EXIT_BOTH')
@@ -262,6 +272,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
       if (state.openPosition?.side === 'SHORT') {
         closeCurrentPosition(bar.open, bar.openTime, 'SIGNAL');
       }
+
       if (!state.openPosition && !state.bankrupt && closedSideThisBar !== 'LONG') {
         openNewPosition('LONG', bar);
       }
@@ -269,6 +280,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
       if (state.openPosition?.side === 'LONG') {
         closeCurrentPosition(bar.open, bar.openTime, 'SIGNAL');
       }
+
       if (!state.openPosition && !state.bankrupt && allowShort && closedSideThisBar !== 'SHORT') {
         openNewPosition('SHORT', bar);
       }
@@ -277,10 +289,12 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
 
     // 4. Check intrabar SL/TP (BT-73: stop loss takes priority if both hit in the same candle).
     const activePos = state.openPosition;
+
     if (activePos) {
       if (activePos.side === 'LONG') {
         const hitSl = activePos.stopLoss !== null && bar.low <= activePos.stopLoss;
         const hitTp = activePos.takeProfit !== null && bar.high >= activePos.takeProfit;
+
         if (hitSl && activePos.stopLoss !== null) {
           closeCurrentPosition(activePos.stopLoss, bar.openTime, 'STOP_LOSS');
         } else if (hitTp && activePos.takeProfit !== null) {
@@ -289,6 +303,7 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
       } else {
         const hitSl = activePos.stopLoss !== null && bar.high >= activePos.stopLoss;
         const hitTp = activePos.takeProfit !== null && bar.low <= activePos.takeProfit;
+
         if (hitSl && activePos.stopLoss !== null) {
           closeCurrentPosition(activePos.stopLoss, bar.openTime, 'STOP_LOSS');
         } else if (hitTp && activePos.takeProfit !== null) {
@@ -299,12 +314,14 @@ export function simulateTrades(input: SimulateTradesInput): SimulateTradesResult
 
     // 5. Close any remaining position at the close of the final candle (BT-75).
     const isLastBar = i === candles.length - 1;
+
     if (isLastBar && state.openPosition) {
       closeCurrentPosition(bar.close, bar.openTime, 'END_OF_PERIOD');
     }
 
     // 6. Record equity curve point and drawdown.
     const accountValueUsd = isLastBar ? state.cashEquity : computeMarkToMarketEquity(bar.close);
+
     if (accountValueUsd > state.peakEquity) {
       state.peakEquity = accountValueUsd;
     }

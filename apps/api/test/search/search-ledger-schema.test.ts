@@ -15,6 +15,7 @@ import { getTestDatabaseUrl } from '../test-database';
 
 const pool = new Pool({ connectionString: getTestDatabaseUrl().testUrl });
 const userIds: string[] = [];
+
 afterEach(async () => {
   await pool.query('DELETE FROM "user" WHERE id = ANY($1)', [userIds.splice(0)]);
 });
@@ -23,6 +24,7 @@ afterAll(async () => {
 });
 
 const artifactDigest = 'a'.repeat(64);
+
 beforeAll(async () => {
   await pool.query(
     "INSERT INTO search_engine_artifacts (digest, abi_version, engine_version, byte_size, bytes) VALUES ($1, 1, '1.1.0', 3, decode('616263', 'hex')) ON CONFLICT DO NOTHING",
@@ -32,22 +34,27 @@ beforeAll(async () => {
 
 function postgresError(error: unknown): { code: string; constraint?: string } | undefined {
   let current: unknown = error;
+
   for (let depth = 0; depth < 4; depth += 1) {
     if (typeof current !== 'object' || current === null) return undefined;
     const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+
     if (typeof code === 'string') {
       return typeof constraint === 'string' ? { code, constraint } : { code };
     }
     current = (current as { cause?: unknown }).cause;
   }
+
   return undefined;
 }
 
 type Row = Record<string, unknown>;
+
 async function insert(table: string, values: Row, client: Pool | PoolClient = pool): Promise<Row> {
   const keys = Object.keys(values);
   const params = keys.map((key) => {
     const value = values[key];
+
     return value !== null &&
       typeof value === 'object' &&
       !(value instanceof Date) &&
@@ -57,25 +64,32 @@ async function insert(table: string, values: Row, client: Pool | PoolClient = po
   });
   const sql = `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map((_, index) => `$${index + 1}`).join(', ')}) RETURNING *`;
   const result = await client.query(sql, params);
+
   return result.rows[0] as Row;
 }
+
 async function expectCode(action: Promise<unknown>, code: string) {
   const error = await action.then(
     () => undefined,
     (caught: unknown) => caught,
   );
+
   expect(postgresError(error)?.code).toBe(code);
 }
+
 async function createUser() {
   const id = `search-ledger-${randomUUID()}`;
+
   await pool.query('INSERT INTO "user" (id, name, email) VALUES ($1, $2, $3)', [
     id,
     'Search Ledger',
     `${id}@example.com`,
   ]);
   userIds.push(id);
+
   return id;
 }
+
 const snapshotValues = (userId: string): Row => ({
   user_id: userId,
   input_state: 'loading',
@@ -116,12 +130,15 @@ const ended: Row = {
   ended_at: new Date('2026-01-01T00:00:00Z'),
   expires_at: new Date(Date.UTC(2027, 0, 1)),
 };
+
 async function sessionFixture() {
   const userId = await createUser();
   const snapshot = await insert('search_snapshots', { ...snapshotValues(userId), ...readyValues });
   const session = await insert('search_sessions', running(userId, snapshot.id));
+
   return { userId, snapshot, session };
 }
+
 const candidate = (userId: string, sessionId: unknown, sequence: number): Row => ({
   user_id: userId,
   session_id: sessionId,
@@ -157,6 +174,7 @@ const attempt = (candidateId: unknown, attemptNo: number): Row => ({
 describe('Search ledger schema', () => {
   it('keeps one active session for each account', async () => {
     const { userId, snapshot, session } = await sessionFixture();
+
     await expectCode(insert('search_sessions', running(userId, snapshot.id)), '23505');
     await pool.query(
       'UPDATE search_sessions SET status = $2, active_since = NULL, ended_at = $3, expires_at = $4 WHERE id = $1',
@@ -168,6 +186,7 @@ describe('Search ledger schema', () => {
   });
   it('rejects an Idle status and an activity outside Running or Pausing', async () => {
     const { userId, snapshot } = await sessionFixture();
+
     await expectCode(
       insert('search_sessions', { ...running(userId, snapshot.id), ...ended, status: 'idle' }),
       '23514',
@@ -184,6 +203,7 @@ describe('Search ledger schema', () => {
   it('rejects counters that break the accepted prefix', async () => {
     const { userId, snapshot } = await sessionFixture();
     const base = { ...running(userId, snapshot.id), ...ended };
+
     await expectCode(
       insert('search_sessions', {
         ...base,
@@ -215,6 +235,7 @@ describe('Search ledger schema', () => {
   });
   it('requires the clock columns of each state', async () => {
     const { userId, snapshot } = await sessionFixture();
+
     await expectCode(
       insert('search_sessions', { ...running(userId, snapshot.id), ...ended, ended_at: null }),
       '23514',
@@ -232,6 +253,7 @@ describe('Search ledger schema', () => {
   });
   it('requires every candle field of a ready snapshot and a warm-up below the candle count', async () => {
     const userId = await createUser();
+
     await expectCode(
       insert('search_snapshots', {
         ...snapshotValues(userId),
@@ -252,6 +274,7 @@ describe('Search ledger schema', () => {
   });
   it('blocks the delete of a referenced snapshot and keeps a retry after its source goes', async () => {
     const { userId, snapshot, session } = await sessionFixture();
+
     await expectCode(
       pool.query('DELETE FROM search_snapshots WHERE id = $1', [snapshot.id]),
       '23503',
@@ -265,15 +288,18 @@ describe('Search ledger schema', () => {
       input_mode: 'retained_snapshot',
       retry_of_session_id: session.id,
     });
+
     await pool.query('DELETE FROM search_sessions WHERE id = $1', [session.id]);
     const { rows } = await pool.query(
       'SELECT retry_of_session_id, user_id FROM search_sessions WHERE id = $1',
       [retry.id],
     );
+
     expect(rows).toEqual([{ retry_of_session_id: null, user_id: userId }]);
   });
   it('keeps sequence and identity unique within a session', async () => {
     const { userId, session } = await sessionFixture();
+
     await insert('search_candidates', candidate(userId, session.id, 1));
     await expectCode(
       insert('search_candidates', {
@@ -289,6 +315,7 @@ describe('Search ledger schema', () => {
   });
   it('requires finite metrics for an accepted success and no score for an accepted failure', async () => {
     const { userId, session } = await sessionFixture();
+
     await expectCode(
       insert('search_candidates', {
         ...candidate(userId, session.id, 1),
@@ -325,6 +352,7 @@ describe('Search ledger schema', () => {
   it('checks the accepted attempt at commit time', async () => {
     const { userId, session } = await sessionFixture();
     const client = await pool.connect();
+
     try {
       await client.query('BEGIN');
       const row = await insert(
@@ -332,6 +360,7 @@ describe('Search ledger schema', () => {
         { ...candidate(userId, session.id, 1), ...accepted },
         client,
       );
+
       await insert(
         'search_attempts',
         {
@@ -357,6 +386,7 @@ describe('Search ledger schema', () => {
   it('requires start and deadline for a running attempt', async () => {
     const { userId, session } = await sessionFixture();
     const row = await insert('search_candidates', candidate(userId, session.id, 1));
+
     await expectCode(
       insert('search_attempts', { ...attempt(row.id, 1), state: 'running' }),
       '23514',
@@ -368,11 +398,13 @@ describe('Search ledger schema', () => {
       started_at: new Date('2026-01-01T00:00:00Z'),
       deadline_at: new Date('2026-01-01T00:10:00Z'),
     });
+
     expect(started.state).toBe('running');
   });
   it('deletes account ledger rows and retains the shared engine artifact', async () => {
     const { userId, snapshot, session } = await sessionFixture();
     const row = await insert('search_candidates', candidate(userId, session.id, 1));
+
     await insert('search_attempts', attempt(row.id, 1));
     await insert('search_candle_chunks', {
       snapshot_id: snapshot.id,
@@ -386,6 +418,7 @@ describe('Search ledger schema', () => {
       'SELECT (SELECT count(*) FROM search_sessions WHERE user_id = $1)::int AS sessions, (SELECT count(*) FROM search_snapshots WHERE user_id = $1)::int AS snapshots, (SELECT count(*) FROM search_candidates WHERE user_id = $1)::int AS candidates, (SELECT count(*) FROM search_attempts WHERE candidate_id = $2)::int AS attempts, (SELECT count(*) FROM search_candle_chunks WHERE snapshot_id = $3)::int AS chunks, (SELECT count(*) FROM search_engine_artifacts WHERE digest = $4)::int AS artifacts',
       [userId, row.id, snapshot.id, artifactDigest],
     );
+
     expect(rows[0]).toEqual({
       sessions: 0,
       snapshots: 0,
@@ -415,6 +448,7 @@ describe('Search ledger schema', () => {
       '23514',
     );
     const userId = await createUser();
+
     await expectCode(
       insert('search_snapshots', { ...snapshotValues(userId), build_digest: 'd'.repeat(64) }),
       '23503',
@@ -424,6 +458,7 @@ describe('Search ledger schema', () => {
     const { rows } = await pool.query<{ indexname: string }>(
       "SELECT indexname FROM pg_indexes WHERE tablename IN ('search_sessions', 'search_candidates', 'search_attempts')",
     );
+
     expect(rows.map((row) => row.indexname)).toEqual(
       expect.arrayContaining([
         'search_sessions_active_user_uidx',
@@ -449,9 +484,11 @@ describe('Search ledger schema', () => {
       candle_count: 1,
       payload_digest: 'chunk',
     };
+
     await expectCode(insert('search_candle_chunks', { ...chunk, chunk_index: -1 }), '23514');
     await expectCode(insert('search_candle_chunks', { ...chunk, candle_count: 0 }), '23514');
     const stored = await insert('search_candle_chunks', chunk);
+
     expect(stored.payload).toEqual(Buffer.from('abc'));
     await expectCode(insert('search_candle_chunks', chunk), '23505');
     await pool.query('DELETE FROM search_snapshots WHERE id = $1', [snapshot.id]);
@@ -459,12 +496,14 @@ describe('Search ledger schema', () => {
       'SELECT count(*)::int AS count FROM search_candle_chunks WHERE snapshot_id = $1',
       [snapshot.id],
     );
+
     expect(rows).toEqual([{ count: 0 }]);
   });
   it('rejects cross-account snapshot, retry and candidate references', async () => {
     const { userId, snapshot, session } = await sessionFixture();
     const otherId = await createUser();
     const otherSnapshot = await insert('search_snapshots', snapshotValues(otherId));
+
     await expectCode(insert('search_sessions', running(otherId, snapshot.id)), '23503');
     await expectCode(
       insert('search_sessions', {
@@ -478,6 +517,7 @@ describe('Search ledger schema', () => {
   });
   it('rejects invalid domain sizes and requires each ready field', async () => {
     const userId = await createUser();
+
     for (const column of ['domain_size', 'excluded_count']) {
       for (const value of ['-1', '1.5', 'NaN', 'Infinity', '-Infinity']) {
         await expectCode(
@@ -486,6 +526,7 @@ describe('Search ledger schema', () => {
         );
       }
     }
+
     for (const column of [
       'ready_at',
       'candle_digest',
@@ -501,10 +542,12 @@ describe('Search ledger schema', () => {
       );
     }
     const stored = await insert('search_snapshots', snapshotValues(userId));
+
     expect(stored.domain_size).toBe('123456789012345678901234567890');
   });
   it('requires finite values for each accepted numeric metric', async () => {
     const { userId, session } = await sessionFixture();
+
     for (const column of [
       'score',
       'net_return_percent',
@@ -527,8 +570,10 @@ describe('Search ledger schema', () => {
     const { userId, session } = await sessionFixture();
     const row = await insert('search_candidates', candidate(userId, session.id, 1));
     const values = attempt(row.id, 1);
+
     await insert('search_attempts', values);
     await expectCode(insert('search_attempts', { ...values, attempt_no: 2 }), '23505');
+
     for (const invalid of [
       { attempt_no: 2, state: 'invalid' },
       { attempt_no: 2, outcome: 'invalid' },

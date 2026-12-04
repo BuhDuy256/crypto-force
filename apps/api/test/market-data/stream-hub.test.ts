@@ -75,6 +75,7 @@ describe('MarketDataStreamHub shared subscriptions and fan-out', () => {
     });
 
     const received: string[][] = Array.from({ length: 10 }, () => []);
+
     for (let index = 0; index < 10; index += 1) {
       hub.subscribe(
         `client-${String(index)}`,
@@ -119,6 +120,7 @@ describe('MarketDataStreamHub shared subscriptions and fan-out', () => {
       dataTime: 1735689600500,
       sourceTime: 1735689600450,
     });
+
     for (const inbox of received) {
       expect(inbox).toEqual([expected]);
     }
@@ -184,6 +186,7 @@ describe('MarketDataStreamHub shared subscriptions and fan-out', () => {
       logger: capture.logger,
     });
     const sink = vi.fn();
+
     hub.subscribe('client-1', { kind: 'kline', pair: 'BTCUSDT', timeframe: '5m' }, sink);
     hub.subscribe('client-1', { kind: 'summary', pair: 'BTCUSDT' }, sink);
 

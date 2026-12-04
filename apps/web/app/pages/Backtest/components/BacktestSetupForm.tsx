@@ -45,6 +45,7 @@ function localTodayIsoDate(): string {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
+
   return `${String(now.getFullYear())}-${month}-${day}`;
 }
 
@@ -89,6 +90,7 @@ function createBacktestFormSchema(todayIsoDate: string) {
 /** Creates the Backtest form with the shared date and numeric rules. */
 export function useBacktestForm(defaultValues: BacktestFormValues) {
   const [resolver] = useState(() => zodResolver(createBacktestFormSchema(localTodayIsoDate())));
+
   return useForm<BacktestFormValues>({ resolver, defaultValues });
 }
 
@@ -105,7 +107,9 @@ export function toCreateBacktestInput(values: BacktestFormValues): CreateBacktes
     feePercent: values.feePercent,
     slippageBps: values.slippageBps,
   };
+
   if (values.unsavedRules === undefined) return input;
+
   return {
     ...input,
     unsavedRules: values.unsavedRules,
@@ -115,6 +119,7 @@ export function toCreateBacktestInput(values: BacktestFormValues): CreateBacktes
 
 function FieldError({ id, message }: { id: string; message?: string | undefined }) {
   if (message === undefined) return null;
+
   return (
     <p id={id} className="text-sm text-destructive">
       {message}
@@ -226,6 +231,7 @@ export function BacktestSetupForm({
 
   function chooseStrategy(key: string): void {
     const option = options.find((entry) => entry.key === key);
+
     if (option === undefined) return;
     form.setValue('strategyName', option.name, { shouldValidate: true, shouldDirty: true });
     form.setValue('strategyId', option.strategyId, { shouldValidate: true, shouldDirty: true });
@@ -242,8 +248,10 @@ export function BacktestSetupForm({
 
   const submit = form.handleSubmit((values) => {
     const parsed = createBacktestInputSchema.safeParse(toCreateBacktestInput(values));
+
     if (!parsed.success) {
       form.setError('root', { message: 'Check the backtest setup and try again.' });
+
       return;
     }
     onSubmit(parsed.data);

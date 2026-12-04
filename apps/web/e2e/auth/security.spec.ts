@@ -59,6 +59,7 @@ test.describe('ASVS checks', () => {
     for (const path of ['/api/auth/get-session', '/api/auth-config']) {
       const response = await page.request.get(path, { headers: { Origin: EVIL } });
       const allowed = response.headers()['access-control-allow-origin'];
+
       expect([undefined, 'http://localhost:5173'], path).toContain(allowed);
     }
   });
@@ -70,10 +71,12 @@ test.describe('security configuration', () => {
     context,
   }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/sign-in');
     await fillSignIn(page, user.email, user.password);
     await expect(realtimeHeading(page)).toBeVisible();
     const cookie = await sessionCookie(context);
+
     expect(cookie?.httpOnly).toBe(true);
     expect(cookie?.sameSite).toBe('Lax');
   });
@@ -84,21 +87,25 @@ test.describe('security configuration', () => {
       data: { email: user.email, password: user.password },
       headers: { Origin: EVIL },
     });
+
     expect(response.status()).toBe(403);
     expect(await sessionEmail(page.request)).toBeNull();
   });
 
   test('TC-225 development prints the email with the link to the API console', async ({ page }) => {
     const user = newUser('console');
+
     await page.goto('/sign-up');
     await fillSignUp(page, user);
     const email = await waitForEmail(user.email, 'Confirm');
+
     expect(email.text).toMatch(/http:\/\/localhost:5173\/api\/auth\/verify-email\?token=/);
   });
 
   test('TC-227 security headers on API responses', async ({ page }) => {
     for (const path of ['/api/auth/get-session', '/api/auth-config', '/api/does-not-exist']) {
       const headers = (await page.request.get(path, { headers: APP_ORIGIN_HEADERS })).headers();
+
       expect(headers['x-content-type-options'], path).toBe('nosniff');
       expect(headers['referrer-policy'], path).toBe('no-referrer');
       expect(headers['content-security-policy'] ?? '', path).toMatch(/frame-ancestors 'none'/);
@@ -107,6 +114,7 @@ test.describe('security configuration', () => {
 
   test('TC-228 Auth responses are not stored', async ({ page }) => {
     const response = await page.request.get('/api/auth/get-session');
+
     expect(response.headers()['cache-control'] ?? '').toMatch(/no-store/);
   });
 
@@ -118,6 +126,7 @@ test.describe('security configuration', () => {
       .locator('meta[name="referrer"]')
       .getAttribute('content')
       .catch(() => null);
+
     expect([header, meta]).toContain('no-referrer');
   });
 });

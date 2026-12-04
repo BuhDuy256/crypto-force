@@ -19,27 +19,36 @@ interface ControlMessage {
 
 function rawDataToString(raw: RawData): string {
   if (typeof raw === 'string') return raw;
+
   if (Buffer.isBuffer(raw)) return raw.toString('utf8');
+
   if (Array.isArray(raw)) return Buffer.concat(raw).toString('utf8');
+
   return Buffer.from(raw).toString('utf8');
 }
 
 async function startFakeBinanceWs() {
   const wss = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+
   await once(wss, 'listening');
   const address = wss.address();
+
   if (!address || typeof address === 'string') throw new Error('The fake WS server has no port.');
   const sockets: WebSocket[] = [];
   const received: { socketIndex: number; at: number; body: ControlMessage }[] = [];
+
   wss.on('connection', (socket) => {
     const socketIndex = sockets.length;
+
     sockets.push(socket);
     socket.on('message', (raw) => {
       const body = JSON.parse(rawDataToString(raw)) as ControlMessage;
+
       received.push({ socketIndex, at: Date.now(), body });
       socket.send(JSON.stringify({ result: null, id: body.id }));
     });
   });
+
   return {
     url: `ws://127.0.0.1:${String(address.port)}/stream`,
     sockets,
@@ -59,6 +68,7 @@ let server: Awaited<ReturnType<typeof startFakeBinanceWs>> | undefined;
 
 afterEach(async () => {
   vi.useRealTimers();
+
   if (server) {
     await server.close();
     server = undefined;
@@ -77,6 +87,7 @@ describe('BinanceStreamProvider through local WebSocket boundary', () => {
       logger: capture.logger,
       random: () => 0.5,
     });
+
     provider.onCandle((event) => {
       candles.push(event);
     });
@@ -92,10 +103,12 @@ describe('BinanceStreamProvider through local WebSocket boundary', () => {
       const subscribed = server?.received
         .filter((item) => item.body.method === 'SUBSCRIBE')
         .flatMap((item) => item.body.params);
+
       expect(subscribed).toEqual(expect.arrayContaining(['btcusdt@kline_5m', 'btcusdt@ticker']));
     });
 
     const socket = server.sockets[0];
+
     if (!socket) throw new Error('Expected an active upstream socket.');
 
     // Malformed JSON and missing-field payload must be dropped without logging raw sentinel.
@@ -186,6 +199,7 @@ describe('BinanceStreamProvider through local WebSocket boundary', () => {
       // With 1000 ms base and full jitter random=0.5, the first reconnect delay is 500 ms.
       random: () => 0.5,
     });
+
     provider.onStatus((status) => {
       statuses.push(status);
     });
@@ -247,10 +261,12 @@ describe('BinanceStreamProvider through local WebSocket boundary', () => {
       const allParams = server?.received
         .filter((item) => item.body.method === 'SUBSCRIBE')
         .flatMap((item) => item.body.params);
+
       expect(allParams).toHaveLength(12);
     });
 
     const subscribeFrames = server.received.filter((item) => item.body.method === 'SUBSCRIBE');
+
     expect(subscribeFrames.length).toBeLessThanOrEqual(5);
 
     await provider.close();
@@ -268,6 +284,7 @@ describe('BinanceStreamProvider through local WebSocket boundary', () => {
       logger: capturingLogger().logger,
       random: () => 0.5,
     });
+
     provider.onStatus((status) => {
       statuses.push(status);
     });
@@ -280,6 +297,7 @@ describe('BinanceStreamProvider through local WebSocket boundary', () => {
     // Keep the upstream socket alive with periodic pings so silence timeout does not trigger.
     const keepalive = setInterval(() => {
       const current = server?.sockets[0];
+
       if (current && current.readyState === current.OPEN) current.ping();
     }, 30_000);
 

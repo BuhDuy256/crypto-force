@@ -16,7 +16,9 @@ export function saveEmailBeforeGoogle(email: string) {
 export function takeEmailAfterGoogle(): string {
   try {
     const email = sessionStorage.getItem(KEY) ?? '';
+
     sessionStorage.removeItem(KEY);
+
     return email;
   } catch {
     return '';

@@ -42,6 +42,7 @@ afterAll(async () => {
 
 function createClock(start = '2026-01-01T00:00:00.000Z') {
   let current = new Date(start);
+
   return {
     now: () => new Date(current),
     advance(milliseconds: number) {
@@ -52,13 +53,16 @@ function createClock(start = '2026-01-01T00:00:00.000Z') {
 
 function setup(start?: string) {
   const clock = createClock(start);
+
   return { clock, repo: createBacktestRepository(db, { now: clock.now }) };
 }
 
 async function createUser(): Promise<string> {
   const id = `backtest-repository-${randomUUID()}`;
+
   await db.insert(user).values({ id, name: 'Backtest Repository', email: `${id}@example.com` });
   userIds.push(id);
+
   return id;
 }
 
@@ -74,7 +78,9 @@ async function createStrategy(userId: string, name = 'Momentum Breakout'): Promi
       currentVersion: '1.0.0',
     })
     .returning({ id: strategies.id });
+
   if (!row) throw new Error('Insert into strategies returned no row.');
+
   return row.id;
 }
 
@@ -117,6 +123,7 @@ async function seedTrades(runId: string, amount: number): Promise<void> {
   await db.insert(backtestTrades).values(
     Array.from({ length: amount }, (_, position) => {
       const index = position + 1;
+
       return {
         runId,
         tradeIndex: index,
@@ -154,16 +161,21 @@ function fulfilledRuns(results: PromiseSettledResult<BacktestRunRow>[]): Backtes
  */
 async function expectWaitsForUserLock<T>(userId: string, operation: () => Promise<T>): Promise<T> {
   const client = new pg.Client({ connectionString: getTestDatabaseUrl().testUrl });
+
   await client.connect();
+
   try {
     const pidResult = await client.query<{ pid: number }>('select pg_backend_pid() as pid');
     const pid = pidResult.rows[0]?.pid;
+
     if (pid === undefined) throw new Error('PostgreSQL returned no backend pid.');
     await client.query('select pg_advisory_lock(hashtext($1))', [userId]);
 
     const pending = operation();
+
     // Keep an early failure from becoming an unhandled rejection while the poll waits.
     pending.catch(() => undefined);
+
     try {
       await expect
         .poll(
@@ -182,6 +194,7 @@ async function expectWaitsForUserLock<T>(userId: string, operation: () => Promis
                and held.pid = $1`,
               [pid],
             );
+
             return result.rows[0]?.count ?? 0;
           },
           { timeout: 2_000, interval: 25 },
@@ -211,11 +224,13 @@ describe('active run guard', () => {
     const rejected = results
       .filter((result): result is PromiseRejectedResult => result.status === 'rejected')
       .map((result): unknown => result.reason);
+
     expect(created).toHaveLength(1);
     expect(rejected).toHaveLength(1);
 
     const [run] = created;
     const [error] = rejected;
+
     expect(error).toBeInstanceOf(BacktestRepositoryError);
     expect(error).toMatchObject({
       code: 'BACKTEST_ALREADY_RUNNING',
@@ -233,6 +248,7 @@ describe('active run guard', () => {
     const run = await expectWaitsForUserLock(userId, () =>
       repo.createRunningRun(userId, createInput()),
     );
+
     expect(run).toMatchObject({ status: 'running', runNumber: 1 });
   });
 
@@ -242,12 +258,14 @@ describe('active run guard', () => {
     const userB = await createUser();
 
     const first = await repo.createRunningRun(userA, createInput());
+
     expect(first.runNumber).toBe(1);
 
     clock.advance(5_000);
     await repo.markEnqueueFailed(first.id, 'QUEUE_UNAVAILABLE', 'The job queue rejected the run.');
 
     const failed = await repo.findByIdForUser(userA, first.id);
+
     expect(failed).toMatchObject({
       status: 'failed',
       failureCode: 'QUEUE_UNAVAILABLE',
@@ -262,6 +280,7 @@ describe('active run guard', () => {
       'A late failure must not replace the first one.',
     );
     const stillFailed = await repo.findByIdForUser(userA, first.id);
+
     expect(stillFailed).toMatchObject({
       status: 'failed',
       failureCode: 'QUEUE_UNAVAILABLE',
@@ -270,9 +289,11 @@ describe('active run guard', () => {
     expect(stillFailed?.endedAt).toEqual(new Date('2026-01-01T00:00:05.000Z'));
 
     const second = await repo.createRunningRun(userA, createInput());
+
     expect(second.runNumber).toBe(2);
 
     const otherAccount = await repo.createRunningRun(userB, createInput());
+
     expect(otherAccount.runNumber).toBe(1);
   });
 });
@@ -283,6 +304,7 @@ describe('detail snapshot and drift', () => {
     const userId = await createUser();
     const strategyId = await createStrategy(userId);
     const run = await repo.createRunningRun(userId, libraryInput(strategyId));
+
     await db.insert(backtestRunSeries).values({
       runId: run.id,
       equityCurveJson: [{ timeSec: 1_767_225_600, accountValueUsd: 10_000 }],
@@ -297,6 +319,7 @@ describe('detail snapshot and drift', () => {
       .where(eq(strategies.id, strategyId));
 
     const edited = await repo.findDetailByIdForUser(userId, run.id);
+
     expect(edited?.run).toMatchObject({
       strategyNameSnapshot: 'Momentum Breakout',
       strategyVersionSnapshot: '1.0.0',
@@ -320,6 +343,7 @@ describe('detail snapshot and drift', () => {
       .where(eq(strategies.id, strategyId));
 
     const deleted = await repo.findDetailByIdForUser(userId, run.id);
+
     expect(deleted?.drift).toEqual({
       deletedFromLibrary: true,
       currentName: null,
@@ -337,6 +361,7 @@ describe('detail snapshot and drift', () => {
     const userId = await createUser();
 
     const unsaved = await repo.createRunningRun(userId, createInput({ strategyOrigin: 'unsaved' }));
+
     await repo.markEnqueueFailed(
       unsaved.id,
       'QUEUE_UNAVAILABLE',
@@ -353,6 +378,7 @@ describe('detail snapshot and drift', () => {
     );
 
     const unsavedDetail = await repo.findDetailByIdForUser(userId, unsaved.id);
+
     expect(unsavedDetail?.drift).toEqual({
       deletedFromLibrary: false,
       currentName: null,
@@ -361,6 +387,7 @@ describe('detail snapshot and drift', () => {
     expect(unsavedDetail?.series).toBeNull();
 
     const builtinDetail = await repo.findDetailByIdForUser(userId, builtin.id);
+
     expect(builtinDetail?.run).toMatchObject({ strategyNameSnapshot: 'Support and Resistance' });
     expect(builtinDetail?.drift).toEqual({
       deletedFromLibrary: false,
@@ -375,6 +402,7 @@ describe('trade pagination', () => {
     const { repo } = setup();
     const userId = await createUser();
     const run = await repo.createRunningRun(userId, createInput());
+
     await seedTrades(run.id, 30);
 
     const page = await repo.listTradesPage(userId, run.id, 2, 10);
@@ -396,6 +424,7 @@ describe('cancellation flags', () => {
 
     clock.advance(7_000);
     const requested = await repo.requestCancel(userId, run.id);
+
     expect(requested?.cancelRequestedAt).toEqual(new Date('2026-01-01T00:00:07.000Z'));
 
     await repo.clearCancelRequest(userId, run.id);
@@ -406,6 +435,7 @@ describe('cancellation flags', () => {
     await repo.markEnqueueFailed(run.id, 'QUEUE_UNAVAILABLE', 'The job queue rejected the run.');
     clock.advance(1_000);
     const terminal = await repo.requestCancel(userId, run.id);
+
     expect(terminal).toMatchObject({
       status: 'failed',
       cancelRequestedAt: new Date('2026-01-01T00:00:08.000Z'),
@@ -427,20 +457,25 @@ describe('list, order, and filters', () => {
     const strategyB = await createStrategy(userId, 'Strategy B');
 
     const first = await repo.createRunningRun(userId, libraryInput(strategyA));
+
     await repo.markEnqueueFailed(first.id, 'QUEUE_UNAVAILABLE', 'The job queue rejected the run.');
     clock.advance(1_000);
     const second = await repo.createRunningRun(userId, libraryInput(strategyB));
+
     await repo.markEnqueueFailed(second.id, 'QUEUE_UNAVAILABLE', 'The job queue rejected the run.');
     clock.advance(1_000);
     const third = await repo.createRunningRun(userId, libraryInput(strategyA));
 
     const all = await repo.listByUser(userId);
+
     expect(all.map((run) => run.id)).toEqual([third.id, second.id, first.id]);
 
     const forA = await repo.listByUser(userId, { strategyId: strategyA });
+
     expect(forA.map((run) => run.id)).toEqual([third.id, first.id]);
 
     const limited = await repo.listByUser(userId, { limit: 1 });
+
     expect(limited.map((run) => run.id)).toEqual([third.id]);
   });
 });
@@ -461,6 +496,7 @@ describe('ownership isolation', () => {
     expect(await repo.findActiveByUser(otherId)).toBeNull();
 
     const stored = await repo.findByIdForUser(ownerId, run.id);
+
     expect(stored).toMatchObject({ status: 'running', cancelRequestedAt: null });
     expect(await repo.findDetailByIdForUser(ownerId, run.id)).not.toBeNull();
   });

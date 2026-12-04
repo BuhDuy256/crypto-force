@@ -27,6 +27,7 @@ function createScriptedRegistry() {
     getWarmupBars: () => 0,
     generateSignals: (_candles, def) => [...def.script],
   };
+
   return createDefaultStrategyRegistry().register(plugin);
 }
 
@@ -186,6 +187,7 @@ describe('Validation, progress, cancellation, and Score', () => {
     const badCandle: EngineCandle[] = [
       { openTime: 0, open: 100, high: 90, low: 95, close: 98, volume: 1 },
     ];
+
     expect(() =>
       runBacktest({
         candles: badCandle,
@@ -207,6 +209,7 @@ describe('Validation, progress, cancellation, and Score', () => {
       { openTime: 36_000_000, open: 101, high: 102, low: 100, close: 101, volume: 1 },
     ];
     let caughtCode = '';
+
     try {
       runBacktest({
         candles: gappy,
@@ -231,6 +234,7 @@ describe('Validation, progress, cancellation, and Score', () => {
     const candles: EngineCandle[] = Array.from({ length: 600 }, (_, i) => {
       const open = 100 + (i % 10);
       const close = 100 + ((i + 1) % 10);
+
       return {
         openTime: i * 3_600_000,
         open,
@@ -241,6 +245,7 @@ describe('Validation, progress, cancellation, and Score', () => {
       };
     });
     const progressEvents: number[] = [];
+
     runBacktest(
       {
         candles,
@@ -263,6 +268,7 @@ describe('Validation, progress, cancellation, and Score', () => {
     const isMonotonic = progressEvents.every(
       (value, index) => index === 0 || value >= (progressEvents[index - 1] ?? 0),
     );
+
     expect(isMonotonic).toBe(true);
 
     expect(() =>
@@ -312,6 +318,7 @@ describe('Validation, progress, cancellation, and Score', () => {
         },
         config: baseConfig,
       });
+
     expect(executeFlat().summary.hasTrades).toBe(false);
     expect(executeFlat().summary.totalTrades).toBe(0);
     expect(executeFlat().summary.profitFactor).toBeNull();

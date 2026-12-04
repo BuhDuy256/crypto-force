@@ -76,6 +76,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       />
     );
   }
+
   if (isRouteErrorResponse(error) && error.status === 503) return <LoadError />;
 
   const title = isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : 'Error';

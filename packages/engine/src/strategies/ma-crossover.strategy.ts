@@ -20,6 +20,7 @@ export const maCrossoverStrategy: StrategyPlugin<MaCrossoverStrategyDefinition> 
     for (let i = 0; i < candles.length; i += 1) {
       const currFast = fast[i];
       const currSlow = slow[i];
+
       if (
         currFast === null ||
         currFast === undefined ||
@@ -43,6 +44,7 @@ export const maCrossoverStrategy: StrategyPlugin<MaCrossoverStrategyDefinition> 
       }
       const prevFast = fast[i - 1];
       const prevSlow = slow[i - 1];
+
       if (
         prevFast === null ||
         prevFast === undefined ||

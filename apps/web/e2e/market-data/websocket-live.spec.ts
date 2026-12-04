@@ -46,17 +46,22 @@ test.beforeEach(async ({ page, request }) => {
     headers: { 'x-forwarded-for': ip },
     data: { name: 'Live Reader', email, password, callbackURL: '/realtime' },
   });
+
   expect(signup.status()).toBe(200);
   let messages: string[] = [];
+
   await expect
     .poll(async () => {
       messages = (await (await request.get(`${control}/__ws/mail`)).json()) as string[];
+
       return messages.some((text) => text.includes('/verify-email?'));
     })
     .toBe(true);
   const link = messages.at(-1)?.match(/https?:\/\/[^\s]+\/verify-email\?[^\s]+/)?.[0];
+
   if (!link) throw new Error('The test server did not capture a verification link.');
   const verification = await page.request.get(link, { maxRedirects: 0 });
+
   expect(verification.status()).toBe(302);
 });
 
@@ -64,6 +69,7 @@ test.afterEach(async ({ request }) => {
   const ledger = (await (await request.get(`${control}/__ws/ledger`)).json()) as {
     unexpected: string[];
   };
+
   expect(ledger.unexpected).toEqual([]);
 });
 
@@ -212,6 +218,7 @@ test('closes WebSocket on pause without disconnect alerts, uses REST only while 
 
   // MK-126 branch (a): tab hidden while live with fresh signal (<15s) then visible -> 0 extra REST calls.
   const restBeforeLiveVisible = (await readLedger(request)).apiRestRequests.length;
+
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -229,6 +236,7 @@ test('closes WebSocket on pause without disconnect alerts, uses REST only while 
 
   // MK-126 branch (c): tab hidden while paused then visible -> remains Paused with 0 WS and 0 REST calls.
   const restBeforePausedVisible = (await readLedger(request)).apiRestRequests.length;
+
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -245,10 +253,12 @@ test('closes WebSocket on pause without disconnect alerts, uses REST only while 
 
   // Switching timeframe while paused calls REST for 1m and opens 0 WebSocket connections.
   const restBeforeSwitch = (await readLedger(request)).apiRestRequests.length;
+
   await selectTimeframe(page, 1, '1m');
   await expect
     .poll(async () => {
       const ledger = await readLedger(request);
+
       return (
         ledger.activeClientWs === 0 &&
         ledger.apiRestRequests
@@ -261,6 +271,7 @@ test('closes WebSocket on pause without disconnect alerts, uses REST only while 
 
   // Resuming opens WebSocket and starts backfill within 1000 ms, then returns to live.
   const restBeforeResume = (await readLedger(request)).apiRestRequests.length;
+
   await page.getByRole('button', { name: /Resume|Tiếp tục/i }).click();
   await expect
     .poll(async () => (await readLedger(request)).apiRestRequests.length, { timeout: 1000 })
@@ -282,6 +293,7 @@ test('closes WebSocket on pause without disconnect alerts, uses REST only while 
     ).status(),
   ).toBe(200);
   const restBeforeDisruptedVisible = (await readLedger(request)).apiRestRequests.length;
+
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -356,14 +368,17 @@ test('keeps two tabs independent, warns on the 5th tab without disconnecting tab
   await openRealtimeLive(page);
 
   const tabs: Page[] = [page];
+
   for (let index = 0; index < 3; index += 1) {
     const extra = await context.newPage();
+
     await openRealtimeLive(extra);
     tabs.push(extra);
   }
 
   // Tab 2 switching pair must not change Tab 1.
   const secondTab = tabs[1];
+
   if (!secondTab) throw new Error('Expected a second Realtime tab.');
   await selectPair(secondTab, 'ETHUSDT');
   await expect(secondTab.getByLabel('Chart 1 values', { exact: true })).toContainText('718.00');
@@ -371,6 +386,7 @@ test('keeps two tabs independent, warns on the 5th tab without disconnecting tab
 
   // Tab 5 hits the 4-tab per-account limit without interrupting tabs 1-4.
   const fifth = await context.newPage();
+
   await fifth.goto('/realtime');
   await expect(fifth.getByTestId('realtime-connection-status')).toContainText(/limit|giới hạn/i);
   await expect(page.getByTestId('realtime-connection-status')).toContainText(
@@ -383,7 +399,9 @@ test('keeps two tabs independent, warns on the 5th tab without disconnecting tab
     headers: { origin: 'http://localhost:5186' },
     data: {},
   });
+
   expect(signOut.status()).toBe(200);
+
   for (const tab of tabs) {
     await expect(tab.getByRole('heading', { name: /Sign in/i })).toBeVisible({ timeout: 5000 });
   }
@@ -395,11 +413,14 @@ test('drops invalid candle and summary ticks before applying a valid tick, prese
 }) => {
   await openRealtimeLive(page);
   const pauseButton = page.getByRole('button', { name: /Pause|Tạm dừng/i });
+
   await pauseButton.focus();
 
   await page.evaluate(() => {
     const region = document.querySelector('[role="status"], [role="alert"]');
+
     (window as unknown as { __statusChanges?: number }).__statusChanges = 0;
+
     if (region) {
       new MutationObserver(() => {
         (window as unknown as { __statusChanges: number }).__statusChanges += 1;
@@ -456,6 +477,7 @@ test('drops invalid candle and summary ticks before applying a valid tick, prese
   const statusMutations = await page.evaluate(
     () => (window as unknown as { __statusChanges?: number }).__statusChanges ?? -1,
   );
+
   expect(statusMutations).toBe(0);
 });
 
@@ -488,6 +510,7 @@ test('enforces 15s stale and 30s reset boundaries despite wall-clock skew, stops
   await expect
     .poll(async () => {
       await page.clock.runFor(0);
+
       return page.getByLabel('Last price', { exact: true }).textContent();
     })
     .toContain('619.25');
@@ -524,6 +547,7 @@ test('enforces 15s stale and 30s reset boundaries despite wall-clock skew, stops
   await expect
     .poll(async () => {
       await page.clock.runFor(0);
+
       return page.getByLabel('Last price', { exact: true }).textContent();
     })
     .toContain('620.00');
@@ -577,6 +601,7 @@ test('enforces 15s stale and 30s reset boundaries despite wall-clock skew, stops
   ).toBe(200);
   await page.clock.resume();
   const reconnectButton = page.getByRole('button', { name: /Reconnect|Kết nối lại/i });
+
   await reconnectButton.click();
   await expect(reconnectButton).toBeDisabled();
 
@@ -606,6 +631,7 @@ test('isolates initial chart errors from stray WS ticks, reconciles after 30s/12
 
   await page.goto('/realtime');
   const chart1 = page.getByRole('region', { name: 'Chart 1', exact: true });
+
   await expect(chart1.getByRole('status')).toHaveText('Cannot load candle history.');
   await expect(page.getByLabel('Chart 2 values', { exact: true })).toContainText('618.00');
 
@@ -648,12 +674,14 @@ test('isolates initial chart errors from stray WS ticks, reconciles after 30s/12
   // Observe market-data:apply marks (useCandlestickChart calls performance.clearMarks immediately after mark).
   await page.evaluate(() => {
     const win = window as unknown as { __last1mApply?: unknown };
+
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (entry.name !== 'market-data:apply') continue;
         const detail = (
           entry as PerformanceEntry & { detail?: { pair?: string; timeframe?: string } }
         ).detail;
+
         if (detail?.pair === 'BTCUSDT' && detail.timeframe === '1m') {
           win.__last1mApply = detail;
         }
@@ -667,6 +695,7 @@ test('isolates initial chart errors from stray WS ticks, reconciles after 30s/12
 
   for (const outageMs of [30_000, 120_000, 300_000]) {
     const restBefore = (await readLedger(request)).apiRestRequests.length;
+
     expect(
       (
         await request.post(`${control}/__ws/client-ws-control`, {
@@ -698,10 +727,12 @@ test('isolates initial chart errors from stray WS ticks, reconciles after 30s/12
   });
 
   expect(last1mApply.candles.length).toBe(500);
+
   // 1. Strictly increasing openTimes (0 duplicates).
   for (let idx = 1; idx < last1mApply.candles.length; idx += 1) {
     const prev = last1mApply.candles[idx - 1];
     const curr = last1mApply.candles[idx];
+
     expect(curr?.time).toBeGreaterThan(prev?.time ?? 0);
   }
   // 2. Real market gap openTime (1735720800000) is NOT synthesized (MK-35).
@@ -710,6 +741,7 @@ test('isolates initial chart errors from stray WS ticks, reconciles after 30s/12
       (candle) => candle.time * 1000 === referenceDataset.realMarketGap.missingOpenTime,
     ),
   ).toBe(false);
+
   // 3. Every reference closed candle in recoveryClosedCandles1m is present with exact OHLCV (0 missing, 0 mismatch).
   for (const expectedCandle of referenceDataset.recoveryClosedCandles1m) {
     const actualCandle = last1mApply.candles.find(
@@ -718,6 +750,7 @@ test('isolates initial chart errors from stray WS ticks, reconciles after 30s/12
     const actualVolume = last1mApply.volume.find(
       (point) => point.time * 1000 === expectedCandle.openTime,
     );
+
     expect(actualCandle).toEqual({
       time: expectedCandle.openTime / 1000,
       open: expectedCandle.open,
@@ -736,6 +769,7 @@ test('isolates initial chart errors from stray WS ticks, reconciles after 30s/12
   await page.reload();
   await openRealtimeLive(page);
   await expect(page.getByRole('combobox', { name: 'Pair' })).toHaveText('BTCUSDT');
+
   for (const [index, tf] of ['5m', '15m', '1h', '4h'].entries()) {
     await expect(
       page.getByRole('combobox', { name: `Timeframe for chart ${String(index + 1)}` }),

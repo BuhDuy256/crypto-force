@@ -20,6 +20,7 @@ export function MarketSummary({ pair, live }: { pair: MarketPair; live: boolean 
   // Same rule as the chart Retry: keep the button from the first error until data arrives.
   const showRetry = !summary.data && summary.errorUpdateCount > 0;
   const { containerRef, onRetry } = useRetryFocus<HTMLDivElement>(showRetry);
+
   return (
     <Card
       ref={containerRef}

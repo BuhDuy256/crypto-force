@@ -24,13 +24,17 @@ import { deferred, klines } from '../market-data/fixtures';
 
 process.loadEnvFile(new URL('../../../../.env', import.meta.url));
 const configured = process.env.DATABASE_URL;
+
 if (!configured) throw new Error('DATABASE_URL is missing.');
 const target = new URL(configured);
+
 target.pathname += '_market_data_rest_test';
 const databaseName = target.pathname.slice(1);
 const quoted = `"${databaseName.replaceAll('"', '""')}"`;
 const admin = new pg.Client({ connectionString: configured });
+
 await admin.connect();
+
 try {
   await admin.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
   await admin.query(`CREATE DATABASE ${quoted}`);
@@ -38,6 +42,7 @@ try {
   await admin.end();
 }
 const { db, pool } = createDatabase(target.toString());
+
 await migrate(drizzle({ client: pool }), {
   migrationsFolder: fileURLToPath(new URL('../../drizzle', import.meta.url)),
 });
@@ -56,6 +61,7 @@ const auth = createAuth({
     {
       send(message) {
         sent.push(message.text);
+
         return Promise.resolve();
       },
     },
@@ -79,26 +85,31 @@ let webHeldCount = 0;
 const OPEN_5M_DATA_TIME = 1735689600000 + 519 * 300000 - 1;
 const fakeFetch: typeof globalThis.fetch = (input) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
+
   if (
     url.origin !== 'https://api.binance.com' ||
     !['/api/v3/klines', '/api/v3/ticker/24hr'].includes(url.pathname)
   ) {
     unexpected.push(url.origin);
+
     return Promise.reject(new Error('The REST upstream fake blocked an unknown endpoint.'));
   }
   ledger.push(url.toString());
+
   if (scenario === 'polling' && pollingFailure)
     return Promise.resolve(new Response('Replay source failure.', { status: 503 }));
 
   if (scenario === 'unavailable')
     return Promise.resolve(new Response('Private source sentinel.', { status: 503 }));
   const pair = url.searchParams.get('symbol');
+
   if (
     scenario === 'chart-error' &&
     url.pathname === '/api/v3/klines' &&
     url.searchParams.get('interval') === '5m'
   )
     return Promise.resolve(new Response('Private upstream sentinel.', { status: 503 }));
+
   if (
     scenario === 'held' &&
     pair === 'BTCUSDT' &&
@@ -106,8 +117,10 @@ const fakeFetch: typeof globalThis.fetch = (input) => {
     url.searchParams.get('interval') === '5m'
   )
     return held.promise;
+
   if (scenario === 'summary-error' && url.pathname === '/api/v3/ticker/24hr')
     return Promise.resolve(new Response('Private upstream sentinel.', { status: 503 }));
+
   if (url.pathname === '/api/v3/ticker/24hr')
     return Promise.resolve(
       Response.json({
@@ -145,27 +158,34 @@ const fakeFetch: typeof globalThis.fetch = (input) => {
                 : 519,
             step,
           );
+
   if (scenario === 'polling') {
     const shift = Math.floor(pollingTime / step) * step - (1735689600000 + 518 * step);
+
     for (const row of body) {
       row[0] = Number(row[0]) + shift;
       row[6] = Number(row[6]) + shift;
     }
     const last = body.at(-1);
+
     if (last) {
       const close =
         618 + Math.floor((pollingTime - 1800000000000) / 5000) * 10 + (interval === '1d' ? 100 : 0);
+
       last[2] = String(close + 1);
       last[4] = String(close);
     }
   }
+
   if (url.searchParams.get('symbol') === 'ETHUSDT') {
     for (const row of body) {
       for (const index of [1, 2, 3, 4]) row[index] = String(Number(row[index]) + 100);
     }
   }
+
   return Promise.resolve(Response.json(body));
 };
+
 // 20 candles at 100 with volume 0, then one rising (100/102/99/101) and one falling (101/102/99/100).
 function flatKlines(interval: number) {
   return klines(22, interval).map((row, index) => {
@@ -175,24 +195,32 @@ function flatKlines(interval: number) {
         : index === 20
           ? ['100', '102', '99', '101']
           : ['101', '102', '99', '100'];
+
     return [row[0], ...ohlc, index < 20 ? '0' : '5', ...row.slice(6)];
   });
 }
+
 // Auth password checks use an empty Pwned Passwords response. Other external fetch calls are blocked.
 const nativeFetch = globalThis.fetch;
+
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
+
   if (
     url.origin === 'https://api.pwnedpasswords.com' &&
     /^\/range\/[A-F0-9]{5}$/.test(url.pathname)
   )
     return Promise.resolve(new Response(''));
+
   if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return nativeFetch(input, init);
   unexpected.push(url.origin);
+
   return Promise.reject(new Error('The REST test server blocked an external request.'));
 };
+
 function provider() {
   const receivedAt = scenario === 'open' ? OPEN_5M_DATA_TIME : 1800000000000;
+
   return createCachedMarketDataProvider({
     provider: createBinanceMarketDataProvider({
       fetch: fakeFetch,
@@ -205,6 +233,7 @@ function provider() {
     logger,
   });
 }
+
 let current = provider();
 const marketDataProvider = {
   getCandles: (...args: Parameters<typeof current.getCandles>) => current.getCandles(...args),
@@ -212,15 +241,18 @@ const marketDataProvider = {
 };
 const dependencies = { logger, auth, authConfig: { google: false }, marketDataProvider };
 const app = express();
+
 // Same response headers as createApp, which also disables x-powered-by.
 app.disable('x-powered-by');
 app.use((req, _res, next) => {
   if (scenario === 'polling' && req.path.startsWith('/api/market-data/')) {
     pollingRequests.push(req.originalUrl);
+
     if (pollingHold && req.path.endsWith('/candles') && req.query.timeframe === '5m') {
       void webHeld.promise.then(() => {
         next();
       });
+
       return;
     }
   }
@@ -235,12 +267,14 @@ app.use((req, _res, next) => {
     void webHeld.promise.then(() => {
       next();
     });
+
     return;
   }
   next();
 });
 app.use(createApp(dependencies));
 const control = express();
+
 // Control endpoints are confined to this test entrypoint and loopback listener.
 control.post('/__rest/reset/:scenario', (req, res) => {
   scenario = req.params.scenario;
@@ -261,8 +295,11 @@ control.post('/__rest/reset/:scenario', (req, res) => {
 control.use(express.json());
 control.post('/__rest/polling', (req, res) => {
   const input = req.body as { elapsed?: number; failure?: boolean; hold?: boolean };
+
   if (input.elapsed !== undefined) pollingTime = 1800000000000 + input.elapsed;
+
   if (input.failure !== undefined) pollingFailure = input.failure;
+
   if (input.hold !== undefined) pollingHold = input.hold;
   res.json({ pollingTime, pollingFailure, pollingHold });
 });
@@ -279,6 +316,7 @@ control.get('/__rest/mail', (_req, res) => {
 });
 const controlServer = control.listen(3016, '127.0.0.1');
 const server = app.listen(3015, '127.0.0.1');
+
 await once(server, 'listening');
 const stop = () => {
   controlServer.close();
@@ -286,5 +324,6 @@ const stop = () => {
     void pool.end();
   });
 };
+
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);

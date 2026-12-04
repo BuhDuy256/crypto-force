@@ -18,6 +18,7 @@ const db = database.db;
 const pool = new Pool({ connectionString: getTestDatabaseUrl().testUrl });
 const repo = createSearchWriteRepository(db);
 const digest = 'e'.repeat(64);
+
 beforeAll(async () => {
   await pool.query(
     "INSERT INTO search_engine_artifacts (digest, abi_version, engine_version, byte_size, bytes) VALUES ($1, 1, '1.1.0', 3, decode('616263', 'hex')) ON CONFLICT DO NOTHING",
@@ -59,21 +60,29 @@ const preflight: SearchPreflightManifest = {
     generatorVersions: { random: '1.0.0', domain_guided: '1.0.0' },
   },
 };
+
 async function user() {
   const id = randomUUID();
+
   await pool.query('INSERT INTO "user" (id, name, email) VALUES ($1, $1, $2)', [
     id,
     `${id}@example.test`,
   ]);
+
   return id;
 }
+
 const start = (userId: string, key = randomUUID(), requestDigest = 'r1') =>
   repo.reserveStart({ userId, operationKeyDigest: key, requestDigest, preflight });
+
 async function started(userId: string) {
   const r = await start(userId);
+
   if (!r.ok) throw new Error(r.failure.code);
+
   return r.sessionId;
 }
+
 async function session(id: string) {
   const { rows } = await pool.query<{
     id: string;
@@ -85,22 +94,29 @@ async function session(id: string) {
     evaluated_count: string;
   }>('SELECT * FROM search_sessions WHERE id=$1', [id]);
   const row = rows[0];
+
   if (!row) throw new Error('Search fixture has no session.');
+
   return row;
 }
+
 async function failedSource(inputState: 'ready' | 'failed') {
   const userId = await user();
   const id = await started(userId);
+
   await pool.query("SELECT search_finish_session($1, 'failed', '[]'::jsonb, 'INPUT_LOAD_FAILED')", [
     id,
   ]);
+
   if (inputState === 'ready')
     await pool.query(
       "UPDATE search_snapshots SET input_state = 'ready', ready_at = statement_timestamp(), candle_digest = 'f', candle_format = 'cf-search-candles-v1', candle_count = 2, warmup_count = 1, first_open_time_ms = 1, last_open_time_ms = 2 WHERE id = (SELECT snapshot_id FROM search_sessions WHERE id = $1)",
       [id],
     );
+
   return { userId, id, revision: BigInt((await session(id)).command_revision) };
 }
+
 const retry = (
   s: { userId: string; id: string; revision: bigint },
   inputMode: 'retained_snapshot' | 'reload_input',
@@ -120,6 +136,7 @@ it('reserves a loading session with a coordinate dispatch and replays the same k
   const userId = await user();
   const key = randomUUID();
   const first = await start(userId, key);
+
   if (!first.ok) throw new Error(first.failure.code);
   expect(await session(first.sessionId)).toMatchObject({
     status: 'running',
@@ -138,6 +155,7 @@ it('reserves a loading session with a coordinate dispatch and replays the same k
     [userId],
   );
   const persistedId = persisted.rows[0]?.id;
+
   expect(await start(userId, key)).toEqual({
     ok: true,
     sessionId: persistedId,
@@ -152,6 +170,7 @@ it('reserves a loading session with a coordinate dispatch and replays the same k
 it('allows one active session when two starts race', async () => {
   const userId = await user();
   const results = await Promise.all([start(userId), start(userId)]);
+
   expect(results.filter((r) => r.ok)).toHaveLength(1);
   expect(results.find((r) => !r.ok)).toMatchObject({
     ok: false,
@@ -163,6 +182,7 @@ it('applies pause, rejects a stale command, and stops one time', async () => {
   const id = await started(userId);
   const control = (action: 'pause' | 'resume' | 'stop', revision: bigint) =>
     repo.control({ userId, sessionId: id, action, expectedCommandRevision: revision });
+
   expect(await control('pause', 9n)).toMatchObject({
     ok: false,
     failure: { code: 'STALE_COMMAND', currentSessionId: id },
@@ -180,6 +200,7 @@ it('applies pause, rejects a stale command, and stops one time', async () => {
 it('fails an expired paused session before a resume', async () => {
   const userId = await user();
   const id = await started(userId);
+
   await pool.query(
     "UPDATE search_sessions SET status = 'paused', activity = NULL, active_since = NULL, paused_at = statement_timestamp() - interval '8 days', paused_expires_at = statement_timestamp() - interval '1 day' WHERE id = $1",
     [id],
@@ -191,13 +212,16 @@ it('fails an expired paused session before a resume', async () => {
 });
 it('retries a ready input with the same snapshot and rejects the wrong mode', async () => {
   const s = await failedSource('ready');
+
   expect(await retry(s, 'reload_input')).toMatchObject({
     ok: false,
     failure: { code: 'RETRY_INPUT_MODE_MISMATCH', retryInputMode: 'retained_snapshot' },
   });
   const r = await retry(s, 'retained_snapshot');
+
   if (!r.ok) throw new Error(r.failure.code);
   const [source, next] = [await session(s.id), await session(r.sessionId)];
+
   expect(next).toMatchObject({
     snapshot_id: source.snapshot_id,
     retry_of_session_id: s.id,
@@ -208,6 +232,7 @@ it('retries a ready input with the same snapshot and rejects the wrong mode', as
 it('retries a failed input with a new loading snapshot', async () => {
   const s = await failedSource('failed');
   const r = await retry(s, 'reload_input');
+
   if (!r.ok) throw new Error(r.failure.code);
   const rows = (
     await pool.query<{ input_state: string; configuration_json: unknown }>(
@@ -215,11 +240,13 @@ it('retries a failed input with a new loading snapshot', async () => {
       [[s.id, r.sessionId]],
     )
   ).rows;
+
   expect(rows[1]?.input_state).toBe('loading');
   expect(rows[1]?.configuration_json).toEqual(rows[0]?.configuration_json);
 });
 it('rejects a retry on another Node major or of an expired source', async () => {
   const s = await failedSource('ready');
+
   expect(await retry(s, 'retained_snapshot', 23)).toEqual({
     ok: false,
     failure: { code: 'REPLAY_UNAVAILABLE' },
@@ -238,6 +265,7 @@ it('rejects a missing account and an expired operation key', async () => {
   expect(await start(randomUUID())).toEqual({ ok: false, failure: { code: 'SEARCH_UNAVAILABLE' } });
   const userId = await user();
   const key = randomUUID();
+
   await start(userId, key);
   await pool.query(
     "UPDATE search_operations SET state='expired' WHERE user_id=$1 AND operation_key_digest=$2",
@@ -249,16 +277,19 @@ it('keeps one reservation for concurrent requests with the same key', async () =
   const userId = await user();
   const key = randomUUID();
   const results = await Promise.all([start(userId, key), start(userId, key)]);
+
   expect(results.every((r) => r.ok)).toBe(true);
   expect(results.filter((r) => r.ok && r.replayed)).toHaveLength(1);
   const rows = await pool.query<{ id: string }>('SELECT id FROM search_sessions WHERE user_id=$1', [
     userId,
   ]);
+
   expect(rows.rows).toHaveLength(1);
 });
 it('resumes an unexpired paused session and makes repeated pause stale', async () => {
   const userId = await user();
   const id = await started(userId);
+
   await pool.query(
     "UPDATE search_sessions SET status='paused',activity=NULL,active_since=NULL,paused_at=statement_timestamp(),paused_expires_at=statement_timestamp()+interval '7 days' WHERE id=$1",
     [id],
@@ -291,6 +322,7 @@ it('resumes an unexpired paused session and makes repeated pause stale', async (
 it('expires paused sessions through the terminal function before a fresh Start', async () => {
   const userId = await user();
   const id = await started(userId);
+
   await pool.query(
     "UPDATE search_sessions SET status='paused',activity=NULL,active_since=NULL,paused_at=statement_timestamp()-interval '8 days',paused_expires_at=statement_timestamp()-interval '1 day' WHERE id=$1",
     [id],
@@ -316,11 +348,13 @@ it('replays Retry before source revision and active-session checks', async () =>
     currentNodeMajor: 22,
   };
   const first = await repo.reserveRetry(input);
+
   if (!first.ok) throw new Error(first.failure.code);
   const persisted = await pool.query<{ session_id: string }>(
     'SELECT session_id FROM search_operations WHERE user_id=$1 AND operation_key_digest=$2',
     [source.userId, key],
   );
+
   expect(await repo.reserveRetry({ ...input, expectedCommandRevision: 0n })).toEqual({
     ok: true,
     sessionId: persisted.rows[0]?.session_id,

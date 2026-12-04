@@ -49,6 +49,7 @@ async function createAccount(password: string) {
     body: { name: 'Password Test', email, password, callbackURL: '/sign-in' },
     ip: ip(),
   });
+
   return { email, response, created: (await countUsers(email)) === 1 };
 }
 
@@ -57,11 +58,13 @@ async function setNewPassword(password: string) {
   const account = await createVerifiedAccount(h, ip);
   const token = await newResetToken(h, account.email, ip());
   const response = await resetPassword(h, token, password, ip());
+
   return { account, response, changed: await passwordWorks(h, account.email, password, ip()) };
 }
 
 async function verifyByLink(email: string) {
   const link = linkIn(await waitForEmail(h.mailer, email, 'Confirm'));
+
   await h.call(link, { method: 'GET', ip: ip() });
 }
 
@@ -70,6 +73,7 @@ describe('Password length', () => {
     for (const length of [6, 7, 8, 9]) {
       it(`${String(length)} characters`, async () => {
         const { created } = await createAccount(asciiPassword(length));
+
         expect(created).toBe(length >= 8);
       });
     }
@@ -80,7 +84,9 @@ describe('Password length', () => {
       it(`${String(length)} characters`, async () => {
         const password = asciiPassword(length);
         const { email, created } = await createAccount(password);
+
         expect(created).toBe(length <= 128);
+
         if (length > 128) return;
 
         await verifyByLink(email);
@@ -95,7 +101,9 @@ describe('Password length', () => {
       it(`${String(length)} characters`, async () => {
         const password = asciiPassword(length);
         const { account, changed } = await setNewPassword(password);
+
         expect(changed).toBe(length >= 8);
+
         if (length < 8) {
           expect(await passwordWorks(h, account.email, account.password, ip())).toBe(true);
         }
@@ -108,7 +116,9 @@ describe('Password length', () => {
       it(`${String(length)} characters`, async () => {
         const password = asciiPassword(length);
         const { account, changed } = await setNewPassword(password);
+
         expect(changed).toBe(length <= 128);
+
         if (length <= 128) {
           expect(await passwordWorks(h, account.email, password.slice(0, -1), ip())).toBe(false);
         }
@@ -120,6 +130,7 @@ describe('Password length', () => {
     for (const count of [4, 8, 65, 129]) {
       it(`${String(count)} × ${EMOJI}`, async () => {
         const { created } = await createAccount(EMOJI.repeat(count));
+
         expect(created).toBe(count >= 8 && count <= 128);
       });
     }
@@ -129,6 +140,7 @@ describe('Password length', () => {
     for (const count of [4, 8, 65, 129]) {
       it(`${String(count)} × ${EMOJI}`, async () => {
         const { changed } = await setNewPassword(EMOJI.repeat(count));
+
         expect(changed).toBe(count >= 8 && count <= 128);
       });
     }
@@ -140,12 +152,14 @@ describe('Common and breached passwords', () => {
     it('row 1: Create account with `password`', async () => {
       setPwnedMode('clean');
       const { created } = await createAccount('password');
+
       expect(created).toBe(false);
     });
 
     it('row 2: New password `12345678`', async () => {
       setPwnedMode('clean');
       const { account, changed } = await setNewPassword('12345678');
+
       expect(changed).toBe(false);
       expect(await passwordWorks(h, account.email, account.password, ip())).toBe(true);
     });
@@ -154,6 +168,7 @@ describe('Common and breached passwords', () => {
   describe('TC-111 a password that the API reports as breached is rejected', () => {
     it('row 1: Create account', async () => {
       const password = randomPassword();
+
       markPwned(password);
       setPwnedMode('pwned');
       expect((await createAccount(password)).created).toBe(false);
@@ -161,6 +176,7 @@ describe('Common and breached passwords', () => {
 
     it('row 2: New password', async () => {
       const password = randomPassword();
+
       markPwned(password);
       setPwnedMode('pwned');
       expect((await setNewPassword(password)).changed).toBe(false);
@@ -185,6 +201,7 @@ describe('Common and breached passwords', () => {
     it('row 1: Create account is accepted and one warning is logged', async () => {
       setPwnedMode('unavailable');
       const before = warnings();
+
       expect((await createAccount(randomPassword())).created).toBe(true);
       expect(warnings() - before).toBe(1);
     });
@@ -192,9 +209,11 @@ describe('Common and breached passwords', () => {
     it('row 2: New password is accepted and one warning is logged', async () => {
       const account = await createVerifiedAccount(h, ip);
       const token = await newResetToken(h, account.email, ip());
+
       setPwnedMode('unavailable');
       const before = warnings();
       const password = randomPassword();
+
       expect((await resetPassword(h, token, password, ip())).status).toBe(200);
       expect(warnings() - before).toBe(1);
     });
@@ -206,6 +225,7 @@ describe('Common and breached passwords', () => {
       const before = warnings();
       const started = performance.now();
       const { created } = await createAccount(randomPassword());
+
       expect(performance.now() - started).toBeLessThan(10_000);
       expect(created).toBe(true);
       expect(warnings() - before).toBe(1);
@@ -214,10 +234,12 @@ describe('Common and breached passwords', () => {
     it('row 2: New password answers before the stub does, is accepted, logs one warning', async () => {
       const account = await createVerifiedAccount(h, ip);
       const token = await newResetToken(h, account.email, ip());
+
       setPwnedMode('no-answer');
       const before = warnings();
       const started = performance.now();
       const response = await resetPassword(h, token, randomPassword(), ip());
+
       expect(performance.now() - started).toBeLessThan(10_000);
       expect(response.status).toBe(200);
       expect(warnings() - before).toBe(1);
@@ -238,6 +260,7 @@ describe('ASVS password checks', () => {
   it('TC-203 the password is checked exactly as typed', async () => {
     const password = '  Pass Word Ab9  ';
     const account = await createVerifiedAccount(h, ip, { password });
+
     expect(await passwordWorks(h, account.email, password, ip())).toBe(true);
     expect(await passwordWorks(h, account.email, 'Pass Word Ab9', ip())).toBe(false);
     expect(await passwordWorks(h, account.email, '  pass word ab9  ', ip())).toBe(false);

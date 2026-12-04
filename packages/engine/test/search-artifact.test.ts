@@ -26,24 +26,31 @@ import {
 const engineRoot = fileURLToPath(new URL('..', import.meta.url));
 const outA = mkdtempSync(join(tmpdir(), 'search-artifact-a-'));
 const outB = mkdtempSync(join(tmpdir(), 'search-artifact-b-'));
+
 function build(outDir: string) {
   execFileSync(process.execPath, ['scripts/build-search-artifact.mjs', outDir], {
     cwd: engineRoot,
   });
+
   return readFileSync(join(outDir, 'search-engine-artifact.mjs'));
 }
+
 type Artifact = typeof ArtifactEntry;
+
 let artifact: Artifact;
 let bytes: Buffer;
+
 beforeAll(async () => {
   bytes = build(outA);
   const isolated = mkdtempSync(join(tmpdir(), 'search-artifact-'));
+
   copyFileSync(join(outA, 'search-engine-artifact.mjs'), join(isolated, 'artifact.mjs'));
   artifact = (await import(pathToFileURL(join(isolated, 'artifact.mjs')).href)) as Artifact;
 }, 60_000);
 
 const candles = Array.from({ length: 600 }, (_, index) => {
   const close = 100 + 10 * Math.sin(index / 12);
+
   return {
     openTime: 1767225600000 + index * 3_600_000,
     open: close - 0.5,
@@ -90,6 +97,7 @@ describe('Search engine artifact', () => {
     const manifest = JSON.parse(
       readFileSync(join(outB, 'search-engine-artifact.json'), 'utf8'),
     ) as { digest: string; abiVersion: number; byteSize: number };
+
     expect(manifest).toMatchObject({
       digest: createHash('sha256').update(bytes).digest('hex'),
       abiVersion: 1,
@@ -126,6 +134,7 @@ describe('Search engine artifact', () => {
     };
     const direct = new RandomGenerator(createSearchSpace(configuration.space, 'random'), 42);
     const stream = artifact.openSearchStream({ configuration });
+
     expect([
       stream.generatorId,
       stream.generatorVersion,
@@ -133,6 +142,7 @@ describe('Search engine artifact', () => {
       stream.excludedCount,
       stream.requiredWarmupBars,
     ]).toEqual(['random', '1.0.0', '3', '0', 4]);
+
     for (const generator of [direct, stream]) {
       for (const [index, period] of [2, 4, 3].entries()) {
         expect(structuredClone(generator.next())).toEqual({
@@ -181,6 +191,7 @@ describe('Search engine artifact', () => {
       topK: 10,
     };
     const stream = artifact.openSearchStream({ configuration });
+
     expect([
       stream.generatorId,
       stream.generatorVersion,
@@ -192,8 +203,10 @@ describe('Search engine artifact', () => {
       createSearchSpace(configuration.space, 'domain_guided'),
       42,
     );
+
     for (const generator of [direct, stream]) {
       const candidate = structuredClone(generator.next());
+
       expect(candidate).toMatchObject({
         sequence: 1,
         definition: {
@@ -223,8 +236,11 @@ describe('Search engine artifact', () => {
       config,
     }).summary;
     const result = artifact.evaluateSearchCandidate({ definition, config, candles: packed });
+
     expect(result.kind).toBe('success');
+
     if (result.kind !== 'success') throw new Error('The candidate evaluation failed.');
+
     for (const metrics of [summary, structuredClone(result.metrics)]) {
       expect(metrics.score).toBeCloseTo(2.6, 10);
       expect(metrics.netReturnPercent).toBeCloseTo(-46.80828950330697, 10);
@@ -262,6 +278,7 @@ describe('Search engine artifact', () => {
       }),
     ).toMatchObject({ kind: 'failure', code: 'ENGINE_ERROR' });
     const cancelFlag = new Int32Array(new SharedArrayBuffer(4));
+
     Atomics.store(cancelFlag, 0, 1);
     expect(
       artifact.evaluateSearchCandidate({ definition, config, candles: packed, cancelFlag }),

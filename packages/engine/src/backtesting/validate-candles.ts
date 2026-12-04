@@ -52,6 +52,7 @@ export function validateCandles(
   }
 
   const tradingCandleCount = candles.length - config.warmupCount;
+
   if (tradingCandleCount > config.maxCandles) {
     throw new BacktestEngineError(
       'CANDLE_LIMIT_EXCEEDED',
@@ -60,15 +61,18 @@ export function validateCandles(
   }
 
   let previousOpenTime = -1;
+
   for (let i = 0; i < candles.length; i += 1) {
     const candle = candles[i];
     const parsed = engineCandleSchema.safeParse(candle);
+
     if (!parsed.success || !candle) {
       throw new BacktestEngineError(
         'INVALID_MARKET_DATA',
         'Market data is invalid. Try again later.',
       );
     }
+
     if (i > 0 && candle.openTime <= previousOpenTime) {
       throw new BacktestEngineError(
         'INVALID_MARKET_DATA',
@@ -80,13 +84,16 @@ export function validateCandles(
 
   const stepMs = TIMEFRAME_MS[config.timeframe];
   let missingCandleCount = 0;
+
   for (let i = config.warmupCount + 1; i < candles.length; i += 1) {
     const prev = candles[i - 1];
     const curr = candles[i];
+
     if (!prev || !curr) {
       continue;
     }
     const delta = curr.openTime - prev.openTime;
+
     if (delta > stepMs) {
       missingCandleCount += Math.floor(delta / stepMs) - 1;
     }

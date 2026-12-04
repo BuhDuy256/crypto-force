@@ -57,6 +57,7 @@ export function createProcessLiveness(options: {
         () => true,
         (error: unknown) => {
           options.logger.error({ err: error }, 'Search threads did not stop.');
+
           return false;
         },
       );
@@ -64,9 +65,12 @@ export function createProcessLiveness(options: {
         ? wait(SEARCH_FENCE_STOP_TIMEOUT_MS)
         : waitFor(SEARCH_FENCE_STOP_TIMEOUT_MS, undefined, { signal: controller.signal });
       const finished = await Promise.race([stopped, deadline.then(() => false)]);
+
       controller.abort();
+
       if (!finished) options.exit(1);
     })();
+
     return fenceWork;
   }
 
@@ -77,18 +81,24 @@ export function createProcessLiveness(options: {
          WHERE process_incarnation = $1 AND stopped_at IS NULL`,
         [processIncarnation],
       );
+
       if (fenced) return 'fenced';
+
       if (row.rowCount === 1) {
         lastRenewal = now();
+
         return 'renewed';
       }
       await fence();
+
       return 'fenced';
     } catch (error) {
       if (fenced) return 'fenced';
       options.logger.warn({ err: error }, 'Search heartbeat renewal failed.');
+
       if (now() - lastRenewal < SEARCH_SELF_FENCE_MS) return 'failed';
       await fence();
+
       return 'fenced';
     }
   }
@@ -96,15 +106,18 @@ export function createProcessLiveness(options: {
   async function tick(): Promise<'renewed' | 'failed' | 'fenced'> {
     if (fenced) {
       await fenceWork;
+
       return 'fenced';
     }
     inFlight ??= renew().finally(() => {
       inFlight = undefined;
     });
+
     return Promise.race([
       inFlight,
       fenceSignal.then(async () => {
         await fenceWork;
+
         return 'fenced' as const;
       }),
     ]);

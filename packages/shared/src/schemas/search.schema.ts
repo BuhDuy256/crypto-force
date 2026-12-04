@@ -126,6 +126,7 @@ export const searchConfigurationSchema = z
     (configuration) => {
       if (configuration.method !== 'domain_guided') return true;
       const kinds = new Set(configuration.space.blocks.map((block) => block.kind));
+
       return (
         kinds.has('ma_crossover') &&
         kinds.has('rsi') &&

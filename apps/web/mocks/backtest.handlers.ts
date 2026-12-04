@@ -52,35 +52,43 @@ function displayDate(isoDate: string): string {
     'Nov',
     'Dec',
   ];
+
   return `${Number(day)} ${months[Number(month) - 1] ?? month} ${year}`;
 }
 
 function nextRunId(): string {
   const highest = runs.reduce((max, run) => {
     const value = Number(run.id.replace(/\D/g, ''));
+
     return Number.isFinite(value) ? Math.max(max, value) : max;
   }, 1042);
+
   return `R-${highest + 1}`;
 }
 
 function advanceRun(run: BacktestRun): void {
   if (run.status !== 'running') return;
   const next = run.progressPercent + 35;
+
   if (next < 100) {
     run.progressPercent = next;
+
     return;
   }
   run.progressPercent = 100;
   run.endedAt = nowStamp();
   const listingDate = LISTING_DATES[run.pair];
+
   if (run.from < listingDate) {
     run.status = 'failed';
     run.resultLabel = 'Failed · no candles for that period';
     run.failureReason = `Binance has no ${run.pair} candles before ${displayDate(listingDate)}, when the pair was listed. Pick a start date on or after that day.`;
+
     return;
   }
   run.status = 'completed';
   const result = createMockRunResult(run.feePercent, run.slippageBps);
+
   run.resultLabel = formatResultLabel(result);
   run.failureReason = null;
 }
@@ -96,9 +104,11 @@ function buildDrift(run: BacktestRun): BacktestRunDetail['drift'] {
     return { deletedFromLibrary: false, currentName: null, currentVersion: null };
   }
   const item = readMockLibraryItems().find((entry) => entry.id === run.strategyId);
+
   if (!item) {
     return { deletedFromLibrary: true, currentName: null, currentVersion: null };
   }
+
   return {
     deletedFromLibrary: false,
     currentName: item.name,
@@ -118,18 +128,21 @@ function toDetail(run: BacktestRun): BacktestRunDetail {
 export const backtestHandlers = [
   http.get('/api/backtests', () => {
     advanceActiveRuns();
+
     return HttpResponse.json({ runs });
   }),
 
   http.get('/api/backtests/active', () => {
     advanceActiveRuns();
     const activeRun = runs.find((run) => run.status === 'running') ?? null;
+
     return HttpResponse.json({ run: activeRun });
   }),
 
   http.get('/api/backtests/:id/trades', ({ params, request }) => {
     const id = paramId(params.id);
     const run = runs.find((entry) => entry.id === id);
+
     if (!run) {
       return errorResponse(404, 'NOT_FOUND', 'That backtest run does not exist.');
     }
@@ -142,25 +155,30 @@ export const backtestHandlers = [
       run.status === 'completed' ? createMockRunResult(run.feePercent, run.slippageBps).trades : [];
     const start = (page - 1) * pageSize;
     const items = allTrades.slice(start, start + pageSize);
+
     return HttpResponse.json({ items, page, pageSize, total: allTrades.length });
   }),
 
   http.get('/api/backtests/:id', ({ params }) => {
     const id = paramId(params.id);
     const run = runs.find((entry) => entry.id === id);
+
     if (!run) {
       return errorResponse(404, 'NOT_FOUND', 'That backtest run does not exist.');
     }
     advanceRun(run);
+
     return HttpResponse.json(toDetail(run));
   }),
 
   http.post('/api/backtests', async ({ request }) => {
     const input = createBacktestInputSchema.safeParse(await request.json());
+
     if (!input.success) {
       return errorResponse(400, 'INVALID_INPUT', 'Check the backtest setup and try again.');
     }
     const activeRun = runs.find((run) => run.status === 'running');
+
     if (activeRun) {
       return HttpResponse.json(
         {
@@ -208,22 +226,27 @@ export const backtestHandlers = [
       resultLabel: 'Running',
       failureReason: null,
     };
+
     runs.unshift(run);
+
     return HttpResponse.json(run, { status: 201 });
   }),
 
   http.post('/api/backtests/:id/cancel', ({ params }) => {
     const id = paramId(params.id);
     const run = runs.find((entry) => entry.id === id);
+
     if (!run) {
       return errorResponse(404, 'NOT_FOUND', 'That backtest run does not exist.');
     }
+
     if (run.status === 'running') {
       run.status = 'cancelled';
       run.endedAt = nowStamp();
       run.resultLabel = 'Cancelled';
       run.failureReason = null;
     }
+
     return HttpResponse.json(run);
   }),
 ];

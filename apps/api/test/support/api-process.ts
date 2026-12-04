@@ -22,6 +22,7 @@ const fileClock = pathToFileURL(fileURLToPath(new URL('./file-clock.ts', import.
  */
 export function spawnApi(env: Record<string, string>): ChildProcess {
   const clock = env.TEST_CLOCK_FILE === undefined ? [] : ['--import', fileClock];
+
   return spawn(process.execPath, ['--import', 'tsx', ...clock, 'src/index.ts'], {
     cwd: apiDir,
     env: {
@@ -53,6 +54,7 @@ export async function startApi(port: number, clockFile?: string): Promise<ApiPro
     ...(clockFile === undefined ? {} : { TEST_CLOCK_FILE: clockFile }),
   });
   let output = '';
+
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
       child.kill();
@@ -63,11 +65,13 @@ export async function startApi(port: number, clockFile?: string): Promise<ApiPro
     // Keep reading after the start, so a full output pipe never blocks the process.
     const read = (chunk: Buffer) => {
       output += chunk.toString();
+
       if (output.includes('API listening')) {
         clearTimeout(timer);
         resolve();
       }
     };
+
     child.stdout?.on('data', read);
     child.stderr?.on('data', read);
     child.once('exit', (code) => {
@@ -102,6 +106,7 @@ export async function startApi(port: number, clockFile?: string): Promise<ApiPro
           });
         },
       );
+
       outgoing.on('error', reject);
       outgoing.end(payload);
     });
@@ -110,6 +115,7 @@ export async function startApi(port: number, clockFile?: string): Promise<ApiPro
     new Promise<void>((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) {
         resolve();
+
         return;
       }
       child.once('exit', () => {

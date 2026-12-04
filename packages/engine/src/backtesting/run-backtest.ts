@@ -47,6 +47,7 @@ export function runBacktest(
   const registry = options?.registry ?? defaultStrategyRegistry;
 
   const parsedConfig = engineBacktestConfigSchema.safeParse(input.config);
+
   if (!parsedConfig.success) {
     throw new BacktestEngineError(
       'INVALID_STRATEGY_RULES',
@@ -64,8 +65,10 @@ export function runBacktest(
     );
 
   let strategy: ExecutableStrategyDefinition | StrategyDefinitionLike = input.strategy;
+
   if (!isCustomPlugin) {
     const parsedStrategy = executableStrategyDefinitionSchema.safeParse(input.strategy);
+
     if (!parsedStrategy.success) {
       throw new BacktestEngineError(
         'INVALID_STRATEGY_RULES',
@@ -86,6 +89,7 @@ export function runBacktest(
 
   if (isCompositeDefinition(strategy)) {
     const compositeResult = evaluateCompositeSignals(input.candles, strategy, registry);
+
     signals = compositeResult.signals;
     requiredWarmup = compositeResult.requiredWarmup;
     // Composite always supports LONG on BUY and SHORT on SELL (BT-71).
@@ -94,6 +98,7 @@ export function runBacktest(
     takeProfitPercent = strategy.takeProfitPercent;
   } else {
     const plugin = registry.require(strategy.kind);
+
     requiredWarmup = plugin.getWarmupBars(strategy);
     signals = plugin.generateSignals(input.candles, strategy);
     exitSignals = plugin.generateExitSignals?.(input.candles, strategy);
@@ -109,9 +114,11 @@ export function runBacktest(
     'Fill price: next candle open with adverse slippage',
     'Intrabar SL/TP order: Stop Loss before Take Profit',
   ];
+
   if (allowShort) {
     assumptions.push('SHORT positions do not incur borrow fees');
   }
+
   if (validated.missingCandleCount > 0) {
     assumptions.push(`Missing candles in period: ${validated.missingCandleCount}`);
   }
@@ -134,6 +141,7 @@ export function runBacktest(
   }
 
   let simulation;
+
   if (tradingStartIndex >= input.candles.length) {
     assumptions.push('Insufficient candles for indicator warm-up; no trades were opened');
     simulation = {

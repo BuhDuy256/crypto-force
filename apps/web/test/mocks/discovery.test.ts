@@ -15,6 +15,7 @@ import {
 } from '~/api/discovery';
 
 const server = setupServer(...discoveryHandlers);
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-03T00:00:00Z'));
@@ -85,6 +86,7 @@ it.each([
 });
 it('fails the Genetic demo and allows a new session with the same settings', async () => {
   const config = { method: 'genetic', candidates: 50, minutes: null, stagnant: null } as const;
+
   await startDiscovery(config);
   vi.setSystemTime(new Date(Date.now() + 1000));
   expect((await getDiscoverySession()).status).toBe('failed');

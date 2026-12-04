@@ -48,6 +48,7 @@ export function MarketChartCard({
   // until data arrives, so it keeps focus while the retry loads (MK-38, MK-46).
   const showRetry = !history && query.errorUpdateCount > 0;
   const { containerRef, onRetry } = useRetryFocus<HTMLDivElement>(showRetry);
+
   return (
     <Card
       ref={containerRef}

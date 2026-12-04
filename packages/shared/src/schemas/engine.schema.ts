@@ -107,6 +107,7 @@ export const compositeStrategyDefinitionSchema = z
       });
     }
     const totalWeight = input.weights.reduce((sum, weight) => sum + weight, 0);
+
     if (input.voteMethod === 'weighted' && totalWeight <= 0) {
       context.addIssue({
         code: 'custom',

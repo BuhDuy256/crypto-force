@@ -8,6 +8,7 @@ function getMarketDataWsUrl(
   locationObj: Pick<Location, 'protocol' | 'host'> = window.location,
 ): string {
   const protocol = locationObj.protocol === 'https:' ? 'wss:' : 'ws:';
+
   return `${protocol}//${locationObj.host}/api/market-data/ws`;
 }
 
@@ -38,6 +39,7 @@ export function createMarketDataWsClient({
   ws.addEventListener('open', () => {
     if (closedByCaller) {
       ws.close(1000);
+
       return;
     }
     wasOpen = true;
@@ -47,18 +49,23 @@ export function createMarketDataWsClient({
   ws.addEventListener('message', (event) => {
     if (typeof event.data !== 'string') {
       onInvalidFrame?.();
+
       return;
     }
     let parsedJson: unknown;
+
     try {
       parsedJson = JSON.parse(event.data);
     } catch {
       onInvalidFrame?.();
+
       return;
     }
     const validated = wsServerMessageSchema.safeParse(parsedJson);
+
     if (!validated.success) {
       onInvalidFrame?.();
+
       return;
     }
     onMessage(validated.data);
@@ -79,6 +86,7 @@ export function createMarketDataWsClient({
     },
     close(code = 1000, reason) {
       closedByCaller = true;
+
       if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
         ws.close(code, reason);
       }

@@ -52,9 +52,11 @@ const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex
 
 async function importArtifactModule(path: string): Promise<SearchEngineArtifactModule> {
   const module = (await import(pathToFileURL(path).href)) as Partial<SearchEngineArtifactModule>;
+
   if (module.SEARCH_ENGINE_ABI_VERSION !== 1) {
     throw new SearchArtifactError('ARTIFACT_ABI_UNSUPPORTED');
   }
+
   return module as SearchEngineArtifactModule;
 }
 
@@ -67,11 +69,13 @@ export async function registerWorkerSearchArtifact(
   const digest = sha256(bytes);
   const module = await importArtifactModule(path);
   const { engineVersion } = module.describeArtifact();
+
   await pool.query(
     `INSERT INTO search_engine_artifacts (digest, abi_version, engine_version, byte_size, bytes)
      VALUES ($1, 1, $2, $3, $4) ON CONFLICT (digest) DO NOTHING`,
     [digest, engineVersion, bytes.length, bytes],
   );
+
   return { digest, engineVersion };
 }
 
@@ -99,17 +103,22 @@ export function createSearchArtifactLoader({
       [digest],
     );
     const row = stored.rows[0] as { bytes: Buffer; abi_version: number } | undefined;
+
     if (row === undefined) throw new SearchArtifactError('ARTIFACT_MISSING');
 
     const bytes = row.bytes;
+
     if (sha256(bytes) !== digest) throw new SearchArtifactError('ARTIFACT_DIGEST_MISMATCH');
+
     if (row.abi_version !== 1) throw new SearchArtifactError('ARTIFACT_ABI_UNSUPPORTED');
 
     await mkdir(cacheDirectory, { recursive: true });
     const path = join(cacheDirectory, `${digest}.mjs`);
     const cached = existsSync(path) ? await readFile(path) : null;
+
     if (cached === null || sha256(cached) !== digest) {
       const temporaryPath = join(cacheDirectory, `${digest}.${randomUUID()}.tmp`);
+
       await writeFile(temporaryPath, bytes);
       await rename(temporaryPath, path);
     }
@@ -120,12 +129,15 @@ export function createSearchArtifactLoader({
   return {
     load(digest) {
       const existing = pending.get(digest);
+
       if (existing !== undefined) return existing;
       const promise = loadVerified(digest);
+
       pending.set(digest, promise);
       promise.catch(() => {
         if (pending.get(digest) === promise) pending.delete(digest);
       });
+
       return promise;
     },
   };

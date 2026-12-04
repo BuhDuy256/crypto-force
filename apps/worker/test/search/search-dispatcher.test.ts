@@ -18,10 +18,12 @@ import { createSearchTestDatabase, insertSearchSession } from '../support/search
 
 function required<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('The test fixture is missing.');
+
   return value;
 }
 
 let pool: pg.Pool;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
 }, 60_000);
@@ -29,18 +31,22 @@ afterAll(async () => {
   await pool.end();
 });
 const logger = pino({ level: 'silent' });
+
 function harness(enqueue = vi.fn((_: SearchJobPayload) => Promise.resolve({ jobId: 'job-1' }))) {
   const publish = vi.fn((_: SearchBusEvent) => Promise.resolve());
+
   return {
     enqueue,
     publish,
     dispatcher: createSearchDispatcher({ pool, queue: { enqueue }, bus: { publish }, logger }),
   };
 }
+
 async function admitted() {
   const repo = createWorkerSearchRepository(pool);
   const s = await insertSearchSession(pool);
   const lease = await repo.acquireLease({ sessionId: s.sessionId, coordinatorId: 'c1' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
   const a = await repo.admitCandidate({
     sessionId: s.sessionId,
@@ -59,9 +65,12 @@ async function admitted() {
       },
     },
   });
+
   if (a.kind !== 'admitted') throw new Error(a.kind);
+
   return { ...s, ...a, epoch: lease.coordinatorEpoch };
 }
+
 const dispatch = async (id: string) =>
   required(
     (await pool.query<{ state: string }>('SELECT * FROM search_dispatch WHERE id = $1', [id]))
@@ -76,6 +85,7 @@ it('sends a due evaluate dispatch one time and marks it sent', async () => {
   await clearDue();
   const a = await admitted();
   const h = harness();
+
   expect(await h.dispatcher.dispatchOnce()).toBe(1);
   expect(searchJobPayloadSchema.parse(required(h.enqueue.mock.calls[0])[0])).toMatchObject({
     kind: 'evaluate',
@@ -94,6 +104,7 @@ it('returns a dispatch to pending with a delay after an enqueue failure', async 
   await clearDue();
   const a = await admitted();
   const h = harness(vi.fn(() => Promise.reject(new Error('queue down'))));
+
   await h.dispatcher.dispatchOnce();
   expect(await dispatch(a.dispatchId)).toMatchObject({
     state: 'pending',
@@ -105,6 +116,7 @@ it('returns a dispatch to pending with a delay after an enqueue failure', async 
 it('sends a claimed dispatch again after its claim time ends', async () => {
   await clearDue();
   const a = await admitted();
+
   await pool.query(
     "UPDATE search_dispatch SET state = 'claimed', claim_token = gen_random_uuid(), claim_until = statement_timestamp() - interval '1 second' WHERE id = $1",
     [a.dispatchId],
@@ -115,6 +127,7 @@ it('cancels an evaluate dispatch whose attempt is not pending', async () => {
   await clearDue();
   const a = await admitted();
   const h = harness();
+
   await pool.query("UPDATE search_attempts SET state = 'cancelled' WHERE attempt_token = $1", [
     a.attemptToken,
   ]);
@@ -126,6 +139,7 @@ it('publishes one terminal hint for a notify dispatch and records the delivery',
   await clearDue();
   const a = await admitted();
   const h = harness();
+
   await pool.query("SELECT search_finish_session($1, 'stopped', '[]'::jsonb, NULL)", [a.sessionId]);
   await h.dispatcher.dispatchOnce();
   const n = required(
@@ -142,6 +156,7 @@ it('publishes one terminal hint for a notify dispatch and records the delivery',
       )
     ).rows[0],
   );
+
   expect(h.publish.mock.calls).toEqual([
     [
       {
@@ -159,9 +174,12 @@ it('publishes one terminal hint for a notify dispatch and records the delivery',
 }, 60_000);
 it('creates both queues without pg-boss retries and sends a strict payload', async () => {
   const boss = new PgBoss(required(pool.options.connectionString));
+
   await boss.start();
+
   try {
     const queue = createPgBossSearchJobQueue({ boss });
+
     await queue.start();
     expect(await boss.getQueue('search.evaluate')).toMatchObject({
       retryLimit: 0,
@@ -169,6 +187,7 @@ it('creates both queues without pg-boss retries and sends a strict payload', asy
     });
     expect(await boss.getQueue('search.coordinate')).toMatchObject({ retryLimit: 0 });
     const a = await admitted();
+
     await expect(
       queue
         .enqueue({

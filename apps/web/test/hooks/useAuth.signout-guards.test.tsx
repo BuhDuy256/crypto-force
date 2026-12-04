@@ -26,8 +26,10 @@ beforeAll(async () => {
     vi.fn<typeof fetch>((input) => {
       requests += 1;
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
       if (!url.endsWith('/api/auth/sign-out'))
         return Promise.reject(new Error('The test received an unexpected request.'));
+
       return Promise.resolve(
         Response.json(
           failing
@@ -58,6 +60,7 @@ afterEach(async () => {
 
 function Probe() {
   const signOut = useSignOut('user-A');
+
   return (
     <button
       type="button"
@@ -85,6 +88,7 @@ async function render() {
     ],
     { initialEntries: ['/workspace'] },
   );
+
   await act(async () => {
     root?.render(
       <QueryClientProvider client={queryClient}>

@@ -28,5 +28,53 @@ export function searchCandidateName(definition: ExecutableStrategyDefinition): s
       definition.blocks.map((block) => blockName(block)).join(' + ')
     );
   }
+
   return blockName(definition);
+}
+
+export function searchCandidateRules(definition: ExecutableStrategyDefinition): string[] {
+  const d = definition;
+  let signals: string[];
+  switch (d.kind) {
+    case 'rsi':
+      signals = [
+        `BUY when RSI(${d.period}) is at or below ${d.oversold}.`,
+        `SELL when RSI(${d.period}) is at or above ${d.overbought}.`,
+      ];
+      break;
+    case 'ma_crossover':
+      signals = [
+        `BUY when ${d.maType.toUpperCase()}(${d.fastPeriod}) ${d.signalMode === 'trend' ? 'is above' : 'crosses above'} ${d.maType.toUpperCase()}(${d.slowPeriod}).`,
+        `SELL when ${d.maType.toUpperCase()}(${d.fastPeriod}) ${d.signalMode === 'trend' ? 'is below' : 'crosses below'} ${d.maType.toUpperCase()}(${d.slowPeriod}).`,
+      ];
+      break;
+    case 'bollinger_bands':
+      signals = [
+        `BUY when close ${d.mode === 'breakout' ? 'breaks above the upper' : 'reaches the lower'} Bollinger band (${d.period}, ${d.stdDevMultiplier}).`,
+        `SELL when close ${d.mode === 'breakout' ? 'breaks below the lower' : 'reaches the upper'} Bollinger band (${d.period}, ${d.stdDevMultiplier}).`,
+      ];
+      break;
+    case 'support_resistance':
+      signals = [
+        `BUY when close ${d.mode === 'breakout' ? 'breaks above resistance' : 'reaches support'} (${d.lookback}, ${d.tolerancePercent}%).`,
+        `SELL when close ${d.mode === 'breakout' ? 'breaks below support' : 'reaches resistance'} (${d.lookback}, ${d.tolerancePercent}%).`,
+      ];
+      break;
+    case 'composite':
+      signals = [
+        d.voteMethod === 'majority'
+          ? 'Use majority vote. A tied vote gives no signal.'
+          : `Use weighted vote with weights ${d.weights.join(', ')}. A tied vote gives no signal.`,
+        ...d.blocks.flatMap((b, i) => searchCandidateRules(b).map((r) => `Block ${i + 1}: ${r}`)),
+      ];
+      break;
+    default:
+      throw new Error('This strategy has no Search rules.');
+  }
+  return [
+    ...signals,
+    ...(d.kind === 'composite' ? [] : [`SHORT entries: ${d.allowShort ? 'enabled' : 'disabled'}.`]),
+    `Stop loss: ${d.stopLossPercent === null ? 'disabled' : `${d.stopLossPercent}%`}.`,
+    `Take profit: ${d.takeProfitPercent === null ? 'disabled' : `${d.takeProfitPercent}%`}.`,
+  ];
 }

@@ -70,15 +70,18 @@ beforeEach(async () => {
     ),
   );
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+
   function Probe() {
     history = useCandleHistory('BTCUSDT', '5m');
     summary = useMarketSummary('BTCUSDT');
+
     return createElement(
       'output',
       null,
       JSON.stringify({ data: history.data, error: history.isError, summary: summary.data }),
     );
   }
+
   router = createMemoryRouter([{ path: '/', element: createElement(Probe) }]);
   host = document.createElement('div');
   document.body.append(host);
@@ -113,6 +116,7 @@ it.each([4999, 5000, 5001])(
     const calls = fetchBoundary.mock.calls.map(([input]) =>
       input instanceof Request ? input.url : String(input),
     );
+
     expect(calls.filter((url) => url.includes('/candles'))).toHaveLength(1);
     expect(calls.filter((url) => url.includes('/summary'))).toHaveLength(1);
   },
@@ -173,9 +177,11 @@ it('does not overlap a slow chart refresh', async () => {
   const pending = new Promise<Response>((resolve) => {
     release = resolve;
   });
+
   fetchBoundary.mockReturnValueOnce(pending);
   const refresh1 = history.refetch({ cancelRefetch: false });
   const refresh2 = history.refetch({ cancelRefetch: false });
+
   expect(
     fetchBoundary.mock.calls.filter(([input]) =>
       (input instanceof Request ? input.url : String(input)).includes('/candles'),

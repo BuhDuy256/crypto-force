@@ -17,6 +17,7 @@ const pool = new Pool({ connectionString: getTestDatabaseUrl().testUrl });
 const read = createSearchReadRepository(db);
 const write = createSearchWriteRepository(db);
 const digest = 'e'.repeat(64);
+
 beforeAll(async () => {
   await pool.query(
     "INSERT INTO search_engine_artifacts (digest, abi_version, engine_version, byte_size, bytes) VALUES ($1, 1, '1.1.0', 3, decode('616263', 'hex')) ON CONFLICT DO NOTHING",
@@ -28,8 +29,10 @@ afterAll(async () => {
   await database.pool.end();
 });
 const configuration = createDefaultSearchConfiguration(7);
+
 async function started(existing?: string) {
   const userId = existing ?? randomUUID();
+
   if (!existing)
     await pool.query('INSERT INTO "user" (id, name, email) VALUES ($1, $1, $2)', [
       userId,
@@ -70,9 +73,12 @@ async function started(existing?: string) {
       },
     },
   });
+
   if (!r.ok) throw new Error(r.failure.code);
+
   return { userId, sessionId: r.sessionId };
 }
+
 const definition = JSON.stringify({
   kind: 'rsi',
   period: 14,
@@ -82,6 +88,7 @@ const definition = JSON.stringify({
   stopLossPercent: null,
   takeProfitPercent: null,
 });
+
 async function accepted(
   s: { userId: string; sessionId: string },
   sequence: number,
@@ -91,7 +98,9 @@ async function accepted(
   trades = 60,
 ) {
   const client = await pool.connect();
+
   await client.query('BEGIN');
+
   try {
     const id = (
       await client.query<{ id: string }>(
@@ -110,12 +119,14 @@ async function accepted(
         ],
       )
     ).rows[0]?.id;
+
     if (!id) throw new Error('Search fixture has no candidate.');
     await client.query(
       "INSERT INTO search_attempts(candidate_id,attempt_no,coordinator_epoch,attempt_token,state,outcome,completed_at) VALUES($1,1,0,$2,'completed','success',statement_timestamp())",
       [id, randomUUID()],
     );
     await client.query('COMMIT');
+
     return id;
   } catch (error) {
     await client.query('ROLLBACK');
@@ -124,6 +135,7 @@ async function accepted(
     client.release();
   }
 }
+
 const page = (
   s: { userId: string; sessionId: string },
   sort: 'score' | 'netReturnPercent',
@@ -134,6 +146,7 @@ const sequences = (r: Awaited<ReturnType<typeof page>>) =>
 
 it('selects Top-K by score before the display sort and excludes zero trades', async () => {
   const s = await started();
+
   for (const [seq, score, ret] of [
     [1, 5, 1],
     [2, 4, 9],
@@ -148,6 +161,7 @@ it('selects Top-K by score before the display sort and excludes zero trades', as
 });
 it('breaks a score tie by drawdown, then return, then sequence', async () => {
   const s = await started();
+
   await accepted(s, 1, 2, 1, -5);
   await accepted(s, 2, 2, 1, -1);
   await accepted(s, 3, 2, 4, -5);
@@ -156,6 +170,7 @@ it('breaks a score tie by drawdown, then return, then sequence', async () => {
 });
 it('answers changed for another revision, and unavailable for another owner', async () => {
   const s = await started();
+
   await accepted(s, 1, 1, 1);
   expect((await page(s, 'score', '0')).kind).toBe('changed');
   expect((await page({ ...s, userId: randomUUID() }, 'score')).kind).toBe('unavailable');
@@ -170,6 +185,7 @@ it('returns a detail bundle with one revision, the few-trades flag, and inTopK',
   ];
   const firstId = ids[0];
   const fourthId = ids[3];
+
   if (!firstId || !fourthId) throw new Error('Search fixture has no candidate.');
   await expect(
     read.detail({ ...s, sort: 'score', limit: 25, candidateId: fourthId }),
@@ -185,6 +201,7 @@ it('returns a detail bundle with one revision, the few-trades flag, and inTopK',
 });
 it('hides an expired session from detail and active', async () => {
   const s = await started();
+
   await pool.query("SELECT search_finish_session($1, 'stopped', '[]'::jsonb, NULL)", [s.sessionId]);
   await pool.query(
     "UPDATE search_sessions SET expires_at = statement_timestamp() - interval '1 second', ended_at = statement_timestamp() - interval '2 seconds' WHERE id = $1",
@@ -195,17 +212,22 @@ it('hides an expired session from detail and active', async () => {
 });
 const finish = (id: string) =>
   pool.query("SELECT search_finish_session($1, 'stopped', '[]'::jsonb, NULL)", [id]);
+
 it('pages history newest first and hides a session made after the first-page watermark', async () => {
   const a = await started();
+
   await finish(a.sessionId);
   const b = await started(a.userId);
+
   await finish(b.sessionId);
   const first = await read.history({ userId: a.userId, limit: 1, after: null, watermark: null });
+
   expect(first.items.map((i) => i.id)).toEqual([b.sessionId]);
   await expect(
     read.history({ userId: a.userId, limit: 1, after: null, watermark: null }),
   ).resolves.toMatchObject({ hasMore: true });
   const firstItem = first.items[0];
+
   if (!firstItem) throw new Error('Search history has no item.');
   await started(a.userId);
   await expect(
@@ -221,6 +243,7 @@ it('pages history newest first and hides a session made after the first-page wat
 it('scopes every read by owner and expiry', async () => {
   const s = await started();
   const candidateId = await accepted(s, 1, 1, 1);
+
   expect((await read.active(s.userId)).session?.id).toBe(s.sessionId);
   expect((await read.sessionById(s.userId, s.sessionId))?.id).toBe(s.sessionId);
   expect(await read.candidate({ ...s, candidateId, atEventRevision: '1' })).toMatchObject({
@@ -228,6 +251,7 @@ it('scopes every read by owner and expiry', async () => {
     candidate: { sequence: 1, inTopK: true },
   });
   const foreign = randomUUID();
+
   expect(await read.sessionById(foreign, s.sessionId)).toBeNull();
   expect(
     (await read.history({ userId: foreign, limit: 25, after: null, watermark: null })).items,
@@ -255,6 +279,7 @@ it('scopes every read by owner and expiry', async () => {
 it('hides an expired paused session from each read', async () => {
   const s = await started();
   const candidateId = await accepted(s, 1, 1, 1);
+
   await pool.query(
     "UPDATE search_sessions SET status='paused',activity=NULL,active_since=NULL,paused_at=statement_timestamp()-interval '8 days',paused_expires_at=statement_timestamp()-interval '1 day' WHERE id=$1",
     [s.sessionId],
@@ -269,6 +294,7 @@ it('hides an expired paused session from each read', async () => {
 });
 it('pages the retained set for each display sort', async () => {
   const s = await started();
+
   await accepted(s, 1, 3, 1, -5);
   await accepted(s, 2, 2, 9, -1);
   await accepted(s, 3, 1, 2, -3);
@@ -287,16 +313,19 @@ it('pages the retained set for each display sort', async () => {
     offset: 1,
     atEventRevision: '1',
   });
+
   if (dd.kind !== 'page') throw new Error('Search page is unavailable.');
   expect(dd.items.map((i) => i.sequence)).toEqual([3]);
 });
 it('maps counters, the active clock, failure and retry mode', async () => {
   const s = await started();
+
   await pool.query(
     "UPDATE search_sessions SET active_ms=9007199254740993,active_since=statement_timestamp()-interval '2 seconds' WHERE id=$1",
     [s.sessionId],
   );
   const running = await read.sessionById(s.userId, s.sessionId);
+
   expect(BigInt(running?.progress.activeMs ?? '0')).toBeGreaterThanOrEqual(9007199254742993n);
   expect(await read.sessionById(s.userId, s.sessionId)).toMatchObject({
     progress: { emitted: '0', evaluated: '0', rounds: '0' },

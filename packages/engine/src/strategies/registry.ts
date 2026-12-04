@@ -14,6 +14,7 @@ export class StrategyRegistry {
       throw new Error(`Strategy plugin "${plugin.kind}" is already registered.`);
     }
     this.plugins.set(plugin.kind, plugin);
+
     return this;
   }
 
@@ -23,9 +24,11 @@ export class StrategyRegistry {
 
   require(kind: string): StrategyPlugin {
     const plugin = this.plugins.get(kind);
+
     if (!plugin) {
       throw new Error(`Unknown strategy kind "${kind}".`);
     }
+
     return plugin;
   }
 

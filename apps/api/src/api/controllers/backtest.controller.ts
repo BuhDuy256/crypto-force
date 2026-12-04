@@ -35,27 +35,36 @@ function invalidQuery(): AppError {
 
 function parseBody<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
+
   if (!parsed.success) throw invalidBody();
+
   return parsed.data;
 }
 
 function parseQuery<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
+
   if (!parsed.success) throw invalidQuery();
+
   return parsed.data;
 }
 
 function parseId(req: Request): string {
   const parsed = uuidSchema.safeParse(req.params.id);
+
   if (!parsed.success) throw invalidBody();
+
   return parsed.data;
 }
 
 function idempotencyKeyOf(req: Request): string | undefined {
   const header = req.get('Idempotency-Key');
+
   if (header === undefined) return undefined;
   const parsed = idempotencyKeySchema.safeParse(header);
+
   if (!parsed.success) throw invalidBody();
+
   return parsed.data;
 }
 
@@ -63,15 +72,18 @@ function idempotencyKeyOf(req: Request): string | undefined {
 function userIdOf(res: Response): string {
   const locals: Record<string, unknown> = res.locals;
   const value = locals.userId;
+
   if (typeof value !== 'string' || value === '') {
     throw new AppError(401, 'UNAUTHENTICATED', 'The session is not valid.');
   }
+
   return value;
 }
 
 export function createBacktestController(service: BacktestService) {
   const list: RequestHandler = async (req, res) => {
     const query = parseQuery(listQuerySchema, req.query);
+
     res.json(
       await service.listRuns(userIdOf(res), {
         ...(query.strategyId === undefined ? {} : { strategyId: query.strategyId }),
@@ -93,11 +105,13 @@ export function createBacktestController(service: BacktestService) {
     const query = parseQuery(tradesQuerySchema, req.query);
     const page = query.page === undefined ? 1 : Number(query.page);
     const pageSize = query.pageSize === undefined ? 10 : Number(query.pageSize);
+
     res.json(await service.listTrades(userIdOf(res), id, page, pageSize));
   };
 
   const create: RequestHandler = async (req, res) => {
     const input = parseBody(createBacktestInputSchema, req.body as unknown);
+
     res.status(201).json(await service.createRun(userIdOf(res), input, idempotencyKeyOf(req)));
   };
 

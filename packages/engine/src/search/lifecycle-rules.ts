@@ -52,15 +52,21 @@ export function collectStopReasons(
 ): SearchStopReason[] {
   const reasons: SearchStopReason[] = [];
   const limits = context.stopConditions;
+
   if (limits.candidates !== null && state.evaluated >= limits.candidates)
     reasons.push('candidates');
+
   if (limits.timeMinutes !== null && state.activeMsAtNow >= limits.timeMinutes * 60_000)
     reasons.push('time');
+
   if (limits.stagnantRounds !== null && state.stagnantRounds >= limits.stagnantRounds)
     reasons.push('stagnant_rounds');
+
   if (BigInt(state.emitted) >= context.domainSize && state.acceptedSequence === state.emitted)
     reasons.push('domain_exhausted');
+
   if (state.evaluated + state.failed >= SEARCH_SAFETY_CAP) reasons.push('safety_cap');
+
   return reasons;
 }
 
@@ -69,16 +75,21 @@ export function decideAdmission(
   context: SearchLoopContext,
 ): SearchAdmissionDecision {
   if (collectStopReasons(state, context).length > 0) return { admit: false, reason: 'stopped' };
+
   if (BigInt(state.emitted) >= context.domainSize)
     return { admit: false, reason: 'domain_exhausted' };
+
   if (
     context.stopConditions.candidates !== null &&
     state.evaluated + state.reserved >= context.stopConditions.candidates
   )
     return { admit: false, reason: 'budget' };
+
   if (state.evaluated + state.failed + state.reserved >= SEARCH_SAFETY_CAP)
     return { admit: false, reason: 'safety_cap' };
+
   if (state.roundAdmitted >= SEARCH_ROUND_SIZE) return { admit: false, reason: 'round_full' };
+
   return {
     admit: true,
     sequence: state.emitted + 1,
@@ -103,6 +114,7 @@ export function applyAcceptance(
   transition: SearchLoopTransition;
 } {
   const before = collectStopReasons(state, context);
+
   if (before.length > 0)
     return {
       applied: false,
@@ -134,10 +146,12 @@ export function applyAcceptance(
       (context.stopConditions.candidates !== null &&
         next.evaluated + next.reserved >= context.stopConditions.candidates) ||
       next.evaluated + next.failed + next.reserved >= SEARCH_SAFETY_CAP);
+
   if (roundClosed) {
     const improved =
       next.roundBestScore !== null &&
       (next.bestScore === null || next.roundBestScore > next.bestScore);
+
     next = {
       ...next,
       bestScore: improved ? next.roundBestScore : next.bestScore,
@@ -155,6 +169,7 @@ export function applyAcceptance(
       : next.failureStreak >= SEARCH_FAILURE_STREAK_LIMIT
         ? { kind: 'failed', code: 'CANDIDATE_FAILURE_STREAK' }
         : { kind: 'continue' };
+
   return { applied: true, state: next, roundClosed, transition };
 }
 
@@ -164,8 +179,11 @@ export function decideDrain(
   work: { inputLoading: boolean; unfinished: number },
 ): { kind: 'wait' } | { kind: 'paused' } | { kind: 'completed'; reasons: SearchStopReason[] } {
   const reasons = collectStopReasons(state, context);
+
   if (reasons.length > 0) return { kind: 'completed', reasons };
+
   if (work.inputLoading || work.unfinished > 0) return { kind: 'wait' };
+
   return { kind: 'paused' };
 }
 
@@ -174,8 +192,11 @@ export function decideCandidateRetry(
   failure: 'transient' | 'deterministic' | 'timeout' | 'permission',
 ): { retry: true; delayMs: number } | { retry: false } {
   if (failure !== 'transient') return { retry: false };
+
   if (attemptNo === 1) return { retry: true, delayMs: 1000 };
+
   if (attemptNo === 2) return { retry: true, delayMs: 4000 };
+
   return { retry: false };
 }
 
@@ -183,8 +204,11 @@ export function decideInfrastructureRetry(
   previousRecoveries: number,
 ): { retry: true; delayMs: number } | { retry: false } {
   if (previousRecoveries === 0) return { retry: true, delayMs: 5000 };
+
   if (previousRecoveries === 1) return { retry: true, delayMs: 15000 };
+
   if (previousRecoveries === 2) return { retry: true, delayMs: 30000 };
+
   return { retry: false };
 }
 

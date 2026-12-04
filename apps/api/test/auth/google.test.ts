@@ -72,6 +72,7 @@ async function startGoogle(clientIp = ip(), cookie = '') {
   });
   const body = response.status === 200 ? ((await response.json()) as { url?: string }) : {};
   const url = body.url ? new URL(body.url) : null;
+
   return {
     response,
     url,
@@ -88,6 +89,7 @@ async function completeGoogle(profile: GoogleProfile, cookie = '') {
     `/callback/google?code=fake-code&state=${encodeURIComponent(start.state)}`,
     { method: 'GET', cookie: start.cookie, ip: ip() },
   );
+
   return { response, cookie: cookieFrom(response, start.cookie) };
 }
 
@@ -97,6 +99,7 @@ async function googleAccounts(email: string) {
      WHERE lower(u.email) = lower($1) AND a.provider_id = 'google' ORDER BY a.account_id`,
     [email],
   );
+
   return result.rows.map((row) => row.account_id);
 }
 
@@ -104,7 +107,9 @@ async function googleAccounts(email: string) {
 async function createGoogleOnlyAccount() {
   const profile = { sub: sub(), email: uniqueEmail('g1').replace('@example.com', '@example.test') };
   const { response } = await completeGoogle(profile);
+
   expect(sessionSetCookie(response)).toBeDefined();
+
   return profile;
 }
 
@@ -120,12 +125,14 @@ describe('Google rate limits', () => {
   async function pressGoogle(clientIp: string, t: number) {
     clock.at(t);
     const start = await startGoogle(clientIp);
+
     return { status: start.response.status, provider: start.url?.origin };
   }
 
   it('TC-009 presses 2 and 3 return the provider URL; presses 4 and 5 get 429', async () => {
     const clientIp = nextIp();
     const results = [];
+
     for (const t of [0, 1, 2, 3, 4]) results.push(await pressGoogle(clientIp, t));
 
     expect(results).toEqual([
@@ -141,6 +148,7 @@ describe('Google rate limits', () => {
     for (const d of [8, 9, 10, 11]) {
       it(`d = ${String(d)}`, async () => {
         const clientIp = nextIp();
+
         for (const t of [0, 1, 2]) await pressGoogle(clientIp, t);
         expect(await pressGoogle(clientIp, 2 + d)).toEqual(
           d >= 10 ? { status: 200, provider: PROVIDER } : { status: 429, provider: undefined },
@@ -156,6 +164,7 @@ describe('Google rate limits', () => {
       ip: clientIp,
     });
     const toAuthWithError = /[?&]error=/.test(response.headers.get('location') ?? '');
+
     return { status: response.status, toAuthWithError };
   }
 
@@ -165,6 +174,7 @@ describe('Google rate limits', () => {
   it('TC-017 callback: requests 99 and 100 are accepted, 101 and 102 get 429', async () => {
     const clientIp = nextIp();
     const results = [];
+
     for (let n = 1; n <= 102; n++) results.push(await callback(clientIp, (n * 5) / 102));
     expect(results.slice(98)).toEqual([rejected, rejected, blocked, blocked]);
   });
@@ -173,6 +183,7 @@ describe('Google rate limits', () => {
     for (const d of [8, 9, 10, 11]) {
       it(`d = ${String(d)}`, async () => {
         const clientIp = nextIp();
+
         for (let n = 1; n <= 100; n++) await callback(clientIp, (n * 2) / 100);
         expect(await callback(clientIp, 2 + d)).toEqual(d >= 10 ? rejected : blocked);
       });
@@ -182,12 +193,14 @@ describe('Google rate limits', () => {
   it('TC-019 each endpoint has its own counter', async () => {
     const clientIp = nextIp();
     const signIns: number[] = [];
+
     for (const t of [0, 1, 2]) {
       clock.at(t);
       const response = await h.call('/sign-in/email', {
         body: { email: 'nobody@example.test', password: 'Wrong-Horse-00' },
         ip: clientIp,
       });
+
       signIns.push(response.status);
     }
     // Each press reached the Sign in counter: it got the answer for wrong credentials, not 429.
@@ -208,6 +221,7 @@ describe('Google account chooser', () => {
 describe('Google decision table', () => {
   it('TC-043 a session created by Google is a remembered session', async () => {
     const { response } = await completeGoogle({ sub: sub(), email: uniqueEmail('google-new') });
+
     expect(sessionSetCookie(response)).toMatch(/Max-Age=604800/i);
   });
 
@@ -226,6 +240,7 @@ describe('Google decision table', () => {
     const { response, cookie } = await completeGoogle({ sub: sub(), email });
 
     const session = (await getSession(h, cookie)).body;
+
     expect(session?.user.email).toBe(email);
     expect(session?.user.emailVerified).toBe(true);
     expect(await settleEmails(h.mailer, email)).toEqual([]);
@@ -268,17 +283,21 @@ describe('Flows with Google', () => {
     const profile = { sub: sub(), email: unverified.email };
 
     const first = await completeGoogle(profile);
+
     expect(sessionSetCookie(first.response)).toBeUndefined();
     expect(await googleAccounts(unverified.email)).toEqual([]);
 
     const token = await newResetToken(h, unverified.email, ip());
+
     expect((await resetPassword(h, token, NEW_PASSWORD, ip())).status).toBe(200);
     const second = await completeGoogle(profile);
+
     expect(sessionSetCookie(second.response)).toBeUndefined();
     expect(await googleAccounts(unverified.email)).toEqual([]);
 
     expect((await h.call(unverified.link, { method: 'GET', ip: ip() })).status).toBe(302);
     const third = await completeGoogle(profile);
+
     expect(sessionSetCookie(third.response)).toBeDefined();
     expect(await googleAccounts(unverified.email)).toEqual([profile.sub]);
   });
@@ -287,6 +306,7 @@ describe('Flows with Google', () => {
 describe('Google state check', () => {
   it('TC-232 row 1: a callback without state and without the state cookie is rejected', async () => {
     const email = uniqueEmail('state-missing');
+
     setGoogleProfile({ sub: sub(), email });
     const response = await h.call('/callback/google?code=fake-code', { method: 'GET', ip: ip() });
 
@@ -297,6 +317,7 @@ describe('Google state check', () => {
 
   it('TC-232 row 2: the state of client 1 is rejected when client 2 sends it', async () => {
     const email = uniqueEmail('state-swap');
+
     setGoogleProfile({ sub: sub(), email });
     const client1 = await startGoogle(ip());
     const client2 = await startGoogle(ip());

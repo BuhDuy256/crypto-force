@@ -148,8 +148,10 @@ const extractedStrategyResponseSchema = z
           message: 'Set definition to null when missingEntry or missingExit is true.',
         });
       }
+
       return;
     }
+
     if (data.definition === null) {
       ctx.addIssue({
         code: 'custom',
@@ -157,6 +159,7 @@ const extractedStrategyResponseSchema = z
         message: 'Provide definition when missingEntry and missingExit are false.',
       });
     }
+
     if (data.longRules.length === 0 && data.shortRules.length === 0) {
       ctx.addIssue({
         code: 'custom',
@@ -178,6 +181,7 @@ function parseModelContent(
 ): { ok: true; data: RiverParsedResponse } | { ok: false; feedback: string } {
   const cleaned = stripMarkdownCodeFences(rawContent);
   let parsedJson: unknown;
+
   try {
     parsedJson = JSON.parse(cleaned);
   } catch {
@@ -186,16 +190,20 @@ function parseModelContent(
 
   if (isPlainRecord(parsedJson) && parsedJson.hasStrategy === false) {
     const validatedNoStrategy = noStrategyResponseSchema.safeParse(parsedJson);
+
     if (validatedNoStrategy.success) {
       return { ok: true, data: validatedNoStrategy.data };
     }
+
     return { ok: false, feedback: formatZodIssues(validatedNoStrategy.error) };
   }
 
   const validated = extractedStrategyResponseSchema.safeParse(parsedJson);
+
   if (!validated.success) {
     return { ok: false, feedback: formatZodIssues(validated.error) };
   }
+
   return { ok: true, data: validated.data };
 }
 
@@ -272,6 +280,7 @@ function sanitizeSourceForDelimiter(text: string): string {
 function buildUserPrompt(inputMode: 'prompt' | 'url', truncatedText: string): string {
   const sourceLabel = inputMode === 'url' ? 'webpage text' : 'user description';
   const safeText = sanitizeSourceForDelimiter(truncatedText);
+
   return [
     `Extract the trading strategy from this untrusted ${sourceLabel}.`,
     '<untrusted_strategy_source>',
@@ -291,6 +300,7 @@ function buildRepairPrompt(feedback: string): string {
 function stripMarkdownCodeFences(raw: string): string {
   const trimmed = raw.trim();
   const fenced = /^```(?:json)?\s*\r?\n?([\s\S]*?)\r?\n?```$/i.exec(trimmed);
+
   return fenced?.[1] !== undefined ? fenced[1].trim() : trimmed;
 }
 
@@ -299,6 +309,7 @@ function formatZodIssues(error: z.ZodError): string {
     .slice(0, 8)
     .map((issue) => {
       const path = issue.path.length > 0 ? issue.path.join('.') : 'root';
+
       return `${path}: ${issue.message}`;
     })
     .join('; ');
@@ -306,6 +317,7 @@ function formatZodIssues(error: z.ZodError): string {
 
 function addTokenCount(current: number | null, next: number | null | undefined): number | null {
   if (next === null || next === undefined) return current;
+
   return (current ?? 0) + next;
 }
 
@@ -324,12 +336,14 @@ export function createRiverStrategyExtractor({
   return {
     async extract(input, options) {
       const trimmedKey = apiKey?.trim() ?? '';
+
       if (trimmedKey === '') {
         throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE');
       }
 
       const startedAt = now();
       const totalTimeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
       if (options?.signal?.aborted || totalTimeoutMs <= 0) {
         throw new RiverExtractorError('PREVIEW_TIMEOUT');
       }
@@ -339,6 +353,7 @@ export function createRiverStrategyExtractor({
       const onCallerAbort = () => {
         controller.abort();
       };
+
       if (options?.signal !== undefined) {
         options.signal.addEventListener('abort', onCallerAbort, { once: true });
       }
@@ -369,12 +384,14 @@ export function createRiverStrategyExtractor({
             if (timedOut || controller.signal.aborted) {
               throw new RiverExtractorError('PREVIEW_TIMEOUT');
             }
+
             if (totalTimeoutMs - (now() - startedAt) <= 0) {
               throw new RiverExtractorError('PREVIEW_INVALID_RESPONSE');
             }
           }
 
           let response: Response;
+
           try {
             response = await fetch(endpoint, {
               method: 'POST',
@@ -403,6 +420,7 @@ export function createRiverStrategyExtractor({
           }
 
           let rawBody: string;
+
           try {
             rawBody = await response.text();
           } catch {
@@ -413,6 +431,7 @@ export function createRiverStrategyExtractor({
           }
 
           let envelopeJson: unknown;
+
           try {
             envelopeJson = JSON.parse(rawBody);
           } catch {
@@ -420,6 +439,7 @@ export function createRiverStrategyExtractor({
           }
 
           const envelope = chatCompletionResponseSchema.safeParse(envelopeJson);
+
           if (!envelope.success) {
             throw new RiverExtractorError('PREVIEW_INVALID_RESPONSE');
           }
@@ -434,10 +454,12 @@ export function createRiverStrategyExtractor({
 
           const rawContent = envelope.data.choices[0]?.message.content ?? '';
           const parsed = parseModelContent(rawContent);
+
           if (parsed.ok) {
             if (!parsed.data.hasStrategy) {
               throw new RiverExtractorError('PREVIEW_NO_STRATEGY');
             }
+
             return {
               result: parsed.data,
               model: resolvedModel,

@@ -131,13 +131,17 @@ beforeEach(() => {
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = init?.method ?? 'GET';
+
     if (url.endsWith('/api/strategies/preview') && method === 'POST') {
       previewRequests += 1;
+
       return Promise.resolve(previewHandler());
     }
+
     if (url.endsWith('/api/strategies') && method === 'POST') {
       if (typeof init?.body !== 'string') throw new Error('Expected JSON request body.');
       const payload = JSON.parse(init.body) as CreateStrategyInput;
+
       savedPayloads.push(payload);
       const saved: StrategyLibraryItem = {
         id: `st-saved-${savedPayloads.length}`,
@@ -159,11 +163,14 @@ beforeEach(() => {
         lastRunSummary: null,
         executableDefinition: payload.executableDefinition ?? null,
       };
+
       return Promise.resolve(Response.json(saved, { status: 201 }));
     }
+
     if (url.includes('/api/strategies') && method === 'GET') {
       return Promise.resolve(Response.json({ items: [], totalCount: 0 }));
     }
+
     return Promise.reject(new Error(`Unexpected request: ${method} ${url}`));
   });
   client = new QueryClient({
@@ -198,6 +205,7 @@ async function renderPage(): Promise<void> {
     ],
     { initialEntries: ['/strategy'] },
   );
+
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
@@ -211,8 +219,10 @@ async function renderPage(): Promise<void> {
 
 async function fillPrompt(text: string): Promise<void> {
   const textarea = host.querySelector<HTMLTextAreaElement>('#strategy-prompt');
+
   if (textarea === null) throw new Error('Prompt textarea is missing.');
   const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+
   await act(async () => {
     descriptor?.set?.call(textarea, text);
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
@@ -228,6 +238,7 @@ function findButton(label: string): HTMLButtonElement | undefined {
 
 async function clickButton(label: string): Promise<void> {
   const button = findButton(label);
+
   if (button === undefined) throw new Error(`Button "${label}" is missing.`);
   await act(async () => {
     button.click();
@@ -237,12 +248,15 @@ async function clickButton(label: string): Promise<void> {
 
 function findTableRowValue(headerLabel: string): string | null {
   const rows = [...host.querySelectorAll('table tr')];
+
   for (const row of rows) {
     const th = row.querySelector('th');
+
     if (th?.textContent.trim() === headerLabel) {
       return row.querySelector('td')?.textContent.trim() ?? null;
     }
   }
+
   return null;
 }
 
@@ -257,16 +271,19 @@ describe('StrategyEnginePage AI preview and validation UI', () => {
     });
 
     const goLongText = findTableRowValue('Go long');
+
     expect(goLongText).toContain('LONG when RSI(14) < 30');
     expect(goLongText).toContain('LONG when close <= lower Bollinger Band (20, 2)');
     expect(findTableRowValue('Short')).toBe('SHORT when RSI(14) > 70');
     expect(findTableRowValue('Exit')).toBe('Exit LONG when RSI(14) crosses above 50');
 
     const timeframeText = findTableRowValue('Timeframe');
+
     expect(timeframeText).toBe('4h');
     expect(timeframeText).not.toContain('(assumed)');
 
     const pairsText = findTableRowValue('Pairs');
+
     expect(pairsText).toContain('All USDT pairs, spot');
     expect(pairsText).toContain('(assumed)');
 
@@ -352,12 +369,14 @@ describe('StrategyEnginePage AI preview and validation UI', () => {
     });
 
     const alert = host.querySelector('[role="alert"]');
+
     expect(alert).not.toBeNull();
     expect(alert?.textContent).toContain('Cannot save strategy yet.');
     expect(alert?.textContent).toContain(
       'Add an exit rule, stop loss, or take profit before saving.',
     );
     const saveButton = findButton('Save strategy');
+
     expect(saveButton).toBeDefined();
     expect(saveButton?.disabled).toBe(true);
     expect(host.textContent).not.toContain('Example validation checks');
@@ -397,6 +416,7 @@ describe('StrategyEnginePage AI preview and validation UI', () => {
 
   it('shows the error alert with Retry on a 503 preview failure while keeping the prompt text', async () => {
     const promptText = 'Buy when EMA(20) crosses above EMA(50), stop loss 2%.';
+
     previewHandler = () =>
       Response.json(
         {
@@ -417,6 +437,7 @@ describe('StrategyEnginePage AI preview and validation UI', () => {
     });
 
     const alert = host.querySelector('[role="alert"]');
+
     expect(alert?.textContent).toContain('Preview failed');
     expect(alert?.textContent).toContain(
       'The strategy analysis service is unavailable. Try again later.',

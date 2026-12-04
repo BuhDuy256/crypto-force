@@ -51,6 +51,7 @@ describe('Reset link', () => {
   it('TC-063 an older link still works after a newer link is sent', async () => {
     const account = await createVerifiedAccount(h, ip);
     const t1 = await newResetToken(h, account.email, ip(), 1);
+
     await newResetToken(h, account.email, ip(), 2);
 
     expect((await resetPassword(h, t1, NEW_PASSWORD, ip())).status).toBe(200);
@@ -61,6 +62,7 @@ describe('Reset link', () => {
     it('row 1: T1 used', async () => {
       const account = await createVerifiedAccount(h, ip);
       const t1 = await newResetToken(h, account.email, ip(), 1);
+
       expect((await resetPassword(h, t1, NEW_PASSWORD, ip())).status).toBe(200);
       await newResetToken(h, account.email, ip(), 2);
 
@@ -70,8 +72,10 @@ describe('Reset link', () => {
 
     it('row 2: T1 expired', async () => {
       const account = await createVerifiedAccount(h, ip);
+
       clock.at(0);
       const t1 = await newResetToken(h, account.email, ip(), 1);
+
       clock.at(HOUR + MINUTE);
       await newResetToken(h, account.email, ip(), 2);
 
@@ -94,8 +98,10 @@ describe('Reset link', () => {
     it('row 1: T1 used', async () => {
       const account = await createVerifiedAccount(h, ip);
       const t1 = await newResetToken(h, account.email, ip(), 1);
+
       expect((await resetPassword(h, t1, NEW_PASSWORD, ip())).status).toBe(200);
       const t2 = await newResetToken(h, account.email, ip(), 2);
+
       await resetPassword(h, t2, OTHER_PASSWORD, ip());
 
       expect((await resetPassword(h, t1, 'Third-Horse-94', ip())).status).toBe(400);
@@ -103,10 +109,13 @@ describe('Reset link', () => {
 
     it('row 2: T1 expired', async () => {
       const account = await createVerifiedAccount(h, ip);
+
       clock.at(0);
       const t1 = await newResetToken(h, account.email, ip(), 1);
+
       clock.at(HOUR);
       const t2 = await newResetToken(h, account.email, ip(), 2);
+
       clock.at(HOUR + MINUTE);
       expect((await resetPassword(h, t2, NEW_PASSWORD, ip())).status).toBe(200);
 
@@ -119,11 +128,13 @@ describe('Verification link', () => {
   it('TC-077 the link of an already verified email expires and creates no session', async () => {
     clock.at(0);
     const { link } = await createUnverifiedAccount(h, ip);
+
     clock.at(10);
     expect((await h.call(link, { method: 'GET', ip: ip() })).status).toBe(302);
 
     clock.at(HOUR + MINUTE);
     const response = await h.call(link, { method: 'GET', ip: ip() });
+
     expect(response.headers.get('location') ?? '').toMatch(/[?&]error=/);
     expect(sessionSetCookie(response)).toBeUndefined();
   });

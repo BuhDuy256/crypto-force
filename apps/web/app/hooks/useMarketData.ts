@@ -26,6 +26,7 @@ function useSessionGate(error: Error | null) {
   const { revalidate } = useRevalidator();
   const unauthenticated =
     error instanceof MarketDataRequestError && error.code === 'UNAUTHENTICATED';
+
   useEffect(() => {
     if (unauthenticated) void revalidate();
   }, [unauthenticated, revalidate]);
@@ -41,10 +42,13 @@ export function useCandleHistory(pair: MarketPair, timeframe: MarketTimeframe, _
     queryFn: async ({ signal }) => {
       const incoming = await getCandleHistory({ pair, timeframe }, signal);
       const current = client.getQueryData<CandleHistory>(queryKey);
+
       return current && incoming.dataTime < current.dataTime ? current : incoming;
     },
   });
+
   useSessionGate(query.error);
+
   return query;
 }
 
@@ -58,9 +62,12 @@ export function useMarketSummary(pair: MarketPair, _live = true) {
     queryFn: async ({ signal }) => {
       const incoming = await getMarketSummary(pair, signal);
       const current = client.getQueryData<MarketSummary>(queryKey);
+
       return current && incoming.dataTime < current.dataTime ? current : incoming;
     },
   });
+
   useSessionGate(query.error);
+
   return query;
 }

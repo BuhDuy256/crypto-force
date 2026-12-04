@@ -17,15 +17,18 @@ export const bollingerBandsStrategy: StrategyPlugin<BollingerBandsStrategyDefini
     for (let i = 0; i < candles.length; i += 1) {
       const band = bands[i];
       const close = closes[i];
+
       if (!band || close === undefined) {
         continue;
       }
+
       // Flat candles collapse upper and lower bands to middle (BT-106); emit HOLD.
       if (band.upper <= band.lower) {
         continue;
       }
       const touchesLower = close <= band.lower;
       const touchesUpper = close >= band.upper;
+
       if (definition.mode === 'breakout') {
         if (touchesUpper) {
           signals[i] = 'BUY';

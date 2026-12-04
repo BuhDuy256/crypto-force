@@ -14,6 +14,7 @@ function initialSession(): DiscoverySession {
     best: null,
   };
 }
+
 let session = initialSession();
 let tickAt = 0;
 const candidates = seedDiscoveryCandidates();
@@ -26,6 +27,7 @@ export function resetDiscoveryMockState(): void {
 function advance(): void {
   if (session.status !== 'running') return;
   const ticks = Math.max(0, Math.floor((Date.now() - tickAt) / 1000));
+
   for (let tick = 0; tick < ticks && session.status === 'running'; tick++) {
     tickAt += 1000;
     session.rounds++;
@@ -34,6 +36,7 @@ function advance(): void {
     session.stagnant = Math.max(0, session.rounds - 1);
     session.best = candidates[0] ?? null;
     const { config } = session;
+
     if (config.method === 'genetic' && config.candidates !== null && config.candidates < 100) {
       session.status = 'failed';
       session.reason = 'The Genetic demo failed. Use at least 100 candidates or another method.';
@@ -49,28 +52,35 @@ function advance(): void {
     }
   }
 }
+
 function conflict() {
   return HttpResponse.json(
     { error: { message: 'The session state does not permit this action.' } },
     { status: 409 },
   );
 }
+
 export const discoveryHandlers = [
   http.get('/api/discovery/session', () => {
     advance();
+
     return HttpResponse.json(session);
   }),
   http.get('/api/discovery/leaderboard', () => {
     advance();
+
     return HttpResponse.json(
       session.evaluated === 0 ? [] : candidates.slice(0, Math.min(10, session.evaluated)),
     );
   }),
   http.post('/api/discovery/session', async ({ request }) => {
     const body: unknown = await request.json();
+
     advance();
+
     if (session.status === 'running' || session.status === 'paused') return conflict();
     const parsed = discoveryConfigSchema.safeParse(body);
+
     if (!parsed.success)
       return HttpResponse.json(
         { error: { message: 'The search settings are invalid.' } },
@@ -78,11 +88,13 @@ export const discoveryHandlers = [
       );
     session = { ...initialSession(), config: parsed.data, status: 'running' };
     tickAt = Date.now();
+
     return HttpResponse.json(session, { status: 201 });
   }),
   ...(['pause', 'resume', 'stop'] as const).map((action) =>
     http.post(`/api/discovery/session/${action}`, () => {
       advance();
+
       if (
         action === 'resume'
           ? session.status !== 'paused'
@@ -93,8 +105,10 @@ export const discoveryHandlers = [
         return conflict();
       session.status = action === 'pause' ? 'paused' : action === 'resume' ? 'running' : 'stopped';
       tickAt = Date.now();
+
       if (action === 'stop')
         session.reason = `Stopped after ${session.evaluated} candidates evaluated.`;
+
       return HttpResponse.json(session);
     }),
   ),

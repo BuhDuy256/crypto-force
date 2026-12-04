@@ -49,11 +49,13 @@ interface CandleStubState {
 
 async function resetCandleStub(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${CANDLE_STUB_ORIGIN}/__e2e/candles/reset`);
+
   expect(response.status(), 'candle stub reset failed').toBe(200);
 }
 
 async function resetRiverStub(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${RIVER_STUB_ORIGIN}/__e2e/river/reset`);
+
   expect(response.status(), 'river stub reset failed').toBe(200);
 }
 
@@ -61,31 +63,39 @@ async function setRiverStubMode(request: APIRequestContext, mode: RiverStubMode)
   const response = await request.post(`${RIVER_STUB_ORIGIN}/__e2e/river/mode`, {
     data: { mode },
   });
+
   expect(response.status(), `river stub mode ${mode} failed`).toBe(200);
 }
 
 async function holdCandleStub(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${CANDLE_STUB_ORIGIN}/__e2e/candles/hold`);
+
   expect(response.status(), 'candle stub hold failed').toBe(200);
 }
 
 async function releaseCandleStub(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${CANDLE_STUB_ORIGIN}/__e2e/candles/release`);
+
   expect(response.status(), 'candle stub release failed').toBe(200);
 }
 
 async function readCandleStubState(request: APIRequestContext): Promise<CandleStubState> {
   const response = await request.get(`${CANDLE_STUB_ORIGIN}/__e2e/candles/state`);
+
   expect(response.status(), 'candle stub state failed').toBe(200);
+
   return (await response.json()) as CandleStubState;
 }
 
 async function currentUserId(page: Page): Promise<string> {
   const response = await page.request.get('/api/auth/get-session');
+
   expect(response.status()).toBe(200);
   const body = (await response.json()) as { user?: { id?: string } } | null;
   const id = body?.user?.id;
+
   if (!id) throw new Error('Expected an active signed-in session.');
+
   return id;
 }
 
@@ -108,6 +118,7 @@ test.beforeEach(async ({ request }) => {
 
 test.afterEach(async ({ request }) => {
   const state = await readCandleStubState(request);
+
   expect(state.unexpectedHosts).toEqual([]);
   await resetCandleStub(request);
   await resetRiverStub(request);
@@ -121,6 +132,7 @@ test('Strategy Engine & Library lifecycle: preview, save, edit, rename, duplicat
   expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
 
   const prompt = page.getByLabel('Describe your trading strategy');
+
   await prompt.fill(
     'LONG when RSI(14) is below 30 and price closes under the lower Bollinger Band. Stop loss 2%, take profit 4%.',
   );
@@ -137,6 +149,7 @@ test('Strategy Engine & Library lifecycle: preview, save, edit, rename, duplicat
   await page.getByRole('button', { name: 'Save strategy', exact: true }).click();
 
   const editBanner = page.getByRole('status').filter({ hasText: 'Editing E2E_Alpha_Strategy' });
+
   await expect(editBanner).toContainText('v1.0.0');
   await expect(page.getByText('Saved "E2E_Alpha_Strategy".')).toBeVisible();
 
@@ -157,6 +170,7 @@ test('Strategy Engine & Library lifecycle: preview, save, edit, rename, duplicat
 
   await page.getByRole('button', { name: 'Details for E2E_Alpha_Strategy', exact: true }).click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('button', { name: 'Rename', exact: true }).click();
   await drawer.getByLabel('Name', { exact: true }).fill('E2E_Alpha_Renamed');
   await drawer.getByRole('button', { name: 'Save', exact: true }).click();
@@ -181,6 +195,7 @@ test('Strategy Engine & Library lifecycle: preview, save, edit, rename, duplicat
 
   await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirmDialog = page.getByRole('dialog', { name: 'Delete strategy?' });
+
   await expect(confirmDialog.getByText('E2E_Alpha_Renamed (copy)', { exact: true })).toBeVisible();
   await confirmDialog.getByRole('button', { name: 'Delete', exact: true }).click();
 
@@ -209,6 +224,7 @@ test('Composite Builder lifecycle: create Weighted composite, verify normalized 
   );
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
   const maSlider = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+
   await maSlider.focus();
   await maSlider.press('End');
   await expect(maSlider).toHaveValue('1');
@@ -223,6 +239,7 @@ test('Composite Builder lifecycle: create Weighted composite, verify normalized 
 
   const drawer = page.getByRole('dialog');
   const blocksRegion = drawer.getByRole('region', { name: /Building blocks · Weighted vote/ });
+
   await expect(blocksRegion).toBeVisible();
   await expect(blocksRegion.getByRole('listitem').filter({ hasText: /^MA/ })).toContainText(
     'weight 0.63',
@@ -241,6 +258,7 @@ test('Composite Builder lifecycle: create Weighted composite, verify normalized 
   await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
   await expect(page.getByText('Completed', { exact: true })).toBeVisible();
   const stubState = await readCandleStubState(request);
+
   expect(stubState.requests).toBeGreaterThan(0);
 });
 
@@ -254,13 +272,16 @@ test('Real Backtest execution: multi-tab WebSocket progress, mid-run reload pers
   const tab2 = await context.newPage();
   const tab2WsTypes: string[] = [];
   let tab2WsOpened = false;
+
   tab2.on('websocket', (socket) => {
     if (!socket.url().endsWith('/api/backtests/ws')) return;
     tab2WsOpened = true;
     socket.on('framereceived', (frame) => {
       if (typeof frame.payload !== 'string') return;
+
       try {
         const parsed = JSON.parse(frame.payload) as { type?: unknown };
+
         if (typeof parsed.type === 'string') tab2WsTypes.push(parsed.type);
       } catch {
         // Ignore non-JSON frames.
@@ -281,8 +302,10 @@ test('Real Backtest execution: multi-tab WebSocket progress, mid-run reload pers
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/backtests',
   );
+
   await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
   const createRunResponse = await createRunPromise;
+
   expect(createRunResponse.status()).toBe(201);
   const createdRun = (await createRunResponse.json()) as { id: string };
 
@@ -315,6 +338,7 @@ test('Real Backtest execution: multi-tab WebSocket progress, mid-run reload pers
   await expect(tab2.getByRole('button', { name: 'View run', exact: true })).toBeVisible();
 
   const summaryRegion = page.getByRole('region', { name: /MA Crossover · BTCUSDT 5m/ });
+
   await expect(summaryRegion).toContainText(/Latest completed run .* · Capital 100 USD/);
   await expect(summaryRegion.getByRole('term').filter({ hasText: /^Net return/ })).toBeVisible();
   await expect(summaryRegion).toContainText(/[+−]?\d+\.\d{2}\s*USD · [+−]?\d+\.\d{2}%/);
@@ -326,23 +350,28 @@ test('Real Backtest execution: multi-tab WebSocket progress, mid-run reload pers
   await expect(page.getByRole('link', { name: /TradingView/ }).first()).toBeVisible();
 
   const tradesSection = page.getByRole('region', { name: 'Trades' });
+
   await expect(tradesSection.getByText('1–10 of 180', { exact: true })).toBeVisible();
   await expect(tradesSection.locator('tbody tr')).toHaveCount(10);
   await expect(tradesSection.locator('tbody tr').first().locator('td').first()).toHaveText('1');
   await expect(tradesSection.locator('tbody tr').last().locator('td').first()).toHaveText('10');
 
   const page2Button = tradesSection.getByRole('button', { name: 'Page 2', exact: true });
+
   await expect(page2Button).toBeVisible();
   const page2ResponsePromise = page.waitForResponse((response) => {
     const url = new URL(response.url());
+
     return (
       response.request().method() === 'GET' &&
       url.pathname === `/api/backtests/${createdRun.id}/trades` &&
       url.searchParams.get('page') === '2'
     );
   });
+
   await page2Button.click();
   const page2Response = await page2ResponsePromise;
+
   expect(page2Response.status()).toBe(200);
   await expect(tradesSection.getByText('11–20 of 180', { exact: true })).toBeVisible();
   await expect(tradesSection.locator('tbody tr')).toHaveCount(10);
@@ -369,13 +398,17 @@ test('Active-run conflict shows conflict dialog and Cancel run stops the active 
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/backtests',
   );
+
   await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
   const conflictResponse = await conflictResponsePromise;
+
   expect(conflictResponse.status()).toBe(409);
   const conflictBody = (await conflictResponse.json()) as { error?: { code?: string } };
+
   expect(conflictBody.error?.code).toBe('BACKTEST_ALREADY_RUNNING');
 
   const conflictDialog = page.getByRole('dialog', { name: 'A backtest is already running' });
+
   await expect(conflictDialog).toBeVisible();
   await conflictDialog.getByRole('button', { name: 'Close', exact: true }).first().click();
   await expect(conflictDialog).toHaveCount(0);
@@ -388,6 +421,7 @@ test('Active-run conflict shows conflict dialog and Cancel run stops the active 
   await expect(page.getByRole('link', { name: /Open running backtest/ })).toHaveCount(0);
 
   const activeResponse = await page.request.get('/api/backtests/active');
+
   expect(activeResponse.status()).toBe(200);
   expect(await activeResponse.json()).toEqual({ run: null });
 });
@@ -444,8 +478,10 @@ test('Immutable snapshot isolation: editing and deleting source strategy preserv
   await page.goto('/library');
   await page.getByRole('button', { name: 'Details for E2E_Snap_Strategy', exact: true }).click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirmDialog = page.getByRole('dialog', { name: 'Delete strategy?' });
+
   await confirmDialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('button', { name: 'E2E_Snap_Strategy', exact: true })).toHaveCount(0);
 
@@ -498,6 +534,7 @@ test('Sign-out guards: isolate drafts per account, recover drafts after session 
   ).toBe(true);
 
   const userB = await signInNewUser(page);
+
   await page.goto('/strategy');
   await expect(page.getByText(/Restored your unsaved changes from/)).toHaveCount(0);
   await page.goto('/composite');
@@ -531,6 +568,7 @@ test('Sign-out guards: isolate drafts per account, recover drafts after session 
 
   await openAccountMenuAndClickSignOut(page, userA.email);
   const warningDialog = page.getByRole('dialog', { name: 'A backtest is still running' });
+
   await expect(warningDialog).toBeVisible();
   await warningDialog.getByRole('button', { name: 'Stay signed in', exact: true }).click();
   await expect(warningDialog).toHaveCount(0);
@@ -558,6 +596,7 @@ test('Sign-out guards: isolate drafts per account, recover drafts after session 
         'SELECT status FROM backtest_runs WHERE user_id = $1 ORDER BY started_at DESC LIMIT 1',
         [userAId],
       );
+
       return rows[0]?.status ?? null;
     })
     .toBe('completed');
@@ -589,8 +628,10 @@ test('Rule-set AI preview: shows Not converted and conditional assumed labels, s
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/strategies/preview',
   );
+
   await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
   const previewResponse = await previewResponsePromise;
+
   expect(previewResponse.status()).toBe(200);
 
   await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toBeVisible();
@@ -599,12 +640,14 @@ test('Rule-set AI preview: shows Not converted and conditional assumed labels, s
   const timeframeCell = page
     .locator('tr', { has: page.getByRole('rowheader', { name: 'Timeframe', exact: true }) })
     .locator('td');
+
   await expect(timeframeCell).toHaveText('4h');
   await expect(timeframeCell).not.toContainText('(assumed)');
 
   const pairsCell = page
     .locator('tr', { has: page.getByRole('rowheader', { name: 'Pairs', exact: true }) })
     .locator('td');
+
   await expect(pairsCell).toContainText('(assumed)');
 
   await expect(page.getByRole('heading', { name: 'Not converted', exact: true })).toBeVisible();
@@ -621,25 +664,30 @@ test('Rule-set AI preview: shows Not converted and conditional assumed labels, s
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/backtests',
   );
+
   await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
   const createRunResponse = await createRunPromise;
+
   expect(createRunResponse.status()).toBe(201);
   const createdRun = (await createRunResponse.json()) as { id: string };
 
   await expect(page.getByText('Completed', { exact: true })).toBeVisible();
 
   const detailResponse = await page.request.get(`/api/backtests/${createdRun.id}`);
+
   expect(detailResponse.status()).toBe(200);
   const detail = (await detailResponse.json()) as {
     engineVersion?: string;
     executableDefinition?: { kind?: string } | null;
     result?: { totalTrades?: number } | null;
   };
+
   expect(detail.engineVersion).toBe('1.1.0');
   expect(detail.executableDefinition?.kind).toBe('rule_set');
   expect(detail.result?.totalTrades ?? 0).toBeGreaterThan(0);
 
   const tradesSection = page.getByRole('region', { name: 'Trades', exact: true });
+
   await expect(tradesSection).toBeVisible();
   await expect.poll(async () => tradesSection.locator('tbody tr').count()).toBeGreaterThan(0);
 });
@@ -655,6 +703,7 @@ test('River AI unavailable fault: shows 503 error banner, preserves prompt, and 
   const promptText =
     'On 4h, LONG when RSI(14) is below 30 and close is under lower Bollinger Band. Stop loss 2%, take profit 4%.';
   const promptInput = page.getByLabel('Describe your trading strategy');
+
   await promptInput.fill(promptText);
 
   const failedPreviewPromise = page.waitForResponse(
@@ -662,13 +711,17 @@ test('River AI unavailable fault: shows 503 error banner, preserves prompt, and 
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/strategies/preview',
   );
+
   await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
   const failedPreviewResponse = await failedPreviewPromise;
+
   expect(failedPreviewResponse.status()).toBe(503);
   const failedBody = (await failedPreviewResponse.json()) as { error?: { code?: string } };
+
   expect(failedBody.error?.code).toBe('PREVIEW_PROVIDER_UNAVAILABLE');
 
   const alert = page.getByRole('alert');
+
   await expect(alert).toContainText('Preview failed');
   await expect(alert).toContainText(
     'The strategy analysis service is unavailable. Try again later.',
@@ -682,8 +735,10 @@ test('River AI unavailable fault: shows 503 error banner, preserves prompt, and 
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/strategies/preview',
   );
+
   await alert.getByRole('button', { name: 'Retry', exact: true }).click();
   const retryPreviewResponse = await retryPreviewPromise;
+
   expect(retryPreviewResponse.status()).toBe(200);
 
   await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toBeVisible();
@@ -701,19 +756,24 @@ test('River AI invalid_json and no_strategy faults: show 502 and 422 errors with
 
   await setRiverStubMode(request, 'invalid_json');
   const invalidPrompt = 'LONG when RSI(14) is below 30. Stop loss 2%, take profit 4%.';
+
   await promptInput.fill(invalidPrompt);
   const invalidResponsePromise = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/strategies/preview',
   );
+
   await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
   const invalidResponse = await invalidResponsePromise;
+
   expect(invalidResponse.status()).toBe(502);
   const invalidBody = (await invalidResponse.json()) as { error?: { code?: string } };
+
   expect(invalidBody.error?.code).toBe('PREVIEW_INVALID_RESPONSE');
 
   const alert = page.getByRole('alert');
+
   await expect(alert).toContainText('Preview failed');
   await expect(alert).toContainText('The analysis service returned invalid rules. Try again.');
   await expect(promptInput).toHaveValue(invalidPrompt);
@@ -721,16 +781,20 @@ test('River AI invalid_json and no_strategy faults: show 502 and 422 errors with
 
   await setRiverStubMode(request, 'no_strategy');
   const nonStrategyPrompt = 'How to bake sourdough bread at home';
+
   await promptInput.fill(nonStrategyPrompt);
   const noStrategyResponsePromise = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/strategies/preview',
   );
+
   await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
   const noStrategyResponse = await noStrategyResponsePromise;
+
   expect(noStrategyResponse.status()).toBe(422);
   const noStrategyBody = (await noStrategyResponse.json()) as { error?: { code?: string } };
+
   expect(noStrategyBody.error?.code).toBe('PREVIEW_NO_STRATEGY');
 
   await expect(alert).toContainText('Preview failed');
@@ -757,16 +821,20 @@ test('River AI missing_exit fault: keeps Save strategy disabled with failed exit
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/strategies/preview',
   );
+
   await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
   const previewResponse = await previewResponsePromise;
+
   expect(previewResponse.status()).toBe(200);
   const previewBody = (await previewResponse.json()) as { canSave?: boolean };
+
   expect(previewBody.canSave).toBe(false);
 
   await expect(page.getByText('Needs revision', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toBeVisible();
 
   const validationAlert = page.getByRole('alert');
+
   await expect(validationAlert).toContainText('Cannot save strategy yet.');
   await expect(validationAlert).toContainText(
     'Add an exit rule, stop loss, or take profit before saving.',

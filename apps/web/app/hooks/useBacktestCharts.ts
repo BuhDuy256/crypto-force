@@ -51,6 +51,7 @@ function priceDefaultLogicalRange(
     const halfWidthPx = Math.max(24, marker.text.length * 4 + 10);
     const ratio = Math.min(0.4, halfWidthPx / safePlotWidth);
     const requiredFrom = Math.floor((marker.index - ratio * to) / (1 - ratio));
+
     if (requiredFrom < from) from = requiredFrom;
   }
 
@@ -59,6 +60,7 @@ function priceDefaultLogicalRange(
     const halfWidthPx = Math.max(24, marker.text.length * 4 + 10);
     const ratio = Math.min(0.4, halfWidthPx / safePlotWidth);
     const requiredTo = Math.ceil((marker.index - ratio * from) / (1 - ratio));
+
     if (requiredTo > to) to = requiredTo;
   }
 
@@ -68,15 +70,20 @@ function priceDefaultLogicalRange(
 /** The deepest drop from a previous peak, with the indexes of that peak and of its low. */
 function deepestDrop(points: BacktestEquityPoint[]): { peak: number; trough: number } | null {
   let trough = -1;
+
   for (let index = 0; index < points.length; index += 1) {
     const value = points[index]?.drawdownUsd ?? 0;
+
     if (value < 0 && (trough < 0 || value < (points[trough]?.drawdownUsd ?? 0))) trough = index;
   }
+
   if (trough < 0) return null;
   let peak = 0;
+
   for (let index = 0; index <= trough; index += 1) {
     if ((points[index]?.accountValueUsd ?? 0) >= (points[peak]?.accountValueUsd ?? 0)) peak = index;
   }
+
   return { peak, trough };
 }
 
@@ -109,6 +116,7 @@ export function useEquityDrawdownChart(equityCurve: BacktestEquityPoint[]): {
   useEffect(() => {
     const equityContainer = equityContainerRef.current;
     const drawdownContainer = drawdownContainerRef.current;
+
     if (!equityContainer || !drawdownContainer) return;
     const equityStyle = getComputedStyle(equityContainer);
     const drawdownStyle = getComputedStyle(drawdownContainer);
@@ -174,18 +182,21 @@ export function useEquityDrawdownChart(equityCurve: BacktestEquityPoint[]): {
     let lastDrawdownWidth = drawdownContainer.clientWidth;
     const observer = new ResizeObserver(() => {
       const nextEquityWidth = equityContainer.clientWidth;
+
       if (nextEquityWidth > 0 && nextEquityWidth !== lastEquityWidth) {
         lastEquityWidth = nextEquityWidth;
         equity.applyOptions({ width: nextEquityWidth });
         equity.timeScale().fitContent();
       }
       const nextDrawdownWidth = drawdownContainer.clientWidth;
+
       if (nextDrawdownWidth > 0 && nextDrawdownWidth !== lastDrawdownWidth) {
         lastDrawdownWidth = nextDrawdownWidth;
         drawdown.applyOptions({ width: nextDrawdownWidth });
         drawdown.timeScale().fitContent();
       }
     });
+
     observer.observe(equityContainer);
     observer.observe(drawdownContainer);
     charts.current = {
@@ -209,8 +220,10 @@ export function useEquityDrawdownChart(equityCurve: BacktestEquityPoint[]): {
 
   useEffect(() => {
     const current = charts.current;
+
     if (!current) return;
     const points = [...equityCurve].sort((left, right) => left.timeSec - right.timeSec);
+
     current.accountValue.setData(
       points.map((point) => ({
         time: toChartTime(point.timeSec),
@@ -226,9 +239,11 @@ export function useEquityDrawdownChart(equityCurve: BacktestEquityPoint[]): {
     const drop = deepestDrop(points);
     const peakPoint = drop === null ? undefined : points[drop.peak];
     const troughPoint = drop === null ? undefined : points[drop.trough];
+
     if (peakPoint !== undefined && troughPoint !== undefined) {
       const muted = token(current.style, '--muted-foreground');
       const destructive = token(current.style, '--destructive');
+
       current.equityMarkers.setMarkers([
         {
           time: toChartTime(peakPoint.timeSec),
@@ -272,14 +287,18 @@ export function useEquityDrawdownChart(equityCurve: BacktestEquityPoint[]): {
 function candleTimeFor(candleTimes: number[], timeSec: number): number | null {
   const first = candleTimes[0];
   const last = candleTimes[candleTimes.length - 1];
+
   if (first === undefined || last === undefined || timeSec < first) return null;
   const step = candleTimes.length > 1 ? last - (candleTimes[candleTimes.length - 2] ?? last) : 0;
+
   if (timeSec >= last + step) return null;
   let found = first;
+
   for (const candleTime of candleTimes) {
     if (candleTime > timeSec) break;
     found = candleTime;
   }
+
   return found;
 }
 
@@ -300,13 +319,17 @@ function tradeMarkers(
   const label = (key: string, text: string): string => {
     if (labelled.has(key)) return '';
     labelled.add(key);
+
     return text;
   };
   const markers: SeriesMarker<Time>[] = [];
+
   for (const trade of trades) {
     const openTime = candleTimeFor(candleTimes, trade.openedTimeSec);
+
     if (openTime === null) continue;
     const long = trade.side === 'LONG';
+
     markers.push({
       time: toChartTime(openTime),
       position: long ? 'belowBar' : 'aboveBar',
@@ -315,6 +338,7 @@ function tradeMarkers(
       text: label(trade.side, `${trade.side} entry`),
     });
     const closeTime = candleTimeFor(candleTimes, trade.closedTimeSec);
+
     if (closeTime === null) continue;
     markers.push({
       time: toChartTime(closeTime),
@@ -325,6 +349,7 @@ function tradeMarkers(
       text: label('exit', 'Exit'),
     });
   }
+
   return markers.sort((left, right) => Number(left.time) - Number(right.time));
 }
 
@@ -345,7 +370,9 @@ function fitDefaultPriceRange(
   const scaleWidth = chart.priceScale('right').width();
   const plotWidth =
     container.clientWidth - (scaleWidth > 0 ? scaleWidth : FALLBACK_PRICE_SCALE_WIDTH);
+
   state.programmatic = true;
+
   try {
     chart
       .timeScale()
@@ -388,6 +415,7 @@ export function usePriceTradesChart(input: {
 
   useEffect(() => {
     const container = containerRef.current;
+
     if (!container) return;
     const style = getComputedStyle(container);
     const chart = createChart(container, {
@@ -419,6 +447,7 @@ export function usePriceTradesChart(input: {
       { priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false },
       1,
     );
+
     chart.panes()[1]?.setHeight(VOLUME_PANE_HEIGHT);
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.08 } });
     const ma20 = chart.addSeries(LineSeries, {
@@ -441,6 +470,7 @@ export function usePriceTradesChart(input: {
     };
     const onPointerMove = (event: PointerEvent): void => {
       if (dragStart === null) return;
+
       if (Math.abs(event.clientX - dragStart.x) > 2 || Math.abs(event.clientY - dragStart.y) > 2) {
         layoutState.current.userInteracted = true;
       }
@@ -468,18 +498,22 @@ export function usePriceTradesChart(input: {
     let lastWidth = container.clientWidth;
     const observer = new ResizeObserver(() => {
       const nextWidth = container.clientWidth;
+
       if (nextWidth <= 0 || nextWidth === lastWidth) return;
       lastWidth = nextWidth;
       layoutState.current.programmatic = true;
+
       try {
         chart.applyOptions({ width: nextWidth });
       } finally {
         layoutState.current.programmatic = false;
       }
+
       if (!layoutState.current.userAdjusted) {
         fitDefaultPriceRange(chart, container, layoutState.current);
       }
     });
+
     observer.observe(container);
     instance.current = { chart, candles, volume, ma20, ma50, markers };
 
@@ -506,8 +540,10 @@ export function usePriceTradesChart(input: {
 
   useEffect(() => {
     const current = instance.current;
+
     if (!current) return;
     const container = containerRef.current;
+
     if (!container) return;
     const style = getComputedStyle(container);
     const points = [...priceSeries].sort((left, right) => left.timeSec - right.timeSec);
@@ -523,6 +559,7 @@ export function usePriceTradesChart(input: {
     );
     const volumeUp = `${token(style, '--success')}73`;
     const volumeDown = `${token(style, '--destructive')}73`;
+
     current.volume.setData(
       points.map((point) => ({
         time: toChartTime(point.timeSec),
@@ -532,6 +569,7 @@ export function usePriceTradesChart(input: {
     );
     const candleTimes = points.map((point) => point.timeSec);
     const visibleTrades = tradesInCandles(trades, candleTimes);
+
     current.ma20.setData(
       points.flatMap((point) =>
         point.ma20 === null ? [] : [{ time: toChartTime(point.timeSec), value: point.ma20 }],
@@ -563,6 +601,7 @@ export function usePriceTradesChart(input: {
       }),
     ];
     const firstTrade = visibleTrades[0];
+
     if (firstTrade !== undefined && firstTrade.stopLoss !== null) {
       priceLines.current.push(
         current.candles.createPriceLine({
@@ -575,6 +614,7 @@ export function usePriceTradesChart(input: {
         }),
       );
     }
+
     if (firstTrade !== undefined && firstTrade.takeProfit !== null) {
       priceLines.current.push(
         current.candles.createPriceLine({
@@ -589,16 +629,20 @@ export function usePriceTradesChart(input: {
     }
 
     const builtMarkers = tradeMarkers(visibleTrades, candleTimes, style);
+
     current.markers.setMarkers(builtMarkers);
 
     const timeToIndex = new Map<number, number>();
+
     candleTimes.forEach((timeSec, index) => {
       timeToIndex.set(timeSec, index);
     });
     const labelledMarkers: LabelledMarker[] = [];
+
     for (const marker of builtMarkers) {
       if (marker.text === undefined || marker.text === '') continue;
       const index = timeToIndex.get(Number(marker.time));
+
       if (index !== undefined) labelledMarkers.push({ index, text: marker.text });
     }
 
@@ -611,10 +655,13 @@ export function usePriceTradesChart(input: {
 
   useEffect(() => {
     if (!fullScreen) return;
+
     function onKeyDown(event: KeyboardEvent): void {
       if (event.key === 'Escape') onExitFullScreen();
     }
+
     window.addEventListener('keydown', onKeyDown);
+
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };

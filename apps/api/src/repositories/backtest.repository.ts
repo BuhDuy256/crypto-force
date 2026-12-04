@@ -21,6 +21,7 @@ export class BacktestRepositoryError extends Error {
   ) {
     super(message, options);
     this.name = 'BacktestRepositoryError';
+
     if (options?.activeRun !== undefined) this.activeRun = options.activeRun;
   }
 }
@@ -94,14 +95,17 @@ const ALREADY_RUNNING_MESSAGE = 'A backtest is already running for your account.
 /** Node-postgres errors arrive inside Drizzle wrappers, so walk the `cause` chain. */
 function postgresError(error: unknown): { code: string; constraint?: string } | undefined {
   let current: unknown = error;
+
   for (let depth = 0; depth < 4; depth += 1) {
     if (typeof current !== 'object' || current === null) return undefined;
     const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+
     if (typeof code === 'string') {
       return typeof constraint === 'string' ? { code, constraint } : { code };
     }
     current = (current as { cause?: unknown }).cause;
   }
+
   return undefined;
 }
 
@@ -120,6 +124,7 @@ async function selectRun(
     .select()
     .from(backtestRuns)
     .where(and(eq(backtestRuns.userId, userId), eq(backtestRuns.id, runId)));
+
   return row;
 }
 
@@ -136,6 +141,7 @@ async function selectActiveRun(db: Database, userId: string): Promise<BacktestRu
     )
     .orderBy(desc(backtestRuns.startedAt), desc(backtestRuns.id))
     .limit(1);
+
   return row ?? null;
 }
 
@@ -180,13 +186,16 @@ async function insertRunningRun(
         startedAt: now(),
       })
       .returning();
+
     if (!row) throw new Error('Insert into backtest_runs returned no row.');
+
     return row;
   });
 }
 
 function isActiveRunConflict(error: unknown): boolean {
   const postgres = postgresError(error);
+
   return postgres?.code === '23505' && postgres.constraint === 'uq_backtest_runs_active_manual';
 }
 
@@ -199,6 +208,7 @@ export function createBacktestRepository(
   return {
     async createRunningRun(userId, input) {
       let conflict: unknown;
+
       // A conflicting run can finish between the unique violation and the lookup below. That
       // leaves no active run for the conflict response, so try the insert one more time.
       for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -207,6 +217,7 @@ export function createBacktestRepository(
         } catch (error) {
           if (!isActiveRunConflict(error)) throw error;
           const activeRun = await selectActiveRun(db, userId);
+
           if (activeRun !== null) {
             throw new BacktestRepositoryError('BACKTEST_ALREADY_RUNNING', ALREADY_RUNNING_MESSAGE, {
               cause: error,
@@ -238,7 +249,9 @@ export function createBacktestRepository(
         .from(backtestRuns)
         .where(and(eq(backtestRuns.userId, userId), strategyFilter))
         .orderBy(desc(backtestRuns.startedAt), asc(backtestRuns.id));
+
       if (filters?.limit === undefined) return await ordered;
+
       return await ordered.limit(filters.limit);
     },
 
@@ -262,6 +275,7 @@ export function createBacktestRepository(
           ),
         )
         .where(and(eq(backtestRuns.userId, userId), eq(backtestRuns.id, runId)));
+
       if (!record) return null;
 
       return {
@@ -279,6 +293,7 @@ export function createBacktestRepository(
 
     async listTradesPage(userId, runId, page, pageSize) {
       const run = await selectRun(db, userId, runId);
+
       if (!run) return null;
 
       const [totalRow] = await db
@@ -307,6 +322,7 @@ export function createBacktestRepository(
             eq(backtestRuns.status, 'running'),
           ),
         );
+
       return (await selectRun(db, userId, runId)) ?? null;
     },
 

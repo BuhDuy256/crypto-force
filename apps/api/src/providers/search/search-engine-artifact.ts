@@ -29,10 +29,12 @@ export async function loadSearchEngineArtifactFile(
   const bytes = await readFile(path);
   const digest = createHash('sha256').update(bytes).digest('hex');
   const module = (await import(pathToFileURL(path).href)) as Partial<SearchEngineArtifactModule>;
+
   if (module.SEARCH_ENGINE_ABI_VERSION !== 1 || module.describeArtifact === undefined) {
     throw unsupportedAbi();
   }
   const described = module.describeArtifact();
+
   return {
     digest,
     bytes,

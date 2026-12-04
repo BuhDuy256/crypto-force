@@ -44,6 +44,7 @@ export function useBacktestRealtime(onEvent: (event: BacktestWsServerEvent) => v
   const expireSession = useEffectEvent(() => {
     void revalidate();
   });
+
   useEffect(() => {
     const client = createBacktestWsClient({
       url: `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/backtests/ws`,
@@ -54,6 +55,7 @@ export function useBacktestRealtime(onEvent: (event: BacktestWsServerEvent) => v
               ? { ...run, progressPercent: Math.max(run.progressPercent, event.progressPercent) }
               : run;
           const active = queryClient.getQueryData<ActiveBacktestResponse>(backtestKeys.active());
+
           queryClient.setQueryData<ActiveBacktestResponse>(backtestKeys.active(), (previous) =>
             previous ? { run: previous.run ? update(previous.run) : null } : previous,
           );
@@ -64,6 +66,7 @@ export function useBacktestRealtime(onEvent: (event: BacktestWsServerEvent) => v
             backtestKeys.detail(event.runId),
             (previous) => (previous ? update(previous) : previous),
           );
+
           if (active?.run?.id !== event.runId)
             void queryClient.invalidateQueries({ queryKey: backtestKeys.all });
         } else if (
@@ -88,7 +91,9 @@ export function useBacktestRealtime(onEvent: (event: BacktestWsServerEvent) => v
         toast.error('Too many Backtest tabs are open. Close a tab, then reload this page.');
       },
     });
+
     client.connect();
+
     return () => {
       client.close();
     };
@@ -141,6 +146,7 @@ export function useBacktestRunDetail(id: string | null) {
 
 function useInvalidateBacktests() {
   const queryClient = useQueryClient();
+
   return async () => {
     await queryClient.invalidateQueries({ queryKey: backtestKeys.all });
   };
@@ -148,6 +154,7 @@ function useInvalidateBacktests() {
 
 export function useCreateBacktest() {
   const invalidate = useInvalidateBacktests();
+
   return useMutation<BacktestRun, Error, CreateBacktestInput>({
     mutationFn: (input) => createBacktestRun(input),
     onSuccess: invalidate,
@@ -156,6 +163,7 @@ export function useCreateBacktest() {
 
 export function useCancelBacktest() {
   const invalidate = useInvalidateBacktests();
+
   return useMutation<BacktestRun, Error, string>({
     mutationFn: (id) => cancelBacktestRun(id),
     onSuccess: invalidate,

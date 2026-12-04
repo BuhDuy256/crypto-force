@@ -59,6 +59,7 @@ function syntheticCandles(count: number): EngineCandle[] {
     const close = 100 + Math.sin(index / 8) * 5 + (index % 17) * 0.1;
     const high = Math.max(open, close) + 0.5;
     const low = Math.min(open, close) - 0.5;
+
     candles.push({
       openTime: START_TIME_MS + index * STEP_MS,
       open,
@@ -105,6 +106,7 @@ describe('startBacktestThread', () => {
     const outcome = await handle.result;
 
     expect(outcome.status).toBe('completed');
+
     if (outcome.status !== 'completed') {
       return;
     }
@@ -137,6 +139,7 @@ describe('startBacktestThread', () => {
     expect(progress.length).toBeGreaterThan(0);
     expect(progress.at(-1)).toBeLessThan(100);
     expect(outcome.status).toBe('cancelled');
+
     if (outcome.status !== 'cancelled') {
       return;
     }
@@ -162,6 +165,7 @@ describe('startBacktestThread', () => {
     const outcome = await handle.result;
 
     expect(outcome.status).toBe('completed');
+
     if (outcome.status !== 'completed') {
       return;
     }
@@ -179,6 +183,7 @@ describe('startBacktestThread', () => {
     const outcome = await handle.result;
 
     expect(outcome.status).toBe('failed');
+
     if (outcome.status !== 'failed') {
       return;
     }
@@ -197,6 +202,7 @@ describe('startBacktestThread', () => {
     const outcome = await handle.result;
 
     expect(outcome.status).toBe('failed');
+
     if (outcome.status !== 'failed') {
       return;
     }
@@ -213,6 +219,7 @@ describe('startBacktestThread', () => {
     const outcome = await handle.result;
 
     expect(outcome.status).toBe('cancelled');
+
     if (outcome.status !== 'cancelled') {
       return;
     }
@@ -229,6 +236,7 @@ describe('startBacktestThread', () => {
     const outcome = await handle.result;
 
     expect(outcome.status).toBe('failed');
+
     if (outcome.status !== 'failed') {
       return;
     }
@@ -247,6 +255,7 @@ function createPool(size: number, workerEntryUrl?: URL) {
 describe('createBacktestThreadPool', () => {
   it('completes consecutive jobs through the thread pool and closes cleanly', async () => {
     const pool = createPool(2);
+
     try {
       const first = await pool.run({
         definition: DEFINITION,
@@ -263,6 +272,7 @@ describe('createBacktestThreadPool', () => {
 
       expect(first.status).toBe('completed');
       expect(second.status).toBe('completed');
+
       if (first.status === 'completed' && second.status === 'completed') {
         expect(first.output.candleCount).toBe(580);
         expect(second.output.candleCount).toBe(580);
@@ -277,6 +287,7 @@ describe('createBacktestThreadPool', () => {
       `data:text/javascript,${encodeURIComponent("import { parentPort } from 'node:worker_threads'; parentPort.on('message', () => { setInterval(() => {}, 1000); });")}`,
     );
     const pool = createPool(1, slowThenFastEntryUrl);
+
     try {
       const timedOut = await pool.run({
         definition: DEFINITION,
@@ -287,6 +298,7 @@ describe('createBacktestThreadPool', () => {
       }).result;
 
       expect(timedOut.status).toBe('failed');
+
       if (timedOut.status === 'failed') {
         expect(timedOut.code).toBe('BACKTEST_TIMEOUT');
       }
@@ -300,6 +312,7 @@ describe('createBacktestThreadPool', () => {
       }).result;
 
       expect(secondTimedOut.status).toBe('failed');
+
       if (secondTimedOut.status === 'failed') {
         expect(secondTimedOut.code).toBe('BACKTEST_TIMEOUT');
       }

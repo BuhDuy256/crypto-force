@@ -46,6 +46,7 @@ function makeFlatCandles(count: number, price: number): EngineCandle[] {
 describe('MVP strategy plugins', () => {
   it('emits only HOLD on completely flat candles across all four plugins', () => {
     const flat = makeFlatCandles(30, 100);
+
     expect(
       maCrossoverStrategy
         .generateSignals(flat, {

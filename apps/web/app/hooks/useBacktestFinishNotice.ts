@@ -30,6 +30,7 @@ export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
           },
         },
       };
+
       if (run.status === 'completed')
         toast.success(`Backtest ${run.id} finished: ${run.resultLabel}.`, options);
       else if (run.status === 'failed')
@@ -52,16 +53,20 @@ export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
     },
     [notify],
   );
+
   useBacktestRealtime(onEvent);
   const lastRunningId = useRef<string | null>(null);
   const runningId = activeRun?.status === 'running' ? activeRun.id : null;
 
   useEffect(() => {
     const previousId = lastRunningId.current;
+
     lastRunningId.current = runningId;
+
     if (previousId === null || previousId === runningId) return;
 
     let ignore = false;
+
     queryClient
       .query({
         queryKey: backtestKeys.detail(previousId),
@@ -75,6 +80,7 @@ export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
       .catch(() => {
         // The run list still shows the final status when the detail request fails.
       });
+
     return () => {
       ignore = true;
     };

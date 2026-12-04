@@ -52,10 +52,13 @@ function packCandlesShared(candles: readonly EngineCandle[]): Float64Array {
     candles.length * FIELDS_PER_CANDLE * Float64Array.BYTES_PER_ELEMENT,
   );
   const view = new Float64Array(buffer);
+
   for (let index = 0; index < candles.length; index += 1) {
     const candle = candles[index];
+
     if (!candle) continue;
     const offset = index * FIELDS_PER_CANDLE;
+
     view[offset] = candle.openTime;
     view[offset + 1] = candle.open;
     view[offset + 2] = candle.high;
@@ -64,6 +67,7 @@ function packCandlesShared(candles: readonly EngineCandle[]): Float64Array {
     view[offset + 5] = candle.volume;
     view[offset + 6] = candle.isClosed ? 1 : 0;
   }
+
   return view;
 }
 
@@ -116,6 +120,7 @@ function defaultWorkerEntryUrl(): URL {
   }
 
   const appRoot = moduleUrl.pathname.slice(0, markerIndex + marker.length);
+
   return new URL(`${appRoot}services/${entryFile}`, moduleUrl);
 }
 
@@ -162,6 +167,7 @@ export function startBacktestThread(params: StartBacktestThreadParams): Backtest
       clearTimeout(runTimeout);
       runTimeout = null;
     }
+
     if (forceTerminateTimeout !== null) {
       clearTimeout(forceTerminateTimeout);
       forceTerminateTimeout = null;
@@ -206,6 +212,7 @@ export function startBacktestThread(params: StartBacktestThreadParams): Backtest
       return;
     }
     const parsed = parseWorkerMessage(message);
+
     if (!parsed) {
       return;
     }
@@ -240,8 +247,10 @@ export function startBacktestThread(params: StartBacktestThreadParams): Backtest
 
     if (completedOutput !== null) {
       finish({ status: 'completed', output: completedOutput, workerThreadMs });
+
       return;
     }
+
     if (workerFailure !== null) {
       finish({
         status: 'failed',
@@ -249,8 +258,10 @@ export function startBacktestThread(params: StartBacktestThreadParams): Backtest
         message: workerFailure.message,
         workerThreadMs,
       });
+
       return;
     }
+
     if (runTimedOut) {
       finish({
         status: 'failed',
@@ -258,8 +269,10 @@ export function startBacktestThread(params: StartBacktestThreadParams): Backtest
         message: `Backtest run exceeded the ${timeoutMs} ms run timeout.`,
         workerThreadMs,
       });
+
       return;
     }
+
     if (workerError !== null) {
       finish({
         status: 'failed',
@@ -267,10 +280,13 @@ export function startBacktestThread(params: StartBacktestThreadParams): Backtest
         message: workerError.message,
         workerThreadMs,
       });
+
       return;
     }
+
     if (workerCancelled || cancellationRequested) {
       finish({ status: 'cancelled', forced: forcedTermination, workerThreadMs });
+
       return;
     }
 
@@ -310,6 +326,7 @@ export function createBacktestThreadPool({
 
   function replenishIdle(): void {
     if (closed) return;
+
     while (idleWorkers.length + activeWorkers.size < poolSize) {
       idleWorkers.push(spawnPoolWorker(entryUrl));
     }
@@ -325,6 +342,7 @@ export function createBacktestThreadPool({
     const cancelBuffer = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT);
     const cancelFlag = new Int32Array(cancelBuffer);
     const worker = idleWorkers.pop() ?? spawnPoolWorker(entryUrl);
+
     activeWorkers.add(worker);
 
     const startedAt = performance.now();
@@ -346,6 +364,7 @@ export function createBacktestThreadPool({
         clearTimeout(runTimeout);
         runTimeout = null;
       }
+
       if (forceTerminateTimeout !== null) {
         clearTimeout(forceTerminateTimeout);
         forceTerminateTimeout = null;
@@ -364,6 +383,7 @@ export function createBacktestThreadPool({
       clearTimers();
       cleanupListeners();
       activeWorkers.delete(worker);
+
       if (reusable && !closed && idleWorkers.length < poolSize) {
         idleWorkers.push(worker);
       } else {
@@ -376,6 +396,7 @@ export function createBacktestThreadPool({
     const onMessage = (message: unknown): void => {
       if (settled) return;
       const parsed = parseWorkerMessage(message);
+
       if (!parsed) return;
       const workerThreadMs = Math.round(performance.now() - startedAt);
 
@@ -407,6 +428,7 @@ export function createBacktestThreadPool({
     const onExit = (): void => {
       if (settled) return;
       const workerThreadMs = Math.round(performance.now() - startedAt);
+
       if (runTimedOut) {
         finish(
           {
@@ -417,17 +439,22 @@ export function createBacktestThreadPool({
           },
           false,
         );
+
         return;
       }
+
       if (workerError !== null) {
         finish(
           { status: 'failed', code: 'WORKER_EXITED', message: workerError.message, workerThreadMs },
           false,
         );
+
         return;
       }
+
       if (cancellationRequested) {
         finish({ status: 'cancelled', forced: forcedTermination, workerThreadMs }, false);
+
         return;
       }
       finish(
@@ -469,6 +496,7 @@ export function createBacktestThreadPool({
       packedCandles: packCandlesShared(params.candles),
       cancelBuffer,
     };
+
     worker.postMessage(payload);
 
     return { result, requestCancel };
@@ -477,6 +505,7 @@ export function createBacktestThreadPool({
   async function close(): Promise<void> {
     closed = true;
     const workers = [...idleWorkers.splice(0, idleWorkers.length), ...activeWorkers];
+
     activeWorkers.clear();
     await Promise.all(workers.map((worker) => worker.terminate()));
   }

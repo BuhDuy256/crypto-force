@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { createBacktestInputSchema } from './backtest.schema';
 import { executableStrategyDefinitionSchema } from './engine.schema';
 import { searchConfigurationSchema, searchSeedSchema } from './search.schema';
-import { createStrategyInputSchema } from './strategy.schema';
+import { createStrategyInputSchema, strategyLibraryItemSchema } from './strategy.schema';
 
 export const SEARCH_PAGE_LIMIT_DEFAULT = 25;
 export const SEARCH_PAGE_LIMIT_MAX = 100;
@@ -137,7 +137,7 @@ export const searchCandidateSummarySchema = z.strictObject({
   netReturnPercent: z.number(),
   maxDrawdownPercent: z.number().nonpositive(),
   winRatePercent: z.number().nonnegative(),
-  totalTrades: z.number().int().positive(),
+  totalTrades: z.number().int().nonnegative(),
   fewTrades: z.boolean(),
 });
 export const searchCandidateDetailSchema = z.strictObject({
@@ -232,6 +232,7 @@ const sessionPageShape = {
   sessionId: z.uuid(),
   eventRevision: searchDecimalStringSchema,
 };
+
 export const searchSessionHistoryPageSchema = z.strictObject({
   ...pageShape,
   items: z.array(searchSessionSchema),
@@ -259,7 +260,7 @@ export const searchRetestResponseSchema = z.strictObject({
   strategyName: textSchema,
   rules: z.array(textSchema),
   libraryMatch: z
-    .strictObject({ strategyId: z.uuid(), version: z.number().int().positive() })
+    .strictObject({ strategyId: z.uuid(), version: strategyLibraryItemSchema.shape.version })
     .nullable(),
   definition: executableStrategyDefinitionSchema,
   evaluation: searchEvaluationContextSchema,
@@ -374,6 +375,7 @@ const jobShape = {
   coordinatorEpoch: searchDecimalStringSchema,
   enqueuedAt: timestampSchema,
 };
+
 export const searchJobPayloadSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('coordinate'), ...jobShape }),
   z.strictObject({
@@ -401,6 +403,7 @@ export function parseSearchPreflightRequest(
     return searchPreflightRequestSchema.parse(input);
   }
   const copy = { ...input };
+
   if (
     'configuration' in copy &&
     typeof copy.configuration === 'object' &&
@@ -410,6 +413,7 @@ export function parseSearchPreflightRequest(
   ) {
     copy.configuration = { ...copy.configuration, seed: createSeed() };
   }
+
   return searchPreflightRequestSchema.parse(copy);
 }
 

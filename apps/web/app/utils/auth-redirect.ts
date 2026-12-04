@@ -24,20 +24,25 @@ export function getSafeNext(next: string | null | undefined): string {
   }
   const base = 'http://app.invalid';
   let url: URL;
+
   try {
     url = new URL(next, base);
   } catch {
     return DEFAULT_DESTINATION;
   }
+
   if (url.origin !== base) return DEFAULT_DESTINATION;
+
   if (AUTH_PATHS.some((path) => url.pathname === path || url.pathname.startsWith(`${path}/`))) {
     return DEFAULT_DESTINATION;
   }
+
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
 export function destinationLabel(path: string): string {
   const segment = path.split(/[/?#]/)[1] ?? '';
+
   return DESTINATION_LABELS[segment] ?? 'Crypto Force';
 }
 
@@ -46,6 +51,7 @@ export function emailFromState(state: unknown): string {
   if (typeof state === 'object' && state !== null && 'email' in state) {
     return typeof state.email === 'string' ? state.email : '';
   }
+
   return '';
 }
 
@@ -59,7 +65,9 @@ export function tabSwitchFromState(state: unknown): boolean {
 /** Builds an auth URL that carries the pending destination, if any. */
 export function authPath(path: string, next: string | null, extra: Record<string, string> = {}) {
   const params = new URLSearchParams(extra);
+
   if (next) params.set('next', getSafeNext(next));
   const query = params.toString();
+
   return query ? `${path}?${query}` : path;
 }

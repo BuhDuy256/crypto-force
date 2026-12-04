@@ -18,6 +18,7 @@ it.each(['invalid', 'unavailable'] as const)(
       getCandles: vi.fn(),
       getSummary: vi.fn(),
     };
+
     provider.getCandles
       .mockReturnValueOnce(pending.promise)
       .mockResolvedValue({ candles: [], dataTime: 9000 });
@@ -30,6 +31,7 @@ it.each(['invalid', 'unavailable'] as const)(
     });
     const first = expect(cache.getCandles(request)).rejects.toMatchObject({ kind });
     const joined = expect(cache.getCandles(request)).rejects.toMatchObject({ kind });
+
     now = 2000;
     pending.reject(error);
     await Promise.all([first, joined]);
@@ -48,6 +50,7 @@ it.each([4999, 5000, 5001])('reads a summary error at elapsed %i ms', async (ela
     getCandles: vi.fn(),
     getSummary: vi.fn(),
   };
+
   provider.getSummary.mockRejectedValueOnce(error).mockResolvedValue({
     pair: 'BTCUSDT',
     lastPrice: 123,
@@ -61,8 +64,10 @@ it.each([4999, 5000, 5001])('reads a summary error at elapsed %i ms', async (ela
     ttlMs: 5000,
     logger: capturingLogger().logger,
   });
+
   await expect(cache.getSummary('BTCUSDT')).rejects.toMatchObject({ kind: 'unavailable' });
   now = 1000 + elapsed;
+
   if (elapsed === 4999) {
     await expect(cache.getSummary('BTCUSDT')).rejects.toMatchObject({ kind: 'unavailable' });
     expect(provider.getSummary).toHaveBeenCalledTimes(1);
@@ -91,6 +96,7 @@ it('does not retain unexpected errors', async () => {
     ttlMs: 5000,
     logger: capturingLogger().logger,
   });
+
   await expect(cache.getCandles(request)).rejects.toThrow('Unexpected source failure.');
   await expect(cache.getCandles(request)).resolves.toEqual({ candles: [], dataTime: 7 });
   expect(provider.getCandles).toHaveBeenCalledTimes(2);

@@ -55,6 +55,7 @@ export function useStrategyDetail(id: string) {
 
 export function useSetSignalSource() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation({ mutationFn: setSignalSource, onSuccess: invalidate });
 }
 
@@ -73,6 +74,7 @@ export function usePreviewStrategy() {
 
 function useInvalidateStrategyLibrary() {
   const queryClient = useQueryClient();
+
   return async () => {
     await queryClient.invalidateQueries({ queryKey: strategyKeys.all });
   };
@@ -80,6 +82,7 @@ function useInvalidateStrategyLibrary() {
 
 export function useCreateStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<StrategyLibraryItem, Error, CreateStrategyInput>({
     mutationFn: (input) => createStrategy(input),
     onSuccess: invalidate,
@@ -88,6 +91,7 @@ export function useCreateStrategy() {
 
 export function useUpdateStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<
     StrategyLibraryItem,
     Error,
@@ -100,6 +104,7 @@ export function useUpdateStrategy() {
 
 export function useRenameStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<
     StrategyLibraryItem,
     Error,
@@ -112,6 +117,7 @@ export function useRenameStrategy() {
 
 export function useDuplicateStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<StrategyLibraryItem, Error, string>({
     mutationFn: (id) => duplicateStrategy(id),
     onSuccess: invalidate,
@@ -120,6 +126,7 @@ export function useDuplicateStrategy() {
 
 export function useDeleteStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<DeleteStrategyResponse, Error, string>({
     mutationFn: (id) => deleteStrategy(id),
     onSuccess: invalidate,
@@ -128,6 +135,7 @@ export function useDeleteStrategy() {
 
 export function useRestoreStrategy() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<StrategyLibraryItem, Error, string>({
     mutationFn: (id) => restoreStrategy(id),
     onSuccess: invalidate,
@@ -136,6 +144,7 @@ export function useRestoreStrategy() {
 
 export function useCreateComposite() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<StrategyLibraryItem, Error, CompositeInput>({
     mutationFn: (input) => createComposite(input),
     onSuccess: invalidate,
@@ -144,6 +153,7 @@ export function useCreateComposite() {
 
 export function useUpdateComposite() {
   const invalidate = useInvalidateStrategyLibrary();
+
   return useMutation<
     StrategyLibraryItem,
     Error,
@@ -157,6 +167,7 @@ export function useUpdateComposite() {
 function formatClockTime(date: Date): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
+
   return `${hours}:${minutes}`;
 }
 
@@ -178,10 +189,12 @@ export function useStrategyDraftSync({
 }) {
   const currentKey = JSON.stringify(current);
   const baselineKey = JSON.stringify(baseline);
+
   useEffect(() => {
     if (ownerId === '') return;
     const currentDraft = JSON.parse(currentKey) as Omit<StrategyDraftSnapshot, 'savedAt'>;
     const baselineDraft = JSON.parse(baselineKey) as Omit<StrategyDraftSnapshot, 'savedAt'>;
+
     try {
       if (enabled && isStrategyDraftDirty(currentDraft, baselineDraft)) {
         writeStrategyDraft(
@@ -192,6 +205,7 @@ export function useStrategyDraftSync({
           },
           ownerId,
         );
+
         return;
       }
       clearStrategyDraft(window.localStorage, ownerId);
@@ -221,16 +235,19 @@ export function useCompositeDraftSync({
 }) {
   const currentKey = JSON.stringify(current);
   const baselineKey = JSON.stringify(baseline);
+
   useEffect(() => {
     if (ownerId === '' || !enabled) return;
     const currentDraft = JSON.parse(currentKey) as CompositeDraftContent;
     const baselineDraft = JSON.parse(baselineKey) as CompositeDraftContent;
+
     try {
       if (isCompositeDraftDirty(currentDraft, baselineDraft)) {
         writeCompositeDraft(window.localStorage, ownerId, {
           ...currentDraft,
           savedAt: formatClockTime(new Date()),
         });
+
         return;
       }
       clearCompositeDraft(window.localStorage, ownerId, currentDraft.editId);

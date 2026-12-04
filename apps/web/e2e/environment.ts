@@ -59,17 +59,22 @@ export const E2E_CONSOLE_LOG = E2E_SERVERS.main.consoleLog;
 export function e2eDatabase(server: E2eServer = E2E_SERVERS.main) {
   loadEnv();
   const databaseUrl = process.env.DATABASE_URL;
+
   if (!databaseUrl) throw new Error('DATABASE_URL is not set. Copy .env.example to .env.');
   const adminUrl = new URL(databaseUrl);
   const url = new URL(databaseUrl);
+
   url.pathname = `${adminUrl.pathname}${server.databaseSuffix}`;
+
   return { adminUrl: adminUrl.toString(), url: url.toString(), name: url.pathname.slice(1) };
 }
 
 /** Runs SQL on the database of the main E2E server, to set up or read state a browser cannot. */
 export async function query<Row extends pg.QueryResultRow>(sql: string, params: unknown[] = []) {
   const client = new pg.Client({ connectionString: e2eDatabase().url });
+
   await client.connect();
+
   try {
     return (await client.query<Row>(sql, params)).rows;
   } finally {
@@ -81,6 +86,8 @@ export async function query<Row extends pg.QueryResultRow>(sql: string, params: 
 export function authSecret() {
   loadEnv();
   const secret = process.env.BETTER_AUTH_SECRET;
+
   if (!secret) throw new Error('BETTER_AUTH_SECRET is not set in .env.');
+
   return secret;
 }

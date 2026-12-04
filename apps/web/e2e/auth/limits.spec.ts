@@ -45,9 +45,11 @@ test.describe('TC-021 the UI when a request that sends email is refused', () => 
     const resendPath = '/api/auth/send-verification-email';
     const existing = await createVerifiedUser();
     const messages: string[] = [];
+
     for (const [index, email] of [existing.email, newUser('unregistered').email].entries()) {
       const context = await contextWithIp(browser, `198.51.100.${String(21 + index)}`);
       const page = await context.newPage();
+
       await page.goto('/sign-up');
       await fillSignUp(page, { ...newUser(), email });
       await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
@@ -67,10 +69,12 @@ test.describe('TC-021 the UI when a request that sends email is refused', () => 
     browser,
   }) => {
     const messages: string[] = [];
+
     for (const [index, registered] of [true, false].entries()) {
       const context = await contextWithIp(browser, `198.51.100.${String(23 + index)}`);
       const page = await context.newPage();
       const email = registered ? (await createVerifiedUser()).email : 'none@example.test';
+
       await preload(page.request, '/api/auth/request-password-reset', () => ({
         email,
         redirectTo: '/reset-password',
@@ -91,10 +95,12 @@ test.describe('TC-021 the UI when a request that sends email is refused', () => 
     browser,
   }) => {
     const messages: string[] = [];
+
     for (const [index, registered] of [true, false].entries()) {
       const context = await contextWithIp(browser, `198.51.100.${String(25 + index)}`);
       const page = await context.newPage();
       const user = registered ? await createVerifiedUser() : newUser('fresh');
+
       await preload(page.request, '/api/auth/sign-up/email', () => ({
         ...newUser('preload'),
         callbackURL: '/sign-in',
@@ -114,6 +120,7 @@ test.describe('TC-021 the UI when a request that sends email is refused', () => 
 async function pressSignInFourTimes(page: Page, email: string, password: string) {
   for (let n = 0; n < 4; n++) {
     const response = page.waitForResponse('**/api/auth/sign-in/email');
+
     if (n === 0) await fillSignIn(page, email, password);
     else await authForm(page).signIn.click();
     await response;
@@ -127,6 +134,7 @@ test.describe('TC-138 Sign in lock message while editing', () => {
     await page.goto('/sign-in');
     await pressSignInFourTimes(page, 'nobody@example.test', WRONG_PASSWORD);
     const lock = page.getByRole('alert').filter({ hasText: /Too many attempts/ });
+
     await expect(lock).toBeVisible();
 
     await authForm(page).password.fill(`${WRONG_PASSWORD}x`);
@@ -141,10 +149,12 @@ test.describe('TC-175 Sign in lock in the UI', () => {
     page,
   }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/sign-in');
     await pressSignInFourTimes(page, user.email, WRONG_PASSWORD);
 
     const lock = page.getByRole('alert').filter({ hasText: /wait|try again/i });
+
     await expect(lock).toBeVisible();
     await expect(lock.getByRole('link', { name: /reset password/i })).toBeVisible();
     expect(await sessionEmail(page.request)).toBeNull();

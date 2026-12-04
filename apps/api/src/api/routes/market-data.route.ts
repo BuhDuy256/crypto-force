@@ -13,6 +13,7 @@ export function createMarketDataRouter({
 }) {
   const router = Router();
   const controller = createMarketDataController(marketDataService);
+
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
@@ -20,5 +21,6 @@ export function createMarketDataRouter({
   router.use(requireSession(auth));
   router.get('/candles', controller.candles);
   router.get('/summary', controller.summary);
+
   return router;
 }

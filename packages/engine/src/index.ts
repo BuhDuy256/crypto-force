@@ -38,7 +38,7 @@ export type { EvaluateBacktestInput } from './evaluation/evaluate-backtest';
 
 export { createSearchSpace } from './search/search-space';
 export { canonicalSearchIdentity } from './search/canonical-identity';
-export { searchCandidateName } from './search/candidate-labels';
+export { searchCandidateName, searchCandidateRules } from './search/candidate-labels';
 export type { SearchSpace, StrategyGenerator } from './search/types';
 export { RandomGenerator } from './search/random-generator';
 export { DomainGuidedGenerator } from './search/domain-guided-generator';

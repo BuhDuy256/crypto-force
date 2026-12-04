@@ -121,6 +121,7 @@ function chatCompletionResponse(
 function captureRequest(input: string | URL | Request, init?: RequestInit): CapturedRequest {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const rawBody = typeof init?.body === 'string' ? init.body : '{}';
+
   return {
     url,
     method: init?.method,
@@ -154,6 +155,7 @@ describe('river strategy extractor', () => {
     const requests: CapturedRequest[] = [];
     const fetchMock = vi.fn<FetchFn>((input, init) => {
       requests.push(captureRequest(input, init));
+
       return Promise.resolve(
         chatCompletionResponse(`\`\`\`json\n${JSON.stringify(validRuleSetPayload())}\n\`\`\``),
       );
@@ -171,6 +173,7 @@ describe('river strategy extractor', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const req = requests[0];
+
     expect(req?.url).toBe('https://river.example.test/v1/chat/completions');
     expect(req?.method).toBe('POST');
     expect(req?.headers.get('authorization')).toBe(`Bearer ${TEST_API_KEY}`);
@@ -180,6 +183,7 @@ describe('river strategy extractor', () => {
     expect(req?.body.response_format).toEqual({ type: 'json_object' });
 
     const userMessage = req?.body.messages.find((msg) => msg.role === 'user')?.content ?? '';
+
     expect(userMessage).toContain('<untrusted_strategy_source>');
     expect(userMessage).toContain('&lt;/untrusted_strategy_source&gt;');
     expect(userMessage.match(/<\/untrusted_strategy_source>/g)).toHaveLength(1);
@@ -187,6 +191,7 @@ describe('river strategy extractor', () => {
 
     const wrappedMatch =
       /<untrusted_strategy_source>\n?([\s\S]*?)\n?<\/untrusted_strategy_source>/.exec(userMessage);
+
     // Escaping one closing tag replaces `<` and `>` (2 chars) with `&lt;` and `&gt;` (8 chars): +6 chars.
     expect(wrappedMatch?.[1]?.length).toBe(12_006);
 
@@ -215,6 +220,7 @@ describe('river strategy extractor', () => {
     const extractor = createExtractor({ fetch: fetchMock });
 
     let caught: unknown;
+
     try {
       await extractor.extract({ inputMode: 'prompt', text: 'How to bake sourdough bread at home' });
     } catch (error) {
@@ -222,6 +228,7 @@ describe('river strategy extractor', () => {
     }
 
     expect(caught).toBeInstanceOf(RiverExtractorError);
+
     if (caught instanceof RiverExtractorError) {
       expect(caught.code).toBe('PREVIEW_NO_STRATEGY');
       expect(caught.cause).toBeUndefined();
@@ -241,6 +248,7 @@ describe('river strategy extractor', () => {
     };
     const fetchMock = vi.fn<FetchFn>((input, init) => {
       requests.push(captureRequest(input, init));
+
       if (requests.length === 1) {
         return Promise.resolve(
           chatCompletionResponse(JSON.stringify(invalidPayload), {
@@ -250,6 +258,7 @@ describe('river strategy extractor', () => {
           }),
         );
       }
+
       return Promise.resolve(
         chatCompletionResponse(JSON.stringify(validRuleSetPayload()), {
           prompt_tokens: 520,
@@ -276,6 +285,7 @@ describe('river strategy extractor', () => {
 
     const retryMessages = requests[1]?.body.messages ?? [];
     const repairPrompt = retryMessages.at(-1)?.content ?? '';
+
     expect(repairPrompt).toMatch(/definition/i);
   });
 
@@ -286,6 +296,7 @@ describe('river strategy extractor', () => {
     const extractor = createExtractor({ fetch: fetchMock });
 
     let caught: unknown;
+
     try {
       await extractor.extract({ inputMode: 'prompt', text: SENSITIVE_SOURCE });
     } catch (error) {
@@ -293,6 +304,7 @@ describe('river strategy extractor', () => {
     }
 
     expect(caught).toBeInstanceOf(RiverExtractorError);
+
     if (caught instanceof RiverExtractorError) {
       expect(caught.code).toBe('PREVIEW_INVALID_RESPONSE');
       expect(caught.cause).toBeUndefined();
@@ -316,6 +328,7 @@ describe('river strategy extractor', () => {
       const extractor = createExtractor({ fetch: fetchMock });
 
       let caught: unknown;
+
       try {
         await extractor.extract({ inputMode: 'prompt', text: SENSITIVE_SOURCE });
       } catch (error) {
@@ -323,6 +336,7 @@ describe('river strategy extractor', () => {
       }
 
       expect(caught).toBeInstanceOf(RiverExtractorError);
+
       if (caught instanceof RiverExtractorError) {
         expect(caught.code).toBe('PREVIEW_PROVIDER_UNAVAILABLE');
         expect(caught.cause).toBeUndefined();
@@ -340,6 +354,7 @@ describe('river strategy extractor', () => {
     const extractor = createExtractor({ fetch: fetchMock });
 
     let caught: unknown;
+
     try {
       await extractor.extract({ inputMode: 'prompt', text: SENSITIVE_SOURCE });
     } catch (error) {
@@ -347,6 +362,7 @@ describe('river strategy extractor', () => {
     }
 
     expect(caught).toBeInstanceOf(RiverExtractorError);
+
     if (caught instanceof RiverExtractorError) {
       expect(caught.code).toBe('PREVIEW_PROVIDER_UNAVAILABLE');
       expect(caught.cause).toBeUndefined();
@@ -358,10 +374,12 @@ describe('river strategy extractor', () => {
 
   it('throws PREVIEW_TIMEOUT without leaking secrets or cause when timeoutMs expires or caller AbortSignal aborts', async () => {
     vi.useFakeTimers();
+
     try {
       let observedSignal: AbortSignal | null | undefined;
       const hangingFetch = vi.fn<FetchFn>((_input, init) => {
         observedSignal = init?.signal;
+
         return new Promise<Response>(() => undefined);
       });
       const timeoutExtractor = createExtractor({ fetch: hangingFetch });
@@ -374,6 +392,7 @@ describe('river strategy extractor', () => {
       const timedOutError = await timedOutPromise;
 
       expect(timedOutError).toBeInstanceOf(RiverExtractorError);
+
       if (timedOutError instanceof RiverExtractorError) {
         expect(timedOutError.code).toBe('PREVIEW_TIMEOUT');
         expect(timedOutError.cause).toBeUndefined();
@@ -388,9 +407,11 @@ describe('river strategy extractor', () => {
     const controller = new AbortController();
     const abortAwareFetch = vi.fn<FetchFn>((_input, init) => {
       controller.abort();
+
       return new Promise<Response>((_resolve, reject) => {
         if (init?.signal?.aborted) {
           reject(new Error(`aborted ${TEST_API_KEY} ${SENSITIVE_SOURCE}`));
+
           return;
         }
         init?.signal?.addEventListener(
@@ -405,6 +426,7 @@ describe('river strategy extractor', () => {
     const abortExtractor = createExtractor({ fetch: abortAwareFetch });
 
     let abortError: unknown;
+
     try {
       await abortExtractor.extract(
         { inputMode: 'prompt', text: SENSITIVE_SOURCE },
@@ -415,6 +437,7 @@ describe('river strategy extractor', () => {
     }
 
     expect(abortError).toBeInstanceOf(RiverExtractorError);
+
     if (abortError instanceof RiverExtractorError) {
       expect(abortError.code).toBe('PREVIEW_TIMEOUT');
       expect(abortError.cause).toBeUndefined();

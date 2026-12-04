@@ -22,14 +22,18 @@ export function calculateSupportResistance(
   for (let i = lookback; i < candles.length; i += 1) {
     let support = Number.POSITIVE_INFINITY;
     let resistance = Number.NEGATIVE_INFINITY;
+
     for (let j = i - lookback; j < i; j += 1) {
       const candle = candles[j];
+
       if (!candle) {
         continue;
       }
+
       if (candle.low < support) {
         support = candle.low;
       }
+
       if (candle.high > resistance) {
         resistance = candle.high;
       }

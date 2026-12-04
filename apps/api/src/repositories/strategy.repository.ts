@@ -88,7 +88,11 @@ export interface StrategyListResult {
 export interface StrategyRepository {
   listByUser(userId: string, filters?: StrategyListFilters): Promise<StrategyListResult>;
   findByIdForUser(userId: string, id: string): Promise<StrategyRecord | null>;
-  createWithLimitLock(userId: string, input: CreateStrategyRowInput): Promise<StrategyRecord>;
+  createWithLimitLock(
+    userId: string,
+    input: CreateStrategyRowInput,
+    transaction?: StrategyTransaction,
+  ): Promise<StrategyRecord>;
   updateVersionWithOptimisticLock(
     userId: string,
     id: string,
@@ -107,7 +111,9 @@ export interface StrategyRepository {
   purgeExpiredDeleted(cutoff: Date): Promise<number>;
 }
 
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type StrategyTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+type Transaction = StrategyTransaction;
+
 type StrategyRow = typeof strategies.$inferSelect;
 
 const recordColumns = {
@@ -151,14 +157,17 @@ function notFound(): StrategyRepositoryError {
 /** Node-postgres errors arrive inside Drizzle wrappers, so walk the `cause` chain. */
 function postgresError(error: unknown): { code: string; constraint?: string } | undefined {
   let current: unknown = error;
+
   for (let depth = 0; depth < 4; depth += 1) {
     if (typeof current !== 'object' || current === null) return undefined;
     const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+
     if (typeof code === 'string') {
       return typeof constraint === 'string' ? { code, constraint } : { code };
     }
     current = (current as { cause?: unknown }).cause;
   }
+
   return undefined;
 }
 
@@ -168,6 +177,7 @@ async function withNameConflictMapping<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     const postgres = postgresError(error);
+
     if (postgres?.code === '23505' && postgres.constraint === 'uq_strategies_user_name_active') {
       throw new StrategyRepositoryError('STRATEGY_NAME_TAKEN', NAME_TAKEN_MESSAGE, {
         cause: error,
@@ -179,6 +189,7 @@ async function withNameConflictMapping<T>(work: () => Promise<T>): Promise<T> {
 
 function nextPatchVersion(version: string): string {
   const [major = 1, minor = 0, patch = 0] = version.split('.').map(Number);
+
   return `${major}.${minor}.${patch + 1}`;
 }
 
@@ -211,6 +222,7 @@ async function countActiveRows(tx: Transaction, userId: string): Promise<number>
     .select({ value: count() })
     .from(strategies)
     .where(and(eq(strategies.userId, userId), isNull(strategies.deletedAt)));
+
   return row?.value ?? 0;
 }
 
@@ -230,6 +242,7 @@ async function selectRecord(
     .from(strategies)
     .innerJoin(strategyVersions, versionJoin)
     .where(and(eq(strategies.userId, userId), eq(strategies.id, id), isNull(strategies.deletedAt)));
+
   return record;
 }
 
@@ -239,7 +252,9 @@ async function requireRecord(
   id: string,
 ): Promise<StrategyRecord> {
   const record = await selectRecord(executor, userId, id);
+
   if (!record) throw notFound();
+
   return record;
 }
 
@@ -249,7 +264,9 @@ async function lockActiveRow(tx: Transaction, userId: string, id: string): Promi
     .from(strategies)
     .where(and(eq(strategies.userId, userId), eq(strategies.id, id), isNull(strategies.deletedAt)))
     .for('update');
+
   if (!row) throw notFound();
+
   return row;
 }
 
@@ -259,7 +276,9 @@ async function lockDeletedRow(tx: Transaction, userId: string, id: string): Prom
     .from(strategies)
     .where(and(eq(strategies.userId, userId), eq(strategies.id, id)))
     .for('update');
+
   if (!row || row.deletedAt === null) throw notFound();
+
   return row.deletedAt;
 }
 
@@ -277,10 +296,12 @@ async function firstFreeCopyName(
   const base = `${sourceName} (copy)`;
   let candidate = base;
   let suffix = 2;
+
   while (taken.has(candidate.toLowerCase())) {
     candidate = `${base} ${suffix}`;
     suffix += 1;
   }
+
   return candidate;
 }
 
@@ -328,39 +349,41 @@ export function createStrategyRepository(
       return selectRecord(db, userId, id).then((record) => record ?? null);
     },
 
-    createWithLimitLock(userId, input) {
+    createWithLimitLock(userId, input, transaction) {
+      const create = async (tx: Transaction) => {
+        await lockUser(tx, userId);
+        await assertCapacity(tx, userId);
+
+        const at = now();
+        const inserted = await tx
+          .insert(strategies)
+          .values({
+            userId,
+            kind: input.kind,
+            name: input.name,
+            source: input.source,
+            tags: input.tags,
+            currentVersion: '1.0.0',
+            revision: 1,
+            isSignalSource: false,
+            createdAt: at,
+            updatedAt: at,
+          })
+          .returning({ id: strategies.id });
+        const insertedRow = inserted[0];
+
+        if (!insertedRow) throw new Error('Insert into strategies returned no row.');
+
+        await tx.insert(strategyVersions).values({
+          strategyId: insertedRow.id,
+          version: '1.0.0',
+          ...versionValues(input),
+        });
+
+        return requireRecord(tx, userId, insertedRow.id);
+      };
       return withNameConflictMapping(() =>
-        db.transaction(async (tx) => {
-          await lockUser(tx, userId);
-          await assertCapacity(tx, userId);
-
-          const at = now();
-          const inserted = await tx
-            .insert(strategies)
-            .values({
-              userId,
-              kind: input.kind,
-              name: input.name,
-              source: input.source,
-              tags: input.tags,
-              currentVersion: '1.0.0',
-              revision: 1,
-              isSignalSource: false,
-              createdAt: at,
-              updatedAt: at,
-            })
-            .returning({ id: strategies.id });
-          const insertedRow = inserted[0];
-          if (!insertedRow) throw new Error('Insert into strategies returned no row.');
-
-          await tx.insert(strategyVersions).values({
-            strategyId: insertedRow.id,
-            version: '1.0.0',
-            ...versionValues(input),
-          });
-
-          return requireRecord(tx, userId, insertedRow.id);
-        }),
+        transaction ? create(transaction) : db.transaction(create),
       );
     },
 
@@ -368,6 +391,7 @@ export function createStrategyRepository(
       return withNameConflictMapping(() =>
         db.transaction(async (tx) => {
           const existing = await lockActiveRow(tx, userId, id);
+
           if (
             input.expectedRevision !== undefined &&
             input.expectedRevision !== existing.revision
@@ -388,6 +412,7 @@ export function createStrategyRepository(
             })
             .where(and(eq(strategies.userId, userId), eq(strategies.id, id)))
             .returning({ id: strategies.id });
+
           if (updated.length === 0) throw notFound();
 
           await tx.insert(strategyVersions).values({
@@ -405,6 +430,7 @@ export function createStrategyRepository(
       return withNameConflictMapping(() =>
         db.transaction(async (tx) => {
           const existing = await lockActiveRow(tx, userId, id);
+
           if (expectedRevision !== undefined && expectedRevision !== existing.revision) {
             throw new StrategyRepositoryError('STRATEGY_CONFLICT', CONFLICT_MESSAGE);
           }
@@ -418,6 +444,7 @@ export function createStrategyRepository(
             })
             .where(and(eq(strategies.userId, userId), eq(strategies.id, id)))
             .returning({ id: strategies.id });
+
           if (updated.length === 0) throw notFound();
 
           return requireRecord(tx, userId, id);
@@ -430,6 +457,7 @@ export function createStrategyRepository(
         db.transaction(async (tx) => {
           await lockUser(tx, userId);
           const source = await requireRecord(tx, userId, id);
+
           await assertCapacity(tx, userId);
 
           const at = now();
@@ -449,6 +477,7 @@ export function createStrategyRepository(
             })
             .returning({ id: strategies.id });
           const insertedRow = inserted[0];
+
           if (!insertedRow) throw new Error('Insert into strategies returned no row.');
 
           await tx.insert(strategyVersions).values({
@@ -477,6 +506,7 @@ export function createStrategyRepository(
         )
         .returning({ id: strategies.id });
       const updatedRow = updated[0];
+
       if (!updatedRow) throw notFound();
 
       return {
@@ -490,6 +520,7 @@ export function createStrategyRepository(
         db.transaction(async (tx) => {
           await lockUser(tx, userId);
           const deletedAt = await lockDeletedRow(tx, userId, id);
+
           if (now().getTime() - deletedAt.getTime() > STRATEGY_UNDO_WINDOW_MS) {
             throw new StrategyRepositoryError('RESTORE_WINDOW_EXPIRED', RESTORE_EXPIRED_MESSAGE);
           }
@@ -536,6 +567,7 @@ export function createStrategyRepository(
           })
           .where(and(eq(strategies.userId, userId), eq(strategies.id, id)))
           .returning({ id: strategies.id });
+
         if (updated.length === 0) throw notFound();
 
         return requireRecord(tx, userId, id);
@@ -547,6 +579,7 @@ export function createStrategyRepository(
         .delete(strategies)
         .where(and(isNotNull(strategies.deletedAt), lt(strategies.deletedAt, cutoff)))
         .returning({ id: strategies.id });
+
       return rows.length;
     },
   };

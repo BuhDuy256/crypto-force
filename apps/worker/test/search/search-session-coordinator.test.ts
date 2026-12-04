@@ -21,6 +21,7 @@ import { createSearchTestDatabase, insertSearchSession } from '../support/search
 
 function required<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('The test fixture is missing.');
+
   return value;
 }
 
@@ -28,6 +29,7 @@ let pool: pg.Pool;
 let digest: string;
 let module: SearchEngineArtifactModule;
 let loader: ReturnType<typeof createSearchArtifactLoader>;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
   digest = (await registerWorkerSearchArtifact(pool, defaultSearchEngineArtifactPath())).digest;
@@ -50,6 +52,7 @@ const candles: EngineCandle[] = Array.from({ length: 240 }, (_, i) => ({
   volume: 5,
   isClosed: true,
 }));
+
 function coordinator(
   loadCandles = vi.fn(() =>
     Promise.resolve({ candles, tradingStartTimeMs: required(candles[20]).openTime }),
@@ -64,22 +67,28 @@ function coordinator(
     publishChanged,
     logger: pino({ level: 'silent' }),
   });
+
   return { c, publishChanged };
 }
+
 type Stop = {
   candidates: number | null;
   timeMinutes: number | null;
   stagnantRounds: number | null;
 };
+
 async function leased(
   inputState: 'ready' | 'loading' = 'ready',
   stopConditions: Stop = { candidates: 1000, timeMinutes: null, stagnantRounds: null },
 ) {
   const s = await insertSearchSession(pool, { inputState, buildDigest: digest, stopConditions });
   const lease = await repository().acquireLease({ sessionId: s.sessionId, coordinatorId: 'c1' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
+
   return { ...s, epoch: lease.coordinatorEpoch };
 }
+
 async function expected(sessionId: string, count: number) {
   const { configuration_json } = required(
     (
@@ -90,8 +99,10 @@ async function expected(sessionId: string, count: number) {
     ).rows[0],
   );
   const stream = module.openSearchStream({ configuration: configuration_json });
+
   return Array.from({ length: count }, () => required(stream.next() ?? undefined).identity);
 }
+
 const identities = async (sessionId: string) =>
   (
     await pool.query<{ identity: string }>(
@@ -99,6 +110,7 @@ const identities = async (sessionId: string) =>
       [sessionId],
     )
   ).rows.map((r) => r.identity);
+
 async function complete(sessionId: string, epoch: bigint, limit: number) {
   const rows = (
     await pool.query<{ attempt_token: string }>(
@@ -106,6 +118,7 @@ async function complete(sessionId: string, epoch: bigint, limit: number) {
       [sessionId, limit],
     )
   ).rows;
+
   for (const { attempt_token } of rows) {
     await repository().startAttempt({ attemptToken: attempt_token, coordinatorEpoch: epoch });
     await repository().recordCompletion({
@@ -126,6 +139,7 @@ async function complete(sessionId: string, epoch: bigint, limit: number) {
     });
   }
 }
+
 const session = async (id: string) =>
   required(
     (
@@ -139,6 +153,7 @@ const session = async (id: string) =>
 it('publishes the input, then admits one round in generator order', async () => {
   const s = await leased('loading');
   const { c, publishChanged } = coordinator();
+
   expect(await c.step({ sessionId: s.sessionId, coordinatorEpoch: s.epoch })).toBe('continue');
   await c.drainInputLoads();
   expect(
@@ -156,6 +171,7 @@ it('publishes the input, then admits one round in generator order', async () => 
 it('fails the session when the candles do not load', async () => {
   const s = await leased('loading');
   const { c } = coordinator(vi.fn(() => Promise.reject(new Error('provider down'))));
+
   await c.step({ sessionId: s.sessionId, coordinatorEpoch: s.epoch });
   await c.drainInputLoads();
   expect(await session(s.sessionId)).toMatchObject({
@@ -166,6 +182,7 @@ it('fails the session when the candles do not load', async () => {
 it('keeps the rejected candidate and opens the next round after all 25 apply', async () => {
   const s = await leased();
   const { c } = coordinator();
+
   await c.step({ sessionId: s.sessionId, coordinatorEpoch: s.epoch });
   await complete(s.sessionId, s.epoch, 1);
   await c.step({ sessionId: s.sessionId, coordinatorEpoch: s.epoch });
@@ -176,6 +193,7 @@ it('keeps the rejected candidate and opens the next round after all 25 apply', a
 }, 60_000);
 it('continues after a takeover with the same order', async () => {
   const s = await leased();
+
   await coordinator().c.step({ sessionId: s.sessionId, coordinatorEpoch: s.epoch });
   await complete(s.sessionId, s.epoch, 25);
   await pool.query(
@@ -183,12 +201,14 @@ it('continues after a takeover with the same order', async () => {
     [s.sessionId],
   );
   const lease = await repository().acquireLease({ sessionId: s.sessionId, coordinatorId: 'c2' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
   await coordinator().c.step({ sessionId: s.sessionId, coordinatorEpoch: lease.coordinatorEpoch });
   expect(await identities(s.sessionId)).toEqual(await expected(s.sessionId, 50));
 }, 60_000);
 it('pauses a drained pausing session', async () => {
   const s = await leased();
+
   await pool.query("UPDATE search_sessions SET status = 'pausing' WHERE id = $1", [s.sessionId]);
   expect(await coordinator().c.step({ sessionId: s.sessionId, coordinatorEpoch: s.epoch })).toBe(
     'ended',
@@ -197,6 +217,7 @@ it('pauses a drained pausing session', async () => {
 }, 60_000);
 it('completes at the time limit before it admits a candidate', async () => {
   const s = await leased('ready', { candidates: null, timeMinutes: 1, stagnantRounds: null });
+
   await pool.query(
     "UPDATE search_sessions SET active_since = statement_timestamp() - interval '61 seconds' WHERE id = $1",
     [s.sessionId],

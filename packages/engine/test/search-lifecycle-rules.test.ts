@@ -185,6 +185,7 @@ describe('Search lifecycle rules', () => {
       roundApplied: 11,
       failureStreak: 9,
     });
+
     expect(applyAcceptance(streak, { kind: 'failure' }, context).transition).toEqual({
       kind: 'failed',
       code: 'CANDIDATE_FAILURE_STREAK',
@@ -230,6 +231,7 @@ describe('Search lifecycle rules', () => {
   });
   it('rejects an acceptance after the time limit', () => {
     const reached = state({ ...closingRound, activeMsAtNow: 3_600_000 });
+
     expect(
       applyAcceptance(reached, { kind: 'success', score: 70, totalTrades: 3 }, context),
     ).toEqual({
@@ -291,6 +293,7 @@ describe('Search lifecycle rules', () => {
       roundAdmitted: 10,
       roundApplied: 10,
     });
+
     expect(decideDrain(partial, context, { inputLoading: false, unfinished: 0 })).toEqual({
       kind: 'paused',
     });
@@ -329,6 +332,7 @@ describe('Search lifecycle rules', () => {
   });
   it('adds the open active period to the closed active time', () => {
     const activeSince = new Date('2026-12-04T10:00:00.000Z');
+
     expect(
       searchActiveMs({ activeMs: 500, activeSince, now: new Date('2026-12-04T10:00:01.500Z') }),
     ).toBe(2000);

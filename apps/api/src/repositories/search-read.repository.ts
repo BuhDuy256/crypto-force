@@ -12,6 +12,7 @@ import { searchActiveMs } from '@crypto-force/engine';
 import { and, eq, sql, desc, type SQL } from 'drizzle-orm';
 import { searchSessions, searchSnapshots, searchCandidates } from '../database/schema/search';
 import type { Database } from '../database/client';
+
 export const SEARCH_FEW_TRADES = 50;
 export const SEARCH_FAILURE_MESSAGES: Record<string, string> = {
   INPUT_LOAD_FAILED: 'The market data for this Search could not load.',
@@ -66,8 +67,11 @@ export interface SearchReadRepository {
     | { kind: 'candidate'; candidate: SearchCandidateDetail; eventRevision: string; asOf: string }
   >;
 }
+
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 type Candidate = typeof searchCandidates.$inferSelect;
+
 const visible = (userId: string) =>
   and(
     eq(searchSessions.userId, userId),
@@ -80,14 +84,18 @@ const sorts: Record<SearchLeaderboardSort, SQL> = {
   winRatePercent: sql`win_rate_percent DESC, score DESC, max_drawdown_percent DESC, net_return_percent DESC, sequence ASC`,
   maxDrawdownPercent: sql`max_drawdown_percent DESC, score DESC, net_return_percent DESC, sequence ASC`,
 };
+
 async function clock(tx: Transaction): Promise<string> {
   const result = await tx.execute<{ as_of: string }>(
     sql`SELECT to_char(statement_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS as_of`,
   );
   const row = result.rows[0];
+
   if (!row) throw new Error('Search clock returned no row.');
+
   return row.as_of;
 }
+
 async function retained(
   tx: Transaction,
   userId: string,
@@ -115,6 +123,7 @@ WITH retained AS MATERIALIZED (
  AND c.state='accepted_success' AND c.total_trades > 0
  ORDER BY c.score DESC,c.max_drawdown_percent DESC,c.net_return_percent DESC,c.sequence ASC LIMIT ${topK}
 ) SELECT * FROM retained ORDER BY ${sorts[sort]} OFFSET ${offset} LIMIT ${limit}`);
+
   return result.rows.map((c) =>
     searchCandidateSummarySchema.parse({
       id: c.id,
@@ -130,6 +139,7 @@ WITH retained AS MATERIALIZED (
     }),
   );
 }
+
 async function sessions(
   tx: Transaction,
   userId: string,
@@ -155,6 +165,7 @@ async function sessions(
     .orderBy(desc(searchSessions.createdAt), desc(searchSessions.id))
     .limit(limit ?? 2147483647);
   const result: SearchSession[] = [];
+
   for (const { s, x, createdAt } of rows) {
     const configuration = searchConfigurationSchema.parse(x.configurationJson);
     const best = (await retained(tx, userId, s.id, configuration.topK, 'score', 1))[0] ?? null;
@@ -163,6 +174,7 @@ async function sessions(
       activeSince: s.activeSince,
       now: new Date(asOf),
     });
+
     result.push(
       searchSessionSchema.parse({
         id: s.id,
@@ -234,13 +246,17 @@ async function sessions(
       }),
     );
   }
+
   return result;
 }
+
 async function find(tx: Transaction, userId: string, sessionId: string) {
   return (await sessions(tx, userId, eq(searchSessions.id, sessionId), 1))[0] ?? null;
 }
+
 function summary(c: Candidate): SearchCandidateSummary | null {
-  if (c.state !== 'accepted_success' || c.totalTrades === null || c.totalTrades === 0n) return null;
+  if (c.state !== 'accepted_success' || c.totalTrades === null) return null;
+
   return searchCandidateSummarySchema.parse({
     id: c.id,
     sessionId: c.sessionId,
@@ -254,6 +270,7 @@ function summary(c: Candidate): SearchCandidateSummary | null {
     fewTrades: c.totalTrades < BigInt(SEARCH_FEW_TRADES),
   });
 }
+
 async function candidateDetail(
   tx: Transaction,
   userId: string,
@@ -271,9 +288,11 @@ async function candidateDetail(
       ),
     )
     .where(and(visible(userId), eq(searchSessions.id, s.id), eq(searchCandidates.id, candidateId)));
+
   if (!row) return null;
   const c = row.c;
   const top = await retained(tx, userId, s.id, s.configuration.topK, 'score', s.configuration.topK);
+
   return searchCandidateDetailSchema.parse({
     id: c.id,
     sessionId: c.sessionId,
@@ -295,9 +314,11 @@ async function candidateDetail(
     expiresAt: s.expiresAt,
   });
 }
+
 export function createSearchReadRepository(db: Database): SearchReadRepository {
   const transaction = <T>(run: (tx: Transaction) => Promise<T>) =>
     db.transaction(run, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+
   return {
     active(userId) {
       return transaction(async (tx) => ({
@@ -330,17 +351,20 @@ export function createSearchReadRepository(db: Database): SearchReadRepository {
           ),
           input.limit + 1,
         );
+
         return { items: rows.slice(0, input.limit), asOf, hasMore: rows.length > input.limit };
       });
     },
     detail(input) {
       return transaction(async (tx) => {
         const s = await find(tx, input.userId, input.sessionId);
+
         if (!s) return null;
         const candidate =
           input.candidateId === null
             ? null
             : await candidateDetail(tx, input.userId, s, input.candidateId);
+
         if (input.candidateId !== null && !candidate) return null;
         const items = await retained(
           tx,
@@ -350,6 +374,7 @@ export function createSearchReadRepository(db: Database): SearchReadRepository {
           input.sort,
           input.limit + 1,
         );
+
         return {
           session: s,
           leaderboard: {
@@ -366,7 +391,9 @@ export function createSearchReadRepository(db: Database): SearchReadRepository {
     leaderboard(input) {
       return transaction(async (tx) => {
         const s = await find(tx, input.userId, input.sessionId);
+
         if (!s) return { kind: 'unavailable' as const };
+
         if (s.eventRevision !== input.atEventRevision)
           return { kind: 'changed' as const, session: s };
         const items = await retained(
@@ -378,6 +405,7 @@ export function createSearchReadRepository(db: Database): SearchReadRepository {
           input.limit + 1,
           input.offset,
         );
+
         return {
           kind: 'page' as const,
           items: items.slice(0, input.limit),
@@ -391,11 +419,15 @@ export function createSearchReadRepository(db: Database): SearchReadRepository {
     candidate(input) {
       return transaction(async (tx) => {
         const s = await find(tx, input.userId, input.sessionId);
+
         if (!s) return { kind: 'unavailable' as const };
+
         if (s.eventRevision !== input.atEventRevision)
           return { kind: 'changed' as const, session: s };
         const candidate = await candidateDetail(tx, input.userId, s, input.candidateId);
+
         if (!candidate) return { kind: 'unavailable' as const };
+
         return {
           kind: 'candidate' as const,
           candidate,
@@ -406,3 +438,5 @@ export function createSearchReadRepository(db: Database): SearchReadRepository {
     },
   };
 }
+
+export function readSearchSession(tx: Transaction, userId: string, sessionId: string): Promise<SearchSession | null> { return find(tx,userId,sessionId); }

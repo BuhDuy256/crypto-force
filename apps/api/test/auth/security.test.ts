@@ -78,8 +78,10 @@ const isRecent = (value: unknown) =>
  */
 function responseForm(body: unknown) {
   const copy = structuredClone(body) as { user?: Record<string, unknown> };
+
   if (copy.user) {
     const { id, email, createdAt, updatedAt } = copy.user;
+
     copy.user = {
       ...copy.user,
       id: typeof id === 'string' ? `${String(id.length)} chars ${characterSets(id)}` : id,
@@ -88,11 +90,13 @@ function responseForm(body: unknown) {
       updatedAt: isRecent(updatedAt) ? 'time of the request' : updatedAt,
     };
   }
+
   return copy;
 }
 
 async function createGoogleOnlyAccount() {
   const email = uniqueEmail('g1').replace('@example.com', '@example.test');
+
   setGoogleProfile({ sub: `google-sub-${crypto.randomUUID()}`, email });
   const start = await h.call('/sign-in/social', {
     body: { provider: 'google', callbackURL: '/realtime' },
@@ -104,18 +108,21 @@ async function createGoogleOnlyAccount() {
     .getSetCookie()
     .map((value) => value.split(';')[0])
     .join('; ');
+
   await h.call(`/callback/google?code=fake-code&state=${encodeURIComponent(state)}`, {
     method: 'GET',
     cookie,
     ip: ip(),
   });
   expect(await countUsers(email)).toBe(1);
+
   return email;
 }
 
 /** The form of a JSON body; a body that is not JSON (for example an empty 500) stays text. */
 async function bodyForm(response: Response) {
   const text = await response.text();
+
   try {
     return responseForm(JSON.parse(text));
   } catch {
@@ -129,9 +136,12 @@ describe('Email as typed', () => {
   it('TC-133 ignores the case of a registered email; a +tag is another email', async () => {
     await createVerifiedAccount(h, ip, { email: 'an@example.com' });
     const results: Record<string, number> = {};
+
     for (const typed of ['An@Example.com', 'an+test@example.com', 'an@example.com']) {
       const { response, cookie } = await signIn(h, typed, PASSWORD, ip());
+
       results[typed] = response.status;
+
       if (response.status === 200) {
         expect((await getSession(h, cookie)).body?.user.email).toBe('an@example.com');
       }
@@ -157,20 +167,25 @@ describe('Sign in result by account', () => {
       { email: u.email, password: WRONG_PASSWORD },
     ];
     const answers = [];
+
     for (const row of rows) {
       const { response } = await signIn(h, row.email, row.password, ip());
+
       expect(sessionSetCookie(response)).toBeUndefined();
       answers.push({ status: response.status, body: await response.json() });
     }
+
     for (const answer of answers.slice(1)) expect(answer).toEqual(answers[0]);
     expect(answers[0]?.status).toBe(401);
 
     const row5 = await signIn(h, u.email, PASSWORD, ip());
+
     expect(row5.response.status).toBe(403);
     expect(await row5.response.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
     expect(sessionSetCookie(row5.response)).toBeUndefined();
 
     const row6 = await signIn(h, a.email, PASSWORD, ip());
+
     expect(row6.response.status).toBe(200);
     expect((await getSession(h, row6.cookie)).body?.user.email).toBe(a.email);
   });
@@ -180,14 +195,18 @@ describe('Email sending failures', () => {
   /** Runs `act` with a working mailer and with a failing one, and returns both responses. */
   async function compareWithFailingMailer(act: (harness: Harness) => Promise<Response>) {
     const ok = await act(h);
+
     // The comparison means something only when the request with a working mailer succeeds. 200 is
     // the status of better-auth 1.7.25 for these requests (accepted request table of the test cases).
     expect(ok.status, 'status with a working mailer').toBe(200);
     const failingMailer = new MemoryMailer();
+
     failingMailer.failing = true;
     const failing = createHarness({}, failingMailer);
     const failed = await act(failing);
+
     await settleEmails(failingMailer, 'nobody');
+
     return {
       ok: { status: ok.status, body: await bodyForm(ok) },
       failed: { status: failed.status, body: await bodyForm(failed) },
@@ -208,6 +227,7 @@ describe('Email sending failures', () => {
 
   it('TC-185 / TC-229 row 1: Create account answers as usual and logs the failure', async () => {
     const result = await compareWithFailingMailer(signUp);
+
     expect(result.failed).toEqual(result.ok);
     expect(result.errors).toBeGreaterThanOrEqual(1);
   });
@@ -218,12 +238,15 @@ describe('Email sending failures', () => {
     let first = true;
     const result = await compareWithFailingMailer((harness) => {
       const email = first ? u1.email : u2.email;
+
       first = false;
+
       return harness.call('/send-verification-email', {
         body: { email, callbackURL: '/sign-in' },
         ip: ip(),
       });
     });
+
     expect(result.failed).toEqual(result.ok);
     expect(result.errors).toBeGreaterThanOrEqual(1);
   });
@@ -234,9 +257,12 @@ describe('Email sending failures', () => {
     let first = true;
     const result = await compareWithFailingMailer((harness) => {
       const email = first ? a1.email : a2.email;
+
       first = false;
+
       return requestReset(harness, email, ip());
     });
+
     expect(result.failed).toEqual(result.ok);
     expect(result.errors).toBeGreaterThanOrEqual(1);
   });
@@ -246,12 +272,15 @@ describe('ASVS checks', () => {
   it('TC-204 a database built from the migrations has no account; default logins are rejected', async () => {
     const users = await withFreshDatabase(async (client) => {
       const result = await client.query<{ count: string }>('SELECT count(*) FROM "user"');
+
       return Number(result.rows[0]?.count);
     });
+
     expect(users).toBe(0);
 
     for (const email of ['root@localhost', 'admin@localhost', 'sa@localhost']) {
       const { response } = await signIn(h, email, 'password', ip());
+
       // The domain has no dot, so the email has an invalid format. 400 and the code come from
       // better-auth 1.7.25, not from a requirement; the requirement is that no session starts.
       expect(response.status, email).toBe(400);
@@ -264,6 +293,7 @@ describe('ASVS checks', () => {
     const a = await createVerifiedAccount(h, ip);
     const first = await signIn(h, a.email, a.password, ip());
     const second = await signIn(h, a.email, a.password, ip());
+
     expect(sessionToken(first.cookie)).toBeDefined();
     expect(sessionToken(first.cookie)).not.toBe(sessionToken(second.cookie));
   });
@@ -283,6 +313,7 @@ describe('ASVS checks', () => {
         ip: ip(),
       },
     );
+
     expect(sessionSetCookie(signInGet)).toBeUndefined();
 
     await h.call(`/sign-up/email?${q({ name: 'Get', email: newEmail, password: PASSWORD })}`, {
@@ -310,6 +341,7 @@ describe('Security configuration', () => {
     const a = await createVerifiedAccount(h, ip);
     const production = createHarness({ nodeEnv: 'production' });
     const { response } = await signIn(production, a.email, a.password, ip());
+
     expect(sessionSetCookie(response)).toMatch(/;\s*Secure/i);
   });
 
@@ -320,6 +352,7 @@ describe('Security configuration', () => {
       ip: ip(),
       headers: { origin: 'https://evil.example' },
     });
+
     expect(response.status).toBe(403);
     expect(sessionSetCookie(response)).toBeUndefined();
   });
@@ -330,6 +363,7 @@ describe('Security configuration', () => {
         body: { provider: 'google', callbackURL: 'https://evil.example/' },
         ip: ip(),
       });
+
       expect(response.status).toBe(403);
     });
 
@@ -339,6 +373,7 @@ describe('Security configuration', () => {
         body: { name: 'Evil', email, password: PASSWORD, callbackURL: 'https://evil.example/' },
         ip: ip(),
       });
+
       expect(response.status).toBe(403);
       expect(await settleEmails(h.mailer, email)).toEqual([]);
     });
@@ -350,6 +385,7 @@ describe('Security configuration', () => {
         body: { email: a.email, redirectTo: 'https://evil.example/' },
         ip: ip(),
       });
+
       expect(response.status).toBe(403);
       expect((await settleEmails(h.mailer, a.email)).length).toBe(before);
     });
@@ -364,6 +400,7 @@ describe('Security configuration', () => {
       });
     const registered = await signUp(a.email);
     const fresh = await signUp(uniqueEmail('fresh'));
+
     expect(registered.status).toBe(fresh.status);
     expect(responseForm(await registered.json())).toEqual(responseForm(await fresh.json()));
   });
@@ -372,6 +409,7 @@ describe('Security configuration', () => {
     const a = await createVerifiedAccount(h, ip);
     const registered = await requestReset(h, a.email, ip());
     const unknown = await requestReset(h, 'none@example.test', ip());
+
     expect(registered.status).toBe(unknown.status);
     expect(await registered.json()).toEqual(await unknown.json());
   });
@@ -381,9 +419,11 @@ describe('Security configuration', () => {
       new Promise<{ code: number | null; output: string }>((resolve) => {
         const child = spawnApi({ NODE_ENV: 'production', API_PORT: '3999', ...env });
         let output = '';
+
         child.stdout?.on('data', (chunk: Buffer) => (output += chunk.toString()));
         child.stderr?.on('data', (chunk: Buffer) => (output += chunk.toString()));
         const timer = setTimeout(() => child.kill(), 20_000);
+
         child.on('exit', (code) => {
           clearTimeout(timer);
           resolve({ code, output });
@@ -395,6 +435,7 @@ describe('Security configuration', () => {
         RESEND_API_KEY: '',
         EMAIL_FROM: 'Auth <auth@example.com>',
       });
+
       expect(code).not.toBe(0);
       expect(code).not.toBeNull();
       expect(output).toContain('RESEND_API_KEY');
@@ -402,6 +443,7 @@ describe('Security configuration', () => {
 
     it('row 2: EMAIL_FROM empty', async () => {
       const { code, output } = await run({ RESEND_API_KEY: 're_test_key', EMAIL_FROM: '' });
+
       expect(code).not.toBe(0);
       expect(code).not.toBeNull();
       expect(output).toContain('EMAIL_FROM');
@@ -413,6 +455,7 @@ describe('Security configuration', () => {
 
     it('row 1: Create account', async () => {
       const email = uniqueEmail('host');
+
       await h.call('http://evil.example/api/auth/sign-up/email', {
         body: { name: 'Host', email, password: PASSWORD, callbackURL: '/sign-in' },
         ip: ip(),
@@ -425,6 +468,7 @@ describe('Security configuration', () => {
 
     it('row 2: Send reset link', async () => {
       const a = await createVerifiedAccount(h, ip);
+
       await h.call('http://evil.example/api/auth/request-password-reset', {
         body: { email: a.email, redirectTo: '/reset-password' },
         ip: ip(),

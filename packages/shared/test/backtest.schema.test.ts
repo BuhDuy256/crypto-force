@@ -66,6 +66,7 @@ describe('backtest schemas', () => {
       stopLossPercent: null,
       takeProfitPercent: null,
     };
+
     expect(
       createBacktestInputSchema.safeParse({ ...validInput, unsavedDefinition: definition }).success,
     ).toBe(true);
@@ -94,6 +95,7 @@ describe('backtest schemas', () => {
       slippageUsd: 0.05,
       heldDuration: '1h 0m',
     };
+
     expect(
       backtestTradesPageSchema.parse({
         items: [{ ...trade, stopLoss: null, takeProfit: null }],
@@ -233,6 +235,7 @@ describe('backtest schemas', () => {
         missingCandleCount: 0,
       },
     };
+
     expect(backtestRunDetailSchema.safeParse(detail).success).toBe(true);
     expect(
       backtestRunDetailSchema.safeParse({ ...detail, result: { ...summary, score: 101 } }).success,

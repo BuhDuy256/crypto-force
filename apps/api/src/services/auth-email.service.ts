@@ -21,6 +21,7 @@ function buildMessage(
     ? `<p><a href="${escapeHtml(action.url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0B0E12;color:#E7ECF2;text-decoration:none;font-weight:600">${escapeHtml(action.label)}</a></p>`
     : '';
   const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.55;color:#0B0E12"><p>${escapeHtml(intro)}</p>${button}<p style="color:#555">${escapeHtml(outro)}</p></div>`;
+
   return { to, subject, text, html };
 }
 
@@ -57,6 +58,7 @@ export function createAuthEmails(mailer: Mailer, appUrl: string) {
       const outro = emailVerified
         ? `Forgot your password? Reset it at ${resetUrl}. If this wasn’t you, ignore this email.`
         : `This email is not confirmed yet. Reset your password at ${resetUrl}, then sign in and choose “Resend the link” to confirm your email. If this wasn’t you, ignore this email.`;
+
       return mailer.send(
         buildMessage(
           to,

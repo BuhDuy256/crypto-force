@@ -22,11 +22,14 @@ describe('Smoke', () => {
   it('creates an account, confirms the email and signs in', async () => {
     const account = await createUnverifiedAccount(h, ip);
     const verify = await h.call(account.link, { method: 'GET', ip: ip() });
+
     expect(verify.status).toBe(302);
 
     const { response, cookie } = await signIn(h, account.email, account.password, ip());
+
     expect(response.status).toBe(200);
     const { body } = await getSession(h, cookie);
+
     expect(body?.user.email).toBe(account.email);
   });
 });

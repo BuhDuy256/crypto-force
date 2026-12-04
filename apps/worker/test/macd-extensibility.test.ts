@@ -21,12 +21,15 @@ import { startBacktestThread } from '../src/services/backtest-thread-runner';
 import { createWorkerProgressBus } from '../src/services/worker-progress-bus';
 
 const envFile = new URL('../../../.env', import.meta.url);
+
 if (!process.env.DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
 const databaseUrl = process.env.DATABASE_URL;
+
 if (!databaseUrl) throw new Error('DATABASE_URL is absent.');
 
 const adminUrl = new URL(databaseUrl);
 const testUrl = new URL(databaseUrl);
+
 testUrl.pathname = `${adminUrl.pathname}_worker_macd_test`;
 const databaseName = testUrl.pathname.slice(1);
 const pool = new pg.Pool({ connectionString: testUrl.toString() });
@@ -38,15 +41,19 @@ let bus: ReturnType<typeof createWorkerProgressBus>;
 
 beforeAll(async () => {
   const admin = new pg.Client({ connectionString: adminUrl.toString() });
+
   await admin.connect();
+
   try {
     const quoted = `"${databaseName.replaceAll('"', '""')}"`;
+
     await admin.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
     await admin.query(`CREATE DATABASE ${quoted}`);
   } finally {
     await admin.end();
   }
   const directory = new URL('../../api/drizzle/', import.meta.url);
+
   for (const file of (await readdir(directory)).filter((file) => file.endsWith('.sql')).sort()) {
     await pool.query<Record<string, unknown>>(await readFile(new URL(file, directory), 'utf8'));
   }
@@ -67,12 +74,14 @@ async function seedRunningJob(
   kind: 'strategy' | 'composite',
 ) {
   const userId = randomUUID();
+
   fixtureUsers.add(userId);
   await pool.query<Record<string, unknown>>(
     'INSERT INTO "user" (id, name, email) VALUES ($1, $1, $2) ON CONFLICT DO NOTHING',
     [userId, `${userId}@example.test`],
   );
   const runId = randomUUID();
+
   await pool.query<Record<string, unknown>>(
     `INSERT INTO backtest_runs
     (id, user_id, run_number, origin, status, progress_percent, strategy_id, strategy_origin,
@@ -84,12 +93,14 @@ async function seedRunningJob(
      10000, 0.1, 5, $5, $5)`,
     [runId, userId, kind, JSON.stringify(definition), now],
   );
+
   return { runId, userId, origin: 'manual' as const, enqueuedAt: now.toISOString() };
 }
 
 function waveCandles(startTimeMs: number): EngineCandle[] {
   return Array.from({ length: 120 }, (_, index) => {
     const price = 100 + Math.sin(index / 4) * 12 + Math.cos(index / 9) * 5;
+
     return {
       openTime: startTimeMs + index * 3_600_000,
       open: price,
@@ -106,6 +117,7 @@ describe('MACD worker extensibility', () => {
   it('runs a single macd definition through createBacktestJobHandler with startBacktestThread', async () => {
     bus = createWorkerProgressBus({ connectionString: testUrl.toString(), logger });
     const received: BacktestBusEvent[] = [];
+
     await bus.subscribe((event) => {
       received.push(event);
     });
@@ -140,6 +152,7 @@ describe('MACD worker extensibility', () => {
         [payload.runId],
       )
     ).rows[0];
+
     expect(runRow).toMatchObject({ status: 'completed', progress_percent: 100 });
     expect(Number(runRow?.total_trades)).toBeGreaterThan(0);
 
@@ -149,6 +162,7 @@ describe('MACD worker extensibility', () => {
         [payload.runId],
       )
     ).rows[0]?.count;
+
     expect(tradeCount).toBe(runRow?.total_trades);
 
     await vi.waitFor(() => {
@@ -161,6 +175,7 @@ describe('MACD worker extensibility', () => {
   it('runs a composite containing macd through createBacktestJobHandler with startBacktestThread', async () => {
     bus = createWorkerProgressBus({ connectionString: testUrl.toString(), logger });
     const received: BacktestBusEvent[] = [];
+
     await bus.subscribe((event) => {
       received.push(event);
     });
@@ -223,6 +238,7 @@ describe('MACD worker extensibility', () => {
         [payload.runId],
       )
     ).rows[0];
+
     expect(runRow).toMatchObject({ status: 'completed', progress_percent: 100 });
     expect(Number(runRow?.total_trades)).toBeGreaterThan(0);
 
@@ -232,6 +248,7 @@ describe('MACD worker extensibility', () => {
         [payload.runId],
       )
     ).rows[0]?.count;
+
     expect(seriesCount).toBe(1);
 
     await vi.waitFor(() => {

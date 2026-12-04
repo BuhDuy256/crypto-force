@@ -59,6 +59,7 @@ function fakeStreamProvider() {
     },
     close: vi.fn(() => Promise.resolve()),
   };
+
   return {
     provider,
     emitCandle: (event: StreamCandleEvent) => {
@@ -75,8 +76,11 @@ function fakeStreamProvider() {
 
 function rawDataToString(raw: RawData): string {
   if (typeof raw === 'string') return raw;
+
   if (Buffer.isBuffer(raw)) return raw.toString('utf8');
+
   if (Array.isArray(raw)) return Buffer.concat(raw).toString('utf8');
+
   return Buffer.from(raw).toString('utf8');
 }
 
@@ -97,6 +101,7 @@ function connectWs(url: string, headers: Record<string, string>) {
         resolveClose({ code, reason: reason.toString() });
       });
     });
+
     ws.on('message', (data) => {
       messages.push(JSON.parse(rawDataToString(data)));
     });
@@ -146,8 +151,10 @@ async function createWsStack(
   });
   const server: Server = createServer(app);
   const serverSockets = new Map<number, Socket>();
+
   server.on('connection', (socket) => {
     const { remotePort } = socket;
+
     if (remotePort !== undefined) {
       serverSockets.set(remotePort, socket);
       socket.once('close', () => {
@@ -174,6 +181,7 @@ async function createWsStack(
     logger: capture.logger,
     now: Date.now,
   });
+
   revokeRef.current = (sessionId) => {
     gateway.revokeSession(sessionId);
   };
@@ -181,6 +189,7 @@ async function createWsStack(
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
+
   if (!address || typeof address === 'string') throw new Error('The test server has no port.');
   const wsUrl = `ws://127.0.0.1:${String(address.port)}/api/market-data/ws`;
 
@@ -191,6 +200,7 @@ async function createWsStack(
     logs: capture.records as Harness['logs'],
     call: async (path, { method = 'POST', body, cookie, ip, headers } = {}) => {
       const url = path.startsWith('http') ? path : `${APP_URL}/api/auth${path}`;
+
       return auth.handler(
         new Request(url, {
           method,
@@ -237,6 +247,7 @@ beforeAll(() => {
 
 afterEach(async () => {
   vi.useRealTimers();
+
   if (stack) {
     await stack.stop();
     stack = undefined;
@@ -257,24 +268,28 @@ describe('WebSocket Gateway handshake security and limits', () => {
     const missingOriginNoCookie = await connectWs(stack.wsUrl, {
       'x-forwarded-proto': 'https',
     });
+
     expect(missingOriginNoCookie).toEqual({ connected: false, statusCode: 403 });
 
     const wrongOriginNoCookie = await connectWs(stack.wsUrl, {
       origin: 'https://evil.example',
       'x-forwarded-proto': 'https',
     });
+
     expect(wrongOriginNoCookie).toEqual({ connected: false, statusCode: 403 });
 
     const nonTlsNoCookie = await connectWs(stack.wsUrl, {
       origin: APP_URL,
       'x-forwarded-proto': 'http',
     });
+
     expect(nonTlsNoCookie).toEqual({ connected: false, statusCode: 403 });
 
     const unauthenticated = await connectWs(stack.wsUrl, {
       origin: APP_URL,
       'x-forwarded-proto': 'https',
     });
+
     expect(unauthenticated).toEqual({ connected: false, statusCode: 401 });
 
     const valid = await connectWs(stack.wsUrl, {
@@ -282,11 +297,14 @@ describe('WebSocket Gateway handshake security and limits', () => {
       cookie: account.cookie,
       'x-forwarded-proto': 'https',
     });
+
     expect(valid.connected).toBe(true);
+
     if (valid.connected) valid.ws.close(1000);
 
     // Logs must never contain raw session cookies or tokens.
     const token = sessionToken(account.cookie) ?? '';
+
     expect(JSON.stringify(stack.capture.records)).not.toContain(token);
   });
 
@@ -296,16 +314,22 @@ describe('WebSocket Gateway handshake security and limits', () => {
     const headers = { origin: APP_URL, cookie: account.cookie };
 
     const openTabs: Extract<Awaited<ReturnType<typeof connectWs>>, { connected: true }>[] = [];
+
     for (let index = 0; index < 4; index += 1) {
       const connection = await connectWs(stack.wsUrl, headers);
+
       expect(connection.connected).toBe(true);
+
       if (connection.connected) openTabs.push(connection);
     }
 
     const fifth = await connectWs(stack.wsUrl, headers);
+
     expect(fifth.connected).toBe(true);
+
     if (fifth.connected) {
       const closeResult = await fifth.closed;
+
       expect(closeResult.code).toBe(4429);
       expect(fifth.messages).toContainEqual(
         expect.objectContaining({ type: 'error', code: 'CONNECTION_LIMIT_EXCEEDED' }),
@@ -319,8 +343,11 @@ describe('WebSocket Gateway handshake security and limits', () => {
     openTabs[0]?.ws.close(1000);
     await openTabs[0]?.closed;
     const replacement = await connectWs(stack.wsUrl, headers);
+
     expect(replacement.connected).toBe(true);
+
     if (replacement.connected) replacement.ws.close(1000);
+
     for (const tab of openTabs.slice(1)) tab.ws.close(1000);
   });
 
@@ -328,7 +355,9 @@ describe('WebSocket Gateway handshake security and limits', () => {
     stack = await createWsStack();
     const account = await createVerifiedAccount(stack.harness, ip);
     const conn = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(conn.connected).toBe(true);
+
     if (!conn.connected) return;
 
     const tenChannels = [
@@ -343,6 +372,7 @@ describe('WebSocket Gateway handshake security and limits', () => {
       { kind: 'kline', pair: 'ETHUSDT', timeframe: '15m' },
       { kind: 'summary', pair: 'BTCUSDT' },
     ];
+
     conn.ws.send(JSON.stringify({ type: 'subscribe', channels: tenChannels }));
     await vi.waitFor(() => {
       expect(conn.messages).toContainEqual(expect.objectContaining({ type: 'subscribed' }));
@@ -371,6 +401,7 @@ describe('WebSocket Gateway handshake security and limits', () => {
       );
     }
     const closed = await conn.closed;
+
     expect(closed.code).toBe(4429);
     expect(conn.messages).toContainEqual(
       expect.objectContaining({ type: 'error', code: 'RATE_LIMITED' }),
@@ -378,10 +409,13 @@ describe('WebSocket Gateway handshake security and limits', () => {
 
     // Payload exceeding 4096 bytes must close the socket (ws emits 1009).
     const oversizedConn = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(oversizedConn.connected).toBe(true);
+
     if (oversizedConn.connected) {
       oversizedConn.ws.send('x'.repeat(4097));
       const oversizedClose = await oversizedConn.closed;
+
       expect(oversizedClose.code).toBe(1009);
     }
   });
@@ -391,7 +425,9 @@ describe('WebSocket Gateway handshake security and limits', () => {
     stack = await createWsStack();
     const account = await createVerifiedAccount(stack.harness, ip);
     const conn = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(conn.connected).toBe(true);
+
     if (!conn.connected) return;
 
     await vi.advanceTimersByTimeAsync(5000);
@@ -403,12 +439,14 @@ describe('WebSocket Gateway handshake security and limits', () => {
       (item) =>
         typeof item === 'object' && item !== null && 'type' in item && item.type === 'heartbeat',
     ).length;
+
     stack.fakeStream.emitStatus({ upstream: 'unavailable', resyncRequired: false });
     await vi.advanceTimersByTimeAsync(5000);
     const heartbeatsAfter = conn.messages.filter(
       (item) =>
         typeof item === 'object' && item !== null && 'type' in item && item.type === 'heartbeat',
     ).length;
+
     expect(heartbeatsAfter).toBe(heartbeatsBefore);
     conn.ws.close(1000);
   });
@@ -418,13 +456,16 @@ describe('WebSocket Gateway handshake security and limits', () => {
     const account = await createVerifiedAccount(stack.harness, ip);
     const slow = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
     const healthy = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(slow.connected && healthy.connected).toBe(true);
+
     if (!slow.connected || !healthy.connected) return;
 
     const sub = JSON.stringify({
       type: 'subscribe',
       channels: [{ kind: 'kline', pair: 'BTCUSDT', timeframe: '5m' }],
     });
+
     slow.ws.send(sub);
     healthy.ws.send(sub);
     await vi.waitFor(() => {
@@ -447,10 +488,13 @@ describe('WebSocket Gateway handshake security and limits', () => {
     )._socket;
     const slowServerSocket =
       rawSocket?.localPort !== undefined ? stack.serverSockets.get(rawSocket.localPort) : undefined;
+
     rawSocket?.pause();
+
     if (rawSocket?.isPaused()) {
       slowServerSocket?.cork();
     }
+
     try {
       for (let index = 0; index < 3000; index += 1) {
         stack.fakeStream.emitCandle({
@@ -467,6 +511,7 @@ describe('WebSocket Gateway handshake security and limits', () => {
           },
           dataTime: 1735689600500 + index,
         });
+
         if (
           stack.capture.records.some(
             (record) =>
@@ -477,6 +522,7 @@ describe('WebSocket Gateway handshake security and limits', () => {
           )
         )
           break;
+
         if (index % 50 === 49) {
           await new Promise<void>((resolve) => {
             setImmediate(resolve);
@@ -490,6 +536,7 @@ describe('WebSocket Gateway handshake security and limits', () => {
 
     expect(stack.capture.records).toContainEqual(expect.objectContaining({ closeCode: 4008 }));
     const slowClose = await slow.closed;
+
     expect(slowClose.code).toBe(4008);
     expect(healthy.ws.readyState).toBe(WebSocket.OPEN);
     healthy.ws.close(1000);
@@ -502,10 +549,13 @@ describe('WebSocket Gateway handshake security and limits', () => {
     const account = await createVerifiedAccount(stack.harness, ip);
     const tab1 = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
     const tab2 = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(tab1.connected && tab2.connected).toBe(true);
+
     if (!tab1.connected || !tab2.connected) return;
 
     const signOutRes = await stack.harness.call('/sign-out', { cookie: account.cookie, ip: ip() });
+
     expect(signOutRes.status).toBe(200);
     expect((await tab1.closed).code).toBe(4401);
     expect((await tab2.closed).code).toBe(4401);
@@ -516,11 +566,14 @@ describe('WebSocket Gateway handshake security and limits', () => {
     stack = await createWsStack();
     const account = await createVerifiedAccount(stack.harness, ip);
     const tab = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(tab.connected).toBe(true);
+
     if (!tab.connected) return;
 
     const token = await newResetToken(stack.harness, account.email, ip());
     const resetRes = await resetPassword(stack.harness, token, NEW_PASSWORD, ip());
+
     expect(resetRes.status).toBe(200);
     expect((await tab.closed).code).toBe(4401);
   });
@@ -530,10 +583,13 @@ describe('WebSocket Gateway handshake security and limits', () => {
     stack = await createWsStack();
     const account = await createVerifiedAccount(stack.harness, ip);
     const tab = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(tab.connected).toBe(true);
+
     if (!tab.connected) return;
 
     const rawToken = sessionToken(account.cookie);
+
     expect(rawToken).toBeDefined();
     await pool.query('DELETE FROM session WHERE token = $1', [rawToken]);
 
@@ -545,7 +601,9 @@ describe('WebSocket Gateway handshake security and limits', () => {
     stack = await createWsStack();
     const account = await createVerifiedAccount(stack.harness, ip);
     const conn = await connectWs(stack.wsUrl, { origin: APP_URL, cookie: account.cookie });
+
     expect(conn.connected).toBe(true);
+
     if (!conn.connected) return;
 
     await stack.gateway.close();

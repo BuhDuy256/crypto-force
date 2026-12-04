@@ -20,6 +20,7 @@ export function downsampleSeries<T>(
   for (let index = 0; index < maxPoints; index += 1) {
     const sourceIndex = index === maxPoints - 1 ? lastIndex : Math.round(index * step);
     const item = items[sourceIndex];
+
     if (item !== undefined) {
       sampled.push(item);
     }

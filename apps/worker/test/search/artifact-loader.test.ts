@@ -28,6 +28,7 @@ let pool: pg.Pool;
 let cache: string;
 let builtDigest: string;
 let bytes: Buffer;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
   cache = await mkdtemp(join(tmpdir(), 'cf-artifact-test-'));
@@ -56,9 +57,11 @@ it('loads an older artifact by digest after a newer artifact is registered', asy
   const variantPath = join(cache, 'variant.mjs');
   const variantBytes = Buffer.concat([bytes, Buffer.from('\n// variant\n')]);
   const variantDigest = sha(variantBytes);
+
   await writeFile(variantPath, variantBytes);
   expect((await registerWorkerSearchArtifact(pool, variantPath)).digest).toBe(variantDigest);
   const loader = createSearchArtifactLoader({ pool, cacheDirectory: cache });
+
   expect((await loader.load(builtDigest)).path).toBe(join(cache, `${builtDigest}.mjs`));
   expect(
     (await loader.load(builtDigest)).module.openSearchStream({
@@ -69,6 +72,7 @@ it('loads an older artifact by digest after a newer artifact is registered', asy
 }, 60_000);
 it('rejects bytes that do not match the digest before it writes a file', async () => {
   const wrong = 'c'.repeat(64);
+
   await pool.query(
     'INSERT INTO search_engine_artifacts (digest, abi_version, engine_version, byte_size, bytes) VALUES ($1, 1, $2, $3, $4)',
     [wrong, 'x', bytes.length, bytes],

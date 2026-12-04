@@ -72,6 +72,7 @@ export function StrategySaveCard({
 
   function removeTag(tag: string): void {
     const previousTags = tags;
+
     onTagsChange(tags.filter((current) => current !== tag));
     toast(`Removed tag "${tag}".`, {
       duration: 8000,
@@ -86,7 +87,9 @@ export function StrategySaveCard({
 
   function addTag(): void {
     const tag = tagDraft.trim();
+
     if (tag === '') return;
+
     if (!tags.includes(tag)) onTagsChange([...tags, tag]);
     setTagDraft('');
   }

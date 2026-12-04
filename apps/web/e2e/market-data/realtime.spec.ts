@@ -16,6 +16,7 @@ function requestGate() {
   const promise = new Promise<void>((resolve) => {
     release = resolve;
   });
+
   return {
     promise,
     resolve() {
@@ -24,6 +25,7 @@ function requestGate() {
     },
   };
 }
+
 function candleResponse(url: string) {
   const params = new URL(url).searchParams;
   const pair = params.get('pair');
@@ -42,6 +44,7 @@ function candleResponse(url: string) {
               ? 14_400_000
               : 86_400_000;
   const volumeStep = timeframe === '5m' ? 60 : 30;
+
   return {
     pair,
     timeframe,
@@ -58,6 +61,7 @@ function candleResponse(url: string) {
     dataTime: 1799971200000 + 20 * interval,
   };
 }
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/auth/get-session', (route) =>
     route.fulfill({
@@ -84,6 +88,7 @@ test.beforeEach(async ({ page }) => {
   );
   await page.route('**/api/market-data/summary?*', (route) => {
     const pair = new URL(route.request().url()).searchParams.get('pair');
+
     return route.fulfill({
       json: {
         pair,
@@ -109,6 +114,7 @@ async function selectTimeframe(page: Page, chart: number, value: string) {
 
 test('keeps hidden timeframes and shares a request for matching selections', async ({ page }) => {
   const requests: string[] = [];
+
   page.on('request', (request) => {
     if (request.url().includes('/api/market-data/candles?')) requests.push(request.url());
   });
@@ -120,6 +126,7 @@ test('keeps hidden timeframes and shares a request for matching selections', asy
     .locator('.tv-lightweight-charts')
     .elementHandle();
   const cdp = await page.context().newCDPSession(page);
+
   async function listenerCounts() {
     const result = await cdp.send('Runtime.evaluate', {
       expression:
@@ -127,9 +134,12 @@ test('keeps hidden timeframes and shares a request for matching selections', asy
       includeCommandLineAPI: true,
       returnByValue: true,
     });
+
     return result.result.value as unknown;
   }
+
   const listenersBefore = await listenerCounts();
+
   requests.length = 0;
   await selectTimeframe(page, 2, '1d');
   await expect(page.getByLabel('BTCUSDT 1d candlesticks, volume and MA(20)')).toBeVisible();
@@ -157,8 +167,10 @@ test('resizes the grid and supports keyboard timeframe selection on mobile', asy
     .locator('.tv-lightweight-charts');
   const chartBefore = await chart.boundingBox();
   const before = await page.getByRole('region', { name: 'Chart 1', exact: true }).boundingBox();
+
   await page.getByRole('radio', { name: '1 chart', exact: true }).click();
   const single = await page.getByRole('region', { name: 'Chart 1', exact: true }).boundingBox();
+
   expect(single?.width).toBeGreaterThan(before?.width ?? 0);
   await expect
     .poll(async () => (await chart.boundingBox())?.width ?? 0)
@@ -168,6 +180,7 @@ test('resizes the grid and supports keyboard timeframe selection on mobile', asy
   await page.getByRole('radio', { name: '4 charts', exact: true }).click();
   const first = await page.getByRole('region', { name: 'Chart 1', exact: true }).boundingBox();
   const second = await page.getByRole('region', { name: 'Chart 2', exact: true }).boundingBox();
+
   expect(second?.y).toBeGreaterThan(first?.y ?? 0);
   expect(second?.x).toBe(first?.x);
   await expect
@@ -175,6 +188,7 @@ test('resizes the grid and supports keyboard timeframe selection on mobile', asy
     .toBeLessThanOrEqual(first?.width ?? 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const selector = page.getByRole('combobox', { name: 'Timeframe for chart 1' });
+
   await selector.focus();
   await expect(selector).toBeFocused();
   await page.keyboard.press('Enter');
@@ -195,6 +209,7 @@ test('updates all charts and keeps summary independent of the first timeframe', 
   page,
 }) => {
   const summaryRequests: string[] = [];
+
   page.on('request', (request) => {
     if (request.url().includes('/api/market-data/summary?')) summaryRequests.push(request.url());
   });
@@ -204,6 +219,7 @@ test('updates all charts and keeps summary independent of the first timeframe', 
   await selectPair(page, 'ETHUSDT');
   await expect(page.getByLabel('Last price', { exact: true })).toHaveText('234.00 USDT');
   await expect(page.getByLabel('Change 24h', { exact: true })).toHaveText('-1.25%');
+
   for (const timeframe of ['5m', '15m', '1h', '4h']) {
     await expect(
       page.getByLabel(`ETHUSDT ${timeframe} candlesticks, volume and MA(20)`),
@@ -225,13 +241,16 @@ test('keeps the new pair when an older response is released last', async ({ page
   const gate = requestGate();
   const received = requestGate();
   const released = requestGate();
+
   await page.route('**/api/market-data/candles?*', async (route) => {
     const pair = new URL(route.request().url()).searchParams.get('pair');
+
     if (pair === 'ETHUSDT') {
       received.resolve();
       await gate.promise;
     }
     await route.fulfill({ json: candleResponse(route.request().url()) });
+
     if (pair === 'ETHUSDT') released.resolve();
   });
   await page.goto('/realtime');
@@ -259,10 +278,14 @@ test('isolates slow, empty, invalid and failed candle responses and retries one 
   const gate = requestGate();
   let recover = false;
   const requests: string[] = [];
+
   await page.route('**/api/market-data/candles?*', async (route) => {
     const timeframe = new URL(route.request().url()).searchParams.get('timeframe');
+
     requests.push(timeframe ?? '');
+
     if (timeframe === '5m') await gate.promise;
+
     if (timeframe === '15m')
       return route.fulfill({
         json: {
@@ -273,13 +296,17 @@ test('isolates slow, empty, invalid and failed candle responses and retries one 
           dataTime: 1799971200000,
         },
       });
+
     if (timeframe === '1h') return route.fulfill({ json: { invalid: 'internal payload' } });
+
     if (timeframe === '4h' && !recover)
       return route.fulfill({ status: 503, json: { stack: 'internal stack' } });
+
     return route.fulfill({ json: candleResponse(route.request().url()) });
   });
   await page.goto('/realtime');
   const first = page.getByRole('region', { name: 'Chart 1', exact: true });
+
   await expect(first.getByText('Loading candles…', { exact: true })).toBeVisible();
   await expect(
     page
@@ -307,10 +334,13 @@ test('handles missing MA samples and a summary error without reloading charts', 
   page,
 }) => {
   const requests: string[] = [];
+
   await page.route('**/api/market-data/candles?*', (route) => {
     const timeframe = new URL(route.request().url()).searchParams.get('timeframe');
+
     requests.push(timeframe ?? '');
     const data = candleResponse(route.request().url());
+
     return route.fulfill({ json: { ...data, candles: data.candles.slice(0, 3) } });
   });
   await page.route('**/api/market-data/summary?*', (route) =>
@@ -338,12 +368,14 @@ test('has no serious accessibility violations at desktop, tablet, mobile or erro
 }) => {
   await page.goto('/realtime');
   await expect(page.locator('.tv-lightweight-charts')).toHaveCount(4);
+
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
     const results = await new AxeBuilder({ page }).analyze();
+
     expect(
       results.violations.filter(
         (violation) => violation.impact === 'serious' || violation.impact === 'critical',
@@ -356,6 +388,7 @@ test('has no serious accessibility violations at desktop, tablet, mobile or erro
   await selectTimeframe(page, 1, '1m');
   await expect(page.getByRole('button', { name: 'Retry chart 1', exact: true })).toBeVisible();
   const errors = await new AxeBuilder({ page }).analyze();
+
   expect(
     errors.violations.filter(
       (violation) => violation.impact === 'serious' || violation.impact === 'critical',
@@ -369,6 +402,7 @@ test('shows the upstream failure without fixtures when the mock flag is off', as
   const response = page.waitForResponse((response) =>
     response.url().includes('/api/market-data/candles?'),
   );
+
   await page.goto('/realtime');
   expect((await response).status()).toBe(502);
   await expect(

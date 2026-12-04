@@ -25,15 +25,18 @@ const ALPHABETS = [
 describe('Session token format', () => {
   it('TC-206 tokens are unique, and their length and alphabet give room for 128 bits', () => {
     const tokens = readFileSync(SESSION_TOKEN_LOG, 'utf8').split('\n').filter(Boolean);
+
     // The harness records tokens of new sessions only, so a repeated token is a collision.
     expect(tokens.length).toBeGreaterThan(50);
     expect(new Set(tokens).size).toBe(tokens.length);
 
     // The smallest alphabet that holds every token, so the result is never too high.
     const alphabet = ALPHABETS.find(({ pattern }) => tokens.every((token) => pattern.test(token)));
+
     expect(alphabet, 'tokens use no standard alphabet').toBeDefined();
     const shortest = Math.min(...tokens.map((token) => token.length));
     const bits = shortest * Math.log2(alphabet?.size ?? 1);
+
     expect(bits).toBeGreaterThanOrEqual(128);
   });
 });

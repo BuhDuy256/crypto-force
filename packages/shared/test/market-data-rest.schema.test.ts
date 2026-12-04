@@ -65,6 +65,7 @@ describe('REST candle snapshot', () => {
       candleHistorySchema.safeParse({ ...history, candles: [{ ...candle, volume: 0 }] }).success,
     ).toBe(true);
   });
+
   for (const field of ['open', 'high', 'low', 'close']) {
     it.each([0, -1, NaN, Infinity, -Infinity, '100', null, undefined])(
       `rejects invalid ${field} %j`,
@@ -137,6 +138,7 @@ describe('REST candle snapshot', () => {
   ])('checks UTC alignment for %s', (timeframe, interval) => {
     const second = { ...candle, openTime: 1735689600000 + interval };
     const payload = { ...history, timeframe, candles: [{ ...candle, isClosed: true }, second] };
+
     expect(candleHistorySchema.safeParse(payload).success).toBe(true);
     expect(
       candleHistorySchema.safeParse({

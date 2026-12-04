@@ -8,12 +8,16 @@ import {
 async function request(path: string, init?: RequestInit) {
   const response = await fetch(`/api/discovery/${path}`, init);
   const body: unknown = await response.json();
+
   if (!response.ok) {
     const error = z.object({ error: z.object({ message: z.string() }) }).safeParse(body);
+
     throw new Error(error.success ? error.data.error.message : 'The Discovery request failed.');
   }
+
   return body;
 }
+
 export async function getDiscoverySession(signal?: AbortSignal) {
   return discoverySessionSchema.parse(await request('session', signal ? { signal } : undefined));
 }

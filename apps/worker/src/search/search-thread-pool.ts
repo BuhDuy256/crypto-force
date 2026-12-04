@@ -18,6 +18,7 @@ export type SearchThreadOutcome =
   | { kind: 'timeout' }
   | { kind: 'cancelled' };
 export type SearchThreadStopProof = 'thread_idle' | 'thread_terminated';
+
 interface SearchThreadTask {
   artifactPath: string;
   definition: unknown;
@@ -25,10 +26,12 @@ interface SearchThreadTask {
   candles: Float64Array;
   timeoutMs: number;
 }
+
 interface SearchThreadRun {
   result: Promise<{ outcome: SearchThreadOutcome; stopProof: SearchThreadStopProof }>;
   cancel(): void;
 }
+
 export interface SearchThreadTimers {
   set(ms: number, callback: () => void): () => void;
 }
@@ -41,6 +44,7 @@ export interface SearchThreadPool {
 const SEARCH_FORCE_TERMINATE_MS = 5_000;
 
 type RunResult = { outcome: SearchThreadOutcome; stopProof: SearchThreadStopProof };
+
 interface PendingRun {
   id: number;
   task: SearchThreadTask;
@@ -51,6 +55,7 @@ interface PendingRun {
   clearForce?: () => void;
   settled: boolean;
 }
+
 interface Slot {
   worker: Worker;
   run?: PendingRun;
@@ -61,12 +66,14 @@ export function packSearchCandles(candles: readonly EngineCandle[]): Float64Arra
   const packed = new Float64Array(
     new SharedArrayBuffer(candles.length * 6 * Float64Array.BYTES_PER_ELEMENT),
   );
+
   candles.forEach((candle, index) => {
     packed.set(
       [candle.openTime, candle.open, candle.high, candle.low, candle.close, candle.volume],
       index * 6,
     );
   });
+
   return packed;
 }
 
@@ -76,8 +83,10 @@ function defaultWorkerEntryUrl(): URL {
   const marker = isSource ? '/src/' : '/dist/';
   const entry = `search-worker-thread.${isSource ? 'ts' : 'js'}`;
   const markerIndex = moduleUrl.pathname.lastIndexOf(marker);
+
   if (markerIndex === -1) return new URL(`./${entry}`, moduleUrl);
   const appRoot = moduleUrl.pathname.slice(0, markerIndex + marker.length);
+
   return new URL(`${appRoot}search/${entry}`, moduleUrl);
 }
 
@@ -92,6 +101,7 @@ export function createSearchThreadPool(options: {
   const timers = options.timers ?? {
     set(ms, callback) {
       const handle = setTimeout(callback, ms);
+
       return () => {
         clearTimeout(handle);
       };
@@ -118,15 +128,18 @@ export function createSearchThreadPool(options: {
   function teardown(slot: Slot, outcome: SearchThreadOutcome): Promise<void> {
     if (slot.teardown) return slot.teardown;
     const run = slot.run;
+
     run?.clearTimeout?.();
     run?.clearForce?.();
     slot.teardown = (async () => {
       await slot.worker.terminate();
       slots.delete(slot);
       delete slot.run;
+
       if (run) finish(run, run.outcome ?? outcome, 'thread_terminated');
       dispatch();
     })();
+
     return slot.teardown;
   }
 
@@ -137,9 +150,11 @@ export function createSearchThreadPool(options: {
         entry.pathname.endsWith('.ts') ? { execArgv: ['--import', 'tsx'] } : {},
       ),
     };
+
     slots.add(slot);
     slot.worker.on('message', (message: { taskId: number; result: SearchThreadOutcome }) => {
       const run = slot.run;
+
       if (!run || slot.teardown || message.taskId !== run.id) return;
       delete slot.run;
       finish(run, run.outcome ?? message.result, 'thread_idle');
@@ -155,8 +170,10 @@ export function createSearchThreadPool(options: {
         },
       );
     };
+
     slot.worker.on('error', crashed);
     slot.worker.on('exit', crashed);
+
     return slot;
   }
 
@@ -165,26 +182,32 @@ export function createSearchThreadPool(options: {
     run.outcome = outcome;
     Atomics.store(run.cancelFlag, 0, 1);
     const index = queue.indexOf(run);
+
     if (index !== -1) {
       queue.splice(index, 1);
       finish(run, outcome, 'thread_idle');
+
       return;
     }
     run.clearTimeout?.();
     run.clearForce = timers.set(SEARCH_FORCE_TERMINATE_MS, () => {
       const slot = [...slots].find((item) => item.run === run);
+
       if (slot) void teardown(slot, outcome);
     });
   }
 
   function dispatch(): void {
     if (closed || stopping) return;
+
     while (queue.length > 0) {
       const slot =
         [...slots].find((item) => !item.run && !item.teardown) ??
         (slots.size < options.size ? spawn() : undefined);
+
       if (!slot) return;
       const run = queue.shift();
+
       if (!run) return;
       slot.run = run;
       run.clearTimeout = timers.set(run.task.timeoutMs, () => {
@@ -207,6 +230,7 @@ export function createSearchThreadPool(options: {
       .then(async () => {
         for (const run of queue.splice(0)) finish(run, { kind: 'cancelled' }, 'thread_idle');
         const busy = [...slots].filter((slot) => slot.run);
+
         for (const slot of busy) {
           if (slot.run) {
             slot.run.outcome = { kind: 'cancelled' };
@@ -219,6 +243,7 @@ export function createSearchThreadPool(options: {
         stopping = undefined;
         dispatch();
       });
+
     return stopping;
   }
 
@@ -235,11 +260,13 @@ export function createSearchThreadPool(options: {
         cancelFlag: new Int32Array(new SharedArrayBuffer(4)),
         settled: false,
       };
+
       if (closed || stopping) finish(run, { kind: 'cancelled' }, 'thread_idle');
       else {
         queue.push(run);
         dispatch();
       }
+
       return {
         result,
         cancel: () => {

@@ -36,21 +36,26 @@ afterAll(async () => {
 /** PostgreSQL error fields of `error`, also when a driver wrapper puts them in `cause`. */
 function postgresError(error: unknown): { code: string; constraint?: string } | undefined {
   let current: unknown = error;
+
   for (let depth = 0; depth < 4; depth += 1) {
     if (typeof current !== 'object' || current === null) return undefined;
     const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+
     if (typeof code === 'string') {
       return typeof constraint === 'string' ? { code, constraint } : { code };
     }
     current = (current as { cause?: unknown }).cause;
   }
+
   return undefined;
 }
 
 async function createUser(): Promise<string> {
   const id = `schema-constraints-${randomUUID()}`;
+
   await db.insert(user).values({ id, name: 'Schema Constraints', email: `${id}@example.com` });
   userIds.push(id);
+
   return id;
 }
 
@@ -99,14 +104,18 @@ function runValues(
 async function insertStrategy(values: typeof strategies.$inferInsert) {
   const rows = await db.insert(strategies).values(values).returning();
   const row = rows[0];
+
   if (row === undefined) throw new Error('Insert into strategies returned no row');
+
   return row;
 }
 
 async function insertRun(values: typeof backtestRuns.$inferInsert) {
   const rows = await db.insert(backtestRuns).values(values).returning();
   const row = rows[0];
+
   if (row === undefined) throw new Error('Insert into backtest_runs returned no row');
+
   return row;
 }
 
@@ -114,6 +123,7 @@ async function insertRun(values: typeof backtestRuns.$inferInsert) {
 async function tryInsertStrategy(values: typeof strategies.$inferInsert) {
   try {
     await db.insert(strategies).values(values);
+
     return undefined;
   } catch (error) {
     return postgresError(error);
@@ -124,6 +134,7 @@ async function tryInsertStrategy(values: typeof strategies.$inferInsert) {
 async function tryInsertRun(values: typeof backtestRuns.$inferInsert) {
   try {
     await db.insert(backtestRuns).values(values);
+
     return undefined;
   } catch (error) {
     return postgresError(error);
@@ -141,6 +152,7 @@ function readRunSnapshot(runId: string) {
 /** Inserts one trade and returns the number of stored rows. */
 async function insertTrade(values: typeof backtestTrades.$inferInsert): Promise<number> {
   const rows = await db.insert(backtestTrades).values(values).returning({ id: backtestTrades.id });
+
   return rows.length;
 }
 
@@ -168,23 +180,27 @@ describe('Strategy Library constraints', () => {
     const duplicate = await tryInsertStrategy(
       strategyValues(userId, { name: 'momentum breakout' }),
     );
+
     expect(duplicate?.code).toBe('23505');
     expect(duplicate?.constraint).toBe('uq_strategies_user_name_active');
 
     await db.update(strategies).set({ deletedAt: new Date() }).where(eq(strategies.id, first.id));
 
     const replacement = await insertStrategy(strategyValues(userId, { name: 'MOMENTUM BREAKOUT' }));
+
     expect(replacement.name).toBe('MOMENTUM BREAKOUT');
     expect(replacement.deletedAt).toBeNull();
   });
 
   it('rejects a second active signal source for one user', async () => {
     const userId = await createUser();
+
     await insertStrategy(strategyValues(userId, { name: 'Alpha', isSignalSource: true }));
 
     const second = await tryInsertStrategy(
       strategyValues(userId, { name: 'Beta', isSignalSource: true }),
     );
+
     expect(second?.code).toBe('23505');
     expect(second?.constraint).toBe('uq_strategies_user_signal_source');
   });
@@ -196,12 +212,14 @@ describe('Backtest constraints', () => {
     const first = await insertRun(runValues(userId, { runNumber: 1 }));
 
     const second = await tryInsertRun(runValues(userId, { runNumber: 2 }));
+
     expect(second?.code).toBe('23505');
     expect(second?.constraint).toBe('uq_backtest_runs_active_manual');
 
     await db.update(backtestRuns).set({ status: 'completed' }).where(eq(backtestRuns.id, first.id));
 
     const next = await insertRun(runValues(userId, { runNumber: 2 }));
+
     expect(next.status).toBe('running');
   });
 
@@ -215,6 +233,7 @@ describe('Backtest constraints', () => {
     await db.delete(strategies).where(eq(strategies.id, strategy.id));
 
     const stored = await readRunSnapshot(run.id);
+
     expect(stored.rows[0]?.strategy_id).toBeNull();
     expect(stored.rows[0]?.strategy_name_snapshot).toBe('Momentum Breakout');
   });
@@ -241,9 +260,11 @@ describe('Backtest constraints', () => {
       pnlPercent: '0.0000000123456789',
       closeReason: 'SIGNAL',
     });
+
     expect(tradeCount).toBe(1);
 
     const stored = await readTradeNumbers(run.id);
+
     expect(stored.rows[0]?.entry_price_type).toBe('numeric');
     expect(stored.rows[0]?.quantity_type).toBe('numeric');
     expect(stored.rows[0]?.entry_price).toBe('0.0000000123456789');

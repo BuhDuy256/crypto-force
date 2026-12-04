@@ -12,6 +12,7 @@ import type {
   SearchThreadStopProof,
 } from '../search/search-thread-pool';
 const SEARCH_PERMIT_WAIT_MS = 1_000;
+
 export type SearchEvaluateResult = 'completed' | 'waiting' | 'fenced' | 'ignored';
 export interface SearchEvaluateHandlerDependencies {
   repository: Pick<WorkerSearchRepository, 'startAttempt' | 'recordCompletion'>;
@@ -25,10 +26,12 @@ export interface SearchEvaluateHandlerDependencies {
   now?: () => number;
   logger: Logger;
 }
+
 function completion(
   outcome: Exclude<SearchThreadOutcome, { kind: 'cancelled' }>,
 ): SearchAttemptOutcomeInput {
   if (outcome.kind === 'success') return outcome;
+
   if (outcome.kind === 'timeout')
     return {
       kind: 'failure',
@@ -36,18 +39,24 @@ function completion(
       code: 'CANDIDATE_TIMEOUT',
       message: 'The candidate evaluation reached the time limit.',
     };
+
   return { ...outcome, failure: outcome.code === 'THREAD_CRASHED' ? 'transient' : 'deterministic' };
 }
+
 export function createSearchEvaluateHandler(
   d: SearchEvaluateHandlerDependencies,
 ): (payload: unknown) => Promise<SearchEvaluateResult> {
   const activeAttempts = new Set<string>();
+
   return async (payload) => {
     const parsed = searchJobPayloadSchema.safeParse(payload);
+
     if (!parsed.success || parsed.data.kind !== 'evaluate') return 'ignored';
     const p = parsed.data;
+
     if (activeAttempts.has(p.attemptToken)) return 'fenced';
     activeAttempts.add(p.attemptToken);
+
     try {
       if (d.liveness.isFenced()) return 'fenced';
       const permit = await d.permits.acquirePermit({
@@ -55,20 +64,26 @@ export function createSearchEvaluateHandler(
         processIncarnation: d.liveness.processIncarnation,
         hostId: d.liveness.hostId,
       });
+
       if (permit.kind === 'wait') {
         await d.dispatch.deferEvaluate({
           dispatchId: p.dispatchId,
           delayMs: SEARCH_PERMIT_WAIT_MS,
         });
+
         return 'waiting';
       }
+
       if (permit.kind === 'fenced') return 'fenced';
       let proof: SearchThreadStopProof = 'thread_idle';
       const input = { attemptToken: p.attemptToken, coordinatorEpoch: BigInt(p.coordinatorEpoch) };
+
       try {
         const started = await d.repository.startAttempt(input);
+
         if (started.kind === 'fenced') return 'fenced';
         let artifact: Awaited<ReturnType<SearchArtifactLoader['load']>>;
+
         try {
           artifact = await d.artifactLoader.load(started.buildDigest);
         } catch {
@@ -82,10 +97,13 @@ export function createSearchEvaluateHandler(
             },
           });
           d.wake(p.sessionId);
+
           return 'completed';
         }
+
         if (d.liveness.isFenced()) return 'fenced';
         let candles: Float64Array;
+
         try {
           candles = await d.snapshotCandles.load(started.snapshotId, started.candleDigest);
         } catch {
@@ -99,8 +117,10 @@ export function createSearchEvaluateHandler(
             },
           });
           d.wake(p.sessionId);
+
           return 'completed';
         }
+
         if (d.liveness.isFenced()) return 'fenced';
         const { pair, timeframe, capitalUsd, feePercent, slippageBps } = started.evaluation;
         const run = d.threadPool.run({
@@ -120,7 +140,9 @@ export function createSearchEvaluateHandler(
           timeoutMs: Math.max(0, started.deadlineAt.getTime() - (d.now ?? Date.now)()),
         });
         const result = await run.result;
+
         proof = result.stopProof;
+
         if (result.outcome.kind === 'cancelled') return 'fenced';
         await d.repository.recordCompletion({ ...input, outcome: completion(result.outcome) });
       } finally {
@@ -135,6 +157,7 @@ export function createSearchEvaluateHandler(
         { dispatchId: p.dispatchId, candidateId: p.candidateId, result: 'completed' },
         'The Search evaluation finished.',
       );
+
       return 'completed';
     } finally {
       activeAttempts.delete(p.attemptToken);

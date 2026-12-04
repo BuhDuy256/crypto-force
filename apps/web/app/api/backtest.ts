@@ -43,6 +43,7 @@ interface RequestResult {
 
 function jsonRequest(method: 'GET' | 'POST', payload?: unknown): RequestInit {
   if (payload === undefined) return { method };
+
   return {
     method,
     headers: { 'content-type': 'application/json' },
@@ -60,9 +61,11 @@ async function request(
     options.signal === undefined ? init : { ...init, signal: options.signal },
   );
   const body: unknown = await response.json().catch(() => undefined);
+
   if (!response.ok) {
     if (options.parseConflict === true && response.status === 409) {
       const conflict = backtestConflictErrorSchema.safeParse(body);
+
       if (conflict.success) {
         throw new BacktestApiError(
           'BACKTEST_ALREADY_RUNNING',
@@ -73,21 +76,25 @@ async function request(
       }
     }
     const envelope = errorEnvelopeSchema.safeParse(body);
+
     throw new BacktestApiError(
       envelope.success ? envelope.data.error.code : 'INTERNAL_ERROR',
       envelope.success ? envelope.data.error.message : 'The request failed.',
       response.status,
     );
   }
+
   return { body, status: response.status };
 }
 
 export async function listBacktestRuns(signal?: AbortSignal): Promise<BacktestRunListResponse> {
   const result = await request('/api/backtests', jsonRequest('GET'), { signal });
   const parsed = backtestRunListResponseSchema.safeParse(result.body);
+
   if (!parsed.success) {
     throw new BacktestApiError('INVALID_RESPONSE', 'Unexpected server response.', result.status);
   }
+
   return parsed.data;
 }
 
@@ -104,21 +111,25 @@ export async function listBacktestTrades(
     { signal },
   );
   const parsed = backtestTradesPageSchema.safeParse(result.body);
+
   if (!parsed.success)
     throw new BacktestApiError(
       'INVALID_RESPONSE',
       'The server response is invalid.',
       result.status,
     );
+
   return parsed.data;
 }
 
 export async function getActiveBacktest(signal?: AbortSignal): Promise<ActiveBacktestResponse> {
   const result = await request('/api/backtests/active', jsonRequest('GET'), { signal });
   const parsed = activeBacktestResponseSchema.safeParse(result.body);
+
   if (!parsed.success) {
     throw new BacktestApiError('INVALID_RESPONSE', 'Unexpected server response.', result.status);
   }
+
   return parsed.data;
 }
 
@@ -127,9 +138,11 @@ export async function getBacktestRun(id: string, signal?: AbortSignal): Promise<
     signal,
   });
   const parsed = backtestRunDetailSchema.safeParse(result.body);
+
   if (!parsed.success) {
     throw new BacktestApiError('INVALID_RESPONSE', 'Unexpected server response.', result.status);
   }
+
   return parsed.data;
 }
 
@@ -139,9 +152,11 @@ export async function createBacktestRun(input: CreateBacktestInput): Promise<Bac
     parseConflict: true,
   });
   const parsed = backtestRunSchema.safeParse(result.body);
+
   if (!parsed.success) {
     throw new BacktestApiError('INVALID_RESPONSE', 'Unexpected server response.', result.status);
   }
+
   return parsed.data;
 }
 
@@ -151,8 +166,10 @@ export async function cancelBacktestRun(id: string): Promise<BacktestRun> {
     jsonRequest('POST'),
   );
   const parsed = backtestRunSchema.safeParse(result.body);
+
   if (!parsed.success) {
     throw new BacktestApiError('INVALID_RESPONSE', 'Unexpected server response.', result.status);
   }
+
   return parsed.data;
 }

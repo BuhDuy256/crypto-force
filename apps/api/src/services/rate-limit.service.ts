@@ -42,6 +42,7 @@ export function createRateLimitService({
         MAX_REQUESTS,
         now(),
       );
+
       if (result.allowed) return;
       throw new RateLimitError(result.retryAfterSec);
     },

@@ -139,6 +139,7 @@ export interface StrategyService {
 
 function mapRepositoryError(error: unknown): unknown {
   if (!(error instanceof StrategyRepositoryError)) return error;
+
   switch (error.code) {
     case 'STRATEGY_NOT_FOUND':
       return new AppError(404, 'STRATEGY_NOT_FOUND', STRATEGY_NOT_FOUND_MESSAGE, { cause: error });
@@ -162,6 +163,7 @@ function mapRepositoryError(error: unknown): unknown {
 function errorCodeOf(error: unknown): string | null {
   if (typeof error !== 'object' || error === null || !('code' in error)) return null;
   const { code } = error as { code?: unknown };
+
   return typeof code === 'string' ? code : null;
 }
 
@@ -222,15 +224,20 @@ function readableText(value: string): string {
 function normalizeSuggestedTags(tags: string[]): string[] {
   const seen = new Set<string>();
   const normalized: string[] = [];
+
   for (const raw of tags) {
     const trimmed = raw.trim().slice(0, 24).trim();
+
     if (trimmed === '') continue;
     const key = trimmed.toLowerCase();
+
     if (seen.has(key)) continue;
     seen.add(key);
     normalized.push(trimmed);
+
     if (normalized.length === 5) break;
   }
+
   return normalized;
 }
 
@@ -294,6 +301,7 @@ function buildPreviewResponse(
 
 function sourceOf(value: string): StrategySource {
   if (value === 'Imported from a link' || value === 'Built in Discovery') return value;
+
   return 'Written by you';
 }
 
@@ -333,6 +341,7 @@ function toStrategyItem(
     lastRunSummary,
     executableDefinition: null,
   });
+
   return {
     ...base,
     executableDefinition: parsedDefinition.success ? parsedDefinition.data : null,
@@ -342,20 +351,28 @@ function toStrategyItem(
 function signedPercent(value: string | null): string | null {
   if (value === null) return null;
   const numeric = Number(value);
+
   if (!Number.isFinite(numeric)) return null;
   const body = `${Math.abs(numeric).toFixed(2)}%`;
+
   if (numeric > 0) return `+${body}`;
+
   if (numeric < 0) return `−${body}`;
+
   return body;
 }
 
 function resultLabelOf(row: BacktestRunRow): string {
   if (row.status === 'running') return 'Running';
+
   if (row.status === 'cancelled') return 'Cancelled';
+
   if (row.status === 'failed') return 'Failed';
   const net = signedPercent(row.netReturnPercent);
   const drawdown = signedPercent(row.maxDrawdownPercent);
+
   if (net === null || drawdown === null) return 'Completed';
+
   return `${net} · max DD ${drawdown}`;
 }
 
@@ -393,10 +410,12 @@ function compositeName(blocks: CompositeInput['blocks']): string {
 function firstFreeName(base: string, taken: Set<string>): string {
   let candidate = base;
   let suffix = 2;
+
   while (taken.has(candidate.toLowerCase())) {
     candidate = `${base} ${suffix}`;
     suffix += 1;
   }
+
   return candidate;
 }
 
@@ -406,12 +425,14 @@ function compositeRules(input: CompositeInput, weights: number[]): string[] {
     input.voteMethod === 'weighted'
       ? `Weighted vote (${weights.map((weight) => weight.toFixed(2)).join(' / ')}) decides the signal`
       : 'Majority vote decides the signal; ties hold';
+
   return [`${names} each vote BUY, SELL or HOLD on every candle`, decision];
 }
 
 function normalizedWeights(input: CompositeInput): number[] {
   if (input.voteMethod !== 'weighted') return [...input.weights];
   const total = input.weights.reduce((sum, weight) => sum + weight, 0);
+
   return input.weights.map((weight) => weight / total);
 }
 
@@ -439,8 +460,10 @@ export function createStrategyService({
     signal?: AbortSignal,
   ): Promise<string> {
     if (request.inputMode === 'prompt') return request.prompt;
+
     try {
       const page = await safeUrlFetcher.fetchText(request.url, signal);
+
       return readableText(page.text);
     } catch (error) {
       throw mapFetchError(error);
@@ -455,6 +478,7 @@ export function createStrategyService({
       const text = await readPreviewText(request, signal);
       const elapsedBeforeExtractMs = Math.max(0, now() - startedAtMs);
       const remainingMs = previewTimeoutMs - elapsedBeforeExtractMs;
+
       if (remainingMs <= 0) {
         logger.info(
           {
@@ -475,6 +499,7 @@ export function createStrategyService({
       }
 
       let extraction: StrategyAiExtractionOutput;
+
       try {
         extraction = await strategyAiExtractor.extract(
           { inputMode: request.inputMode, text },
@@ -486,6 +511,7 @@ export function createStrategyService({
       } catch (error) {
         const mapped = mapExtractorError(error);
         const outcome = errorCodeOf(mapped) ?? errorCodeOf(error) ?? 'INTERNAL_ERROR';
+
         logger.info(
           {
             event: 'strategy.preview_ai',
@@ -505,6 +531,7 @@ export function createStrategyService({
       }
 
       const preview = buildPreviewResponse(request.inputMode, extraction.result);
+
       logger.info(
         {
           event: 'strategy.preview_ai',
@@ -520,6 +547,7 @@ export function createStrategyService({
         },
         'AI strategy preview completed.',
       );
+
       return preview;
     },
 
@@ -527,6 +555,7 @@ export function createStrategyService({
       const result = await strategyRepository.listByUser(userId, filters);
       const runs = result.items.length === 0 ? [] : await backtestRepository.listByUser(userId);
       const latestByStrategy = new Map<string, BacktestRunRow>();
+
       for (const run of runs) {
         if (run.strategyId !== null && !latestByStrategy.has(run.strategyId)) {
           latestByStrategy.set(run.strategyId, run);
@@ -536,6 +565,7 @@ export function createStrategyService({
       return {
         items: result.items.map((record) => {
           const latest = latestByStrategy.get(record.id);
+
           return toStrategyItem(record, latest === undefined ? null : resultLabelOf(latest));
         }),
         totalCount: result.totalCount,
@@ -544,6 +574,7 @@ export function createStrategyService({
 
     async getDetail(userId, id) {
       const record = await strategyRepository.findByIdForUser(userId, id);
+
       if (record === null) throw notFound();
 
       const runs = await backtestRepository.listByUser(userId, {
@@ -551,6 +582,7 @@ export function createStrategyService({
         limit: RECENT_RUN_LIMIT,
       });
       const recentRuns = runs.map((run) => toBacktestRun(run));
+
       return {
         ...toStrategyItem(record, recentRuns[0]?.resultLabel ?? null),
         recentRuns,
@@ -573,6 +605,7 @@ export function createStrategyService({
           voteMethod: null,
           weights: null,
         });
+
         return toStrategyItem(record);
       } catch (error) {
         throw mapRepositoryError(error);
@@ -581,6 +614,7 @@ export function createStrategyService({
 
     async update(userId, id, input) {
       const existing = await strategyRepository.findByIdForUser(userId, id);
+
       if (existing === null || existing.kind !== 'strategy') throw notFound();
 
       const update: UpdateStrategyRowInput = {
@@ -598,8 +632,10 @@ export function createStrategyService({
           ? {}
           : { expectedRevision: input.expectedRevision }),
       };
+
       try {
         const record = await strategyRepository.updateVersionWithOptimisticLock(userId, id, update);
+
         return toStrategyItem(record);
       } catch (error) {
         throw mapRepositoryError(error);
@@ -614,6 +650,7 @@ export function createStrategyService({
           input.name,
           input.expectedRevision,
         );
+
         return toStrategyItem(record);
       } catch (error) {
         throw mapRepositoryError(error);
@@ -623,6 +660,7 @@ export function createStrategyService({
     async duplicate(userId, id) {
       try {
         const record = await strategyRepository.duplicateWithLimitLock(userId, id);
+
         return toStrategyItem(record);
       } catch (error) {
         throw mapRepositoryError(error);
@@ -640,6 +678,7 @@ export function createStrategyService({
     async restore(userId, id) {
       try {
         const record = await strategyRepository.restoreWithinWindow(userId, id);
+
         return toStrategyItem(record);
       } catch (error) {
         throw mapRepositoryError(error);
@@ -649,6 +688,7 @@ export function createStrategyService({
     async setSignalSource(userId, id) {
       try {
         const record = await strategyRepository.setSignalSource(userId, id);
+
         return toStrategyItem(record);
       } catch (error) {
         throw mapRepositoryError(error);
@@ -665,6 +705,7 @@ export function createStrategyService({
 
       for (let attempt = 0; attempt < COMPOSITE_NAME_ATTEMPTS; attempt += 1) {
         const name = firstFreeName(baseName, taken);
+
         try {
           const record = await strategyRepository.createWithLimitLock(userId, {
             kind: 'composite',
@@ -683,6 +724,7 @@ export function createStrategyService({
             voteMethod: input.voteMethod,
             weights,
           });
+
           return toStrategyItem(record);
         } catch (error) {
           if (error instanceof StrategyRepositoryError && error.code === 'STRATEGY_NAME_TAKEN') {
@@ -702,6 +744,7 @@ export function createStrategyService({
 
     async updateComposite(userId, id, input) {
       const existing = await strategyRepository.findByIdForUser(userId, id);
+
       if (existing === null || existing.kind !== 'composite') throw notFound();
 
       const weights = normalizedWeights(input);
@@ -724,6 +767,7 @@ export function createStrategyService({
 
       try {
         const record = await strategyRepository.updateVersionWithOptimisticLock(userId, id, update);
+
         return toStrategyItem(record);
       } catch (error) {
         throw mapRepositoryError(error);

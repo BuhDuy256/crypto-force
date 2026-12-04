@@ -77,9 +77,11 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
     if (init?.method === 'POST') {
       if (typeof init.body !== 'string') throw new Error('The request body is not a string.');
       submitted = JSON.parse(init.body) as unknown;
+
       return Promise.resolve(
         Response.json(
           {
@@ -94,6 +96,7 @@ beforeEach(() => {
         ),
       );
     }
+
     return Promise.resolve(
       Response.json(
         url.endsWith('/active')
@@ -126,16 +129,19 @@ afterEach(async () => {
   client.clear();
   vi.unstubAllGlobals();
 });
+
 async function click(label: string) {
   const button = [...host.querySelectorAll('button')].find(
     (element) => element.textContent.trim() === label,
   );
+
   if (!button) throw new Error('The requested button is absent.');
   await act(async () => {
     button.click();
     await Promise.resolve();
   });
 }
+
 describe('Unsaved Backtest snapshot recovery', () => {
   it.each(['Run again with these settings', 'Copy settings to a new backtest'])(
     'retains the executable definition through %s',
@@ -143,6 +149,7 @@ describe('Unsaved Backtest snapshot recovery', () => {
       const router = createMemoryRouter([{ path: '/backtest', element: <BacktestPage /> }], {
         initialEntries: ['/backtest?run=stored-run'],
       });
+
       await act(async () => {
         root.render(
           <QueryClientProvider client={client}>
@@ -152,6 +159,7 @@ describe('Unsaved Backtest snapshot recovery', () => {
         await Promise.resolve();
       });
       await click(action);
+
       if (action === 'Copy settings to a new backtest') await click('Run backtest');
       await vi.waitFor(() => {
         expect(submitted).toMatchObject({ unsavedDefinition: definition });

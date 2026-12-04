@@ -8,15 +8,18 @@ export function normalizeCompositeWeights(weights: readonly number[]): number[] 
     throw new RangeError('Composite weights must not be empty.');
   }
   let total = 0;
+
   for (const weight of weights) {
     if (!Number.isFinite(weight) || weight < 0) {
       throw new RangeError('Each composite weight must be a finite non-negative number.');
     }
     total += weight;
   }
+
   if (total <= 0) {
     throw new RangeError('Composite weights total must be greater than zero.');
   }
+
   return weights.map((weight) => weight / total);
 }
 
@@ -33,6 +36,7 @@ export function combineSignalAtBar(
     let buyCount = 0;
     let sellCount = 0;
     let holdCount = 0;
+
     for (const signal of signals) {
       if (signal === 'BUY') {
         buyCount += 1;
@@ -53,12 +57,15 @@ export function combineSignalAtBar(
     if (winners > 1) {
       return 'HOLD';
     }
+
     if (buyCount === maxCount) {
       return 'BUY';
     }
+
     if (sellCount === maxCount) {
       return 'SELL';
     }
+
     return 'HOLD';
   }
 
@@ -67,19 +74,23 @@ export function combineSignalAtBar(
   }
 
   let weightedSum = 0;
+
   for (let i = 0; i < signals.length; i += 1) {
     const signal = signals[i];
     const weight = normalizedWeights[i] ?? 0;
     const numeric = signal === 'BUY' ? 1 : signal === 'SELL' ? -1 : 0;
+
     weightedSum += weight * numeric;
   }
 
   if (weightedSum >= WEIGHTED_SIGNAL_THRESHOLD) {
     return 'BUY';
   }
+
   if (weightedSum <= -WEIGHTED_SIGNAL_THRESHOLD) {
     return 'SELL';
   }
+
   return 'HOLD';
 }
 
@@ -97,6 +108,7 @@ export function evaluateCompositeSignals(
   if (composite.blocks.length < 2) {
     throw new RangeError('Composite strategy requires at least two building blocks.');
   }
+
   if (composite.weights.length !== composite.blocks.length) {
     throw new RangeError('Composite strategy requires one weight per building block.');
   }
@@ -110,6 +122,7 @@ export function evaluateCompositeSignals(
   for (const block of composite.blocks) {
     const plugin = registry.require(block.kind);
     const warmup = plugin.getWarmupBars(block);
+
     if (warmup > requiredWarmup) {
       requiredWarmup = warmup;
     }

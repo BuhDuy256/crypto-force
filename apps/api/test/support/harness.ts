@@ -26,6 +26,7 @@ export const WRONG_PASSWORD = 'Wrong-Horse-00';
 export const SESSION_COOKIE = 'better-auth.session_token';
 
 const database = createDatabase(getTestDatabaseUrl().testUrl);
+
 export const { db, pool } = database;
 
 /** Mailer that keeps each email in memory instead of sending it. Set `failing` to make every send fail. */
@@ -36,6 +37,7 @@ export class MemoryMailer {
   send = (message: EmailMessage) => {
     if (this.failing) return Promise.reject(new Error('Mailer stub: send failed'));
     this.sent.push(message);
+
     return Promise.resolve();
   };
 
@@ -62,6 +64,7 @@ function createCapturingLogger(): { logger: Logger; records: LogRecord[] } {
       },
     },
   );
+
   return { logger, records };
 }
 
@@ -124,8 +127,10 @@ export function createHarness(options: HarnessOptions = {}, mailer = new MemoryM
         redirect: 'manual',
       }),
     );
+
     // get-session only re-sends the cookie of an existing session; every other path creates one.
     if (!url.includes('/get-session')) recordSessionTokens(response);
+
     return response;
   };
 
@@ -141,6 +146,7 @@ function recordSessionTokens(response: Response) {
   for (const header of response.headers.getSetCookie()) {
     const match = /session_token=([^;]+)/.exec(header);
     const token = match?.[1] ? decodeURIComponent(match[1]).split('.')[0] : '';
+
     if (token) appendFileSync(SESSION_TOKEN_LOG, `${token}\n`);
   }
 }
@@ -148,18 +154,24 @@ function recordSessionTokens(response: Response) {
 /** Turns Set-Cookie response headers into a Cookie request header. */
 export function cookieFrom(response: Response, previous = '') {
   const jar = new Map<string, string>();
+
   for (const pair of previous.split('; ').filter(Boolean)) {
     const [name, ...rest] = pair.split('=');
+
     if (name) jar.set(name, rest.join('='));
   }
+
   for (const header of response.headers.getSetCookie()) {
     const [pair = ''] = header.split(';');
     const [name, ...rest] = pair.split('=');
+
     if (!name) continue;
     const value = rest.join('=');
+
     if (value === '' || /max-age=0/i.test(header)) jar.delete(name);
     else jar.set(name, value);
   }
+
   return [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
 }
 
@@ -172,6 +184,7 @@ export function sessionSetCookie(response: Response) {
 
 export function sessionToken(cookie: string) {
   const match = /session_token=([^;]+)/.exec(cookie);
+
   return match?.[1] ? decodeURIComponent(match[1]).split('.')[0] : undefined;
 }
 
@@ -183,6 +196,7 @@ export interface SessionBody {
 /** Asks the server for the session of `cookie`: the body when the session is accepted, null when it is rejected. */
 export async function getSession(h: Harness, cookie: string, ip?: string) {
   const response = await h.call('/get-session', { method: 'GET', cookie, ...(ip ? { ip } : {}) });
+
   return { response, body: (await response.json()) as SessionBody | null };
 }
 
@@ -191,8 +205,10 @@ export async function waitForEmail(mailer: MemoryMailer, to: string, subject: st
   return vi.waitFor(
     () => {
       const found = mailer.to(to).filter((item) => item.subject.includes(subject))[count - 1];
+
       if (found === undefined)
         throw new Error(`Email "${subject}" #${String(count)} was not sent to ${to}`);
+
       return found;
     },
     { timeout: 10_000, interval: 20 },
@@ -207,12 +223,15 @@ export async function waitForEmail(mailer: MemoryMailer, to: string, subject: st
  */
 export async function settleEmails(mailer: MemoryMailer, to: string) {
   await new Promise((resolve) => setImmediate(resolve));
+
   return mailer.to(to);
 }
 
 export function linkIn(email: EmailMessage) {
   const match = /https?:\/\/\S+/.exec(email.text);
+
   if (!match) throw new Error('Email has no link');
+
   return match[0];
 }
 
@@ -220,6 +239,7 @@ export function linkIn(email: EmailMessage) {
 export async function resetTokenFrom(h: Harness, link: string) {
   const response = await h.call(link, { method: 'GET' });
   const location = new URL(response.headers.get('location') ?? '', APP_URL);
+
   return location.searchParams.get('token');
 }
 
@@ -235,18 +255,23 @@ export function uniqueEmail(label = 'user') {
  */
 export function createIpPool(fileId: number) {
   let counter = 0;
+
   return () => {
     counter += 1;
+
     return `10.${String(fileId)}.${String(counter >> 8)}.${String(counter & 255)}`;
   };
 }
 
 export function rateLimitIps(range: '198.51.100' | '203.0.113', first = 1) {
   let next = first;
+
   return () => {
     if (next > 254) throw new Error(`IP range ${range}.0/24 is used up`);
     const ip = `${range}.${String(next)}`;
+
     next += 1;
+
     return ip;
   };
 }
@@ -258,6 +283,7 @@ export function rateLimitIps(range: '198.51.100' | '203.0.113', first = 1) {
 export function controlClock(start = new Date('2026-11-20T00:00:00.000Z')) {
   vi.useFakeTimers({ toFake: ['Date'], now: start });
   const origin = start.getTime();
+
   return {
     origin,
     /** Sets the clock to `seconds` after the start of the test case (`t`). */
@@ -297,10 +323,12 @@ export async function createUnverifiedAccount(
     },
     ip: ip(),
   });
+
   if (response.status !== 200) {
     throw new Error(`Sign up for ${email} returned ${String(response.status)}`);
   }
   const verification = await waitForEmail(h.mailer, email, 'Confirm');
+
   return { email, password, link: linkIn(verification) };
 }
 
@@ -312,9 +340,11 @@ export async function createVerifiedAccount(
 ): Promise<Account> {
   const { email, password, link } = await createUnverifiedAccount(h, ip, options);
   const response = await h.call(link, { method: 'GET', ip: ip() });
+
   if (response.status !== 302) {
     throw new Error(`Verification link for ${email} returned ${String(response.status)}`);
   }
+
   return { email, password, cookie: cookieFrom(response) };
 }
 
@@ -334,6 +364,7 @@ export async function signIn(
     ip,
     ...(options.cookie ? { cookie: options.cookie } : {}),
   });
+
   return { response, cookie: cookieFrom(response, options.cookie) };
 }
 
@@ -344,12 +375,15 @@ export async function requestReset(h: Harness, email: string, ip: string) {
 /** Sends a reset link and returns its token. `count` is the n-th reset email to this address. */
 export async function newResetToken(h: Harness, email: string, ip: string, count = 1) {
   const response = await requestReset(h, email, ip);
+
   if (response.status !== 200) {
     throw new Error(`Reset request for ${email} returned ${String(response.status)}`);
   }
   const link = linkIn(await waitForEmail(h.mailer, email, 'Reset', count));
   const token = await resetTokenFrom(h, link);
+
   if (!token) throw new Error('Reset link did not lead to a token');
+
   return token;
 }
 
@@ -362,6 +396,7 @@ export async function countUsers(email: string) {
     'SELECT count(*) FROM "user" WHERE lower(email) = lower($1)',
     [email],
   );
+
   return Number(result.rows[0]?.count ?? 0);
 }
 
@@ -370,11 +405,13 @@ export async function isEmailVerified(email: string) {
     'SELECT email_verified FROM "user" WHERE lower(email) = lower($1)',
     [email],
   );
+
   return result.rows[0]?.email_verified;
 }
 
 /** True when `password` signs `email` in (fresh IP, so the rate limit never interferes). */
 export async function passwordWorks(h: Harness, email: string, password: string, ip: string) {
   const { response } = await signIn(h, email, password, ip);
+
   return response.status === 200;
 }

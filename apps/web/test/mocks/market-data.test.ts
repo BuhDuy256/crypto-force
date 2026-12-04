@@ -9,11 +9,13 @@ import { candleFixture, summaryFixture } from '../../mocks/fixtures/market-data'
 it('provides valid fixtures with client MA20 for each pair and timeframe', () => {
   for (const pair of ['BTCUSDT', 'ETHUSDT', 'SOLUSDT'] as const) {
     expect(marketSummarySchema.safeParse(summaryFixture(pair)).success).toBe(true);
+
     for (const timeframe of ['1m', '5m', '15m', '1h', '4h', '1d'] as const) {
       expect(candleHistorySchema.safeParse(candleFixture(pair, timeframe)).success).toBe(true);
     }
   }
   const history = candleFixture('BTCUSDT', '1m');
+
   expect(history.candles.slice(0, 20).map((candle) => (candle.close - 67000) / 67)).toEqual([
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
   ]);

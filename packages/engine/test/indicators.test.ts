@@ -36,6 +36,7 @@ describe('calculateRsi', () => {
 describe('calculateBollingerBands', () => {
   it('computes population standard deviation bands and collapses cleanly on flat series', () => {
     const expectedSigma = Math.sqrt(200 / 3);
+
     expect(calculateBollingerBands([10, 20, 30], 3, 2)[0]).toBeNull();
     expect(calculateBollingerBands([10, 20, 30], 3, 2)[1]).toBeNull();
     expect(calculateBollingerBands([10, 20, 30], 3, 2)[2]?.middle).toBeCloseTo(20, 10);
@@ -62,6 +63,7 @@ describe('calculateSupportResistance', () => {
       { openTime: 60_000, open: 105, high: 120, low: 95, close: 115, volume: 1 },
       { openTime: 120_000, open: 115, high: 200, low: 50, close: 130, volume: 1 },
     ];
+
     expect(calculateSupportResistance(candles, 2)).toEqual([
       null,
       null,

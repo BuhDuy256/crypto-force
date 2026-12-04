@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const DRAFT_STORAGE_KEY = 'cf.draftStrategy';
+
 function draftStorageKey(ownerId?: string): string {
   return ownerId === undefined ? DRAFT_STORAGE_KEY : `${DRAFT_STORAGE_KEY}:${ownerId}`;
 }
@@ -52,19 +53,23 @@ export function readStrategyDraft(
   ownerId?: string,
 ): StrategyDraftSnapshot | null {
   let raw: string | null;
+
   try {
     raw = storage.getItem(draftStorageKey(ownerId));
   } catch {
     return null;
   }
+
   if (raw === null) return null;
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(raw);
   } catch {
     return null;
   }
   const draft = strategyDraftSnapshotSchema.safeParse(parsed);
+
   return draft.success ? draft.data : null;
 }
 
@@ -101,15 +106,18 @@ export function isStrategyDraftDirty(
 export function bumpPatchVersion(version: string): string {
   const parts = version.split('.').map(Number);
   const [major = 0, minor = 0, patch = 0] = parts;
+
   return `${major}.${minor}.${patch + 1}`;
 }
 
 function parseIsoDate(isoDate: string): Date | null {
   const match = ISO_DATE_PATTERN.exec(isoDate);
+
   if (!match) return null;
   const [, year = '', month = '', day = ''] = match;
   const time = Date.UTC(Number(year), Number(month) - 1, Number(day));
   const date = new Date(time);
+
   if (
     date.getUTCFullYear() !== Number(year) ||
     date.getUTCMonth() !== Number(month) - 1 ||
@@ -117,11 +125,13 @@ function parseIsoDate(isoDate: string): Date | null {
   ) {
     return null;
   }
+
   return date;
 }
 
 function formatIsoDate(date: Date): string {
   const day = String(date.getUTCDate()).padStart(2, '0');
+
   return `${day} ${MONTH_NAMES[date.getUTCMonth()] ?? ''} ${date.getUTCFullYear()}`;
 }
 
@@ -132,8 +142,10 @@ function formatIsoDate(date: Date): string {
 export function formatBacktestPeriod(from: string, to: string): string | null {
   const fromDate = parseIsoDate(from);
   const toDate = parseIsoDate(to);
+
   if (fromDate === null || toDate === null || fromDate.getTime() >= toDate.getTime()) return null;
   const days = Math.round((toDate.getTime() - fromDate.getTime()) / DAY_MS);
+
   return `${formatIsoDate(fromDate)} → ${formatIsoDate(toDate)} · ${days} days`;
 }
 
@@ -152,6 +164,7 @@ export function formatRunTitle(run: {
 export function formatRunPeriod(from: string, to: string): string {
   const fromDate = parseIsoDate(from);
   const toDate = parseIsoDate(to);
+
   return `${fromDate === null ? from : formatIsoDate(fromDate)} – ${toDate === null ? to : formatIsoDate(toDate)}`;
 }
 

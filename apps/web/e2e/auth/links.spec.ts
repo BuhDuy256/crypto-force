@@ -57,6 +57,7 @@ const passwordUpdated = (page: Page) => page.getByText(/^Password updated\./);
 /** The error for a bad verification link: it names the link and offers a way to get a new one. */
 const verificationLinkError = async (page: Page) => {
   const alert = page.getByRole('alert').filter({ hasText: /confirmation link/i });
+
   await expect(alert).toBeVisible();
   await expect(
     page
@@ -76,6 +77,7 @@ async function useResetLinkByApi(page: Page, link: string, password: string) {
     data: { token: resetTokenOf(link), newPassword: password },
     headers: APP_ORIGIN_HEADERS,
   });
+
   expect(response.status()).toBe(200);
 }
 
@@ -86,6 +88,7 @@ test.describe('reset link', () => {
     const user = await createVerifiedUser();
     const browser1 = await contextWithIp(browser);
     const browser2 = await contextWithIp(browser);
+
     await signInAs(browser1, user);
     await signInAs(browser2, user);
     const cookie1 = (await sessionCookie(browser1))?.value ?? '';
@@ -95,17 +98,21 @@ test.describe('reset link', () => {
     // in a third browser that is not signed in, as a user who forgot the password would do.
     const browser3 = await contextWithIp(browser);
     const forgot = await browser3.newPage();
+
     await forgot.goto('/forgot-password');
     await authForm(forgot).email.fill(user.email);
     await authForm(forgot).sendReset.click();
     await expect(forgot.getByText(`If an account exists for ${user.email}`)).toBeVisible();
     const link = linkIn(await waitForEmail(user.email, 'Reset'));
+
     await browser3.close();
 
     const tab1 = await browser1.newPage();
+
     await tab1.goto(link);
     await expect(chooseHeading(tab1)).toBeVisible();
     const tab2 = await browser1.newPage();
+
     await tab2.goto(link);
     await expect(chooseHeading(tab2)).toBeVisible();
     await saveNewPassword(tab2, NEW_PASSWORD);
@@ -120,6 +127,7 @@ test.describe('reset link', () => {
 
   test('TC-061 an invalid new password does not use up the link', async ({ page }) => {
     const user = await createVerifiedUser();
+
     await page.goto(await resetLink(user.email));
     await saveNewPassword(page, 'Short12');
     await expect(page.getByText(MESSAGES.passwordMin, { exact: true })).toBeVisible();
@@ -132,6 +140,7 @@ test.describe('reset link', () => {
   test('TC-062 an expired link shows the expired-link screen', async ({ page }) => {
     const user = await createVerifiedUser();
     const link = await resetLink(user.email);
+
     await expireResetLink(link);
     await page.goto(link);
     await expectExpiredScreen(page);
@@ -140,6 +149,7 @@ test.describe('reset link', () => {
   test('TC-064 a used link shows the expired-link screen', async ({ page }) => {
     const user = await createVerifiedUser();
     const link = await resetLink(user.email);
+
     await useResetLinkByApi(page, link, NEW_PASSWORD);
     await page.goto(link);
     await expectExpiredScreen(page);
@@ -148,8 +158,10 @@ test.describe('reset link', () => {
   test('TC-065 saving from a second tab after the link was used', async ({ page, context }) => {
     const user = await createVerifiedUser();
     const link = await resetLink(user.email);
+
     await page.goto(link);
     const tab2 = await context.newPage();
+
     await tab2.goto(link);
     await saveNewPassword(page, NEW_PASSWORD);
     await expect(passwordUpdated(page)).toBeVisible();
@@ -163,6 +175,7 @@ test.describe('reset link', () => {
   test('TC-067 saving from a form opened before the link expired', async ({ page }) => {
     const user = await createVerifiedUser();
     const link = await resetLink(user.email);
+
     await page.goto(link);
     await expect(chooseHeading(page)).toBeVisible();
     await expireResetLink(link);
@@ -176,6 +189,7 @@ test.describe('reset link', () => {
 test.describe('verification link', () => {
   test('TC-070 the first opening verifies the account and opens Realtime', async ({ page }) => {
     const user = await createUnverifiedUser();
+
     await page.goto(await verificationLink(user.email));
     await expect(realtimeHeading(page)).toBeVisible();
     expect(await sessionEmail(page.request)).toBe(user.email);
@@ -184,6 +198,7 @@ test.describe('verification link', () => {
   test('TC-071 the link of B while signed in as A', async ({ page, context, browser }) => {
     const a = await createVerifiedUser('a');
     const b = await createUnverifiedUser('b');
+
     await signInAs(context, a);
     await page.goto(await verificationLink(b.email));
 
@@ -193,6 +208,7 @@ test.describe('verification link', () => {
     expect(await sessionEmail(page.request)).toBe(a.email);
     const other = await contextWithIp(browser);
     const otherPage = await other.newPage();
+
     await otherPage.goto('/sign-in');
     await fillSignIn(otherPage, b.email, b.password);
     await expect(realtimeHeading(otherPage)).toBeVisible();
@@ -201,6 +217,7 @@ test.describe('verification link', () => {
 
   test('TC-072 an expired link without a session', async ({ page }) => {
     const b = await createUnverifiedUser();
+
     await page.goto(await expiredVerificationLink(await verificationLink(b.email)));
     await verificationLinkError(page);
     expect(await sessionEmail(page.request)).toBeNull();
@@ -213,6 +230,7 @@ test.describe('verification link', () => {
     const b = await createUnverifiedUser();
     const l1 = await verificationLink(b.email, 1);
     const resend = await contextWithIp(browser);
+
     await resend.request.post('/api/auth/send-verification-email', {
       data: { email: b.email, callbackURL: '/sign-in' },
       headers: APP_ORIGIN_HEADERS,
@@ -221,9 +239,11 @@ test.describe('verification link', () => {
     const l2 = await verificationLink(b.email, 2);
 
     const browser1 = await contextWithIp(browser);
+
     await (await browser1.newPage()).goto(l2);
     const browser2 = await contextWithIp(browser);
     const page2 = await browser2.newPage();
+
     await page2.goto(l1);
 
     await expect(authForm(page2).signIn).toBeVisible();
@@ -237,11 +257,13 @@ test.describe('verification link', () => {
     const b = await createUnverifiedUser();
     const link = await verificationLink(b.email);
     const browser1 = await contextWithIp(browser);
+
     await (await browser1.newPage()).goto(link);
     await browser1.close();
 
     const browser2 = await contextWithIp(browser);
     const page2 = await browser2.newPage();
+
     await page2.goto(link);
     await expect(authForm(page2).signIn).toBeVisible();
     await expect(page2.getByRole('alert')).toHaveCount(0);
@@ -252,6 +274,7 @@ test.describe('verification link', () => {
   test('TC-075 a used link opened again with the session of the same account', async ({ page }) => {
     const b = await createUnverifiedUser();
     const link = await verificationLink(b.email);
+
     await page.goto(link);
     await expect(realtimeHeading(page)).toBeVisible();
     await page.goto(link);
@@ -267,9 +290,11 @@ test.describe('verification link', () => {
     const b = await createUnverifiedUser('b');
     const link = await verificationLink(b.email);
     const other = await contextWithIp(browser);
+
     await (await other.newPage()).goto(link);
     await other.close();
     const a = await createVerifiedUser('a');
+
     await signInAs(context, a);
 
     await page.goto(link);
@@ -288,6 +313,7 @@ test.describe('verification link', () => {
       const b = await createUnverifiedUser('b');
       const expired = await expiredVerificationLink(await verificationLink(b.email));
       const signedIn = owner === 'B' ? b : await createVerifiedUser('a');
+
       if (owner === 'B') {
         await query('UPDATE "user" SET email_verified = true WHERE email = $1', [b.email]);
       }
@@ -301,12 +327,14 @@ test.describe('verification link', () => {
 
   test('TC-145 a changed token in the verification link', async ({ page, browser }) => {
     const b = await createUnverifiedUser();
+
     await page.goto(tamperToken(await verificationLink(b.email), 'query'));
     await verificationLinkError(page);
     expect(await sessionEmail(page.request)).toBeNull();
 
     const other = await contextWithIp(browser);
     const otherPage = await other.newPage();
+
     await otherPage.goto('/sign-in');
     await fillSignIn(otherPage, b.email, b.password);
     await expect(
@@ -317,6 +345,7 @@ test.describe('verification link', () => {
 
   test('TC-146 a changed token in the reset link', async ({ page }) => {
     const user = await createVerifiedUser();
+
     await page.goto(tamperToken(await resetLink(user.email), 'path'));
     await expectExpiredScreen(page);
     expect(await passwordWorks(user.email, user.password)).toBe(true);
@@ -326,6 +355,7 @@ test.describe('verification link', () => {
 test.describe('Reset password flows', () => {
   test('TC-186 Reset password from Sign in', async ({ page, browser }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/sign-in');
     await authForm(page).email.fill(user.email);
     await page.getByRole('link', { name: 'Forgot password?' }).click();
@@ -341,6 +371,7 @@ test.describe('Reset password flows', () => {
 
     const fresh = await contextWithIp(browser);
     const freshPage = await fresh.newPage();
+
     await freshPage.goto('/sign-in');
     await fillSignIn(freshPage, user.email, user.password);
     await expect(freshPage.getByRole('alert').filter({ hasText: MESSAGES.mismatch })).toBeVisible();
@@ -349,6 +380,7 @@ test.describe('Reset password flows', () => {
 
   test('TC-187 Reset password from the Backtest gate returns to Backtest', async ({ page }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/backtest');
     await page.getByRole('link', { name: 'Sign in to continue' }).click();
     await authForm(page).email.fill(user.email);
@@ -364,6 +396,7 @@ test.describe('Reset password flows', () => {
 
   test('TC-188 a reset link opened while signed in', async ({ page, context }) => {
     const user = await createVerifiedUser();
+
     await signInAs(context, user);
     await page.goto(await resetLink(user.email));
     await expect(chooseHeading(page)).toBeVisible();
@@ -387,6 +420,7 @@ test.describe('Reset password flows', () => {
   test('TC-190 a used link: Send a new link opens Forgot password', async ({ page }) => {
     const user = await createVerifiedUser();
     const link = await resetLink(user.email);
+
     await useResetLinkByApi(page, link, NEW_PASSWORD);
     await page.goto(link);
     await page.getByRole('link', { name: 'Send a new link' }).click();
@@ -397,6 +431,7 @@ test.describe('Reset password flows', () => {
   test('TC-191 an expired link: Back to sign in opens Sign in', async ({ page }) => {
     const user = await createVerifiedUser();
     const link = await resetLink(user.email);
+
     await expireResetLink(link);
     await page.goto(link);
     await page.getByRole('link', { name: 'Back to sign in' }).click();

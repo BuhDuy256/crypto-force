@@ -52,6 +52,7 @@ export interface LoadedCandles {
 function parseDecimalField(value: unknown): number | null {
   if (typeof value !== 'string' || !DECIMAL_RE.test(value)) return null;
   const parsed = Number(value);
+
   return Number.isFinite(parsed) ? parsed : null;
 }
 
@@ -65,8 +66,10 @@ function parseKlineBatch(payload: unknown, limit: number): EngineCandle[] {
   }
 
   const candles: EngineCandle[] = new Array<EngineCandle>(payload.length);
+
   for (let index = 0; index < payload.length; index += 1) {
     const row: unknown = payload[index];
+
     if (!Array.isArray(row) || row.length !== 12) {
       throw new Error('The candle source returned invalid kline rows.');
     }
@@ -77,6 +80,7 @@ function parseKlineBatch(payload: unknown, limit: number): EngineCandle[] {
     const low = parseDecimalField(row[3]);
     const close = parseDecimalField(row[4]);
     const volume = parseDecimalField(row[5]);
+
     if (
       !isNonNegativeInt(openTime) ||
       !isNonNegativeInt(closeTime) ||
@@ -98,11 +102,13 @@ function parseKlineBatch(payload: unknown, limit: number): EngineCandle[] {
       isClosed: true,
     };
   }
+
   return candles;
 }
 
 function parseUtcDate(value: string): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
   if (match === null) {
     throw new BacktestEngineError('INVALID_MARKET_DATA', 'The date range is not valid.');
   }
@@ -111,6 +117,7 @@ function parseUtcDate(value: string): number {
   const day = Number(match[3]);
   const time = Date.UTC(year, month - 1, day);
   const parsed = new Date(time);
+
   if (
     parsed.getUTCFullYear() !== year ||
     parsed.getUTCMonth() !== month - 1 ||
@@ -118,6 +125,7 @@ function parseUtcDate(value: string): number {
   ) {
     throw new BacktestEngineError('INVALID_MARKET_DATA', 'The date range is not valid.');
   }
+
   return time;
 }
 
@@ -133,6 +141,7 @@ export async function loadHistoricalCandles({
 }: LoadHistoricalCandlesParams): Promise<LoadedCandles> {
   const fromMs = parseUtcDate(fromDate);
   const toMs = parseUtcDate(toDate);
+
   if (toMs < fromMs) {
     throw new BacktestEngineError('INVALID_MARKET_DATA', 'The date range is not valid.');
   }
@@ -156,6 +165,7 @@ export async function loadHistoricalCandles({
 
   if (estimatedPages > 2) {
     const pageStarts: number[] = [];
+
     for (let cursor = startTimeMs; cursor <= endTimeMs; cursor += pageSpanMs) {
       pageStarts.push(cursor);
     }
@@ -165,10 +175,13 @@ export async function loadHistoricalCandles({
     async function runPageWorker(): Promise<void> {
       while (nextPageIndex < pageStarts.length) {
         const currentIndex = nextPageIndex;
+
         nextPageIndex += 1;
         const pageStart = pageStarts[currentIndex];
+
         if (pageStart === undefined) return;
         const pageEnd = Math.min(endTimeMs, pageStart + pageSpanMs - 1);
+
         pageResults[currentIndex] = await source.fetchKlineBatch({
           pair,
           timeframe,
@@ -181,11 +194,13 @@ export async function loadHistoricalCandles({
     }
 
     const workerCount = Math.min(PARALLEL_BATCH_CONCURRENCY, pageStarts.length);
+
     await Promise.all(Array.from({ length: workerCount }, () => runPageWorker()));
 
     for (const batch of pageResults) {
       for (const candle of batch) {
         if (candle.openTime < startTimeMs || candle.openTime > endTimeMs) continue;
+
         if (candle.openTime > lastOpenTime) {
           candles.push(candle);
           lastOpenTime = candle.openTime;
@@ -207,11 +222,14 @@ export async function loadHistoricalCandles({
         limit: BATCH_LIMIT,
         signal,
       });
+
       if (batch.length === 0) break;
 
       let furthestOpenTime = cursor - stepMs;
+
       for (const candle of batch) {
         if (candle.openTime < startTimeMs || candle.openTime > endTimeMs) continue;
+
         if (candle.openTime > lastOpenTime) {
           candles.push(candle);
           lastOpenTime = candle.openTime;
@@ -221,21 +239,26 @@ export async function loadHistoricalCandles({
         }
         furthestOpenTime = Math.max(furthestOpenTime, candle.openTime);
       }
+
       if (batch.length < BATCH_LIMIT) break;
       const nextCursor = furthestOpenTime + stepMs;
+
       if (nextCursor <= cursor) break;
       cursor = nextCursor;
     }
   }
 
   let orderedCandles = candles;
+
   if (needsDedupSort) {
     const byOpenTime = new Map<number, EngineCandle>();
+
     for (const candle of candles) {
       byOpenTime.set(candle.openTime, candle);
     }
     orderedCandles = [...byOpenTime.values()].sort((left, right) => left.openTime - right.openTime);
   }
+
   return {
     candles: orderedCandles,
     tradingStartTimeMs: orderedCandles[warmupCount]?.openTime ?? fromMs,
@@ -249,6 +272,7 @@ export interface CachedCandleBatchSource extends CandleBatchSource {
 
 function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
   if (signal === undefined) return promise;
+
   if (signal.aborted) {
     return Promise.reject(
       signal.reason instanceof Error
@@ -256,6 +280,7 @@ function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined):
         : new DOMException('The request was aborted.', 'AbortError'),
     );
   }
+
   return new Promise<T>((resolve, reject) => {
     const onAbort = () => {
       reject(
@@ -264,6 +289,7 @@ function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined):
           : new DOMException('The request was aborted.', 'AbortError'),
       );
     };
+
     signal.addEventListener('abort', onAbort, { once: true });
     promise.then(
       (value) => {
@@ -298,14 +324,17 @@ export function createCachedCandleBatchSource({
     signal: AbortSignal | undefined,
   ): Promise<EngineCandle[]> {
     const key = `${pair}:${timeframe}:${String(bucketStart)}:${String(bucketEnd)}:${String(limit)}`;
+
     if (activeBursts > 0) {
       const hit = cache.get(key);
+
       if (hit !== undefined) {
         return raceWithAbort(Promise.resolve(hit), signal);
       }
     }
 
     const existing = inflight.get(key);
+
     if (existing !== undefined) {
       return raceWithAbort(existing, signal);
     }
@@ -324,10 +353,12 @@ export function createCachedCandleBatchSource({
         if (activeBursts > 0) {
           if (cache.size >= maxEntries) {
             const oldestKey = cache.keys().next().value;
+
             if (oldestKey !== undefined) cache.delete(oldestKey);
           }
           cache.set(key, candles);
         }
+
         return candles;
       })
       .finally(() => {
@@ -335,6 +366,7 @@ export function createCachedCandleBatchSource({
       });
 
     inflight.set(key, pending);
+
     return raceWithAbort(pending, signal);
   }
 
@@ -344,6 +376,7 @@ export function createCachedCandleBatchSource({
     },
     endBurst() {
       activeBursts = Math.max(0, activeBursts - 1);
+
       if (activeBursts === 0) {
         cache.clear();
       }
@@ -365,6 +398,7 @@ export function createCachedCandleBatchSource({
           params.signal,
         ),
       ];
+
       if (lastBucketStart > firstBucketStart) {
         buckets.push(
           fetchAlignedBucket(
@@ -380,13 +414,16 @@ export function createCachedCandleBatchSource({
 
       const loadedBuckets = await Promise.all(buckets);
       const merged: EngineCandle[] = [];
+
       for (const bucket of loadedBuckets) {
         for (const candle of bucket) {
           if (candle.openTime < params.startTimeMs || candle.openTime > params.endTimeMs) continue;
           merged.push(candle);
+
           if (merged.length === params.limit) return merged;
         }
       }
+
       return merged;
     },
   };
@@ -404,6 +441,7 @@ export function createBinanceKlineBatchSource({
   return {
     async fetchKlineBatch({ pair, timeframe, startTimeMs, endTimeMs, limit, signal }) {
       const url = new URL('https://api.binance.com/api/v3/klines');
+
       url.search = new URLSearchParams({
         symbol: pair,
         interval: timeframe,
@@ -422,13 +460,16 @@ export function createBinanceKlineBatchSource({
       try {
         const response = await fetch(url, { signal: requestSignal });
         const usedWeight = response.headers.get('X-MBX-USED-WEIGHT-1M');
+
         if (usedWeight !== null) {
           logger.debug({ usedWeight }, 'Binance returned the kline batch request weight.');
         }
+
         if (!response.ok) {
           throw new Error(`The candle source answered with status ${response.status}.`);
         }
         const payload: unknown = await response.json();
+
         return parseKlineBatch(payload, limit);
       } catch (error) {
         if (controller.signal.aborted) {

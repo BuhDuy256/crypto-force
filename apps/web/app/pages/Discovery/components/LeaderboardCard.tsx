@@ -38,6 +38,7 @@ const columns = helper.columns(
     }),
   ),
 );
+
 function MetricHelp({ label, text }: { label: string; text: string }) {
   return (
     <Tooltip.Provider>
@@ -63,8 +64,10 @@ function MetricHelp({ label, text }: { label: string; text: string }) {
     </Tooltip.Provider>
   );
 }
+
 function Comparison({ candidate }: { candidate: DiscoveryCandidate }) {
   const total = Math.abs(candidate.returnPct) + Math.abs(candidate.maxDrawdownPct);
+
   return (
     <div
       role="img"
@@ -79,6 +82,7 @@ function Comparison({ candidate }: { candidate: DiscoveryCandidate }) {
     </div>
   );
 }
+
 export function LeaderboardCard({
   candidates,
   onRetest,
@@ -99,6 +103,7 @@ export function LeaderboardCard({
   });
   const rows = table.getRowModel().rows.slice(0, keep);
   const sorted = table.state.sorting[0];
+
   return (
     <Card className="min-w-0">
       <CardHeader>

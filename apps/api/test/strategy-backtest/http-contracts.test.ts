@@ -61,6 +61,7 @@ import {
 import { RiverExtractorError } from '../../src/providers/strategy/river-strategy-extractor';
 
 type StrategyAiExtractionOutput = Awaited<ReturnType<StrategyAiExtractor['extract']>>;
+
 import {
   createHarness,
   createIpPool,
@@ -81,6 +82,7 @@ interface TestClock {
 
 function createClock(start = '2026-03-01T00:00:00.000Z'): TestClock {
   let current = new Date(start);
+
   return {
     now: () => new Date(current),
     advance(milliseconds) {
@@ -162,6 +164,7 @@ function createJobQueue(enqueued: BacktestJobPayload[]): BacktestJobQueue {
     start: () => Promise.resolve(),
     enqueue: (payload) => {
       enqueued.push(payload);
+
       return Promise.resolve({ jobId: `job-${String(enqueued.length)}` });
     },
     hasActiveJob: () => Promise.resolve(false),
@@ -235,9 +238,11 @@ async function startFixture(): Promise<Fixture> {
       backtestService,
     }),
   );
+
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
+
   if (!address || typeof address === 'string')
     throw new Error('The loopback server has no TCP address.');
 
@@ -286,6 +291,7 @@ interface RequestOptions {
 async function send(path: string, options: RequestOptions = {}) {
   const { method = 'GET', body, rawBody, cookie = '', headers } = options;
   const requestHeaders: Record<string, string> = { cookie, ...headers };
+
   if (body !== undefined) requestHeaders['content-type'] = 'application/json';
   const payload = rawBody ?? (body === undefined ? undefined : JSON.stringify(body));
   const response = await fetchLoopback(`${fixture.origin}${path}`, {
@@ -295,11 +301,13 @@ async function send(path: string, options: RequestOptions = {}) {
     redirect: 'manual',
   });
   const parsed: unknown = await response.json().catch(() => undefined);
+
   return { response, status: response.status, body: parsed };
 }
 
 function errorCode(body: unknown): string | undefined {
   const envelope = body as { error?: { code?: unknown } };
+
   return typeof envelope.error?.code === 'string' ? envelope.error.code : undefined;
 }
 
@@ -362,6 +370,7 @@ it('returns 401 UNAUTHENTICATED for every Strategy and Backtest route before it 
 
   for (const item of cases) {
     const result = await send(item.path, item);
+
     expect({ path: item.path, status: result.status, code: errorCode(result.body) }).toEqual({
       path: item.path,
       status: 401,
@@ -379,6 +388,7 @@ it('checks the session before the body for a malformed JSON body', async () => {
     rawBody: malformed,
     headers: { 'content-type': 'application/json' },
   });
+
   expect(anonymous.status).toBe(401);
   expect(errorCode(anonymous.body)).toBe('UNAUTHENTICATED');
 
@@ -388,6 +398,7 @@ it('checks the session before the body for a malformed JSON body', async () => {
     rawBody: malformed,
     headers: { 'content-type': 'application/json' },
   });
+
   expect(signedIn.status).toBe(400);
   expect(errorCode(signedIn.body)).toBe('INVALID_BODY');
 });
@@ -400,6 +411,7 @@ it('starts at version 1.0.0, bumps the patch version on update, and keeps the ve
     cookie: account.cookie,
     body: strategyBody(),
   });
+
   expect(created.status).toBe(201);
   expect(created.body).toMatchObject({ name: 'Momentum Breakout', version: '1.0.0', revision: 1 });
   const { id } = created.body as { id: string };
@@ -413,6 +425,7 @@ it('starts at version 1.0.0, bumps the patch version on update, and keeps the ve
       expectedRevision: 1,
     }),
   });
+
   expect(updated.status).toBe(200);
   expect(updated.body).toMatchObject({ version: '1.0.1', revision: 2 });
 
@@ -421,6 +434,7 @@ it('starts at version 1.0.0, bumps the patch version on update, and keeps the ve
     cookie: account.cookie,
     body: { name: 'RSI Reversion', expectedRevision: 2 },
   });
+
   expect(renamed.status).toBe(200);
   expect(renamed.body).toMatchObject({ name: 'RSI Reversion', version: '1.0.1', revision: 3 });
 });
@@ -439,6 +453,7 @@ it('rejects a stale revision with 409 STRATEGY_CONFLICT', async () => {
     cookie: account.cookie,
     body: strategyBody({ expectedRevision: 1 }),
   });
+
   expect(first.status).toBe(200);
 
   const stale = await send(`/api/strategies/${id}`, {
@@ -446,6 +461,7 @@ it('rejects a stale revision with 409 STRATEGY_CONFLICT', async () => {
     cookie: account.cookie,
     body: strategyBody({ expectedRevision: 1 }),
   });
+
   expect(stale.status).toBe(409);
   expect(errorCode(stale.body)).toBe('STRATEGY_CONFLICT');
 });
@@ -461,6 +477,7 @@ it('hides another account Library item behind 404 STRATEGY_NOT_FOUND', async () 
   const { id } = created.body as { id: string };
 
   const read = await send(`/api/strategies/${id}`, { cookie: stranger.cookie });
+
   expect(read.status).toBe(404);
   expect(errorCode(read.body)).toBe('STRATEGY_NOT_FOUND');
 
@@ -468,6 +485,7 @@ it('hides another account Library item behind 404 STRATEGY_NOT_FOUND', async () 
     method: 'DELETE',
     cookie: stranger.cookie,
   });
+
   expect(removed.status).toBe(404);
   expect(errorCode(removed.body)).toBe('STRATEGY_NOT_FOUND');
 });
@@ -485,11 +503,13 @@ it('deletes with an Undo deadline, restores inside the window, and rejects the r
     method: 'DELETE',
     cookie: account.cookie,
   });
+
   expect(deleted.status).toBe(200);
   const { deletedId, undoExpiresAt } = deleted.body as {
     deletedId: string;
     undoExpiresAt: string;
   };
+
   expect(deletedId).toBe(id);
   expect(Date.parse(undoExpiresAt) - fixture.clock.now().getTime()).toBe(15_000);
 
@@ -497,6 +517,7 @@ it('deletes with an Undo deadline, restores inside the window, and rejects the r
     method: 'POST',
     cookie: account.cookie,
   });
+
   expect(restored.status).toBe(200);
   expect(restored.body).toMatchObject({ id, version: '1.0.0' });
 
@@ -510,6 +531,7 @@ it('deletes with an Undo deadline, restores inside the window, and rejects the r
     method: 'DELETE',
     cookie: account.cookie,
   });
+
   expect(lateDelete.status).toBe(200);
   fixture.clock.advance(15_001);
 
@@ -517,6 +539,7 @@ it('deletes with an Undo deadline, restores inside the window, and rejects the r
     method: 'POST',
     cookie: account.cookie,
   });
+
   expect(expired.status).toBe(410);
   expect(errorCode(expired.body)).toBe('RESTORE_WINDOW_EXPIRED');
 });
@@ -529,6 +552,7 @@ it('rejects a loopback URL and a redirect to a link-local address with 400 URL_N
     cookie: account.cookie,
     body: { inputMode: 'url', url: 'http://127.0.0.1/strategy' },
   });
+
   expect(loopback.status).toBe(400);
   expect(errorCode(loopback.body)).toBe('URL_NOT_PUBLIC');
   expect(fixture.fetchStub).not.toHaveBeenCalled();
@@ -538,6 +562,7 @@ it('rejects a loopback URL and a redirect to a link-local address with 400 URL_N
     cookie: account.cookie,
     body: { inputMode: 'url', url: 'https://public.example/strategy' },
   });
+
   expect(redirected.status).toBe(400);
   expect(errorCode(redirected.body)).toBe('URL_NOT_PUBLIC');
   expect(fixture.fetchStub).toHaveBeenCalledTimes(1);
@@ -546,6 +571,7 @@ it('rejects a loopback URL and a redirect to a link-local address with 400 URL_N
 it('aborts the page read when the client leaves the preview', async () => {
   const account = await newAccount(103);
   let requestSignal: AbortSignal | undefined;
+
   fixture.fetchStub.mockImplementationOnce(
     (request) =>
       new Promise((_resolve, reject) => {
@@ -563,6 +589,7 @@ it('aborts the page read when the client leaves the preview', async () => {
     body: JSON.stringify({ inputMode: 'url', url: 'https://public.example/strategy' }),
     signal: client.signal,
   }).catch(() => undefined);
+
   await vi.waitFor(() => {
     expect(requestSignal).toBeDefined();
   });
@@ -581,15 +608,18 @@ it('rejects an invalid body, query, and path id with 400 INVALID_BODY or INVALID
     cookie: account.cookie,
     body: strategyBody({ unexpectedField: true }),
   });
+
   expect(extraField.status).toBe(400);
   expect(errorCode(extraField.body)).toBe('INVALID_BODY');
 
   const badQuery = await send('/api/backtests?strategyId=not-a-uuid', { cookie: account.cookie });
+
   expect(badQuery.status).toBe(400);
   expect(errorCode(badQuery.body)).toBe('INVALID_QUERY');
 
   // The task file requires a Zod check of the UUID path param and a 400 for an invalid value.
   const badId = await send('/api/backtests/not-a-uuid', { cookie: account.cookie });
+
   expect(badId.status).toBe(400);
   expect(errorCode(badId.body)).toBe('INVALID_BODY');
 });
@@ -611,9 +641,11 @@ it('returns the stored executable definition in run detail for an unsaved rerun'
     cookie: account.cookie,
     body: backtestBody({ unsavedDefinition: definition }),
   });
+
   expect(created.status).toBe(201);
   const { id } = created.body as { id: string };
   const detail = await send(`/api/backtests/${id}`, { cookie: account.cookie });
+
   expect(detail.status).toBe(200);
   expect(detail.body).toMatchObject({ executableDefinition: definition });
 });
@@ -629,6 +661,7 @@ it('starts one run and answers the concurrent create with 409 BACKTEST_ALREADY_R
   expect([first.status, second.status].sort()).toEqual([201, 409]);
   const created = first.status === 201 ? first : second;
   const conflict = first.status === 409 ? first : second;
+
   expect(created.response.headers.get('cache-control')).toBe('no-store');
   expect(created.body).toMatchObject({
     status: 'running',
@@ -661,6 +694,7 @@ it('answers a cancel that the Worker never confirms with 504 CANCEL_TIMEOUT', as
     cookie: account.cookie,
     body: backtestBody(),
   });
+
   expect(created.status).toBe(201);
   const { id } = created.body as { id: string };
 
@@ -668,10 +702,12 @@ it('answers a cancel that the Worker never confirms with 504 CANCEL_TIMEOUT', as
     method: 'POST',
     cookie: account.cookie,
   });
+
   expect(cancelled.status).toBe(504);
   expect(cancelled.response.headers.get('cache-control')).toBe('no-store');
   expect(errorCode(cancelled.body)).toBe('CANCEL_TIMEOUT');
   const active = await send('/api/backtests/active', { cookie: account.cookie });
+
   expect(active.body).toEqual({ run: created.body });
 });
 
@@ -685,6 +721,7 @@ it('rejects the eleventh Backtest start in one minute with 429 RATE_LIMITED and 
       cookie: account.cookie,
       body: backtestBody(),
     });
+
     statuses.push(result.status);
   }
   expect(statuses).toEqual([201, 409, 409, 409, 409, 409, 409, 409, 409, 409]);
@@ -694,9 +731,11 @@ it('rejects the eleventh Backtest start in one minute with 429 RATE_LIMITED and 
     cookie: account.cookie,
     body: backtestBody(),
   });
+
   expect(limited.status).toBe(429);
   expect(errorCode(limited.body)).toBe('RATE_LIMITED');
   const retryAfter = Number(limited.response.headers.get('x-retry-after'));
+
   expect(Number.isInteger(retryAfter)).toBe(true);
   expect(retryAfter).toBeGreaterThan(0);
   expect(retryAfter).toBeLessThanOrEqual(60);
@@ -728,6 +767,7 @@ it('logs the route template instead of the raw Strategy and Backtest path', asyn
   await send(`/api/backtests/${runId}/cancel`, { method: 'POST', cookie });
 
   const paths = h.logs.filter((entry) => entry.method !== undefined).map((entry) => entry.path);
+
   expect(paths).toEqual([
     '/api/strategies/preview',
     '/api/strategies',
@@ -749,6 +789,7 @@ it('logs the route template instead of the raw Strategy and Backtest path', asyn
     '/api/backtests/:id/cancel',
   ]);
   const logs = JSON.stringify(h.logs);
+
   expect(logs).not.toContain(strategyId);
   expect(logs).not.toContain(runId);
 });
@@ -784,6 +825,7 @@ it('returns AI rule_set preview on POST /api/strategies/preview and logs strateg
   expect(fixture.extractorStub).toHaveBeenCalledTimes(1);
 
   const aiLog = h.logs.find((entry) => entry.event === 'strategy.preview_ai');
+
   expect(aiLog).toMatchObject({
     event: 'strategy.preview_ai',
     inputMode: 'prompt',
@@ -802,6 +844,7 @@ it('passes remaining 60s URL budget to extractor, returns 504 when budget expire
 
   fixture.fetchStub.mockImplementationOnce(() => {
     fixture.clock.advance(15_000);
+
     return Promise.resolve({
       status: 200,
       headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -818,6 +861,7 @@ it('passes remaining 60s URL budget to extractor, returns 504 when budget expire
     cookie: account.cookie,
     body: { inputMode: 'url', url: 'https://public.example/rsi-strategy' },
   });
+
   expect(okResult.status).toBe(200);
   expect(fixture.extractorStub).toHaveBeenCalledWith(
     { inputMode: 'url', text: 'HTTP_SECRET_HTML_BODY Buy on RSI(14) below 30.' },
@@ -828,6 +872,7 @@ it('passes remaining 60s URL budget to extractor, returns 504 when budget expire
   fixture.extractorStub.mockClear();
   fixture.fetchStub.mockImplementationOnce(() => {
     fixture.clock.advance(60_000);
+
     return Promise.resolve({
       status: 200,
       headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -840,6 +885,7 @@ it('passes remaining 60s URL budget to extractor, returns 504 when budget expire
     cookie: account.cookie,
     body: { inputMode: 'url', url: 'https://public.example/slow-strategy' },
   });
+
   expect(timedOut.status).toBe(504);
   expect(errorCode(timedOut.body)).toBe('PREVIEW_TIMEOUT');
   expect(fixture.extractorStub).not.toHaveBeenCalled();
@@ -865,6 +911,7 @@ it('returns 200 with canSave false and failing checks when entry or exit is miss
     cookie: account.cookie,
     body: { inputMode: 'prompt', prompt: 'Only exit when RSI is above 70.' },
   });
+
   expect(missingEntry.status).toBe(200);
   expect(missingEntry.body).toMatchObject({
     canSave: false,
@@ -892,6 +939,7 @@ it('returns 200 with canSave false and failing checks when entry or exit is miss
     cookie: account.cookie,
     body: { inputMode: 'prompt', prompt: 'Buy when RSI is below 30.' },
   });
+
   expect(missingExit.status).toBe(200);
   expect(missingExit.body).toMatchObject({
     canSave: false,
@@ -920,6 +968,7 @@ it('maps AI extractor errors to 422, 502, 503, and 504 on POST /api/strategies/p
       cookie: account.cookie,
       body: { inputMode: 'prompt', prompt: 'Buy on EMA crossover.' },
     });
+
     expect({ status: response.status, code: errorCode(response.body) }).toEqual({
       status: testCase.status,
       code: testCase.code,

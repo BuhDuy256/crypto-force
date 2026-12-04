@@ -49,6 +49,7 @@ const progress = {
   activeMs: '1500',
   asOf: at,
 };
+
 function session(overrides: Record<string, unknown> = {}) {
   return {
     id,
@@ -114,6 +115,7 @@ describe('Search wire contracts', () => {
       stopConditions: configuration.stopConditions,
       topK: configuration.topK,
     };
+
     expect(
       parseSearchPreflightRequest({ configuration: withoutSeed, evaluation }, () => 42)
         .configuration.seed,
@@ -207,6 +209,7 @@ describe('Search wire contracts', () => {
       coordinatorEpoch: '2',
       enqueuedAt: at,
     };
+
     expect(searchJobPayloadSchema.parse(evaluate).kind).toBe('evaluate');
     expect(
       searchJobPayloadSchema.parse({
@@ -266,8 +269,10 @@ describe('Search wire contracts', () => {
       },
       candidates: { items: [], nextCursor: null, asOf: at, sessionId: id, eventRevision: '4' },
     };
+
     expect(searchAuditResponseSchema.parse(audit).manifest.session.eventRevision).toBe('4');
     expect(searchAuditResponseSchema.parse(audit).manifest.candle).toBeNull();
+
     for (const replay of [
       { ...audit.manifest.replay, nodeMajor: 0 },
       { ...audit.manifest.replay, nodeMajor: 22.5 },
@@ -291,6 +296,7 @@ describe('Search wire contracts', () => {
   });
   it('parses a WebSocket protocol error and rejects unknown codes or fields', () => {
     const error = { type: 'error', code: 'UNSUPPORTED_MESSAGE', message: 'Unsupported message.' };
+
     expect(searchWsServerEventSchema.parse(error)).toEqual(error);
     expect(searchWsServerEventSchema.safeParse({ ...error, code: 'NOT_A_CODE' }).success).toBe(
       false,

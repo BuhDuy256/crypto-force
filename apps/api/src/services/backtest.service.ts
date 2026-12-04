@@ -131,20 +131,25 @@ interface WakeSignal {
 function createWakeSignal(): WakeSignal {
   let pending = false;
   const waiters = new Set<() => void>();
+
   return {
     notify() {
       if (waiters.size === 0) {
         pending = true;
+
         return;
       }
+
       for (const resolve of waiters) resolve();
       waiters.clear();
     },
     wait() {
       if (pending) {
         pending = false;
+
         return Promise.resolve();
       }
+
       return new Promise<void>((resolve) => {
         waiters.add(resolve);
       });
@@ -154,6 +159,7 @@ function createWakeSignal(): WakeSignal {
 
 function parseUtcDate(value: string): number {
   const [year, month, day] = value.split('-').map(Number);
+
   return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
 }
 
@@ -165,26 +171,35 @@ function estimatedCandleCount(timeframe: BacktestTimeframe, from: string, to: st
   const fromMs = parseUtcDate(from);
   const toMs = parseUtcDate(to);
   const endMs = toMs + DAY_MS - 1;
+
   return Math.ceil((endMs - fromMs + 1) / TIMEFRAME_MS[timeframe]);
 }
 
 function signedPercent(value: string | null): string | null {
   if (value === null) return null;
   const numeric = Number(value);
+
   if (!Number.isFinite(numeric)) return null;
   const body = `${Math.abs(numeric).toFixed(2)}%`;
+
   if (numeric > 0) return `+${body}`;
+
   if (numeric < 0) return `−${body}`;
+
   return body;
 }
 
 function resultLabelOf(row: BacktestRunRow): string {
   if (row.status === 'running') return 'Running';
+
   if (row.status === 'cancelled') return 'Cancelled';
+
   if (row.status === 'failed') return 'Failed';
   const net = signedPercent(row.netReturnPercent);
   const drawdown = signedPercent(row.maxDrawdownPercent);
+
   if (net === null || drawdown === null) return 'Completed';
+
   return `${net} · max DD ${drawdown}`;
 }
 
@@ -224,6 +239,7 @@ function candleRangeOf(row: BacktestRunRow): BacktestCandleRange | null {
   ) {
     return null;
   }
+
   return {
     firstTimeSec: Math.floor(row.candleFirstTime / 1_000),
     lastTimeSec: Math.floor(row.candleLastTime / 1_000),
@@ -261,10 +277,13 @@ function isNullablePositiveFinite(value: unknown): value is number | null {
 function parseEquityCurveStrict(raw: unknown): BacktestEquityPoint[] | null {
   if (!Array.isArray(raw) || raw.length < 2) return null;
   const points: BacktestEquityPoint[] = new Array<BacktestEquityPoint>(raw.length);
+
   for (let index = 0; index < raw.length; index += 1) {
     const item: unknown = raw[index];
+
     if (typeof item !== 'object' || item === null) return null;
     const point = item as Record<string, unknown>;
+
     if (
       !isPositiveInt(point.timeMs) ||
       !isNonNegativeFinite(point.accountValueUsd) ||
@@ -274,6 +293,7 @@ function parseEquityCurveStrict(raw: unknown): BacktestEquityPoint[] | null {
       return null;
     }
     const timeSec = Math.floor(point.timeMs / 1000);
+
     if (!isPositiveInt(timeSec)) return null;
     points[index] = {
       timeSec,
@@ -282,16 +302,20 @@ function parseEquityCurveStrict(raw: unknown): BacktestEquityPoint[] | null {
       drawdownUsd: point.drawdownUsd,
     };
   }
+
   return points;
 }
 
 function parsePriceSeriesStrict(raw: unknown): BacktestPriceCandle[] | null {
   if (!Array.isArray(raw) || raw.length < 2) return null;
   const candles: BacktestPriceCandle[] = new Array<BacktestPriceCandle>(raw.length);
+
   for (let index = 0; index < raw.length; index += 1) {
     const item: unknown = raw[index];
+
     if (typeof item !== 'object' || item === null) return null;
     const candle = item as Record<string, unknown>;
+
     if (
       !isPositiveInt(candle.timeSec) ||
       !isPositiveFinite(candle.open) ||
@@ -315,11 +339,13 @@ function parsePriceSeriesStrict(raw: unknown): BacktestPriceCandle[] | null {
       ma50: candle.ma50,
     };
   }
+
   return candles;
 }
 
 function resultOf(detail: BacktestRunDetailRow): BacktestResultSummary | null {
   const { run, series } = detail;
+
   if (run.status !== 'completed' || series === null) return null;
   const required = [
     run.netReturnUsd,
@@ -335,9 +361,11 @@ function resultOf(detail: BacktestRunDetailRow): BacktestResultSummary | null {
     run.totalSlippageUsd,
     run.netPnlUsd,
   ];
+
   if (required.some((value) => value === null)) return null;
   const equityCurve = parseEquityCurveStrict(series.equityCurveJson);
   const priceSeries = parsePriceSeriesStrict(series.priceSeriesJson);
+
   if (equityCurve === null || priceSeries === null) return null;
   const total = Number(run.totalTrades);
   const fee = Number(run.totalFeeUsd);
@@ -367,6 +395,7 @@ function resultOf(detail: BacktestRunDetailRow): BacktestResultSummary | null {
     sharpeRatio: run.sharpeRatio === null ? null : Number(run.sharpeRatio),
     assumptions: series.assumptionsJson,
   });
+
   return parsed.success ? { ...parsed.data, priceSeries, equityCurve, trades: [] } : null;
 }
 
@@ -384,6 +413,7 @@ function toRunDetail(detail: BacktestRunDetailRow): BacktestRunDetail {
     currentEngineVersion: ENGINE_VERSION,
     ...(candleRange === null ? {} : { candleRange }),
   });
+
   return { ...base, result };
 }
 
@@ -393,11 +423,13 @@ function pad2(value: number): string {
 
 function openedAtLabel(timeSec: number): string {
   const date = new Date(timeSec * 1_000);
+
   return `${pad2(date.getUTCDate())} ${MONTHS[date.getUTCMonth()] ?? ''}, ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}`;
 }
 
 function heldDurationLabel(openedTimeSec: number, closedTimeSec: number): string {
   const minutes = Math.max(0, Math.round((closedTimeSec - openedTimeSec) / 60));
+
   return `${String(Math.floor(minutes / 60))}h ${pad2(minutes % 60)}m`;
 }
 
@@ -456,7 +488,9 @@ export function createBacktestService({
 
     if (input.strategyId !== null) {
       const record = await strategyRepository.findByIdForUser(userId, input.strategyId);
+
       if (record === null) throw strategyNotFound();
+
       return {
         strategyId: record.id,
         strategyOrigin: 'library',
@@ -531,13 +565,17 @@ export function createBacktestService({
 
       for (;;) {
         const current = await backtestRepository.findByIdForUser(userId, runId);
+
         if (current === null) throw runNotFound();
+
         if (isTerminal(current.status)) return current;
+
         if (hasTimedOut()) break;
         await wake.wait();
       }
     } finally {
       clearTimeout(timer);
+
       if (unsubscribe !== undefined) await unsubscribe();
     }
 
@@ -556,6 +594,7 @@ export function createBacktestService({
     snapshot: CreateRunningBacktestRowInput,
   ): Promise<BacktestRunRow> {
     let lastConflict: unknown;
+
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         return await backtestRepository.createRunningRun(userId, snapshot);
@@ -566,6 +605,7 @@ export function createBacktestService({
         ) {
           throw error;
         }
+
         if (error.activeRun !== undefined) {
           throw new BacktestAlreadyRunningError(toBacktestRun(error.activeRun), error);
         }
@@ -574,6 +614,7 @@ export function createBacktestService({
     }
 
     const activeRun = await backtestRepository.findActiveByUser(userId);
+
     if (activeRun !== null) {
       throw new BacktestAlreadyRunningError(toBacktestRun(activeRun), lastConflict);
     }
@@ -586,6 +627,7 @@ export function createBacktestService({
       await rateLimitService.assertWithinLimit('backtest', userId);
 
       const candleCount = estimatedCandleCount(input.timeframe, input.from, input.to);
+
       if (candleCount > MAX_BACKTEST_CANDLES) {
         throw new AppError(400, 'CANDLE_LIMIT_EXCEEDED', CANDLE_LIMIT_MESSAGE);
       }
@@ -601,6 +643,7 @@ export function createBacktestService({
       };
 
       let jobId: string;
+
       try {
         ({ jobId } = await jobQueue.enqueue(payload));
       } catch (error) {
@@ -639,23 +682,28 @@ export function createBacktestService({
         },
         'The Backtest job was queued.',
       );
+
       return toBacktestRun(run);
     },
 
     async listRuns(userId, filters) {
       const rows = await backtestRepository.listByUser(userId, filters);
+
       return { runs: rows.map(toBacktestRun) };
     },
 
     async getActiveRun(userId) {
       const row = await backtestRepository.findActiveByUser(userId);
+
       return { run: row === null ? null : toBacktestRun(row) };
     },
 
     async getRunDetail(userId, runId) {
       const detail = await backtestRepository.findDetailByIdForUser(userId, runId);
+
       if (detail === null) throw runNotFound();
       const mapped = toRunDetail(detail);
+
       if (mapped.result !== null && mapped.result.totalTrades > 0) {
         const trades = await backtestRepository.listTradesPage(
           userId,
@@ -663,15 +711,19 @@ export function createBacktestService({
           1,
           Math.min(mapped.result.totalTrades, MAX_DETAIL_TRADES),
         );
+
         if (trades === null) throw runNotFound();
         mapped.result.trades = trades.items.map(toBacktestTrade);
       }
+
       return mapped;
     },
 
     async listTrades(userId, runId, page, pageSize) {
       const result = await backtestRepository.listTradesPage(userId, runId, page, pageSize);
+
       if (result === null) throw runNotFound();
+
       return backtestTradesPageSchema.parse({
         items: result.items.map(toBacktestTrade),
         page,
@@ -682,10 +734,13 @@ export function createBacktestService({
 
     async cancelRun(userId, runId) {
       const requested = await backtestRepository.requestCancel(userId, runId);
+
       if (requested === null) throw runNotFound();
+
       if (isTerminal(requested.status)) return toBacktestRun(requested);
 
       const requestedAt = requested.cancelRequestedAt?.toISOString() ?? now().toISOString();
+
       await progressBus.publish({ type: 'cancel_requested', runId, userId, requestedAt });
       logger.info(
         { event: 'backtest.cancel_requested', runId, userId, requestedAt },

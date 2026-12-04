@@ -18,17 +18,21 @@ class BrowserSocket extends EventTarget {
     super();
     BrowserSocket.instances.push(this);
   }
+
   open() {
     this.readyState = 1;
     this.dispatchEvent(new Event('open'));
   }
+
   frame(data: unknown) {
     this.dispatchEvent(Object.assign(new Event('message'), { data }));
   }
+
   end(code: number) {
     this.readyState = 3;
     this.dispatchEvent(Object.assign(new Event('close'), { code }));
   }
+
   close(code = 1000) {
     this.end(code);
   }
@@ -78,10 +82,13 @@ function setup() {
     onSessionExpired,
     onConnectionLimit,
   });
+
   client.connect();
   const socket = BrowserSocket.instances[0];
+
   if (!socket) throw new Error('The socket double is absent.');
   socket.open();
+
   return { client, socket, onEvent, onReconnect, onSessionExpired, onConnectionLimit };
 }
 
@@ -102,9 +109,11 @@ describe('Backtest WebSocket client', () => {
       },
       { type: 'backtest_cancelled', run: { ...run, status: 'cancelled' } },
     ];
+
     socket.frame('invalid JSON');
     socket.frame(new Uint8Array([1]));
     socket.frame(JSON.stringify({ ...frames[0], progressPercent: 101 }));
+
     for (const frame of frames) socket.frame(JSON.stringify(frame));
     expect(onEvent.mock.calls.map((call) => call[0])).toEqual(frames);
     client.close();
@@ -112,6 +121,7 @@ describe('Backtest WebSocket client', () => {
 
   it.each([4401, 4429, 1000])('stops reconnecting after close code %i', (code) => {
     const { socket, client, onSessionExpired, onConnectionLimit } = setup();
+
     socket.end(code);
     expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(30_000);
@@ -125,11 +135,13 @@ describe('Backtest WebSocket client', () => {
     'refreshes active state only after reopening following close code %i',
     (code) => {
       const { socket, client, onReconnect } = setup();
+
       socket.end(code);
       expect(onReconnect).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1000);
       expect(BrowserSocket.instances).toHaveLength(2);
       const reopened = BrowserSocket.instances[1];
+
       if (!reopened) throw new Error('The reconnected socket is absent.');
       reopened.open();
       expect(onReconnect).toHaveBeenCalledTimes(1);
@@ -139,6 +151,7 @@ describe('Backtest WebSocket client', () => {
 
   it('cancels reconnect timers when the caller closes the client', () => {
     const { socket, client } = setup();
+
     socket.end(1006);
     client.close();
     expect(vi.getTimerCount()).toBe(0);

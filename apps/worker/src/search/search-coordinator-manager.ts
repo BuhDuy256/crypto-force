@@ -7,6 +7,7 @@ import type { SearchSessionCoordinator } from './search-session-coordinator';
 const SEARCH_COORDINATOR_TICK_MS = 1_000;
 const SEARCH_LEASE_RENEW_MS = 5_000;
 const SEARCH_LEASE_SCAN_LIMIT = 10;
+
 export interface SearchCoordinatorManager {
   tick(): Promise<void>;
   wake(sessionId: string): void;
@@ -34,10 +35,12 @@ export function createSearchCoordinatorManager(options: {
     owned.delete(id);
     options.coordinator.forget(id);
   };
+
   async function run(): Promise<void> {
     if (options.liveness.isFenced()) {
       for (const id of owned.keys()) forget(id);
       woken.clear();
+
       return;
     }
     await options.permits.releasePermitsOfDeadProcesses();
@@ -45,38 +48,46 @@ export function createSearchCoordinatorManager(options: {
       ...(await options.recovery.listCoordinatorCandidates(SEARCH_LEASE_SCAN_LIMIT)),
       ...woken,
     ]);
+
     woken.clear();
+
     for (const sessionId of candidates) {
       if (owned.has(sessionId)) continue;
+
       try {
         const result = await options.repository.acquireLease({
           sessionId,
           coordinatorId: options.liveness.processIncarnation,
         });
+
         if (result.kind === 'acquired')
           owned.set(sessionId, { epoch: result.coordinatorEpoch, renewedAt: now() });
       } catch {
         options.logger.error({ sessionId }, 'The Search lease request failed.');
       }
     }
+
     for (const [sessionId, lease] of owned) {
       try {
         if (options.liveness.isFenced()) {
           forget(sessionId);
           continue;
         }
+
         if (now() - lease.renewedAt >= SEARCH_LEASE_RENEW_MS) {
           const result = await options.repository.renewLease({
             sessionId,
             coordinatorId: options.liveness.processIncarnation,
             coordinatorEpoch: lease.epoch,
           });
+
           if (result === 'lost') {
             forget(sessionId);
             continue;
           }
           lease.renewedAt = now();
         }
+
         if (
           (await options.coordinator.step({ sessionId, coordinatorEpoch: lease.epoch })) === 'ended'
         )
@@ -86,6 +97,7 @@ export function createSearchCoordinatorManager(options: {
       }
     }
   }
+
   function scheduleWake(): void {
     if (stopped || active || wakeTimer || woken.size === 0) return;
     wakeTimer = setImmediate(() => {
@@ -95,14 +107,17 @@ export function createSearchCoordinatorManager(options: {
       });
     });
   }
+
   function tick(): Promise<void> {
     if (stopped) return Promise.resolve();
     active ??= run().finally(() => {
       active = undefined;
       scheduleWake();
     });
+
     return active;
   }
+
   return {
     tick,
     ownedSessions() {
@@ -126,12 +141,14 @@ export function createSearchCoordinatorManager(options: {
       stopped = true;
       clearInterval(timer);
       timer = undefined;
+
       if (wakeTimer) {
         clearImmediate(wakeTimer);
         wakeTimer = undefined;
       }
       await active;
       await options.coordinator.drainInputLoads();
+
       for (const id of owned.keys()) forget(id);
       woken.clear();
     },
@@ -143,6 +160,7 @@ export function createChangedPublisher(options: {
 }): (sessionId: string) => Promise<void> {
   return async (sessionId) => {
     const view = await options.repository.loadCoordinatorView(sessionId);
+
     if (!view) return;
     await options.bus.publish({
       kind: 'changed',

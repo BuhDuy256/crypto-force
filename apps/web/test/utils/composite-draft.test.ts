@@ -33,6 +33,7 @@ test('isolates composite drafts by owner and clears discarded drafts', () => {
     weights: [0, 0],
     savedAt: '10:42',
   };
+
   writeCompositeDraft(storage, 'a', draft);
   expect(readCompositeDraft(storage, 'a')).toEqual(draft);
   expect(readCompositeDraft(storage, 'b')).toBeNull();

@@ -33,6 +33,7 @@ async function expectEnqueuedJob(
   payload: BacktestJobPayload,
 ): Promise<void> {
   const { jobId } = await queue.enqueue(payload);
+
   expect(jobId).not.toBe('');
 }
 
@@ -148,11 +149,14 @@ describe('Backtest queue and progress bus adapters', () => {
       await worker.start();
       const jobs = await worker.fetch<BacktestJobPayload>('backtest.manual', { batchSize: 100 });
       const job = jobs.find((candidate) => candidate.data.runId === payload.runId);
+
       expect(job).toBeDefined();
+
       if (!job) throw new Error('pg-boss returned no job for the enqueued Backtest payload.');
 
       expect(await queue.hasActiveJob(payload.runId)).toBe(true);
       const completed = await worker.complete('backtest.manual', job.id);
+
       expect(completed.affected).toBe(1);
       expect(await queue.hasActiveJob(payload.runId)).toBe(false);
     } finally {
@@ -199,6 +203,7 @@ describe('Backtest queue and progress bus adapters', () => {
 
   it('rejects a subscription after close and tolerates a second close', async () => {
     const bus = createPgNotifyBacktestProgressBus({ connectionString, logger });
+
     await bus.close();
 
     await expect(bus.close()).resolves.toBeUndefined();

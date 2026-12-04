@@ -28,11 +28,14 @@ import {
 } from '../src/services/backtest-thread-runner';
 
 const envFile = new URL('../../../.env', import.meta.url);
+
 if (!process.env.DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
 const databaseUrl = process.env.DATABASE_URL;
+
 if (!databaseUrl) throw new Error('DATABASE_URL is absent.');
 const adminUrl = new URL(databaseUrl);
 const testUrl = new URL(databaseUrl);
+
 testUrl.pathname = `${adminUrl.pathname}_worker_test`;
 const databaseName = testUrl.pathname.slice(1);
 const pool = new pg.Pool({ connectionString: testUrl.toString() });
@@ -54,15 +57,19 @@ const definition: ExecutableStrategyDefinition = {
 
 beforeAll(async () => {
   const admin = new pg.Client({ connectionString: adminUrl.toString() });
+
   await admin.connect();
+
   try {
     const quoted = `"${databaseName.replaceAll('"', '""')}"`;
+
     await admin.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
     await admin.query(`CREATE DATABASE ${quoted}`);
   } finally {
     await admin.end();
   }
   const directory = new URL('../../api/drizzle/', import.meta.url);
+
   for (const file of (await readdir(directory)).filter((file) => file.endsWith('.sql')).sort()) {
     await pool.query<Record<string, unknown>>(await readFile(new URL(file, directory), 'utf8'));
   }
@@ -84,6 +91,7 @@ async function running(strategyId: string | null = null, userId = randomUUID()) 
     [userId, `${userId}@example.test`],
   );
   const id = randomUUID();
+
   await pool.query<Record<string, unknown>>(
     `INSERT INTO backtest_runs
     (id, user_id, run_number, origin, status, progress_percent, strategy_id, strategy_origin,
@@ -95,21 +103,25 @@ async function running(strategyId: string | null = null, userId = randomUUID()) 
      $4::jsonb, '1.0.0', 'BTCUSDT', '1h', '2026-01-01', '2026-01-02', 10000, 0.1, 5, $5, $5)`,
     [id, userId, strategyId, JSON.stringify(definition), now],
   );
+
   return { runId: id, userId, origin: 'manual' as const, enqueuedAt: now.toISOString() };
 }
 
 async function events() {
   bus = createWorkerProgressBus({ connectionString: testUrl.toString(), logger });
   const received: BacktestBusEvent[] = [];
+
   await bus.subscribe((event) => {
     received.push(event);
   });
+
   return received;
 }
 
 function candles(startTimeMs: number): EngineCandle[] {
   return Array.from({ length: 80 }, (_, index) => {
     const price = 100 + Math.sin(index / 4) * 8;
+
     return {
       openTime: startTimeMs + index * 3_600_000,
       open: price,
@@ -136,6 +148,7 @@ describe('Backtest worker', () => {
         },
       },
     });
+
     try {
       const localRepository = createWorkerBacktestRepository(localPool);
       const snapshot = await localRepository.loadRunningSnapshot(payload.runId, payload.userId);
@@ -144,6 +157,7 @@ describe('Backtest worker', () => {
         new Date('2026-02-04T00:00:00Z'),
         new Date('2026-02-04T00:00:00Z'),
       );
+
       for (const stored of [snapshot?.run, run, orphans[0]?.run]) {
         expect(stored?.from).toBe('2026-01-01');
         expect(stored?.to).toBe('2026-01-02');
@@ -156,6 +170,7 @@ describe('Backtest worker', () => {
   it('preserves a run whose heartbeat refreshes during an orphan check', async () => {
     await events();
     const payload = await running();
+
     await pool.query(
       'UPDATE backtest_runs SET started_at = $2, last_heartbeat_at = $2 WHERE id = $1',
       [payload.runId, new Date(now.getTime() - 120_000)],
@@ -167,9 +182,11 @@ describe('Backtest worker', () => {
       now: () => now,
       async hasActiveQueueJob() {
         await repository.updateProgressAndHeartbeat(payload.runId, 50, now);
+
         return true;
       },
     });
+
     expect(await sweeper.sweepOnce()).toBe(0);
     expect((await repository.loadRun(payload.runId))?.status).toBe('running');
   });
@@ -177,6 +194,7 @@ describe('Backtest worker', () => {
   it('rolls back trades and completion when writing series fails', async () => {
     const received = await events();
     const payload = await running();
+
     await pool.query(
       `INSERT INTO backtest_run_series
       (run_id, equity_curve_json, assumptions_json, support_level, resistance_level)
@@ -191,6 +209,7 @@ describe('Backtest worker', () => {
       candleSource: { fetchKlineBatch: ({ startTimeMs }) => Promise.resolve(candles(startTimeMs)) },
       threadRunner: startBacktestThread,
     });
+
     await handler(payload);
     expect(
       (
@@ -239,6 +258,7 @@ describe('Backtest worker', () => {
       threadRunner(params) {
         report = params.onProgress;
         started();
+
         return {
           result,
           requestCancel() {
@@ -248,6 +268,7 @@ describe('Backtest worker', () => {
       },
     });
     const executing = handler(payload);
+
     await ready;
     report(10);
     report(20);
@@ -320,6 +341,7 @@ describe('Backtest worker', () => {
     const stale = await running();
     const overlong = await running();
     const queued = await running();
+
     await pool.query(
       'UPDATE backtest_runs SET started_at = $2, last_heartbeat_at = NULL WHERE id = $1',
       [queued.runId, new Date(now.getTime() - 120_000)],
@@ -343,6 +365,7 @@ describe('Backtest worker', () => {
       now: () => now,
       hasActiveQueueJob: () => Promise.resolve(true),
     });
+
     expect(await sweeper.sweepOnce()).toBe(2);
     expect((await repository.loadRun(healthy.runId))?.status).toBe('running');
     expect((await repository.loadRun(queued.runId))?.status).toBe('running');
@@ -367,6 +390,7 @@ describe('Backtest worker', () => {
               FROM backtest_runs WHERE id = $1`,
               [payload.runId],
             );
+
             if (observed.rows[0]) publications.push(observed.rows[0]);
           }
           await bus.publish(event);
@@ -377,16 +401,19 @@ describe('Backtest worker', () => {
       candleSource: { fetchKlineBatch: ({ startTimeMs }) => Promise.resolve(candles(startTimeMs)) },
       threadRunner: startBacktestThread,
     });
+
     await handle(payload);
     const result = await pool.query<Record<string, unknown>>(
       'SELECT status, total_trades, progress_percent FROM backtest_runs WHERE id = $1',
       [payload.runId],
     );
+
     expect(result.rows[0]).toMatchObject({ status: 'completed', progress_percent: 100 });
     const trades = await pool.query<Record<string, unknown>>(
       'SELECT COUNT(*)::int AS count FROM backtest_trades WHERE run_id = $1',
       [payload.runId],
     );
+
     expect(trades.rows[0]?.count).toBeGreaterThan(0);
     expect(trades.rows[0]?.count).toBe(result.rows[0]?.total_trades);
     expect(publications).toEqual([
@@ -396,8 +423,10 @@ describe('Backtest worker', () => {
       'SELECT equity_curve_json, price_series_json FROM backtest_run_series WHERE run_id = $1',
       [payload.runId],
     );
+
     expect(series.rows).toHaveLength(1);
     const curve = series.rows[0]?.equity_curve_json;
+
     expect(Array.isArray(curve) && curve.length > 1).toBe(true);
     expect(series.rows[0]?.price_series_json).toEqual(
       expect.arrayContaining([expect.objectContaining({ timeSec: 1767225600, volume: 10 })]),
@@ -428,11 +457,13 @@ describe('Backtest worker', () => {
   it('executes the snapshot after the library definition changes and its row is deleted', async () => {
     await events();
     const userId = randomUUID();
+
     await pool.query<Record<string, unknown>>(
       'INSERT INTO "user" (id, name, email) VALUES ($1, $1, $2)',
       [userId, `${userId}@example.test`],
     );
     const strategyId = randomUUID();
+
     await pool.query<Record<string, unknown>>(
       `INSERT INTO strategies (id, user_id, name, kind, source, tags, current_version, revision)
       VALUES ($1, $2, 'Original', 'strategy', 'template', '[]', '1.0.0', 1)`,
@@ -459,14 +490,17 @@ describe('Backtest worker', () => {
           await pool.query<Record<string, unknown>>('DELETE FROM strategies WHERE id = $1', [
             strategyId,
           ]);
+
           return candles(startTimeMs);
         },
       },
       threadRunner(params) {
         executed = params.definition;
+
         return startBacktestThread(params);
       },
     });
+
     await handler(payload);
     expect(executed).toEqual({
       kind: 'ma_crossover',
@@ -482,6 +516,7 @@ describe('Backtest worker', () => {
       'SELECT status, strategy_id, rules_snapshot FROM backtest_runs WHERE id = $1',
       [payload.runId],
     );
+
     expect(result.rows[0]).toEqual({
       status: 'completed',
       strategy_id: null,
@@ -509,6 +544,7 @@ describe('Backtest worker', () => {
       candleSource: { fetchKlineBatch: ({ startTimeMs }) => Promise.resolve(candles(startTimeMs)) },
       threadRunner() {
         started();
+
         return {
           result: outcome,
           requestCancel() {
@@ -518,6 +554,7 @@ describe('Backtest worker', () => {
       },
     });
     const executing = handler(payload);
+
     await ready;
     await pool.query<Record<string, unknown>>(
       'UPDATE backtest_runs SET cancel_requested_at = $2 WHERE id = $1',
@@ -547,6 +584,7 @@ describe('Backtest worker', () => {
   it('fails orphaned runs and releases the manual-run lock', async () => {
     const received = await events();
     const payload = await running();
+
     await pool.query<Record<string, unknown>>(
       'UPDATE backtest_runs SET last_heartbeat_at = $2, started_at = $2 WHERE id = $1',
       [payload.runId, new Date(now.getTime() - 120_000)],
@@ -558,6 +596,7 @@ describe('Backtest worker', () => {
       now: () => now,
       hasActiveQueueJob: () => Promise.resolve(false),
     });
+
     expect(await sweeper.sweepOnce()).toBe(1);
     expect(
       (
@@ -573,6 +612,7 @@ describe('Backtest worker', () => {
       );
     });
     const next = await running(null, payload.userId);
+
     expect(await repository.loadRunningSnapshot(next.runId, next.userId)).not.toBeNull();
     expect(await repository.loadRunningSnapshot(next.runId, 'different-user')).toBeNull();
   });

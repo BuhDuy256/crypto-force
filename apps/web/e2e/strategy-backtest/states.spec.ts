@@ -17,6 +17,7 @@ function requestGate() {
   const promise = new Promise<void>((resolve) => {
     release = resolve;
   });
+
   return {
     promise,
     resolve() {
@@ -134,11 +135,16 @@ test('shows the library loading, empty, error, and retry states', async ({ page,
   await page.route('**/api/backtests/active', (route) => route.fulfill({ json: { run: null } }));
   let mode: 'gate' | 'empty' | 'error' | 'ok' = 'gate';
   const gate = requestGate();
+
   await page.route('**/api/strategies', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
+
     if (mode === 'gate') await gate.promise;
+
     if (mode === 'error') return route.fulfill(serverError);
+
     if (mode === 'ok') return route.fulfill({ json: { items: [strategyItem], totalCount: 1 } });
+
     return route.fulfill({ json: { items: [], totalCount: 0 } });
   });
 
@@ -152,6 +158,7 @@ test('shows the library loading, empty, error, and retry states', async ({ page,
   await page.reload();
   await expect(page.getByText('Could not load your library')).toBeVisible();
   const retry = page.getByRole('button', { name: 'Retry' });
+
   await expect(retry).toBeVisible();
   mode = 'ok';
   await retry.click();
@@ -169,11 +176,16 @@ test('shows the backtest runs loading, empty, error, and retry states', async ({
   await page.route('**/api/backtests/active', (route) => route.fulfill({ json: { run: null } }));
   let mode: 'gate' | 'empty' | 'error' | 'ok' = 'gate';
   const gate = requestGate();
+
   await page.route('**/api/backtests', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
+
     if (mode === 'gate') await gate.promise;
+
     if (mode === 'error') return route.fulfill(serverError);
+
     if (mode === 'ok') return route.fulfill({ json: { runs: [completedRun] } });
+
     return route.fulfill({ json: { runs: [] } });
   });
 
@@ -200,8 +212,10 @@ test('shows a preview error and retries the preview', async ({ page, context }) 
   );
   await page.route('**/api/backtests/active', (route) => route.fulfill({ json: { run: null } }));
   let mode: 'error' | 'ok' = 'error';
+
   await page.route('**/api/strategies/preview', (route) => {
     if (mode === 'error') return route.fulfill(serverError);
+
     return route.fulfill({ json: preview });
   });
 
@@ -251,6 +265,7 @@ test('Composite Builder retains prototype controls', async ({ page, context }) =
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
   await expect(page.getByRole('slider', { name: 'Weight for MA' })).toBeVisible();
   const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+
   await ma.focus();
   await ma.press('End');
   await expect(ma).toHaveValue('1');
@@ -282,6 +297,7 @@ test('Composite Builder retains prototype controls', async ({ page, context }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Open menu' }).click();
   const drawer = page.getByRole('dialog', { name: 'Menu' });
+
   await expect(drawer.getByRole('link', { name: 'Strategy Engine' })).toHaveAttribute(
     'aria-current',
     'page',

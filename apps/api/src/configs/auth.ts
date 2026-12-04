@@ -87,6 +87,7 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
       },
       sendResetPassword: ({ user, url }) => {
         sendInBackground(emails.sendPasswordReset(user.email, url), 'password-reset');
+
         return Promise.resolve();
       },
       onExistingUserSignUp: ({ user }) => {
@@ -94,6 +95,7 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
           emails.sendExistingAccount(user.email, user.emailVerified),
           'existing-account',
         );
+
         return Promise.resolve();
       },
     },
@@ -105,6 +107,7 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
       expiresIn: HOUR,
       sendVerificationEmail: ({ user, url }) => {
         sendInBackground(emails.sendVerification(user.email, url), 'verification');
+
         return Promise.resolve();
       },
     },
@@ -128,6 +131,7 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
           // The daily extension must not move the end of a session past its absolute limit.
           after: async (updated) => {
             const end = new Date(updated.createdAt.getTime() + SESSION_ABSOLUTE_LIMIT_MS);
+
             if (updated.expiresAt <= end) return;
             await db
               .update(sessionTable)
@@ -138,6 +142,7 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
         delete: {
           after: (deleted) => {
             onSessionRevoked?.(deleted.id);
+
             return Promise.resolve();
           },
         },
@@ -168,8 +173,10 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
         // (docs/UCs/authentication.md, SI-09, SS-05). Remove a session that has reached its end before the request.
         const { name } = ctx.context.authCookies.sessionToken;
         const token = await ctx.getSignedCookie(name, ctx.context.secret);
+
         if (token) {
           const current = await ctx.context.internalAdapter.findSession(token);
+
           if (current && current.session.expiresAt.getTime() <= Date.now()) {
             await ctx.context.internalAdapter.deleteSession(token);
           }
@@ -182,20 +189,24 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
             : ctx.path === '/reset-password'
               ? body?.newPassword
               : undefined;
+
         if (typeof password !== 'string') return;
         const length = codePointLength(password);
+
         if (length < PASSWORD_MIN_LENGTH) {
           throw new APIError('BAD_REQUEST', {
             code: 'PASSWORD_TOO_SHORT',
             message: `Use at least ${String(PASSWORD_MIN_LENGTH)} characters.`,
           });
         }
+
         if (length > PASSWORD_MAX_LENGTH) {
           throw new APIError('BAD_REQUEST', {
             code: 'PASSWORD_TOO_LONG',
             message: `Use ${String(PASSWORD_MAX_LENGTH)} characters or fewer.`,
           });
         }
+
         if (await isRejectedPassword(password, logger)) {
           throw new APIError('BAD_REQUEST', {
             code: 'PASSWORD_COMPROMISED',
@@ -205,14 +216,17 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
       }),
       after: createAuthMiddleware(async (ctx) => {
         const newSession = ctx.context.newSession;
+
         if (!newSession) return;
         const { name } = ctx.context.authCookies.sessionToken;
         const oldToken = await ctx.getSignedCookie(name, ctx.context.secret);
+
         if (!oldToken || oldToken === newSession.session.token) return;
 
         // Signing in again must revoke the session that the request still carries (ASVS 7.2.4).
         if (ctx.path === '/sign-in/email') {
           await ctx.context.internalAdapter.deleteSession(oldToken);
+
           return;
         }
 
@@ -220,12 +234,15 @@ export function createAuth({ env, db, emails, logger, onSessionRevoked }: AuthDe
         // (docs/UCs/authentication.md, SS-06). The Auth screen names both emails.
         if (ctx.path === '/verify-email') {
           const current = await ctx.context.internalAdapter.findSession(oldToken);
+
           if (!current || current.session.expiresAt <= new Date()) return;
+
           if (current.user.id === newSession.user.id) return;
           await ctx.context.internalAdapter.deleteSession(newSession.session.token);
           await setSessionCookie(ctx, current);
           const callback = typeof ctx.query?.callbackURL === 'string' ? ctx.query.callbackURL : '/';
           const target = new URL(callback, env.BETTER_AUTH_URL);
+
           target.searchParams.set('verified', newSession.user.email);
           throw ctx.redirect(`${target.pathname}${target.search}`);
         }

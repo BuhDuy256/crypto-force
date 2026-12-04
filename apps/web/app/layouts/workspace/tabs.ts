@@ -9,5 +9,6 @@ export function isTabActive(to: string, pathname: string): boolean {
   if (to === '/strategy') {
     return pathname === '/strategy' || pathname === '/library' || pathname === '/composite';
   }
+
   return pathname === to;
 }

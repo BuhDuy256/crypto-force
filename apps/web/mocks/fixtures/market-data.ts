@@ -19,6 +19,7 @@ export function candleFixture(pair: MarketPair, timeframe: MarketTimeframe) {
   const base = prices[pair];
   const step = base / 1000;
   const start = 1_799_971_200_000;
+
   // Closes are base + step * (1..24).
   return candleHistorySchema.parse({
     pair,

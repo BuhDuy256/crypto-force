@@ -19,6 +19,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
   return {
     async acquirePermit({ attemptToken, processIncarnation, hostId }) {
       const client = await pool.connect();
+
       try {
         await client.query('BEGIN');
         const result = await (async () => {
@@ -30,16 +31,19 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
               [attemptToken],
             )
           ).rows[0];
+
           if (!context) return { kind: 'fenced' } as const;
           const user = await client.query('SELECT id FROM "user" WHERE id = $1 FOR KEY SHARE', [
             context.user_id,
           ]);
+
           if (!user.rowCount) return { kind: 'fenced' } as const;
           const capacity = (
             await client.query<{ limit_count: number }>(
               'SELECT limit_count FROM search_capacity WHERE id = true FOR UPDATE',
             )
           ).rows[0];
+
           if (!capacity) throw new Error('The Search capacity row is missing.');
           await client.query(
             'INSERT INTO search_account_schedule (user_id) VALUES ($1) ON CONFLICT DO NOTHING',
@@ -51,6 +55,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
               [context.user_id],
             )
           ).rows[0];
+
           if (!schedule) throw new Error('The Search account schedule is missing.');
           const session = (
             await client.query<{ status: string; coordinator_epoch: string }>(
@@ -58,6 +63,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
               [context.session_id],
             )
           ).rows[0];
+
           await client.query('SELECT id FROM search_candidates WHERE id = $1 FOR UPDATE', [
             context.candidate_id,
           ]);
@@ -67,6 +73,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
               [attemptToken],
             )
           ).rows[0];
+
           if (
             !session ||
             !attempt ||
@@ -81,6 +88,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
               [attemptToken],
             )
           ).rows[0];
+
           if (existing)
             return existing.state === 'held' && existing.process_incarnation === processIncarnation
               ? ({ kind: 'granted', permitId: existing.id } as const)
@@ -91,6 +99,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
              AND heartbeat_at >= statement_timestamp() - interval '30 seconds' FOR SHARE`,
             [processIncarnation, hostId],
           );
+
           if (!process.rowCount) return { kind: 'fenced' } as const;
           const owner = createHash('sha256').update(context.user_id).digest('hex');
           const counts = (
@@ -111,6 +120,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
              LIMIT 1`,
             [context.user_id],
           );
+
           if (
             Number(counts?.total) >= capacity.limit_count ||
             Number(counts?.account) >= schedule.limit_count ||
@@ -124,6 +134,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
               "UPDATE search_sessions SET activity = 'waiting_for_capacity', event_revision = event_revision + 1 WHERE id = $1 AND activity IS NULL",
               [context.session_id],
             );
+
             return { kind: 'wait' } as const;
           }
           const permit = (
@@ -142,14 +153,18 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
               ],
             )
           ).rows[0];
+
           if (!permit) throw new Error('The Search permit was not inserted.');
           await client.query(
             'UPDATE search_account_schedule SET last_granted_at = statement_timestamp(), ready_since = NULL WHERE user_id = $1',
             [context.user_id],
           );
+
           return { kind: 'granted', permitId: permit.id } as const;
         })();
+
         await client.query('COMMIT');
+
         return result;
       } catch (error) {
         await client.query('ROLLBACK');
@@ -164,11 +179,13 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
          WHERE attempt_token = $1 AND process_incarnation = $2 AND state IN ('held', 'quarantined')`,
         [attemptToken, processIncarnation, proof],
       );
+
       if (updated.rowCount) return 'released';
       const existing = await pool.query(
         'SELECT id FROM search_permits WHERE attempt_token = $1 AND process_incarnation = $2',
         [attemptToken, processIncarnation],
       );
+
       return existing.rowCount ? 'already_released' : 'not_found';
     },
     async releasePermitsOfDeadProcesses() {
@@ -180,6 +197,7 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
          ) UPDATE search_permits SET state = 'released', released_at = statement_timestamp(), release_proof = 'process_dead'
            WHERE state IN ('held', 'quarantined') AND process_incarnation IN (SELECT process_incarnation FROM dead)`,
       );
+
       return result.rowCount ?? 0;
     },
   };

@@ -31,7 +31,9 @@ const smallSpace = () => ({
 });
 const maGrid = (input: ReturnType<typeof smallSpace>) => {
   const block = input.blocks[0];
+
   if (!block) throw new Error('The MA test grid is missing.');
+
   return block;
 };
 
@@ -47,7 +49,9 @@ describe('Search contracts', () => {
       takeProfitPercent: null,
     };
     const candidate = { sequence: 1, identity: 'candidate-one', definition };
+
     expect(searchCandidateSchema.safeParse(candidate).success).toBe(true);
+
     for (const patch of [
       { sequence: 0 },
       { sequence: 1.5 },
@@ -61,6 +65,7 @@ describe('Search contracts', () => {
   it('accepts both seed boundaries and rejects values outside the unsigned integer range', () => {
     expect(searchSeedSchema.safeParse(0).success).toBe(true);
     expect(searchSeedSchema.safeParse(4294967295).success).toBe(true);
+
     for (const value of [-1, 4294967296, 1.5, NaN, Infinity])
       expect(searchSeedSchema.safeParse(value).success).toBe(false);
   });
@@ -70,15 +75,18 @@ describe('Search contracts', () => {
   it('rejects invalid scalar values, empty grids, duplicate blocks, and grids with no valid tuple', () => {
     for (const fastPeriod of [[0], [], [30], [1.5], [Infinity]]) {
       const input = smallSpace();
+
       maGrid(input).parameters.fastPeriod = fastPeriod;
       expect(searchSpaceSchema.safeParse(input).success).toBe(false);
     }
     const duplicate = smallSpace();
+
     duplicate.blocks.push(maGrid(duplicate));
     expect(searchSpaceSchema.safeParse(duplicate).success).toBe(false);
   });
   it('normalizes duplicate grid values and rejects more than twenty distinct values', () => {
     const input = smallSpace();
+
     maGrid(input).parameters.fastPeriod = [10, 10];
     expect(searchSpaceSchema.parse(input).blocks[0]?.parameters).toMatchObject({
       fastPeriod: [10],
@@ -88,6 +96,7 @@ describe('Search contracts', () => {
   });
   it('requires domain groups and at least one enabled integer stop condition', () => {
     const base = createDefaultSearchConfiguration(0);
+
     expect(searchConfigurationSchema.safeParse({ ...base, method: 'genetic' }).success).toBe(false);
     expect(
       searchConfigurationSchema.safeParse({ ...base, method: 'domain_guided', space: smallSpace() })
@@ -112,11 +121,13 @@ describe('Search contracts', () => {
         topK: 100,
       }).success,
     ).toBe(true);
+
     for (const patch of [{ topK: 0 }, { topK: 101 }, { seed: -1 }])
       expect(searchConfigurationSchema.safeParse({ ...base, ...patch }).success).toBe(false);
   });
   it('creates independent defaults from the approved grids and limits', () => {
     const first = createDefaultSearchConfiguration(0);
+
     expect(searchConfigurationSchema.parse(first)).toMatchObject({
       method: 'random',
       seed: 0,
@@ -138,6 +149,7 @@ describe('Search contract boundaries', () => {
   it('rejects unknown fields at every input level', () => {
     const base = createDefaultSearchConfiguration(0);
     const block = maGrid(smallSpace());
+
     for (const input of [
       { ...base, extra: true },
       { ...base, stopConditions: { ...base.stopConditions, extra: true } },
@@ -173,13 +185,16 @@ describe('Search contract boundaries', () => {
 
   it('normalizes numeric and enum axes without changing the display block order', () => {
     const base = createDefaultSearchConfiguration(0);
+
     base.space.voteMethods = ['weighted', 'majority', 'weighted'];
     const block = base.space.blocks[0];
+
     if (!block || block.kind !== 'ma_crossover') throw new Error('The MA test grid is missing.');
     block.parameters.fastPeriod = [20, 10, 20];
     block.parameters.maType = ['ema', 'sma', 'ema'];
     block.parameters.signalMode = ['crossover', 'trend'];
     const parsed = searchConfigurationSchema.parse(base);
+
     expect(searchConfigurationSchema.parse(parsed).space.voteMethods).toEqual([
       'majority',
       'weighted',
@@ -200,6 +215,7 @@ describe('Search contract boundaries', () => {
       'support_resistance',
     ]);
     const manyDuplicates = smallSpace();
+
     maGrid(manyDuplicates).parameters.fastPeriod = Array.from({ length: 30 }, () => 10);
     expect(searchSpaceSchema.parse(manyDuplicates).blocks[0]?.parameters).toMatchObject({
       fastPeriod: [10],
@@ -213,6 +229,7 @@ describe('Search contract boundaries', () => {
       kind: 'rsi',
       parameters: { period: [2, 500], oversold: [25, 80], overbought: [75] },
     };
+
     expect(
       searchSpaceSchema.safeParse({ blocks: [validRsi], voteMethods: ['majority'], risk }).success,
     ).toBe(true);
@@ -243,6 +260,7 @@ describe('Search contract boundaries', () => {
       },
       { kind: 'macd', parameters: {} },
     ];
+
     for (const block of invalidBlocks)
       expect(searchSpaceSchema.safeParse({ ...base.space, blocks: [block] }).success).toBe(false);
     expect(searchSpaceSchema.safeParse({ ...base.space, blocks: [] }).success).toBe(false);
@@ -254,6 +272,7 @@ describe('Search contract boundaries', () => {
 
   it('validates risk boundaries and requires every configuration field', () => {
     const base = createDefaultSearchConfiguration(0);
+
     for (const risk of [
       { allowShort: true, stopLossPercent: 0, takeProfitPercent: null },
       { allowShort: true, stopLossPercent: 100, takeProfitPercent: null },
@@ -268,6 +287,7 @@ describe('Search contract boundaries', () => {
         risk: { allowShort: false, stopLossPercent: 99.9, takeProfitPercent: 150 },
       }).success,
     ).toBe(true);
+
     for (const field of ['method', 'seed', 'space', 'stopConditions', 'topK']) {
       expect(searchConfigurationSchema.safeParse({ ...base, [field]: undefined }).success).toBe(
         false,
@@ -278,6 +298,7 @@ describe('Search contract boundaries', () => {
 
   it('checks stop boundaries and each domain group', () => {
     const base = createDefaultSearchConfiguration(4294967295);
+
     for (const stopConditions of [
       { candidates: 9, timeMinutes: null, stagnantRounds: null },
       { candidates: 10001, timeMinutes: null, stagnantRounds: null },
@@ -289,6 +310,7 @@ describe('Search contract boundaries', () => {
       { candidates: null, timeMinutes: null, stagnantRounds: 1.5 },
     ])
       expect(searchConfigurationSchema.safeParse({ ...base, stopConditions }).success).toBe(false);
+
     for (const stopConditions of [
       { candidates: 10000, timeMinutes: null, stagnantRounds: null },
       { candidates: null, timeMinutes: 1, stagnantRounds: null },
@@ -297,8 +319,10 @@ describe('Search contract boundaries', () => {
       expect(
         searchConfigurationSchema.safeParse({ ...base, stopConditions, topK: 1 }).success,
       ).toBe(true);
+
     for (const excluded of ['ma_crossover', 'rsi']) {
       const blocks = base.space.blocks.filter((block) => block.kind !== excluded);
+
       expect(
         searchConfigurationSchema.safeParse({
           ...base,
@@ -307,11 +331,13 @@ describe('Search contract boundaries', () => {
         }).success,
       ).toBe(false);
     }
+
     for (const structure of ['bollinger_bands', 'support_resistance']) {
       const blocks = base.space.blocks.filter(
         (block) =>
           block.kind === 'ma_crossover' || block.kind === 'rsi' || block.kind === structure,
       );
+
       expect(
         searchConfigurationSchema.safeParse({
           ...base,
@@ -324,6 +350,7 @@ describe('Search contract boundaries', () => {
 
   it('copies all approved defaults and detaches nested arrays and risk settings', () => {
     const first = createDefaultSearchConfiguration(0);
+
     expect(searchConfigurationSchema.parse(first).space).toEqual({
       blocks: [
         {
@@ -361,6 +388,7 @@ describe('Search contract boundaries', () => {
     });
     const second = createDefaultSearchConfiguration(0);
     const block = first.space.blocks[0];
+
     if (!block || block.kind !== 'ma_crossover') throw new Error('The MA test grid is missing.');
     block.parameters.fastPeriod.push(1);
     first.space.risk.allowShort = false;

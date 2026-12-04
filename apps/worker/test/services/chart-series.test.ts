@@ -35,6 +35,7 @@ describe('downsampleSeries', () => {
     const strictlyIncreasing = result.every(
       (point, index) => index === 0 || point.timeSec > (result[index - 1]?.timeSec ?? -1),
     );
+
     expect(strictlyIncreasing).toBe(true);
   });
 });

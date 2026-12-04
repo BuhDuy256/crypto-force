@@ -36,16 +36,20 @@ export function createPgNotifyBacktestProgressBus({
     if (notification.channel !== BACKTEST_EVENTS_CHANNEL || !notification.payload) return;
 
     let value: unknown;
+
     try {
       value = JSON.parse(notification.payload);
     } catch (error) {
       logger.warn({ err: error }, 'Ignored malformed backtest event payload');
+
       return;
     }
 
     const parsed = backtestBusEventSchema.safeParse(value);
+
     if (!parsed.success) {
       logger.warn({ issues: parsed.error.issues }, 'Ignored invalid backtest event payload');
+
       return;
     }
 
@@ -71,16 +75,20 @@ export function createPgNotifyBacktestProgressBus({
 
   async function openListener(): Promise<void> {
     if (closed) return;
+
     if (listener) {
       if (connecting) await connecting;
+
       return;
     }
 
     const client = new pg.Client({ connectionString });
+
     listener = client;
     client.on('notification', handleNotification);
     client.on('error', (error) => {
       logger.error({ err: error }, 'Backtest progress bus connection error');
+
       if (listener === client) listener = undefined;
       scheduleReconnect();
     });
@@ -112,6 +120,7 @@ export function createPgNotifyBacktestProgressBus({
       const parsed = backtestBusEventSchema.parse(event);
       const payload = JSON.stringify(parsed);
       const bytes = Buffer.byteLength(payload, 'utf8');
+
       if (bytes > MAX_NOTIFY_PAYLOAD_BYTES) {
         throw new Error(`Backtest event payload has ${bytes} bytes; NOTIFY accepts at most 7,500.`);
       }
@@ -120,14 +129,17 @@ export function createPgNotifyBacktestProgressBus({
     async subscribe(onEvent) {
       if (closed) throw new Error('Backtest progress bus is closed.');
       subscribers.add(onEvent);
+
       try {
         await openListener();
       } catch (error) {
         subscribers.delete(onEvent);
         throw error;
       }
+
       return () => {
         subscribers.delete(onEvent);
+
         return Promise.resolve();
       };
     },
@@ -135,13 +147,17 @@ export function createPgNotifyBacktestProgressBus({
       closing ??= (async () => {
         closed = true;
         subscribers.clear();
+
         if (reconnectTimer) {
           clearTimeout(reconnectTimer);
           reconnectTimer = undefined;
         }
+
         if (connecting) await connecting.catch(() => undefined);
         const client = listener;
+
         listener = undefined;
+
         if (client) await client.end().catch(() => undefined);
         await publisher.end();
       })();

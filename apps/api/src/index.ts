@@ -1,3 +1,16 @@
+import { createSearchService } from './services/search.service';
+import { createSearchRateLimitService } from './services/search-rate-limit.service';
+import { createSearchCursorCodec } from './services/search-cursor';
+import { createSearchActionService, searchLibraryInput } from './services/search-action.service';
+import { createSearchCandleStreamService } from './services/search-candle-stream.service';
+import { createSearchConnectionRegistry } from './services/search-connection-registry';
+import { createSearchReadRepository } from './repositories/search-read.repository';
+import { createSearchWriteRepository } from './repositories/search-write.repository';
+import { createSearchActionRepository, createSearchCandleRepository } from './repositories/search-action.repository';
+import { loadSearchEngineArtifactFile, defaultSearchEngineArtifactPath } from './providers/search/search-engine-artifact';
+import { createPgNotifySearchBus } from './providers/search/pg-notify-search-bus';
+import { attachSearchWs, type SearchWsGateway } from './api/ws/search.ws';
+import { searchEngineArtifacts } from './database/schema/search';
 import { lookup } from 'node:dns/promises';
 import { createApp } from './app';
 import { attachBacktestWs } from './api/ws/backtest.ws';
@@ -84,7 +97,9 @@ const safeUrlFetcher = createSafeUrlFetcher({
   async lookup(hostname) {
     const addresses = await lookup(hostname, { all: true });
     const [first] = addresses;
+
     if (first === undefined) throw new Error(`DNS returned no address for ${hostname}`);
+
     return first;
   },
   timeoutMs: PREVIEW_TIMEOUT_MS,
@@ -123,6 +138,19 @@ const backtestService = createBacktestService({
   now: () => new Date(),
 });
 
+const searchArtifact = await loadSearchEngineArtifactFile(defaultSearchEngineArtifactPath());
+await db.insert(searchEngineArtifacts).values({digest:searchArtifact.digest,bytes:searchArtifact.bytes,byteSize:searchArtifact.bytes.length,abiVersion:1,engineVersion:searchArtifact.engineVersion}).onConflictDoNothing();
+let searchWsGateway: SearchWsGateway | undefined;
+const searchBus=createPgNotifySearchBus({connectionString:env.DATABASE_URL,logger,onRestored:()=>searchWsGateway?.resync()});
+const searchCursor=createSearchCursorCodec(env.BETTER_AUTH_SECRET);
+const searchRead=createSearchReadRepository(db);
+const searchActionsRepository=createSearchActionRepository({db,strategies:strategyRepository,makeLibraryInput:searchLibraryInput,encodeCursor:searchCursor.encode});
+const searchRegistry=createSearchConnectionRegistry();
+const searchService=createSearchService({write:createSearchWriteRepository(db),read:searchRead,engine:{digest:searchArtifact.digest,nodeMajor:Number(process.versions.node.split('.')[0]),describeArtifact:searchArtifact.module.describeArtifact,openSearchStream:searchArtifact.module.openSearchStream},cursor:searchCursor,terminalNotification:searchActionsRepository.terminalNotification,publishChanged:async sessionId=>{
+ const row=await db.query.searchSessions.findFirst({where:(sessions,{eq})=>eq(sessions.id,sessionId)});
+ if(row)await searchBus.publish({kind:'changed',userId:row.userId,sessionId,eventRevision:String(row.eventRevision),commandRevision:String(row.commandRevision),eventId:null});
+}});
+
 const app = createApp({
   logger,
   auth,
@@ -130,6 +158,7 @@ const app = createApp({
   marketDataProvider,
   strategyService,
   backtestService,
+  searchService,searchRateLimit:createSearchRateLimitService({repository:createRateLimitRepository(db)}),searchActions:createSearchActionService({repository:searchActionsRepository,cursor:searchCursor}),searchCandles:createSearchCandleStreamService({repository:createSearchCandleRepository(db),registry:searchRegistry}),searchOrigin:env.BETTER_AUTH_URL,
 });
 
 const server = app.listen(env.API_PORT, () => {
@@ -157,7 +186,10 @@ const backtestWsGateway = attachBacktestWs({
   logger,
   now: Date.now,
 });
+
+searchWsGateway=attachSearchWs({server,auth,wsSessionService,searchService,bus:searchBus,registry:searchRegistry,allowedOrigin:env.BETTER_AUTH_URL,requireTls:env.NODE_ENV==='production',maxConnectionsPerUser:env.WS_SEARCH_MAX_CONNECTIONS_PER_USER,logger,now:Date.now});
 revokeRef.current = (sessionId) => {
+  searchWsGateway?.revokeSession(sessionId);
   wsGateway.revokeSession(sessionId);
   backtestWsGateway.revokeSession(sessionId);
 };
@@ -179,10 +211,13 @@ function shutdown(signal: NodeJS.Signals) {
     await backtestWsGateway.close().catch((wsError: unknown) => {
       logger.error({ err: wsError }, 'Failed to close Backtest WebSocket gateway');
     });
+    await searchWsGateway?.close();
+    await searchBus.close();
     await streamHub.close().catch((hubError: unknown) => {
       logger.error({ err: hubError }, 'Failed to close stream hub');
     });
     const serverError = await closeServer();
+
     await jobQueue.stop().catch((queueError: unknown) => {
       logger.error({ err: queueError }, 'Failed to close backtest job queue');
     });
@@ -192,6 +227,7 @@ function shutdown(signal: NodeJS.Signals) {
     await pool.end().catch((poolError: unknown) => {
       logger.error({ err: poolError }, 'Failed to close database pool');
     });
+
     if (serverError) logger.error({ err: serverError }, 'Failed to close HTTP server');
     process.exit(serverError ? 1 : 0);
   })();

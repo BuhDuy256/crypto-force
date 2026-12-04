@@ -23,6 +23,7 @@ const candles: EngineCandle[] = Array.from(
   (_, i) => {
     const close = 100 + 10 * Math.sin(i / 5);
     const open = 100 + 10 * Math.sin((i - 1) / 5);
+
     return {
       openTime: 1767225600000 + i * 3_600_000,
       open,
@@ -54,17 +55,21 @@ const config = {
   maxCandles: 500000,
   maxMissingRatio: 0.05,
 };
+
 function manualTimers() {
   const pending: Array<() => void> = [];
   const timers: SearchThreadTimers = {
     set: (_ms, callback) => {
       pending.push(callback);
+
       return () => {
         const i = pending.indexOf(callback);
+
         if (i >= 0) pending.splice(i, 1);
       };
     },
   };
+
   return {
     timers,
     fire: () => {
@@ -74,6 +79,7 @@ function manualTimers() {
     },
   };
 }
+
 const task = (timeoutMs = 600_000) => ({
   artifactPath,
   definition,
@@ -82,6 +88,7 @@ const task = (timeoutMs = 600_000) => ({
   timeoutMs,
 });
 let pool: SearchThreadPool | undefined;
+
 afterEach(async () => {
   await pool?.close();
   pool = undefined;
@@ -108,6 +115,7 @@ it('packs six numbers for each candle in a shared buffer', () => {
 it('gives the artifact result with an idle-thread proof', async () => {
   pool = createSearchThreadPool({ size: 1 });
   const artifact = (await import(pathToFileURL(artifactPath).href)) as SearchEngineArtifactModule;
+
   await pool.run(task()).result.then((result) => {
     expect(
       artifact.evaluateSearchCandidate({ definition, config, candles: packSearchCandles(candles) }),
@@ -120,18 +128,22 @@ it('queues a second task until the only thread is idle', async () => {
   pool = createSearchThreadPool({ size: 1 });
   const first = pool.run(task());
   const second = pool.run(task());
+
   expect(pool.busyCount()).toBe(1);
   const results = await Promise.all([first.result, second.result]);
+
   expect(results.map((r) => r.stopProof)).toEqual(['thread_idle', 'thread_idle']);
 }, 60_000);
 it('terminates a stuck thread after the timeout and the force window', async () => {
   const clock = manualTimers();
+
   pool = createSearchThreadPool({
     size: 1,
     workerEntryUrl: fixture('stuck-search-thread.mjs'),
     timers: clock.timers,
   });
   const run = pool.run(task());
+
   clock.fire();
   clock.fire();
   await run.result.then((result) => {
@@ -168,14 +180,18 @@ it('does not resolve an error before termination proof', async () => {
     this: Worker,
   ) {
     const code = await original.call(this);
+
     stopped();
     await gate;
+
     return code;
   });
+
   try {
     pool = createSearchThreadPool({ size: 1, workerEntryUrl: fixture('error-search-thread.mjs') });
     let settled = false;
     const done = pool.run(task()).result;
+
     void done.then(() => {
       settled = true;
     });
@@ -194,6 +210,7 @@ it('does not resolve an error before termination proof', async () => {
 it('stops all busy threads before stopAll resolves', async () => {
   pool = createSearchThreadPool({ size: 2, workerEntryUrl: fixture('stuck-search-thread.mjs') });
   const runs = [pool.run(task()), pool.run(task())];
+
   await pool.stopAll();
   expect(pool.busyCount()).toBe(0);
   expect(await Promise.all(runs.map((r) => r.result))).toEqual([
@@ -219,10 +236,13 @@ it('keeps a timeout result pending until termination resolves', async () => {
     this: Worker,
   ) {
     const code = await original.call(this);
+
     stopped();
     await gate;
+
     return code;
   });
+
   try {
     pool = createSearchThreadPool({
       size: 1,
@@ -231,6 +251,7 @@ it('keeps a timeout result pending until termination resolves', async () => {
     });
     let settled = false;
     const run = pool.run(task());
+
     void run.result.then(() => {
       settled = true;
     });
@@ -268,10 +289,13 @@ it('keeps stopAll pending until busy termination resolves and cancels queued wor
     this: Worker,
   ) {
     const code = await original.call(this);
+
     stopped();
     await gate;
+
     return code;
   });
+
   try {
     pool = createSearchThreadPool({ size: 1, workerEntryUrl: fixture('stuck-search-thread.mjs') });
     const busy = pool.run(task());
@@ -280,6 +304,7 @@ it('keeps stopAll pending until busy termination resolves and cancels queued wor
     const stop = pool.stopAll().then(() => {
       settled = true;
     });
+
     await proof;
     await Promise.resolve();
     expect(settled).toBe(false);
@@ -321,15 +346,20 @@ it('cancels a busy run when stopAll joins an error teardown', async () => {
     this: Worker,
   ) {
     const code = await original.call(this);
+
     stopped();
     await gate;
+
     return code;
   });
+
   try {
     pool = createSearchThreadPool({ size: 1, workerEntryUrl: fixture('error-search-thread.mjs') });
     const run = pool.run(task());
+
     await proof;
     const stop = pool.stopAll();
+
     await Promise.resolve();
     allow();
     await stop;

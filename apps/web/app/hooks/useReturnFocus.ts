@@ -7,7 +7,9 @@ export function useReturnFocus(isOpen: boolean, triggerRef: RefObject<HTMLElemen
   useEffect(() => {
     if (wasOpenRef.current && !isOpen) {
       const target = triggerRef.current;
+
       triggerRef.current = null;
+
       if (target !== null && target.isConnected) {
         target.focus();
       }

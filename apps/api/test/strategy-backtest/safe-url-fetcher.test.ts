@@ -99,6 +99,7 @@ describe('safe URL fetcher', () => {
         return Promise.resolve(response({ body: textBody('metadata') }));
       }
       refused = redirect('http://169.254.169.254/latest/meta-data/');
+
       return Promise.resolve(refused);
     });
     const fetcher = createFetcher(fetch);
@@ -136,6 +137,7 @@ describe('safe URL fetcher', () => {
     const requests: SafeUrlRequest[] = [];
     const fetch = vi.fn<SafeUrlFetch>((request) => {
       requests.push(request);
+
       return Promise.resolve(
         request.url.pathname === '/article'
           ? redirect('/article/final')

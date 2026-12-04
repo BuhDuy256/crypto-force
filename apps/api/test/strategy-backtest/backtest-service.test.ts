@@ -167,6 +167,7 @@ function createStrategyRepositoryStub(
   overrides: Partial<StrategyRepository> = {},
 ): StrategyRepository {
   const notUsed = () => Promise.reject(new Error('Not expected in this test.'));
+
   return {
     listByUser: notUsed,
     findByIdForUser: notUsed,
@@ -186,6 +187,7 @@ function createBacktestRepositoryStub(
   overrides: Partial<BacktestRepository> = {},
 ): BacktestRepository {
   const notUsed = () => Promise.reject(new Error('Not expected in this test.'));
+
   return {
     createRunningRun: notUsed,
     findActiveByUser: notUsed,
@@ -203,21 +205,26 @@ function createBacktestRepositoryStub(
 function createProgressBusStub(onDeliver?: (event: BacktestBusEvent) => void) {
   const listeners = new Set<(event: BacktestBusEvent) => void>();
   const published: BacktestBusEvent[] = [];
+
   return {
     published,
     emit(event: BacktestBusEvent) {
       onDeliver?.(event);
+
       for (const listener of listeners) listener(event);
     },
     bus: {
       publish(event: BacktestBusEvent) {
         published.push(event);
+
         return Promise.resolve();
       },
       subscribe(onEvent: (event: BacktestBusEvent) => void) {
         listeners.add(onEvent);
+
         return Promise.resolve(() => {
           listeners.delete(onEvent);
+
           return Promise.resolve();
         });
       },
@@ -288,17 +295,20 @@ describe('Backtest service', () => {
       rateLimitService: {
         assertWithinLimit: () => {
           rateLimitCalls += 1;
+
           return Promise.resolve();
         },
       },
       backtestRepository: createBacktestRepositoryStub({
         createRunningRun: () => {
           repositoryCalls += 1;
+
           return Promise.reject(new Error('The repository must not be called.'));
         },
       }),
       jobQueue: createJobQueueStub(() => {
         enqueueCalls += 1;
+
         return Promise.resolve({ jobId: 'job-1' });
       }),
     });
@@ -341,17 +351,20 @@ describe('Backtest service', () => {
           fromDate: input.fromDate,
           toDate: input.toDate,
         });
+
         return Promise.resolve(activeRun);
       },
       markEnqueueFailed: (runId, failureCode) => {
         failures.push({ runId, failureCode });
         activeRun = null;
+
         return Promise.resolve();
       },
     });
     const jobQueue = createJobQueueStub((payload) => {
       if (queueDown) return Promise.reject(new Error('The job queue is down.'));
       enqueued = payload;
+
       return Promise.resolve({ jobId: 'job-2' });
     });
     const service = createService({ backtestRepository, jobQueue });
@@ -379,6 +392,7 @@ describe('Backtest service', () => {
       backtestRepository: createBacktestRepositoryStub({
         createRunningRun: (_userId, input) => {
           snapshot = input;
+
           return Promise.resolve(makeRunRow({ status: 'running' }));
         },
       }),
@@ -407,6 +421,7 @@ describe('Backtest service', () => {
       backtestRepository: createBacktestRepositoryStub({
         createRunningRun: (_userId, input) => {
           snapshot = input;
+
           return Promise.resolve(makeRunRow({ status: 'running' }));
         },
       }),
@@ -423,6 +438,7 @@ describe('Backtest service', () => {
       feePercent: baseInput.feePercent,
       slippageBps: baseInput.slippageBps,
     };
+
     await service.createRun('user-1', builtinInput);
 
     expect(snapshot).toMatchObject({
@@ -468,11 +484,13 @@ describe('Backtest service', () => {
       backtestRepository: createBacktestRepositoryStub({
         createRunningRun: () => {
           attempts += 1;
+
           if (attempts === 1) {
             return Promise.reject(
               new BacktestRepositoryError('BACKTEST_ALREADY_RUNNING', 'Already running.'),
             );
           }
+
           return Promise.resolve(makeRunRow({ status: 'running' }));
         },
       }),
@@ -521,6 +539,7 @@ describe('Backtest service', () => {
         findByIdForUser: () => Promise.resolve(delivered ? completed : running),
         clearCancelRequest: () => {
           cleared += 1;
+
           return Promise.resolve();
         },
       }),
@@ -529,6 +548,7 @@ describe('Backtest service', () => {
     });
 
     const pending = service.cancelRun('user-1', running.id);
+
     setTimeout(() => {
       progress.emit({
         type: 'completed',
@@ -539,6 +559,7 @@ describe('Backtest service', () => {
     }, 0);
 
     const result = await pending;
+
     expect(result.status).toBe('completed');
     expect(cleared).toBe(0);
     expect(progress.published).toMatchObject([{ type: 'cancel_requested', runId: running.id }]);
@@ -553,6 +574,7 @@ describe('Backtest service', () => {
         findByIdForUser: () => Promise.resolve(running),
         clearCancelRequest: () => {
           cleared += 1;
+
           return Promise.resolve();
         },
       }),

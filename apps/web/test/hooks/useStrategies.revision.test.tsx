@@ -61,7 +61,9 @@ beforeEach(() => {
     if (init?.method === 'PATCH') {
       if (typeof init.body !== 'string') throw new Error('The request body is not a string.');
       const body = JSON.parse(init.body) as { name?: string; expectedRevision?: number };
+
       submitted.push(body);
+
       if (body.expectedRevision !== serverItem.revision)
         return Promise.resolve(
           Response.json(
@@ -70,10 +72,12 @@ beforeEach(() => {
           ),
         );
       serverItem = { ...serverItem, name: body.name ?? serverItem.name, revision: 3 };
+
       return Promise.resolve(Response.json(serverItem));
     }
     const url =
       typeof _input === 'string' ? _input : _input instanceof URL ? _input.href : _input.url;
+
     return Promise.resolve(
       Response.json(
         url.includes('/strategy-1')
@@ -117,6 +121,7 @@ async function render(path: string) {
     ],
     { initialEntries: [path] },
   );
+
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
@@ -126,12 +131,15 @@ async function render(path: string) {
     await Promise.resolve();
   });
 }
+
 async function refresh() {
   serverItem = { ...original, name: 'New server name', revision: 2 };
   await publishServerItem();
 }
+
 async function publishServerItem() {
   vi.useFakeTimers();
+
   try {
     await act(async () => {
       client.setQueryData(listKey, { items: [serverItem], totalCount: 1 });
@@ -141,10 +149,12 @@ async function publishServerItem() {
     vi.useRealTimers();
   }
 }
+
 async function click(label: string) {
   const button = [...document.querySelectorAll('button')].find(
     (element) => element.textContent.trim() === label,
   );
+
   if (!button) throw new Error('The requested button is absent.');
   await act(async () => {
     button.click();

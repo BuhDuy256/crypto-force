@@ -20,6 +20,7 @@ export function createWsSessionService({
   return {
     findExpiredInMemory(active) {
       const current = now();
+
       return [
         ...new Set(active.filter((item) => item.expiresAt <= current).map((i) => i.sessionId)),
       ];
@@ -32,6 +33,7 @@ export function createWsSessionService({
       const validIds = new Set(
         rows.filter((row) => row.expiresAt.getTime() > current).map((row) => row.id),
       );
+
       return uniqueIds.filter((id) => !validIds.has(id));
     },
   };

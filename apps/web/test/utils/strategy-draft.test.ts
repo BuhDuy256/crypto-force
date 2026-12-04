@@ -22,6 +22,7 @@ import {
 
 function createMemoryStorage() {
   const map = new Map<string, string>();
+
   return {
     getItem: (key: string) => map.get(key) ?? null,
     setItem: (key: string, value: string) => {
@@ -70,6 +71,7 @@ describe('strategy draft and backtest date helpers', () => {
       saveName: 'MyStrategy',
       hasShort: true,
     };
+
     expect(isStrategyDraftDirty(base, { ...base, tags: ['RSI'] })).toBe(false);
     expect(isStrategyDraftDirty({ ...base, hasShort: false }, base)).toBe(true);
     expect(bumpPatchVersion('1.0.0')).toBe('1.0.1');

@@ -88,6 +88,7 @@ let queryClient: QueryClient;
 
 function SignUpStub() {
   const [params] = useSearchParams();
+
   return <NextNote next={params.get('next')} />;
 }
 
@@ -126,6 +127,7 @@ async function renderApp(initialEntries: string[]) {
 
 function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
   const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+
   descriptor?.set?.call(textarea, value);
   textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -135,17 +137,21 @@ beforeAll(async () => {
     'fetch',
     vi.fn<typeof fetch>((input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
       if (url.includes('/api/auth/get-session')) {
         return Promise.resolve(
           Response.json(signedIn ? { user: TEST_USER, session: { id: 'sess-1' } } : null),
         );
       }
+
       if (url.includes('/api/strategies/preview')) {
         return Promise.resolve(Response.json(PREVIEW_RESPONSE));
       }
+
       if (url.includes('/api/strategies')) {
         return Promise.resolve(Response.json({ items: [SAVED_ITEM], totalCount: 1 }));
       }
+
       return Promise.reject(new Error(`Unexpected request: ${url}`));
     }),
   );
@@ -174,6 +180,7 @@ describe('Landing idea handoff', () => {
     const router = await renderApp(['/']);
 
     const textarea = host.querySelector<HTMLTextAreaElement>('#idea');
+
     if (textarea === null) throw new Error('Expected #idea textarea to render.');
     await act(async () => {
       setTextareaValue(textarea, 'Buy when MA20 crosses above MA50 with 2% stop loss');
@@ -181,6 +188,7 @@ describe('Landing idea handoff', () => {
     });
 
     const cta = host.querySelector<HTMLAnchorElement>('a');
+
     expect(cta?.getAttribute('href')).toBe('/sign-up?next=%2Fstrategy');
     await act(async () => {
       cta?.click();
@@ -202,6 +210,7 @@ describe('Landing idea handoff', () => {
     await renderApp(['/']);
 
     const cta = host.querySelector<HTMLAnchorElement>('a');
+
     await act(async () => {
       cta?.click();
       await Promise.resolve();
@@ -229,6 +238,7 @@ describe('Landing idea handoff', () => {
     );
 
     const router = await renderApp(['/']);
+
     await vi.waitFor(() => {
       expect(host.querySelector('a')?.getAttribute('href')).toBe('/strategy');
     });
@@ -236,6 +246,7 @@ describe('Landing idea handoff', () => {
     const exampleBtn = Array.from(host.querySelectorAll('button')).find((btn) =>
       btn.textContent.includes('MA20 crosses above MA50'),
     );
+
     expect(exampleBtn).toBeDefined();
     await act(async () => {
       exampleBtn?.click();
@@ -249,6 +260,7 @@ describe('Landing idea handoff', () => {
 
     expect(router.state.location.pathname).toBe('/strategy');
     const promptTextarea = host.querySelector<HTMLTextAreaElement>('#strategy-prompt');
+
     expect(promptTextarea?.value).toBe('MA20 crosses above MA50');
     expect(host.textContent).toContain('We kept the idea you wrote on the home page.');
     expect(host.textContent).not.toContain('Restored your unsaved changes');
@@ -256,6 +268,7 @@ describe('Landing idea handoff', () => {
     const previewButton = Array.from(host.querySelectorAll('button')).find((btn) =>
       btn.textContent.includes('Analyze strategy'),
     );
+
     expect(previewButton).toBeDefined();
     await act(async () => {
       previewButton?.click();
@@ -276,6 +289,7 @@ describe('Landing idea handoff', () => {
 
     await vi.waitFor(() => {
       const promptTextarea = host.querySelector<HTMLTextAreaElement>('#strategy-prompt');
+
       expect(promptTextarea?.value).toBe('Saved prompt from library');
     });
     expect(host.textContent).not.toContain('We kept the idea you wrote on the home page.');

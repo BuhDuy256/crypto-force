@@ -7,6 +7,7 @@ export function seedDiscoveryCandidates() {
       index % 2 === 0
         ? (['MA', 'RSI', 'Support / Resistance'] as const)
         : (['MA', 'Bollinger Bands'] as const);
+
     return discoveryCandidateSchema.parse({
       id: `candidate-${index + 1}`,
       name: index === 0 ? 'MA + RSI + S/R' : `Discovery composite ${index + 1}`,

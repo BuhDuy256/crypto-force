@@ -78,14 +78,18 @@ async function countCompositeWrites(page: Page): Promise<void> {
   await page.addInitScript(() => {
     sessionStorage.setItem('compositeWrites', '0');
     const originalFetch = window.fetch.bind(window);
+
     window.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
       const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
       const path = new URL(url, window.location.origin).pathname;
+
       if (path.startsWith('/api/composites') && method !== 'GET') {
         const count = Number(sessionStorage.getItem('compositeWrites') ?? '0');
+
         sessionStorage.setItem('compositeWrites', String(count + 1));
       }
+
       return originalFetch(input, init);
     };
   });
@@ -96,17 +100,21 @@ async function captureBacktestRequests(page: Page): Promise<void> {
   await page.addInitScript(() => {
     sessionStorage.setItem('backtestRequests', '[]');
     const originalFetch = window.fetch.bind(window);
+
     window.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
       const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
       const path = new URL(url, window.location.origin).pathname;
+
       if (path === '/api/backtests' && method === 'POST') {
         const requests = JSON.parse(
           sessionStorage.getItem('backtestRequests') ?? '[]',
         ) as unknown[];
+
         requests.push(typeof init?.body === 'string' ? JSON.parse(init.body) : null);
         sessionStorage.setItem('backtestRequests', JSON.stringify(requests));
       }
+
       return originalFetch(input, init);
     };
   });
@@ -168,6 +176,7 @@ async function holdNextRunDetail(page: Page): Promise<void> {
       const readsActive = method === 'GET' && path === '/api/backtests/active';
       const holdsDetail = readsDetail && newRunId !== null && path === `/api/backtests/${newRunId}`;
       const holdsPoll = holdPolls && (readsList || readsActive);
+
       if (gate !== null && (holdsDetail || holdsPoll)) {
         await gate;
       }
@@ -176,10 +185,13 @@ async function holdNextRunDetail(page: Page): Promise<void> {
 
       if (passReads > 0 && (readsList || readsActive)) {
         passReads -= 1;
+
         if (passReads === 0) holdPolls = true;
       }
+
       if (armed && method === 'POST' && path === '/api/backtests' && response.ok) {
         const body: unknown = await response.clone().json();
+
         if (
           typeof body === 'object' &&
           body !== null &&
@@ -192,7 +204,9 @@ async function holdNextRunDetail(page: Page): Promise<void> {
           openGate();
         }
       }
+
       if (method === 'POST' && path.endsWith('/cancel') && response.ok) release();
+
       return response;
     };
   });
@@ -206,6 +220,7 @@ test('restores a draft, previews rules, and hands a saved strategy to Backtest',
   await openMocked(page, '/strategy');
 
   const prompt = page.getByLabel('Describe your trading strategy');
+
   await prompt.fill(
     'LONG when RSI(14) is below 30 and price closes under the lower Bollinger Band.',
   );
@@ -248,6 +263,7 @@ test('filters, searches, renames, duplicates, deletes, and undoes a library item
   await openMocked(page, '/library');
 
   const nav = page.getByRole('navigation', { name: 'Main' });
+
   await expect(nav.getByRole('link', { name: 'Strategy Engine' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -267,6 +283,7 @@ test('filters, searches, renames, duplicates, deletes, and undoes a library item
 
   await page.getByRole('button', { name: 'Details for MACD_Cross_TrendFollow' }).click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('button', { name: 'Rename' }).click();
   await page.getByLabel('Name', { exact: true }).fill('MACD_Cross_V2');
   await page.getByLabel('Name', { exact: true }).press('Enter');
@@ -279,6 +296,7 @@ test('filters, searches, renames, duplicates, deletes, and undoes a library item
 
   await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'Delete strategy?' });
+
   await expect(confirm.getByText('MACD_Cross_V2 (copy)', { exact: true })).toBeVisible();
   await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('Deleted MACD_Cross_V2 (copy).')).toBeVisible();
@@ -321,6 +339,7 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
 
   await expect(page.getByText('Running', { exact: true })).toBeVisible();
   const runningChip = page.getByRole('link', { name: /Open running backtest/ });
+
   await expect(runningChip).toContainText('Backtest');
 
   await page.evaluate(() => {
@@ -349,8 +368,10 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
         slippageBps: 5,
       }),
     });
+
     return response.status;
   });
+
   expect(hiddenStatus).toBe(201);
 
   await page.getByRole('button', { name: 'Run backtest' }).click();
@@ -378,6 +399,7 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
 
   await page.getByRole('tab', { name: /^Runs/ }).click();
   const runs = page.getByRole('region', { name: 'Runs' });
+
   await expect(
     runs.getByRole('listitem').filter({ hasText: 'MA Crossover' }).filter({ hasText: 'Cancelled' }),
   ).toBeVisible();
@@ -396,8 +418,10 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
   await page.getByRole('link', { name: /Strategy library/ }).click();
   await page.getByRole('button', { name: 'Details for RSI_BB_LB_LONG_SL2_TP4' }).click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'Delete strategy?' });
+
   await expect(confirm.getByText('RSI_BB_LB_LONG_SL2_TP4', { exact: true })).toBeVisible();
   await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('button', { name: 'RSI_BB_LB_LONG_SL2_TP4' })).toHaveCount(0);
@@ -412,6 +436,7 @@ test('validates, handles an active-run conflict, pages trades, fails a short his
     .getByRole('listitem')
     .filter({ hasText: 'RSI_BB_LB_LONG_SL2_TP4' })
     .filter({ hasText: 'Failed' });
+
   await failedRun.getByRole('button', { name: /^Open run/ }).click();
 
   await expect(page).toHaveURL(/[?&]run=/);
@@ -438,6 +463,7 @@ test('composite saves the default selection twice and updates the same item', as
   );
 
   const editBanner = page.getByRole('status').filter({ hasText: 'Editing MA + RSI + S/R 2' });
+
   await expect(editBanner).toContainText('v1.0.0');
 
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -475,6 +501,7 @@ test('composite edit keeps its id and name and increments the patch version', as
   await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
 
   const editBanner = page.getByRole('status').filter({ hasText: 'Editing MA + RSI + S/R' });
+
   await expect(editBanner).toContainText('v1.0.0');
   await expect(page.getByRole('checkbox', { name: /^Support/ })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Weighted', exact: true })).toHaveAttribute(
@@ -503,6 +530,7 @@ test('composite dirty stop edit keeps the values when editing continues', async 
   const dialog = page.getByRole('alertdialog', {
     name: 'Discard changes to MA + RSI + S/R?',
   });
+
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -530,11 +558,13 @@ test('composite discard changes opens the library and keeps the saved item', asy
   const dialog = page.getByRole('alertdialog', {
     name: 'Discard changes to MA + RSI + S/R?',
   });
+
   await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
 
   await expect(page).toHaveURL(/\/library$/);
   await page.getByRole('button', { name: 'Details for MA + RSI + S/R' }).click();
   const drawer = page.getByRole('dialog');
+
   await expect(drawer.getByText('Support / Resistance', { exact: true })).toBeVisible();
   await expect(drawer.getByRole('heading', { name: /Building blocks/ })).toContainText(
     'Weighted vote',
@@ -599,8 +629,10 @@ test('composite rejects a weighted zero total and sends no write', async ({ page
   await openMocked(page, '/composite?edit=cp-ma-rsi-sr');
 
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
+
   for (const block of ['MA', 'RSI', 'Support / Resistance']) {
     const slider = page.getByRole('slider', { name: `Weight for ${block}`, exact: true });
+
     await slider.focus();
     await slider.press('Home');
     await expect(slider).toHaveValue('0');
@@ -619,12 +651,15 @@ test('composite keeps the selection and draft when the save fails', async ({ pag
   await page.addInitScript(() => {
     let failed = false;
     const originalFetch = window.fetch.bind(window);
+
     window.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
       const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
       const path = new URL(url, window.location.origin).pathname;
+
       if (!failed && method === 'PATCH' && path === '/api/composites/cp-ma-rsi-sr') {
         failed = true;
+
         return new Response(
           JSON.stringify({
             error: { code: 'INTERNAL_ERROR', message: 'The composite could not be saved.' },
@@ -632,6 +667,7 @@ test('composite keeps the selection and draft when the save fails', async ({ pag
           { status: 500, headers: { 'content-type': 'application/json' } },
         );
       }
+
       return originalFetch(input, init);
     };
   });
@@ -666,10 +702,12 @@ test('composite keeps a stored draft when the edit target fails to load', async 
       }),
     );
     const originalFetch = window.fetch.bind(window);
+
     window.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
       const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
       const path = new URL(url, window.location.origin).pathname;
+
       if (
         method === 'GET' &&
         path === '/api/strategies' &&
@@ -682,6 +720,7 @@ test('composite keeps a stored draft when the edit target fails to load', async 
           { status: 500, headers: { 'content-type': 'application/json' } },
         );
       }
+
       return originalFetch(input, init);
     };
   });
@@ -826,12 +865,15 @@ test('composite duplicate actions target the copy during navigation', async ({ p
   const navigationGate = new Promise<void>((resolve) => {
     releaseNavigation = resolve;
   });
+
   await page.route('**/api/auth/get-session', async (route) => {
     await navigationGate;
     await route.fallback();
   });
+
   try {
     const drawer = page.getByRole('dialog');
+
     await drawer.getByRole('button', { name: 'Duplicate', exact: true }).click();
     await expect(drawer.getByRole('textbox')).toHaveValue('MA + RSI + S/R (copy)');
     expect(
@@ -853,8 +895,10 @@ test('composite row edit opens the builder with the saved values', async ({ page
 
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
   const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+
   await ma.focus();
   await ma.press('Home');
+
   for (let step = 0; step < 10; step += 1) await ma.press('ArrowRight');
   await expect(ma).toHaveValue('0.5');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -866,6 +910,7 @@ test('composite row edit opens the builder with the saved values', async ({ page
   await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
   await page.getByRole('button', { name: /^Composites/ }).click();
   const row = page.getByRole('listitem').filter({ hasText: 'MA + RSI + S/R' });
+
   await row.getByRole('link', { name: 'Edit', exact: true }).click();
 
   await expect(page).toHaveURL(/\/composite\?edit=cp-ma-rsi-sr$/);
@@ -889,6 +934,7 @@ test('composite drawer edit opens the same builder route', async ({ page, contex
 
   await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('link', { name: 'Edit in Composite builder', exact: true }).click();
 
   await expect(page).toHaveURL(/\/composite\?edit=cp-ma-rsi-sr$/);
@@ -914,6 +960,7 @@ test('composite new settings hand off to Backtest without creating an item', asy
     page.getByText('Loaded MA + RSI from the Composite builder (current settings).'),
   ).toBeVisible();
   const strategy = page.getByLabel('Strategy', { exact: true });
+
   await expect(strategy).toHaveValue('unsaved');
   await expect(strategy.locator('option:checked')).toHaveText('MA + RSI (unsaved)');
   expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
@@ -932,6 +979,7 @@ test('composite current settings send no strategy id and the majority rules', as
 
   await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('button', { name: 'Rename', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Edited composite');
   await page.getByLabel('Name', { exact: true }).press('Enter');
@@ -947,6 +995,7 @@ test('composite current settings send no strategy id and the majority rules', as
     page.getByText('Loaded Edited composite from the Composite builder (current settings).'),
   ).toBeVisible();
   const strategy = page.getByLabel('Strategy', { exact: true });
+
   await expect(strategy).toHaveValue('unsaved');
   await expect(strategy.locator('option:checked')).toHaveText('Edited composite (unsaved)');
   expect(await page.evaluate(() => Number(sessionStorage.getItem('compositeWrites') ?? '0'))).toBe(
@@ -957,6 +1006,7 @@ test('composite current settings send no strategy id and the majority rules', as
   await expect(page.getByText(/Backtest R-\d+ started/)).toBeVisible();
 
   const requests = await readBacktestRequests(page);
+
   expect(requests).toHaveLength(1);
   expect(requests[0]).toMatchObject({
     strategyId: null,
@@ -985,17 +1035,21 @@ test('composite weighted current settings normalize the handoff rules', async ({
 
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
   const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+
   await ma.focus();
   await ma.press('End');
   const rsi = page.getByRole('slider', { name: 'Weight for RSI', exact: true });
+
   await rsi.focus();
   await rsi.press('End');
   const support = page.getByRole('slider', {
     name: 'Weight for Support / Resistance',
     exact: true,
   });
+
   await support.focus();
   await support.press('Home');
+
   for (let step = 0; step < 10; step += 1) await support.press('ArrowRight');
   await expect(ma).toHaveValue('1');
   await expect(rsi).toHaveValue('1');
@@ -1007,6 +1061,7 @@ test('composite weighted current settings normalize the handoff rules', async ({
   await expect(page.getByText(/Backtest R-\d+ started/)).toBeVisible();
 
   const requests = await readBacktestRequests(page);
+
   expect(requests).toHaveLength(1);
   expect(requests[0]).toMatchObject({
     strategyId: null,
@@ -1030,6 +1085,7 @@ test('composite saved toast hands the returned item id to Backtest', async ({ pa
   const routeState = await page.evaluate(
     () => (window.history.state as { usr?: { from?: string } } | null)?.usr ?? null,
   );
+
   expect(routeState).toMatchObject({ from: 'your library' });
   await expect(page.getByText('Loaded MA + RSI + S/R 2 from your library.')).toBeVisible();
   await expect(page.getByLabel('Strategy', { exact: true }).locator('option:checked')).toHaveText(
@@ -1053,8 +1109,10 @@ test('composite Backtest now rejects one block and a zero weighted total', async
 
   await page.getByRole('button', { name: 'MA + RSI + S/R', exact: true }).click();
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
+
   for (const block of ['MA', 'RSI', 'Support / Resistance']) {
     const slider = page.getByRole('slider', { name: `Weight for ${block}`, exact: true });
+
     await slider.focus();
     await slider.press('Home');
     await expect(slider).toHaveValue('0');
@@ -1074,8 +1132,10 @@ test('composite duplicate edit changes the copy and keeps the original', async (
 
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
   const ma = page.getByRole('slider', { name: 'Weight for MA', exact: true });
+
   await ma.focus();
   await ma.press('Home');
+
   for (let step = 0; step < 10; step += 1) await ma.press('ArrowRight');
   await expect(ma).toHaveValue('0.5');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -1087,9 +1147,11 @@ test('composite duplicate edit changes the copy and keeps the original', async (
   await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
   await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('button', { name: 'Duplicate', exact: true }).click();
   await expect(drawer.getByRole('textbox')).toHaveValue('MA + RSI + S/R (copy)');
   const editCopy = drawer.getByRole('link', { name: 'Edit in Composite builder', exact: true });
+
   await expect(editCopy).toHaveAttribute('href', /^\/composite\?edit=cp-mock-\d+$/);
   await editCopy.click();
 
@@ -1114,6 +1176,7 @@ test('composite duplicate edit changes the copy and keeps the original', async (
   await page.getByRole('link', { name: 'Strategy library', exact: true }).click();
   await page.getByRole('button', { name: 'Details for MA + RSI + S/R', exact: true }).click();
   const originalDrawer = page.getByRole('dialog');
+
   await expect(originalDrawer.getByText('Support / Resistance', { exact: true })).toBeVisible();
   await expect(originalDrawer.getByRole('heading', { name: /Building blocks/ })).toContainText(
     'Majority vote',
@@ -1166,6 +1229,7 @@ test('strategy engine groups review and save on desktop and prevents mobile JSON
   const inputBox = await inputCard.boundingBox();
   const previewBox = await previewCard.boundingBox();
   const saveBox = await saveCard.boundingBox();
+
   expect(inputBox).not.toBeNull();
   expect(previewBox).not.toBeNull();
   expect(saveBox).not.toBeNull();
@@ -1177,6 +1241,7 @@ test('strategy engine groups review and save on desktop and prevents mobile JSON
   const longPrompt = 'Buy when RSI is below 30. Exit when RSI exceeds 70. Stop loss 2%. '.repeat(
     15,
   );
+
   await page.getByLabel('Describe your trading strategy').fill(longPrompt);
   await page.getByRole('button', { name: 'Analyze strategy' }).click();
   await expect(page.getByRole('rowheader', { name: 'Go long' })).toBeVisible();
@@ -1189,9 +1254,11 @@ test('strategy engine groups review and save on desktop and prevents mobile JSON
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
   }));
+
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
 
   const saveButtonBox = await page.getByRole('button', { name: 'Save strategy' }).boundingBox();
+
   expect(saveButtonBox).not.toBeNull();
   expect((saveButtonBox?.x ?? 0) + (saveButtonBox?.width ?? 0)).toBeLessThanOrEqual(390);
 });
@@ -1205,9 +1272,11 @@ test('library drawer Escape restores focus and delete dialog wraps long names', 
   await openMocked(page, '/library');
 
   const itemButton = page.getByRole('button', { name: 'RSI_BB_LB_LONG_SL2_TP4', exact: true });
+
   await itemButton.focus();
   await page.keyboard.press('Enter');
   const drawer = page.getByRole('dialog');
+
   await expect(drawer).toBeVisible();
 
   await page.keyboard.press('Escape');
@@ -1218,12 +1287,14 @@ test('library drawer Escape restores focus and delete dialog wraps long names', 
   const nextFocusedText = await page.evaluate(
     () => document.activeElement?.textContent.trim() ?? '',
   );
+
   expect(nextFocusedText).not.toBe('Skip to main content');
 
   await itemButton.click();
   await expect(drawer).toBeVisible();
   await drawer.getByRole('button', { name: 'Rename', exact: true }).click();
   const longName = 'RSI_Bollinger_Bands_Long_Strategy_With_A_Detailed_Trading_Na';
+
   await page.getByLabel('Name', { exact: true }).fill(longName);
   await page.getByLabel('Name', { exact: true }).press('Enter');
   await expect(drawer.getByRole('heading', { name: longName })).toBeVisible();
@@ -1231,6 +1302,7 @@ test('library drawer Escape restores focus and delete dialog wraps long names', 
   await drawer.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'Delete strategy?' });
   const targetName = confirm.getByText(longName, { exact: true });
+
   await expect(targetName).toBeVisible();
 
   const dialogBox = await confirm.boundingBox();
@@ -1238,6 +1310,7 @@ test('library drawer Escape restores focus and delete dialog wraps long names', 
   const deleteBtnBox = await confirm
     .getByRole('button', { name: 'Delete', exact: true })
     .boundingBox();
+
   expect(dialogBox).not.toBeNull();
   expect(nameBox).not.toBeNull();
   expect(deleteBtnBox).not.toBeNull();
@@ -1298,6 +1371,7 @@ test('composite builder uses two desktop columns and keeps mobile weights and ac
   const backtestMobileBox = await page
     .getByRole('button', { name: 'Backtest now', exact: true })
     .boundingBox();
+
   expect(saveMobileBox).not.toBeNull();
   expect(backtestMobileBox).not.toBeNull();
   expect(saveMobileBox?.height ?? 0).toBeGreaterThanOrEqual(38);
@@ -1310,17 +1384,21 @@ test('composite builder uses two desktop columns and keeps mobile weights and ac
   await page.getByRole('button', { name: /^Adjust weights/ }).click();
 
   const weightsContainer = page.locator('#composite-weights');
+
   await expect(weightsContainer).toBeVisible();
   const weightRows = weightsContainer.locator('li');
+
   await expect(weightRows).toHaveCount(4);
 
   const mobileMetrics = await page.evaluate(() => {
     const weights = document.getElementById('composite-weights');
+
     return {
       docOverflow: document.documentElement.scrollWidth > window.innerWidth,
       weightsOverflow: weights !== null ? weights.scrollWidth > weights.clientWidth : true,
     };
   });
+
   expect(mobileMetrics.docOverflow).toBe(false);
   expect(mobileMetrics.weightsOverflow).toBe(false);
 
@@ -1330,6 +1408,7 @@ test('composite builder uses two desktop columns and keeps mobile weights and ac
     const output = row.locator('output');
     const sliderBox = await slider.boundingBox();
     const outputBox = await output.boundingBox();
+
     expect(sliderBox).not.toBeNull();
     expect(outputBox).not.toBeNull();
     expect((sliderBox?.x ?? 0) + (sliderBox?.width ?? 0)).toBeLessThanOrEqual(390);
@@ -1344,10 +1423,12 @@ test('backtest keeps requested strategy context and shows retry on library 500',
   await stubSession(context);
   await page.addInitScript(() => {
     const originalFetch = window.fetch.bind(window);
+
     window.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : '';
       const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
       const path = new URL(url, window.location.origin).pathname;
+
       if (
         method === 'GET' &&
         path === '/api/strategies' &&
@@ -1360,6 +1441,7 @@ test('backtest keeps requested strategy context and shows retry on library 500',
           { status: 500, headers: { 'content-type': 'application/json' } },
         );
       }
+
       return originalFetch(input, init);
     };
   });
@@ -1377,6 +1459,7 @@ test('backtest keeps requested strategy context and shows retry on library 500',
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
 
   const strategySelect = page.getByLabel('Strategy', { exact: true });
+
   await expect(strategySelect).toHaveValue('library:st-macd');
   await expect(strategySelect.locator('option:checked')).toHaveText('MACD_Cross_TrendFollow');
   await expect(page.getByRole('button', { name: 'Run backtest', exact: true })).toBeEnabled();
@@ -1402,10 +1485,12 @@ test('backtest wraps long strategy names on mobile and places costs before chart
   await openMocked(page, '/library');
 
   const longName = 'RSI_Bollinger_Bands_Long_Strategy_With_A_Detailed_Trading_Na';
+
   await page
     .getByRole('button', { name: 'Details for RSI_BB_LB_LONG_SL2_TP4', exact: true })
     .click();
   const drawer = page.getByRole('dialog');
+
   await drawer.getByRole('button', { name: 'Rename', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill(longName);
   await page.getByLabel('Name', { exact: true }).press('Enter');
@@ -1420,6 +1505,7 @@ test('backtest wraps long strategy names on mobile and places costs before chart
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
     }));
+
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
   };
 
@@ -1436,6 +1522,7 @@ test('backtest wraps long strategy names on mobile and places costs before chart
   const equityBox = await page.locator('#backtest-equity-heading').boundingBox();
   const priceBox = await page.locator('#backtest-price-heading').boundingBox();
   const tradesBox = await page.locator('#backtest-trades-heading').boundingBox();
+
   expect(summaryBox).not.toBeNull();
   expect(costsBox).not.toBeNull();
   expect(assumptionsBox).not.toBeNull();
@@ -1452,6 +1539,7 @@ test('backtest wraps long strategy names on mobile and places costs before chart
   const longRunRow = page.getByRole('region', { name: 'Runs' }).getByRole('listitem').filter({
     hasText: longName,
   });
+
   await expect(longRunRow.first()).toBeVisible();
   await assertNoOverflow();
 
@@ -1459,6 +1547,7 @@ test('backtest wraps long strategy names on mobile and places costs before chart
     .first()
     .getByRole('button', { name: /^Open run/ })
     .boundingBox();
+
   expect(openBtnBox).not.toBeNull();
   expect((openBtnBox?.x ?? 0) + (openBtnBox?.width ?? 0)).toBeLessThanOrEqual(390);
 
@@ -1484,6 +1573,7 @@ test('backtest charts refit after mobile-to-desktop resize and keep mobile entry
   const priceChart = page.getByRole('img', {
     name: /Candles for BTCUSDT 5m/,
   });
+
   await expect(equityChart.locator('canvas').first()).toBeVisible();
   await expect(priceChart.locator('canvas').first()).toBeVisible();
 
@@ -1497,8 +1587,10 @@ test('backtest charts refit after mobile-to-desktop resize and keep mobile entry
           (widest, canvas) => (widest === null || canvas.width > widest.width ? canvas : widest),
           null,
         );
+
         if (mainCanvas === null || mainCanvas.width < 600) return false;
         const ctx = mainCanvas.getContext('2d');
+
         if (ctx === null) return false;
         const width = mainCanvas.width;
         const height = mainCanvas.height;
@@ -1507,18 +1599,22 @@ test('backtest charts refit after mobile-to-desktop resize and keep mobile entry
         const bgG = sample[1] ?? 0;
         const bgB = sample[2] ?? 0;
         let nonBgPixels = 0;
+
         for (let i = 0; i < sample.length; i += 4) {
           const dr = Math.abs((sample[i] ?? 0) - bgR);
           const dg = Math.abs((sample[i + 1] ?? 0) - bgG);
           const db = Math.abs((sample[i + 2] ?? 0) - bgB);
+
           if (dr + dg + db > 60) nonBgPixels += 1;
         }
+
         return nonBgPixels > 100;
       }),
     )
     .toBe(true);
 
   const priceBox = await priceChart.boundingBox();
+
   expect(priceBox).not.toBeNull();
   expect(priceBox?.width ?? 0).toBeGreaterThan(900);
   await expect(page.getByRole('link', { name: /TradingView/ })).toHaveCount(3);

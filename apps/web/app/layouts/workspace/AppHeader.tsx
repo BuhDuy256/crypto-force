@@ -35,12 +35,14 @@ export function AppHeader({ user }: AppHeaderProps) {
   const activeQuery = useActiveBacktest();
   const activeRun = activeQuery.data?.run ?? null;
   const runningRun = activeRun?.status === 'running' ? activeRun : null;
+
   useBacktestFinishNotice(activeRun);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
   const onSignOut = () => {
     if (!signOut.requiresConfirmation(activeRun)) {
       signOut.mutate();
+
       return;
     }
     setSignOutDialogOpen(true);
@@ -54,6 +56,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           <nav aria-label="Main" className="hidden self-stretch lg:flex">
             {WORKSPACE_TABS.map(({ to, label }) => {
               const active = isTabActive(to, pathname);
+
               return (
                 <Link
                   key={to}

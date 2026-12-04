@@ -88,6 +88,7 @@ function createCapturingLogger(): { logger: Logger; records: CapturedLogRecord[]
       },
     },
   );
+
   return { logger, records };
 }
 
@@ -264,6 +265,7 @@ function createStrategyRepositoryStub(
   overrides: Partial<StrategyRepository> = {},
 ): StrategyRepository {
   const notUsed = () => Promise.reject(new Error('Not expected in this test.'));
+
   return {
     listByUser: notUsed,
     findByIdForUser: notUsed,
@@ -283,6 +285,7 @@ function createBacktestRepositoryStub(
   overrides: Partial<BacktestRepository> = {},
 ): BacktestRepository {
   const notUsed = () => Promise.reject(new Error('Not expected in this test.'));
+
   return {
     createRunningRun: notUsed,
     findActiveByUser: notUsed,
@@ -384,8 +387,10 @@ describe('Strategy service', () => {
     }
 
     const error = await service.preview(userId, promptRequest).catch((caught: unknown) => caught);
+
     expect(error).toMatchObject({ statusCode: 429, code: 'RATE_LIMITED' });
     expect(error).toBeInstanceOf(RateLimitError);
+
     if (!(error instanceof RateLimitError)) throw error;
     expect(error.retryAfterSec).toBeGreaterThan(0);
 
@@ -402,11 +407,13 @@ describe('Strategy service', () => {
       repository: createRateLimitRepository(db),
       now: () => nowMs,
     });
+
     await rateLimits.assertWithinLimit('backtest', userId);
     const stored = await pool.query<{ key: string }>(
       'select key from rate_limit where key like $1 order by key',
       [`api:%:${userId}`],
     );
+
     expect(stored.rows.map((row) => row.key)).toEqual([
       `api:backtest:${userId}`,
       `api:preview:${userId}`,
@@ -424,6 +431,7 @@ describe('Strategy service', () => {
     const service = createService({
       strategyAiExtractor: createStrategyAiExtractorStub((input, options) => {
         received.push({ input, options });
+
         return Promise.resolve(
           makeExtractionOutput(
             {},
@@ -484,6 +492,7 @@ describe('Strategy service', () => {
     expect(preview.checks.every((check) => check.detail.length > 0)).toBe(true);
 
     const aiLogs = records.filter((entry) => entry.event === 'strategy.preview_ai');
+
     expect(aiLogs).toHaveLength(1);
     expect(aiLogs[0]).toMatchObject({
       event: 'strategy.preview_ai',
@@ -513,6 +522,7 @@ describe('Strategy service', () => {
       safeUrlFetcher: createSafeUrlFetcherStub((value) => {
         requestedUrls.push(value);
         nowMs += 12_500;
+
         return Promise.resolve({
           finalUrl: value,
           text: '<style>body{color:red}</style><script>alert(1)</script><p>SECRET_HTML_MARKER Buy on RSI(14) &amp; EMA(50).</p>',
@@ -520,6 +530,7 @@ describe('Strategy service', () => {
       }),
       strategyAiExtractor: createStrategyAiExtractorStub((input, options) => {
         extractorCalls.push({ input, options });
+
         return Promise.resolve(makeExtractionOutput());
       }),
       now: () => nowMs,
@@ -530,6 +541,7 @@ describe('Strategy service', () => {
       inputMode: 'url',
       url,
     });
+
     expect(requestedUrls).toEqual([url]);
     expect(extractorCalls).toHaveLength(1);
     expect(extractorCalls[0]?.input).toEqual({
@@ -545,10 +557,12 @@ describe('Strategy service', () => {
     const exhausted = createService({
       safeUrlFetcher: createSafeUrlFetcherStub((value) => {
         exhaustedNowMs += 60_000;
+
         return Promise.resolve({ finalUrl: value, text: '<p>Slow strategy page</p>' });
       }),
       strategyAiExtractor: createStrategyAiExtractorStub(() => {
         extractorCalledAfterExpiry = true;
+
         return Promise.resolve(makeExtractionOutput());
       }),
       now: () => exhaustedNowMs,
@@ -583,6 +597,7 @@ describe('Strategy service', () => {
       `missing-entry-${randomUUID()}`,
       promptRequest,
     );
+
     expect(missingEntry.canSave).toBe(false);
     expect(missingEntry.definitionJson).toBe('{}');
     expect(missingEntry.checks[0]?.passed).toBe(false);
@@ -610,6 +625,7 @@ describe('Strategy service', () => {
       `missing-exit-${randomUUID()}`,
       promptRequest,
     );
+
     expect(missingExit.canSave).toBe(false);
     expect(missingExit.definitionJson).toBe('{}');
     expect(missingExit.checks[0]?.passed).toBe(true);
@@ -624,6 +640,7 @@ describe('Strategy service', () => {
         Promise.reject(new SafeUrlFetchError('URL_NOT_PUBLIC')),
       ),
     });
+
     await expect(
       blocked.preview(`blocked-user-${randomUUID()}`, { inputMode: 'url', url }),
     ).rejects.toMatchObject({ statusCode: 400, code: 'URL_NOT_PUBLIC' });
@@ -633,6 +650,7 @@ describe('Strategy service', () => {
         Promise.reject(new SafeUrlFetchError('PREVIEW_TIMEOUT')),
       ),
     });
+
     await expect(
       fetchTimedOut.preview(`fetch-timeout-user-${randomUUID()}`, { inputMode: 'url', url }),
     ).rejects.toMatchObject({ statusCode: 504, code: 'PREVIEW_TIMEOUT' });
@@ -642,6 +660,7 @@ describe('Strategy service', () => {
         Promise.reject(new SafeUrlFetchError('PREVIEW_UNREADABLE_PAGE')),
       ),
     });
+
     await expect(
       unreadable.preview(`unreadable-user-${randomUUID()}`, { inputMode: 'url', url }),
     ).rejects.toMatchObject({ statusCode: 422, code: 'PREVIEW_UNREADABLE_PAGE' });
@@ -661,11 +680,13 @@ describe('Strategy service', () => {
         ),
         logger,
       });
+
       await expect(
         failing.preview(`extractor-err-${randomUUID()}`, promptRequest),
       ).rejects.toMatchObject({ statusCode: testCase.statusCode, code: testCase.code });
 
       const aiLog = records.find((entry) => entry.event === 'strategy.preview_ai');
+
       expect(aiLog).toMatchObject({
         event: 'strategy.preview_ai',
         inputMode: 'prompt',
@@ -688,6 +709,7 @@ describe('Strategy service', () => {
       listByUser: () => Promise.resolve({ items: [existing], totalCount: 1 }),
       createWithLimitLock: (_userId, input) => {
         created = input;
+
         return Promise.resolve(
           makeRecord({
             kind: 'composite',
@@ -710,6 +732,7 @@ describe('Strategy service', () => {
     const service = createService({ strategyRepository });
 
     const item = await service.createComposite('user-1', compositeInput);
+
     expect(item.name).toBe('MA + RSI 2');
     expect(item.weights).toEqual([0.5, 0.5]);
     expect(created?.weights).toEqual([0.5, 0.5]);
@@ -733,9 +756,11 @@ describe('Strategy service', () => {
       listByUser: () => Promise.resolve({ items: [existing], totalCount: 1 }),
       createWithLimitLock: (_userId, input) => {
         attemptedNames.push(input.name);
+
         if (attemptedNames.length === 1) {
           return Promise.reject(nameTakenError());
         }
+
         return Promise.resolve(
           makeRecord({
             kind: 'composite',
@@ -757,6 +782,7 @@ describe('Strategy service', () => {
     const service = createService({ strategyRepository });
 
     const item = await service.createComposite('user-1', compositeInput);
+
     expect(attemptedNames).toEqual(['MA + RSI 2', 'MA + RSI 3']);
     expect(item.name).toBe('MA + RSI 3');
   });
@@ -796,6 +822,7 @@ describe('Strategy service', () => {
     });
 
     const response = await service.list('user-1');
+
     expect(response.items[0]?.lastRunSummary).toBe('+8.42% · max DD −3.03%');
     expect(response.items[1]?.lastRunSummary).toBe('−1.25% · max DD −2.00%');
     expect(response.items[2]?.lastRunSummary).toBeNull();

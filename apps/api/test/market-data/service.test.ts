@@ -26,6 +26,7 @@ it.each([
     .mockResolvedValue({ candles: candles(count), dataTime: 1735720739999 });
   const provider = { getCandles, getSummary: vi.fn() };
   const service = createMarketDataService({ provider, logger: capturingLogger().logger });
+
   await service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' }).then((result) => {
     expect(getCandles).toHaveBeenCalledExactlyOnceWith({
       pair: 'BTCUSDT',
@@ -70,6 +71,7 @@ it('preserves different provider values and records the request context once', a
     },
     logger,
   });
+
   expect(await service.getCandleHistory({ pair: 'ETHUSDT', timeframe: '1d' })).toEqual({
     pair: 'ETHUSDT',
     timeframe: '1d',
@@ -132,6 +134,7 @@ it.each([
       logger,
     });
     const service = createMarketDataService({ provider, logger });
+
     await expect(
       service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' }),
     ).rejects.toMatchObject({ statusCode, code });
@@ -155,6 +158,7 @@ it('keeps unexpected provider errors unchanged', async () => {
     provider: { getCandles: vi.fn().mockRejectedValue(fault), getSummary: vi.fn() },
     logger: capturingLogger().logger,
   });
+
   await expect(service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' })).rejects.toBe(fault);
 });
 
@@ -167,6 +171,7 @@ it.each([
     provider: { getCandles: vi.fn(), getSummary: vi.fn().mockResolvedValue(summary) },
     logger: capturingLogger().logger,
   });
+
   await expect(service.getMarketSummary('ETHUSDT')).rejects.toMatchObject({
     statusCode: 502,
     code: 'MARKET_DATA_INVALID',
@@ -187,6 +192,7 @@ it.each([
     },
     logger,
   });
+
   await expect(
     service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' }),
   ).rejects.toMatchObject({ statusCode: 502, code: 'MARKET_DATA_INVALID' });
@@ -207,6 +213,7 @@ it('records the network error name and code without its message', async () => {
     timeoutMs: 5000,
     logger,
   });
+
   await expect(
     createMarketDataService({ provider, logger }).getMarketSummary('BTCUSDT'),
   ).rejects.toMatchObject({ statusCode: 503, code: 'MARKET_DATA_UNAVAILABLE' });
@@ -224,6 +231,7 @@ it('preserves every closed candle against the literal reference', async () => {
     },
     logger: capturingLogger().logger,
   });
+
   await service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' }).then((result) => {
     expect(result.candles.filter((item: { isClosed: boolean }) => item.isClosed)).toEqual(
       closedCandles,
@@ -240,6 +248,7 @@ it('keeps gaps without manufacturing candles', async () => {
     },
     logger: capturingLogger().logger,
   });
+
   await service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' }).then((result) => {
     expect(result.candles).toEqual(input);
     expect(result.candles).toHaveLength(20);
@@ -260,6 +269,7 @@ it.each([{ high: 0 }, { volume: -1 }, { openTime: 1735689600001 }, { isClosed: '
       },
       logger: capturingLogger().logger,
     });
+
     await expect(service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' })).rejects.toThrow();
   },
 );
@@ -270,6 +280,7 @@ it('rejects 520 candles when the provider limit is 519', async () => {
     provider: { getCandles, getSummary: vi.fn() },
     logger: capturingLogger().logger,
   });
+
   await expect(service.getCandleHistory({ pair: 'BTCUSDT', timeframe: '1m' })).rejects.toThrow();
   expect(getCandles).toHaveBeenCalledExactlyOnceWith({
     pair: 'BTCUSDT',

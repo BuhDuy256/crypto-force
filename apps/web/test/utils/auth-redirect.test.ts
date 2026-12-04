@@ -20,6 +20,7 @@ describe('`next` parameter', () => {
     ['an Auth route', '/sign-in'],
     ['no value', null],
   ];
+
   for (const [label, next] of ignored) {
     it(`TC-160 opens Realtime for ${label}`, () => {
       expect(getSafeNext(next)).toBe('/realtime');

@@ -51,6 +51,7 @@ export function createRateLimitRepository(db: Database): RateLimitRepository {
       }
 
       const remainingMs = Math.max(0, row.lastRequest + windowMs - nowMs);
+
       return { allowed: false, retryAfterSec: Math.max(1, Math.ceil(remainingMs / 1000)) };
     },
   };

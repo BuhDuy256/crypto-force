@@ -5,6 +5,7 @@
   type SearchJobQueue,
 } from '@crypto-force/shared';
 import type { PgBoss } from 'pg-boss';
+
 export function createPgBossSearchJobQueue({ boss }: { boss: PgBoss }): SearchJobQueue {
   return {
     async start() {
@@ -18,7 +19,9 @@ export function createPgBossSearchJobQueue({ boss }: { boss: PgBoss }): SearchJo
       const options =
         parsed.kind === 'evaluate' ? { retryLimit: 0, expireInSeconds: 900 } : { retryLimit: 0 };
       const jobId = await boss.send(name, parsed, options);
+
       if (!jobId) throw new Error('The Search job was not queued.');
+
       return { jobId };
     },
     stop() {

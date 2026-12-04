@@ -251,6 +251,7 @@ describe('reconcileSnapshotWithBuffer overflow and boundary checks', () => {
 
       if (expectedKind === 'ready') {
         const lastIndex = bufferedCount - 1;
+
         expect(reconcileSnapshotWithBuffer(snapshot, events)).toEqual({
           kind: 'ready',
           history: {

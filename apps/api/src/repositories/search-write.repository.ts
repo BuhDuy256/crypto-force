@@ -7,6 +7,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { searchSessions, searchSnapshots, searchEngineArtifacts } from '../database/schema/search';
 import { searchOperations, searchDispatch } from '../database/schema/search-coordination';
 import type { Database } from '../database/client';
+
 export interface SearchPreflightManifest {
   configuration: SearchConfiguration;
   evaluation: SearchEvaluationContext;
@@ -59,8 +60,11 @@ export interface SearchWriteRepository {
   }): Promise<SearchWriteResult>;
   expirePausedSessions(userId: string): Promise<number>;
 }
+
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 type Session = typeof searchSessions.$inferSelect;
+
 const unavailable = (): SearchWriteResult => ({
   ok: false,
   failure: { code: 'SEARCH_UNAVAILABLE' },
@@ -79,8 +83,10 @@ const isActive = (s: Session) => ['running', 'pausing', 'paused'].includes(s.sta
 
 async function lockUser(tx: Transaction, userId: string): Promise<boolean> {
   const result = await tx.execute(sql`SELECT 1 FROM "user" WHERE id = ${userId} FOR KEY SHARE`);
+
   return result.rows.length > 0;
 }
+
 async function expire(tx: Transaction, userId: string): Promise<number> {
   await tx
     .select({ id: searchSessions.id })
@@ -99,12 +105,15 @@ async function expire(tx: Transaction, userId: string): Promise<number> {
     )
     .orderBy(searchSessions.id)
     .for('update');
+
   for (const row of rows)
     await tx.execute(
       sql`SELECT search_finish_session(${row.id}::uuid, 'failed', '[]'::jsonb, 'PAUSED_EXPIRED')`,
     );
+
   return rows.length;
 }
+
 async function operation(
   tx: Transaction,
   input: { userId: string; operationKeyDigest: string; requestDigest: string },
@@ -118,12 +127,17 @@ async function operation(
         eq(searchOperations.operationKeyDigest, input.operationKeyDigest),
       ),
     );
+
   if (!row) return null;
+
   if (row.requestDigest !== input.requestDigest)
     return { ok: false, failure: { code: 'OPERATION_KEY_REUSED' } };
+
   if (row.state === 'expired' || row.sessionId === null) return unavailable();
+
   return success(row.sessionId, false, true);
 }
+
 async function active(tx: Transaction, userId: string): Promise<SearchWriteResult | null> {
   const [row] = await tx
     .select({ id: searchSessions.id })
@@ -134,10 +148,12 @@ async function active(tx: Transaction, userId: string): Promise<SearchWriteResul
         sql`${searchSessions.status} IN ('running','pausing','paused')`,
       ),
     );
+
   return row
     ? { ok: false, failure: { code: 'ACTIVE_SESSION_EXISTS', currentSessionId: row.id } }
     : null;
 }
+
 async function dispatch(tx: Transaction, sessionId: string, revision: bigint) {
   await tx
     .insert(searchDispatch)
@@ -149,6 +165,7 @@ async function dispatch(tx: Transaction, sessionId: string, revision: bigint) {
     })
     .onConflictDoNothing();
 }
+
 function snapshotValues(userId: string, p: SearchPreflightManifest) {
   return {
     userId,
@@ -168,6 +185,7 @@ function snapshotValues(userId: string, p: SearchPreflightManifest) {
     requiredWarmupBars: BigInt(p.requiredWarmupBars),
   };
 }
+
 async function reserve(
   tx: Transaction,
   input: { userId: string; operationKeyDigest: string; requestDigest: string },
@@ -187,6 +205,7 @@ async function reserve(
       activeSince: sql`statement_timestamp()`,
     })
     .returning({ id: searchSessions.id });
+
   if (!row) throw new Error('Search reservation returned no session.');
   await tx.insert(searchOperations).values({
     userId: input.userId,
@@ -198,12 +217,16 @@ async function reserve(
     state: 'live',
   });
   await dispatch(tx, row.id, 1n);
+
   return success(row.id);
 }
+
 function constraint(error: unknown): string | null {
   let current = error;
+
   for (let i = 0; i < 5; i++) {
     if (typeof current !== 'object' || current === null) return null;
+
     if (
       'code' in current &&
       current.code === '23505' &&
@@ -213,8 +236,10 @@ function constraint(error: unknown): string | null {
       return current.constraint;
     current = 'cause' in current ? current.cause : null;
   }
+
   return null;
 }
+
 export function createSearchWriteRepository(db: Database): SearchWriteRepository {
   async function reservation(
     input: { userId: string; operationKeyDigest: string; requestDigest: string },
@@ -224,36 +249,47 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
       db.transaction(async (tx) => {
         if (!(await lockUser(tx, input.userId))) return unavailable();
         const replay = await operation(tx, input);
+
         if (replay) return replay;
         await expire(tx, input.userId);
         const committedReplay = await operation(tx, input);
+
         if (committedReplay) return committedReplay;
+
         return run(tx);
       });
+
     try {
       return await execute();
     } catch (error) {
       const name = constraint(error);
+
       if (name === 'search_operations_user_id_operation_key_digest_pk') return execute();
+
       if (name === 'search_sessions_active_user_uidx')
         return db.transaction(async (tx) => {
           if (!(await lockUser(tx, input.userId))) return unavailable();
           const replay = await operation(tx, input);
+
           return replay ?? (await active(tx, input.userId)) ?? unavailable();
         });
       throw error;
     }
   }
+
   return {
     reserveStart(input) {
       return reservation(input, async (tx) => {
         const conflict = await active(tx, input.userId);
+
         if (conflict) return conflict;
         const [snapshot] = await tx
           .insert(searchSnapshots)
           .values(snapshotValues(input.userId, input.preflight))
           .returning({ id: searchSnapshots.id });
+
         if (!snapshot) throw new Error('Search reservation returned no snapshot.');
+
         return reserve(tx, input, snapshot.id, null, 'initial');
       });
     },
@@ -270,7 +306,9 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
             ),
           )
           .for('update');
+
         if (!source) return unavailable();
+
         if (source.status !== 'failed' || source.commandRevision !== input.expectedCommandRevision)
           return stale(source.id);
         const [snapshot] = await tx
@@ -283,6 +321,7 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
             ),
           )
           .for('update');
+
         if (!snapshot) return unavailable();
         const valid =
           snapshot.inputState === 'ready'
@@ -290,6 +329,7 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
             : snapshot.inputState === 'failed'
               ? 'reload_input'
               : null;
+
         if (input.inputMode !== valid)
           return {
             ok: false,
@@ -300,6 +340,7 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
             },
           };
         const manifest = snapshot.buildManifestJson;
+
         if (
           typeof manifest !== 'object' ||
           manifest === null ||
@@ -311,10 +352,13 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
           .select({ digest: searchEngineArtifacts.digest })
           .from(searchEngineArtifacts)
           .where(eq(searchEngineArtifacts.digest, snapshot.buildDigest));
+
         if (!artifact) return { ok: false, failure: { code: 'REPLAY_UNAVAILABLE' } };
         const conflict = await active(tx, input.userId);
+
         if (conflict) return conflict;
         let snapshotId = snapshot.id;
+
         if (input.inputMode === 'reload_input') {
           const [next] = await tx
             .insert(searchSnapshots)
@@ -336,9 +380,11 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
               requiredWarmupBars: snapshot.requiredWarmupBars,
             })
             .returning({ id: searchSnapshots.id });
+
           if (!next) throw new Error('Search retry returned no snapshot.');
           snapshotId = next.id;
         }
+
         return reserve(tx, input, snapshotId, source.id, input.inputMode);
       });
     },
@@ -357,15 +403,21 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
             ),
           )
           .for('update');
+
         if (!s) return unavailable();
+
         if (input.action === 'stop' && !isActive(s)) return success(s.id, false);
+
         if (s.commandRevision !== input.expectedCommandRevision) return stale(s.id);
+
         if (input.action === 'stop' && isActive(s)) {
           await tx.execute(
             sql`SELECT search_finish_session(${s.id}::uuid,'stopped','[]'::jsonb,NULL)`,
           );
+
           return success(s.id);
         }
+
         if (
           (input.action === 'pause' && s.status !== 'running') ||
           (input.action === 'resume' && s.status !== 'paused')
@@ -383,6 +435,7 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
           })
           .where(eq(searchSessions.id, s.id));
         await dispatch(tx, s.id, s.commandRevision + 1n);
+
         return success(s.id);
       });
     },

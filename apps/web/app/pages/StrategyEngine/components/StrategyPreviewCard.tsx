@@ -38,6 +38,7 @@ export function StrategyPreviewCard({
 
   async function copyJson(): Promise<void> {
     if (preview === null) return;
+
     try {
       await navigator.clipboard.writeText(preview.definitionJson);
       setCopiedJson(preview.definitionJson);

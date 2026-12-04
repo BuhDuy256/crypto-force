@@ -39,6 +39,7 @@ const newPasswordMessages = (password: string) => {
     newPassword: password,
     confirmPassword: password,
   });
+
   return result.success
     ? []
     : result.error.issues
@@ -80,6 +81,7 @@ describe('Lengths in the form schemas', () => {
       101: [NAME_MAX],
       102: [NAME_MAX],
     };
+
     for (const [length, messages] of Object.entries(expected)) {
       it(`${length} characters`, () => {
         expect(nameMessages(nameOf(Number(length)))).toEqual(messages);

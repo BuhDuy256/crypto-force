@@ -35,8 +35,10 @@ export function useCandlestickChart(history: CandleHistory) {
   const selectedTime = useRef<number | null>(null);
   const selection = useRef<string | null>(null);
   const series = useRef<ReturnType<typeof toChartSeries>>({ candles: [], volume: [], ma20: [] });
+
   useEffect(() => {
     const container = containerRef.current;
+
     if (!container) return;
     selection.current = null;
     const style = getComputedStyle(container);
@@ -76,12 +78,14 @@ export function useCandlestickChart(history: CandleHistory) {
       color: style.getPropertyValue('--info').trim(),
       priceScaleId: 'volume',
     });
+
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.25 } });
     const ma20 = chart.addSeries(LineSeries, {
       color: style.getPropertyValue('--warning').trim(),
       lineWidth: 2,
     });
+
     chart.subscribeCrosshairMove((param) => {
       selectedTime.current = typeof param.time === 'number' ? param.time * 1000 : null;
       setSelected(selectedTime.current);
@@ -90,7 +94,9 @@ export function useCandlestickChart(history: CandleHistory) {
     const observer = new ResizeObserver(() => {
       chart.applyOptions({ width: container.clientWidth });
     });
+
     observer.observe(container);
+
     return () => {
       observer.disconnect();
       chart.remove();
@@ -111,6 +117,7 @@ export function useCandlestickChart(history: CandleHistory) {
     const selectedBefore = selectedTime.current;
     const digits = marketPairPriceDecimals[history.pair];
     const priceFormat = { type: 'price', precision: digits, minMove: 10 ** -digits } as const;
+
     series.current = toChartSeries(history);
     instance.current.candles.applyOptions({ priceFormat });
     instance.current.ma20.applyOptions({ priceFormat });
@@ -121,6 +128,7 @@ export function useCandlestickChart(history: CandleHistory) {
       detail: { pair: history.pair, timeframe: history.timeframe, ...series.current },
     });
     performance.clearMarks('market-data:apply');
+
     if (!sameSelection) {
       timeScale.fitContent();
       instance.current.chart.clearCrosshairPosition();
@@ -129,14 +137,17 @@ export function useCandlestickChart(history: CandleHistory) {
     } else {
       if (followsLast && logicalRange) {
         const shift = series.current.candles.length - previousPoints.length;
+
         timeScale.setVisibleLogicalRange({
           from: logicalRange.from + shift,
           to: logicalRange.to + shift,
         });
       } else if (logicalRange && lastTime !== undefined) {
         const anchor = series.current.candles.findIndex((point) => point.time === lastTime);
+
         if (anchor >= 0) {
           const shift = anchor - (previousPoints.length - 1);
+
           timeScale.setVisibleLogicalRange({
             from: logicalRange.from + shift,
             to: logicalRange.to + shift,
@@ -146,6 +157,7 @@ export function useCandlestickChart(history: CandleHistory) {
         }
       }
       const point = series.current.candles.find((item) => item.time * 1000 === selectedBefore);
+
       if (point) {
         instance.current.chart.setCrosshairPosition(
           point.close,
@@ -170,14 +182,18 @@ export function useCandlestickChart(history: CandleHistory) {
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const current = instance.current;
     const points = series.current.candles;
+
     if (!current || points.length === 0) return;
     const timeScale = current.chart.timeScale();
     const range = timeScale.getVisibleLogicalRange();
+
     if ((event.key === '+' || event.key === '=' || event.key === '-') && range) {
       event.preventDefault();
       const center = (range.from + range.to) / 2;
       const half = ((range.to - range.from) / 2) * (event.key === '-' ? 1.5 : 1 / 1.5);
+
       timeScale.setVisibleLogicalRange({ from: center - half, to: center + half });
+
       return;
     }
     const index = points.findIndex((point) => point.time * 1000 === selected);
@@ -192,12 +208,16 @@ export function useCandlestickChart(history: CandleHistory) {
             : event.key === 'End'
               ? last
               : undefined;
+
     if (next === undefined) return;
     event.preventDefault();
     const point = points[next];
+
     if (!point) return;
+
     if (range && (next < range.from || next > range.to)) {
       const shift = next < range.from ? next - range.from : next - range.to;
+
       timeScale.setVisibleLogicalRange({ from: range.from + shift, to: range.to + shift });
     }
     current.chart.setCrosshairPosition(point.close, point.time, current.candles);

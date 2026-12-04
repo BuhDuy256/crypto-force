@@ -40,7 +40,9 @@ const VS_BUY_AND_HOLD_EXPLANATION =
 
 function signed(value: number, body: string): string {
   if (value > 0) return `+${body}`;
+
   if (value < 0) return `−${body}`;
+
   return body;
 }
 
@@ -58,15 +60,19 @@ function formatPrice(value: number): string {
 
 function pnlColor(value: number): string {
   if (value > 0) return 'text-success';
+
   if (value < 0) return 'text-destructive';
+
   return 'text-foreground';
 }
 
 function latestValue(points: BacktestPriceCandle[], key: 'ma20' | 'ma50'): number | null {
   for (let index = points.length - 1; index >= 0; index -= 1) {
     const value = points[index]?.[key];
+
     if (value !== null && value !== undefined) return value;
   }
+
   return null;
 }
 
@@ -252,13 +258,17 @@ function tradeDay(trade: BacktestTrade | undefined): string {
 function tradeAxisLabels(trades: BacktestTrade[]): string[] {
   const first = trades[0];
   const last = trades[trades.length - 1];
+
   if (first === undefined || last === undefined) return [];
   const middle = trades[Math.floor((trades.length - 1) / 2)];
   const labels = [`Trade ${String(first.index)} · ${tradeDay(first)}`];
+
   if (middle !== undefined && middle !== first && middle !== last) {
     labels.push(`Trade ${String(middle.index)}`);
   }
+
   if (last !== first) labels.push(`Trade ${String(last.index)} · ${tradeDay(last)}`);
+
   return labels;
 }
 
@@ -316,8 +326,10 @@ function priceWindow(result: BacktestResultSummary): { hours: number; trades: nu
   const first = result.priceSeries[0];
   const last = result.priceSeries[result.priceSeries.length - 1];
   const before = result.priceSeries[result.priceSeries.length - 2];
+
   if (first === undefined || last === undefined) return null;
   const end = last.timeSec + (before === undefined ? 0 : last.timeSec - before.timeSec);
+
   return {
     hours: Math.round((end - first.timeSec) / 3600),
     trades: result.trades.filter(
@@ -514,6 +526,7 @@ function BacktestResultsContent({
 }: BacktestResultsContentProps) {
   const [pagination, setPagination] = useState({ page: 1, pageSize: 10 });
   const tradesQuery = useBacktestTrades(run.id, pagination.page, pagination.pageSize);
+
   return (
     <div className="flex flex-col gap-4">
       {isStale ? (
@@ -629,6 +642,7 @@ export function BacktestResultsSection({
   onRevertInputs?: () => void;
 }): JSX.Element {
   const result = run.result;
+
   if (result === null)
     return run.status === 'completed' ? (
       <Alert>
@@ -640,6 +654,7 @@ export function BacktestResultsSection({
     ) : (
       <></>
     );
+
   return (
     <BacktestResultsContent
       key={run.id}

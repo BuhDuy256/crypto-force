@@ -70,8 +70,10 @@ const expectedRules = [
 
 function Handoff() {
   const location = useLocation();
+
   return <pre>{JSON.stringify(location.state)}</pre>;
 }
+
 const server = setupServer(...discoveryHandlers, ...strategyHandlers, ...backtestHandlers);
 let host: HTMLDivElement;
 let root: Root;
@@ -80,15 +82,19 @@ let router: ReturnType<typeof createMemoryRouter>;
 
 function button(name: string): HTMLButtonElement {
   const value = [...host.querySelectorAll('button')].find((node) => node.textContent === name);
+
   if (!value) throw new Error(`Missing button: ${name}`);
+
   return value;
 }
+
 async function click(name: string) {
   await act(async () => {
     await Promise.resolve();
     button(name).click();
   });
 }
+
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -141,6 +147,7 @@ it('renders one page heading and embeds the existing Composite builder', () => {
 });
 it('opens invalid settings and focuses the first invalid field', async () => {
   const input = host.querySelector<HTMLInputElement>('input[aria-label="Candidates evaluated"]');
+
   if (!input) throw new Error('Missing candidate limit.');
   await act(async () => {
     await Promise.resolve();
@@ -216,6 +223,7 @@ it('shows sortable results and preserves candidate definitions during Re-test', 
   expect(host.querySelector('tbody tr')?.textContent).toContain('MA + RSI + S/R');
   await click('Score');
   const select = host.querySelector('select');
+
   if (!select) throw new Error('Missing Keep top selector.');
   await act(async () => {
     await Promise.resolve();
@@ -243,6 +251,7 @@ it('shows sortable results and preserves candidate definitions during Re-test', 
     expect(host.querySelectorAll('tbody tr').length).toBe(5);
   });
   const retests = [...host.querySelectorAll<HTMLButtonElement>('tbody button')];
+
   await act(async () => {
     await Promise.resolve();
     retests[1]?.click();
@@ -258,19 +267,25 @@ it.each(['same', 'vote', 'parameters', 'risk'] as const)(
   'links a Library candidate only when its definition matches: %s',
   async (difference) => {
     const candidate = seedDiscoveryCandidates()[0];
+
     if (!candidate || candidate.definition.kind !== 'composite')
       throw new Error('Missing composite candidate.');
     const definition = structuredClone(candidate.definition);
+
     if (difference === 'vote') definition.voteMethod = 'weighted';
+
     if (difference === 'risk') definition.stopLossPercent = 2;
+
     if (difference === 'parameters') {
       const block = definition.blocks[0];
+
       if (!block || block.kind !== 'ma_crossover') throw new Error('Missing MA block.');
       block.fastPeriod = 10;
     }
     const items = seedStrategyLibrary().map((item) =>
       item.name === candidate.name ? { ...item, executableDefinition: definition } : item,
     );
+
     server.use(
       http.get('/api/strategies', () => HttpResponse.json({ items, totalCount: items.length })),
     );
@@ -290,6 +305,7 @@ it.each(['same', 'vote', 'parameters', 'risk'] as const)(
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe('/backtest');
     });
+
     if (difference === 'same') {
       expect(router.state.location.search).toBe('?strategy=cp-ma-rsi-sr');
       expect(router.state.location.state).toEqual({ from: 'the Discovery leaderboard' });
@@ -307,6 +323,7 @@ it.each(['same', 'vote', 'parameters', 'risk'] as const)(
 
 it('breaks Score ties by lower drawdown, then higher return before Keep top', async () => {
   const candidate = seedDiscoveryCandidates()[0];
+
   if (!candidate) throw new Error('Missing candidate.');
   const candidates = [
     {
@@ -321,11 +338,13 @@ it('breaks Score ties by lower drawdown, then higher return before Keep top', as
     { ...candidate, id: 'c', name: 'Higher return', score: 80, maxDrawdownPct: -5, returnPct: 20 },
     { ...candidate, id: 'd', name: 'Higher score', score: 90, maxDrawdownPct: -20, returnPct: 5 },
   ];
+
   server.use(http.get('/api/discovery/leaderboard', () => HttpResponse.json(candidates)));
   await act(async () => {
     await client.invalidateQueries({ queryKey: ['discovery', 'leaderboard'] });
   });
   const keep = host.querySelector('select');
+
   if (!keep) throw new Error('Missing Keep top selector.');
   await act(async () => {
     await Promise.resolve();
@@ -354,6 +373,7 @@ it.each(['pause', 'stop'] as const)('rejects old polling responses after %s', as
   });
   vi.setSystemTime(new Date(Date.now() + 2000));
   const staleSession = client.getQueryData<DiscoverySession>(['discovery', 'session']);
+
   if (!staleSession) throw new Error('Missing running session.');
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -361,17 +381,22 @@ it.each(['pause', 'stop'] as const)('rejects old polling responses after %s', as
   });
   let requests = 0;
   const originalFetch = globalThis.fetch;
+
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const path =
       typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+
     if (path === '/api/discovery/session' || path === '/api/discovery/leaderboard') {
       requests++;
       await gate;
+
       return Response.json(path.endsWith('/session') ? staleSession : []);
     }
+
     return originalFetch(input, init);
   });
   const polls = client.refetchQueries({ queryKey: ['discovery'] });
+
   try {
     await vi.waitFor(() => {
       expect(requests).toBe(2);
@@ -418,6 +443,7 @@ it('shows completion and failure banners and retries the failed settings', async
   expect(host.textContent).toContain('Reached 500 candidates evaluated.');
   const genetic = host.querySelector<HTMLInputElement>('input[value="genetic"]');
   const limit = host.querySelector<HTMLInputElement>('input[aria-label="Candidates evaluated"]');
+
   if (!genetic || !limit) throw new Error('Missing search controls.');
   await act(async () => {
     await Promise.resolve();

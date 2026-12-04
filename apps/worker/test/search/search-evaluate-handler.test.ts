@@ -21,11 +21,13 @@ import { createSearchTestDatabase, insertSearchSession } from '../support/search
 
 function required<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('The test fixture is missing.');
+
   return value;
 }
 
 let pool: pg.Pool;
 const processIncarnation = randomUUID();
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
   await pool.query(
@@ -50,6 +52,7 @@ const metrics = {
   profitFactor: 1.2,
   sharpeRatio: null,
 };
+
 function handler(
   outcome: SearchThreadOutcome,
   stopProof: SearchThreadStopProof = 'thread_idle',
@@ -76,14 +79,18 @@ function handler(
     wake,
     logger: pino({ level: 'silent' }),
   });
+
   return { handle, run, wake };
 }
+
 async function job(count = 1): Promise<SearchJobPayload[]> {
   const repo = createWorkerSearchRepository(pool);
   const s = await insertSearchSession(pool);
   const lease = await repo.acquireLease({ sessionId: s.sessionId, coordinatorId: 'c1' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
   const jobs: SearchJobPayload[] = [];
+
   for (let sequence = 1; sequence <= count; sequence += 1) {
     const a = await repo.admitCandidate({
       sessionId: s.sessionId,
@@ -102,6 +109,7 @@ async function job(count = 1): Promise<SearchJobPayload[]> {
         },
       },
     });
+
     if (a.kind !== 'admitted') throw new Error(a.kind);
     jobs.push({
       kind: 'evaluate',
@@ -115,8 +123,10 @@ async function job(count = 1): Promise<SearchJobPayload[]> {
       attemptToken: a.attemptToken,
     });
   }
+
   return jobs;
 }
+
 const token = (p: SearchJobPayload) => (p.kind === 'evaluate' ? p.attemptToken : '');
 const attempt = async (p: SearchJobPayload) =>
   (
@@ -136,6 +146,7 @@ const permit = async (p: SearchJobPayload) =>
 it('runs the attempt, records success, and releases the permit with the thread proof', async () => {
   const [p] = await job();
   const h = handler({ kind: 'success', metrics });
+
   expect(await h.handle(required(p))).toBe('completed');
   expect(required(h.run.mock.calls[0])[0]).toMatchObject({
     artifactPath: '/artifact.mjs',
@@ -157,11 +168,13 @@ it('runs the attempt, records success, and releases the permit with the thread p
 }, 60_000);
 it('defers the dispatch by one second when the permit must wait', async () => {
   const [first, second] = await job(2);
+
   await pool.query(
     'INSERT INTO search_account_schedule (user_id, limit_count) VALUES ($1, 1) ON CONFLICT (user_id) DO UPDATE SET limit_count = 1',
     [required(first).userId],
   );
   const h = handler({ kind: 'success', metrics });
+
   await createWorkerSearchPermitRepository(pool).acquirePermit({
     attemptToken: token(required(first)),
     processIncarnation,
@@ -170,6 +183,7 @@ it('defers the dispatch by one second when the permit must wait', async () => {
   const before = required(
     (await pool.query<{ at: string }>('SELECT statement_timestamp()::text AS at')).rows[0],
   );
+
   expect(await h.handle(required(second))).toBe('waiting');
   expect(h.run).not.toHaveBeenCalled();
   const row = (
@@ -178,10 +192,12 @@ it('defers the dispatch by one second when the permit must wait', async () => {
       [required(second).dispatchId, before.at],
     )
   ).rows[0];
+
   expect(row).toEqual({ state: 'pending', later: true });
 }, 60_000);
 it('records a thread crash as a transient failure and releases with the terminate proof', async () => {
   const [p] = await job();
+
   await handler(
     {
       kind: 'failure',
@@ -198,6 +214,7 @@ it('records a thread crash as a transient failure and releases with the terminat
 }, 60_000);
 it('records a timeout as a final failure', async () => {
   const [p] = await job();
+
   await handler({ kind: 'timeout' }, 'thread_terminated').handle(required(p));
   expect(await attempt(required(p))).toMatchObject({
     outcome: 'final_failure',
@@ -207,6 +224,7 @@ it('records a timeout as a final failure', async () => {
 it('starts no thread and takes no permit when the process is fenced', async () => {
   const [p] = await job();
   const h = handler({ kind: 'success', metrics }, 'thread_idle', true);
+
   expect(await h.handle(required(p))).toBe('fenced');
   expect(h.run).not.toHaveBeenCalled();
   expect(await permit(required(p))).toBeUndefined();
@@ -228,11 +246,13 @@ it('starts no thread when fencing occurs during artifact load', async () => {
     false,
     () => {
       entered();
+
       return pending;
     },
     () => fenced,
   );
   const done = h.handle(required(p));
+
   await waiting;
   fenced = true;
   loaded({ path: '/artifact.mjs', module: {} as never });
@@ -242,6 +262,7 @@ it('starts no thread when fencing occurs during artifact load', async () => {
 }, 60_000);
 it('ignores a payload that is not a strict evaluate job', async () => {
   const [p] = await job();
+
   expect(await handler({ kind: 'success', metrics }).handle({ ...required(p), extra: 1 })).toBe(
     'ignored',
   );
@@ -254,8 +275,10 @@ function gate() {
   const promise = new Promise<void>((resolve) => {
     release = resolve;
   });
+
   return { promise, release };
 }
+
 it('keeps the permit held until the running thread stops when the attempt arrives twice', async () => {
   const [payload] = await job();
   const p = required(payload);
@@ -270,7 +293,9 @@ it('keeps the permit held until the running thread stops when the attempt arrive
     ...real,
     async acquirePermit(input) {
       const result = await real.acquirePermit(input);
+
       acquisitions += 1;
+
       if (acquisitions === 1) {
         firstAcquired.release();
         await resumeFirst.promise;
@@ -278,13 +303,16 @@ it('keeps the permit held until the running thread stops when the attempt arrive
         secondAcquired.release();
         await threadEntered.promise;
       }
+
       return result;
     },
   });
   let startedThreads = 0;
+
   h.run.mockImplementation(() => {
     startedThreads += 1;
     threadEntered.release();
+
     return {
       result: threadStopped.promise.then(() => ({
         outcome: { kind: 'success' as const, metrics },
@@ -294,8 +322,10 @@ it('keeps the permit held until the running thread stops when the attempt arrive
     };
   });
   const first = h.handle(p);
+
   await firstAcquired.promise;
   const duplicate = h.handle(p);
+
   try {
     await Promise.race([duplicate.then(() => undefined), secondAcquired.promise]);
     resumeFirst.release();

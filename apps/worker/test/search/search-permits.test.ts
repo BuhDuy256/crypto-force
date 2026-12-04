@@ -18,6 +18,7 @@ let pool: pg.Pool;
 let permits: ReturnType<typeof createWorkerSearchPermitRepository>;
 const host = 'host-a';
 let processIncarnation: string;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
   permits = createWorkerSearchPermitRepository(pool);
@@ -37,12 +38,15 @@ beforeEach(async () => {
 afterAll(async () => {
   await pool.end();
 });
+
 async function attempts(count: number, userId?: string) {
   const repo = createWorkerSearchRepository(pool);
   const s = await insertSearchSession(pool, userId ? { userId } : {});
   const lease = await repo.acquireLease({ sessionId: s.sessionId, coordinatorId: 'c1' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
   const tokens: string[] = [];
+
   for (let sequence = 1; sequence <= count; sequence += 1) {
     const admitted = await repo.admitCandidate({
       sessionId: s.sessionId,
@@ -61,27 +65,35 @@ async function attempts(count: number, userId?: string) {
         },
       },
     });
+
     if (admitted.kind !== 'admitted') throw new Error(admitted.kind);
     tokens.push(admitted.attemptToken);
   }
+
   return { ...s, tokens };
 }
+
 function tokenAt(tokens: string[], index: number): string {
   const token = tokens[index];
+
   if (!token) throw new Error('The test attempt is missing.');
+
   return token;
 }
+
 const acquire = (attemptToken: string) =>
   permits.acquirePermit({ attemptToken, processIncarnation, hostId: host });
 
 it('grants one permit for each attempt and repeats it for the same token', async () => {
   const { tokens } = await attempts(1);
   const first = await acquire(tokenAt(tokens, 0));
+
   expect(first.kind).toBe('granted');
   await expect(acquire(tokenAt(tokens, 0))).resolves.toEqual(first);
 });
 it('waits at the account limit of two permits and shows waiting for capacity', async () => {
   const s = await attempts(3);
+
   expect((await acquire(tokenAt(s.tokens, 0))).kind).toBe('granted');
   expect((await acquire(tokenAt(s.tokens, 1))).kind).toBe('granted');
   expect(await acquire(tokenAt(s.tokens, 2))).toEqual({ kind: 'wait' });
@@ -101,6 +113,7 @@ it('waits at the system capacity', async () => {
 it('selects a waiting account with an older grant first', async () => {
   const a = await attempts(2);
   const b = await insertSearchUser(pool);
+
   expect((await acquire(tokenAt(a.tokens, 0))).kind).toBe('granted');
   await pool.query(
     'INSERT INTO search_account_schedule (user_id, ready_since, last_granted_at) VALUES ($1, statement_timestamp(), NULL)',
@@ -115,6 +128,7 @@ it('selects a waiting account with an older grant first', async () => {
 });
 it('releases a permit only with the matching process and token, one time', async () => {
   const token = tokenAt((await attempts(1)).tokens, 0);
+
   await acquire(token);
   expect(
     await permits.releasePermit({
@@ -132,6 +146,7 @@ it('releases a permit only with the matching process and token, one time', async
 });
 it('releases the permits of a process only after 30 seconds without a heartbeat', async () => {
   const token = tokenAt((await attempts(1)).tokens, 0);
+
   await acquire(token);
   await pool.query(
     "UPDATE search_worker_processes SET started_at = statement_timestamp() - interval '40 seconds', heartbeat_at = statement_timestamp() - interval '29 seconds' WHERE process_incarnation = $1",

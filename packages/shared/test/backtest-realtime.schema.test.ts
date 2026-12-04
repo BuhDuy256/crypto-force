@@ -68,6 +68,7 @@ test('rejects a job payload with another origin or an unknown field', () => {
     origin: 'manual' as const,
     enqueuedAt: '2026-11-30T00:00:00.000Z',
   };
+
   expect(backtestJobPayloadSchema.safeParse({ ...payload, origin: 'scheduled' }).success).toBe(
     false,
   );
@@ -84,6 +85,7 @@ test('validates progress and terminal bus events', () => {
       updatedAt: '2026-11-30T00:01:00.000Z',
     }).success,
   ).toBe(true);
+
   for (const type of ['completed', 'failed', 'cancelled'] as const) {
     expect(
       backtestBusEventSchema.safeParse({ type, runId: 'run-1', userId: 'user-1', run: terminalRun })
@@ -104,6 +106,7 @@ test('validates websocket heartbeat, error, and terminal events', () => {
       message: 'The Backtest channel does not accept client messages.',
     }).success,
   ).toBe(true);
+
   for (const type of ['backtest_completed', 'backtest_failed', 'backtest_cancelled'] as const) {
     expect(backtestWsServerEventSchema.safeParse({ type, run: terminalRun }).success).toBe(true);
     expect(backtestWsServerEventSchema.safeParse({ type }).success).toBe(false);
@@ -118,6 +121,7 @@ test('rejects bus events with an invalid percentage or without a user or run', (
     progressPercent: 45,
     updatedAt: '2026-11-30T00:01:00.000Z',
   };
+
   expect(backtestBusEventSchema.safeParse({ ...progress, progressPercent: 101 }).success).toBe(
     false,
   );
@@ -127,6 +131,7 @@ test('rejects bus events with an invalid percentage or without a user or run', (
   expect(backtestBusEventSchema.safeParse({ ...progress, userId: '' }).success).toBe(false);
   expect(backtestBusEventSchema.safeParse({ ...progress, userId: undefined }).success).toBe(false);
   expect(backtestBusEventSchema.safeParse({ ...progress, extra: true }).success).toBe(false);
+
   for (const type of ['completed', 'failed', 'cancelled'] as const) {
     expect(
       backtestBusEventSchema.safeParse({ type, runId: 'run-1', userId: 'user-1' }).success,
@@ -151,6 +156,7 @@ test('rejects progress outside 0 to 100 and unknown websocket fields', () => {
     progressPercent: 45,
     updatedAt: '2026-11-30T00:01:00.000Z',
   };
+
   expect(backtestWsServerEventSchema.safeParse({ ...event, progressPercent: 101 }).success).toBe(
     false,
   );

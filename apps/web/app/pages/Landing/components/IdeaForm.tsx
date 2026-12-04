@@ -22,6 +22,7 @@ export function IdeaForm() {
   function handleContinue() {
     if (idea.trim() === '') {
       clearLandingIdea(window.localStorage);
+
       return;
     }
     writeLandingIdea(window.localStorage, idea);

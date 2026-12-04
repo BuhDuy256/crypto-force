@@ -43,8 +43,11 @@ function channelKey(channel: MarketChannel): string {
 
 function rawDataToString(raw: RawData): string {
   if (typeof raw === 'string') return raw;
+
   if (Buffer.isBuffer(raw)) return raw.toString('utf8');
+
   if (Array.isArray(raw)) return Buffer.concat(raw).toString('utf8');
+
   return Buffer.from(raw).toString('utf8');
 }
 
@@ -55,9 +58,11 @@ function rejectUpgrade(socket: Duplex, statusCode: 401 | 403, statusText: string
 
 function isTlsRequest(req: IncomingMessage): boolean {
   const forwardedProto = req.headers['x-forwarded-proto'];
+
   if (typeof forwardedProto === 'string' && forwardedProto.toLowerCase() === 'https') {
     return true;
   }
+
   return 'encrypted' in req.socket && Boolean((req.socket as { encrypted?: boolean }).encrypted);
 }
 
@@ -100,17 +105,22 @@ export function attachMarketDataWs({
     client.closed = true;
     connections.delete(client.id);
     const byUser = userConnections.get(client.userId);
+
     if (byUser) {
       byUser.delete(client);
+
       if (byUser.size === 0) userConnections.delete(client.userId);
     }
     const bySession = sessionConnections.get(client.sessionId);
+
     if (bySession) {
       bySession.delete(client);
+
       if (bySession.size === 0) sessionConnections.delete(client.sessionId);
     }
     client.channels.clear();
     streamHub.removeClient(client.id);
+
     if (closeCode !== undefined) {
       logger.info(
         { path: WS_PATH, clientId: client.id, closeCode },
@@ -122,11 +132,13 @@ export function attachMarketDataWs({
   function closeSlowConsumer(client: ClientConnection) {
     if (client.closed) return;
     const bufferedAmount = client.ws.bufferedAmount;
+
     logger.warn(
       { path: WS_PATH, clientId: client.id, closeCode: 4008, bufferedAmount },
       'Closed slow WebSocket consumer.',
     );
     cleanupConnection(client);
+
     if (client.ws.readyState === WebSocket.OPEN || client.ws.readyState === WebSocket.CONNECTING) {
       client.ws.close(4008, 'Slow consumer');
     }
@@ -134,11 +146,14 @@ export function attachMarketDataWs({
 
   function deliverFrame(client: ClientConnection, frame: string) {
     if (client.closed || client.ws.readyState !== WebSocket.OPEN) return;
+
     if (client.ws.bufferedAmount > MAX_BUFFERED_BYTES) {
       closeSlowConsumer(client);
+
       return;
     }
     client.ws.send(frame);
+
     if (client.ws.bufferedAmount > MAX_BUFFERED_BYTES) {
       closeSlowConsumer(client);
     }
@@ -146,12 +161,16 @@ export function attachMarketDataWs({
 
   function revokeSessions(sessionIds: string[]) {
     let closedCount = 0;
+
     for (const sessionId of sessionIds) {
       const targets = sessionConnections.get(sessionId);
+
       if (!targets || targets.size === 0) continue;
+
       for (const client of [...targets]) {
         closedCount += 1;
         cleanupConnection(client);
+
         if (
           client.ws.readyState === WebSocket.OPEN ||
           client.ws.readyState === WebSocket.CONNECTING
@@ -160,6 +179,7 @@ export function attachMarketDataWs({
         }
       }
     }
+
     if (closedCount > 0) {
       logger.info(
         { path: WS_PATH, closeCode: 4401, revokedWsSessionsCount: closedCount },
@@ -170,12 +190,14 @@ export function attachMarketDataWs({
 
   function handleClientMessage(client: ClientConnection, raw: RawData) {
     const current = now();
+
     while (
       client.messageTimestamps.length > 0 &&
       current - (client.messageTimestamps[0] ?? 0) >= RATE_LIMIT_WINDOW_MS
     ) {
       client.messageTimestamps.shift();
     }
+
     if (client.messageTimestamps.length >= RATE_LIMIT_MAX_MESSAGES) {
       sendError(client.ws, 'RATE_LIMITED', 'Too many messages were sent.');
       logger.warn(
@@ -184,33 +206,42 @@ export function attachMarketDataWs({
       );
       cleanupConnection(client);
       client.ws.close(4429, 'Rate limit exceeded');
+
       return;
     }
     client.messageTimestamps.push(current);
 
     let json: unknown;
+
     try {
       json = JSON.parse(rawDataToString(raw));
     } catch {
       sendError(client.ws, 'INVALID_MESSAGE', 'The message is invalid.');
+
       return;
     }
 
     const parsed = wsClientMessageSchema.safeParse(json);
+
     if (!parsed.success) {
       sendError(client.ws, 'INVALID_MESSAGE', 'The message is invalid.');
+
       return;
     }
 
     if (parsed.data.type === 'subscribe') {
       const nextChannels = new Map(client.channels);
+
       for (const channel of parsed.data.channels) {
         nextChannels.set(channelKey(channel), channel);
       }
+
       if (nextChannels.size > MAX_CHANNELS_PER_CONNECTION) {
         sendError(client.ws, 'SUBSCRIPTION_LIMIT_EXCEEDED', 'The subscription limit was exceeded.');
+
         return;
       }
+
       for (const [key, channel] of nextChannels) {
         if (!client.channels.has(key)) {
           client.channels.set(key, channel);
@@ -223,11 +254,13 @@ export function attachMarketDataWs({
         client,
         JSON.stringify({ type: 'subscribed', channels: [...client.channels.values()] }),
       );
+
       return;
     }
 
     for (const channel of parsed.data.channels) {
       const key = channelKey(channel);
+
       if (client.channels.delete(key)) {
         streamHub.unsubscribe(client.id, channel);
       }
@@ -246,6 +279,7 @@ export function attachMarketDataWs({
       resyncRequired: status.resyncRequired,
       serverTime: now(),
     });
+
     for (const client of connections.values()) {
       if (client.channels.size === 0) {
         deliverFrame(client, frame);
@@ -256,6 +290,7 @@ export function attachMarketDataWs({
   const heartbeatTimer = setInterval(() => {
     if (closing || connections.size === 0 || !streamHub.isUpstreamAvailable()) return;
     const frame = JSON.stringify({ type: 'heartbeat', serverTime: now() });
+
     for (const client of [...connections.values()]) {
       deliverFrame(client, frame);
     }
@@ -268,6 +303,7 @@ export function attachMarketDataWs({
       expiresAt: client.expiresAt,
     }));
     const expired = wsSessionService.findExpiredInMemory(active);
+
     if (expired.length > 0) revokeSessions(expired);
   }, MEMORY_SESSION_CHECK_MS);
 
@@ -279,10 +315,12 @@ export function attachMarketDataWs({
       sessionId: client.sessionId,
       expiresAt: client.expiresAt,
     }));
+
     void wsSessionService
       .findExpiredOrRevoked(active)
       .then((revoked) => {
         const sessionRevalidationDurationMs = performance.now() - start;
+
         if (revoked.length > 0) {
           revokeSessions(revoked);
         }
@@ -306,19 +344,24 @@ export function attachMarketDataWs({
 
   const handleUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const pathname = (req.url ?? '').split('?')[0];
+
     if (pathname !== WS_PATH) return;
+
     if (closing) {
       rejectUpgrade(socket, 403, 'Forbidden');
+
       return;
     }
 
     const origin = req.headers.origin;
+
     if (!origin || origin !== expectedOrigin) {
       logger.warn(
         { path: WS_PATH, upgradeStatus: 403, reason: 'origin' },
         'Rejected WebSocket upgrade with invalid origin.',
       );
       rejectUpgrade(socket, 403, 'Forbidden');
+
       return;
     }
 
@@ -328,6 +371,7 @@ export function attachMarketDataWs({
         'Rejected non-TLS WebSocket upgrade in production.',
       );
       rejectUpgrade(socket, 403, 'Forbidden');
+
       return;
     }
 
@@ -340,6 +384,7 @@ export function attachMarketDataWs({
             'Rejected unauthenticated WebSocket upgrade.',
           );
           rejectUpgrade(socket, 401, 'Unauthorized');
+
           return;
         }
 
@@ -349,6 +394,7 @@ export function attachMarketDataWs({
 
         wss.handleUpgrade(req, socket, head, (ws) => {
           const existingForUser = userConnections.get(userId);
+
           if ((existingForUser?.size ?? 0) >= maxConnectionsPerUser) {
             sendError(
               ws,
@@ -365,6 +411,7 @@ export function attachMarketDataWs({
               'Rejected WebSocket connection above per-account limit.',
             );
             ws.close(4429, 'Connection limit exceeded');
+
             return;
           }
 
@@ -378,11 +425,14 @@ export function attachMarketDataWs({
             messageTimestamps: [],
             closed: false,
           };
+
           connections.set(client.id, client);
           const userSet = userConnections.get(userId) ?? new Set<ClientConnection>();
+
           userSet.add(client);
           userConnections.set(userId, userSet);
           const sessionSet = sessionConnections.get(sessionId) ?? new Set<ClientConnection>();
+
           sessionSet.add(client);
           sessionConnections.set(sessionId, sessionSet);
 
@@ -436,13 +486,16 @@ export function attachMarketDataWs({
       server.off('upgrade', handleUpgrade);
 
       const openClients = [...connections.values()];
+
       await Promise.all(
         openClients.map(
           (client) =>
             new Promise<void>((resolve) => {
               cleanupConnection(client);
+
               if (client.ws.readyState === WebSocket.CLOSED) {
                 resolve();
+
                 return;
               }
               client.ws.once('close', () => {

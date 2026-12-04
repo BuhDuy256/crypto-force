@@ -22,12 +22,14 @@ export function DiscoveryPage() {
   const library = useStrategyList();
   const navigate = useNavigate();
   const [open, setOpen] = useState(true);
+
   if (discovery.session.isPending)
     return (
       <p role="status" className="p-7">
         Loading Discovery…
       </p>
     );
+
   if (!discovery.session.data)
     return (
       <Alert variant="destructive">
@@ -44,6 +46,7 @@ export function DiscoveryPage() {
         </AlertDescription>
       </Alert>
     );
+
   return (
     <>
       {library.isError && (
@@ -66,6 +69,7 @@ export function DiscoveryPage() {
         retest={(candidate) => {
           if (!library.data) {
             toast.error('Load the Strategy library before opening a candidate.');
+
             return;
           }
           const match = library.data.items.find(
@@ -74,6 +78,7 @@ export function DiscoveryPage() {
               item.executableDefinition != null &&
               JSON.stringify(item.executableDefinition) === JSON.stringify(candidate.definition),
           );
+
           void navigate(
             match ? `/backtest?strategy=${encodeURIComponent(match.id)}` : '/backtest',
             {
@@ -95,6 +100,7 @@ export function DiscoveryPage() {
     </>
   );
 }
+
 function DiscoveryWorkspace({
   discovery,
   retest,
@@ -115,6 +121,7 @@ function DiscoveryWorkspace({
     mode: 'onChange',
     shouldFocusError: false,
   });
+
   if (!session) return null;
   const busy = discovery.start.isPending || discovery.control.isPending;
   const locked = busy || session.status === 'running' || session.status === 'paused';
@@ -127,6 +134,7 @@ function DiscoveryWorkspace({
       toast.error('Check the search settings before starting.');
       requestAnimationFrame(() => {
         const key = (['candidates', 'minutes', 'stagnant'] as const).find((field) => errors[field]);
+
         if (key) {
           if (form.getValues(key) === null) document.getElementById(`enable-${key}`)?.focus();
           else form.setFocus(key);
@@ -134,6 +142,7 @@ function DiscoveryWorkspace({
       });
     },
   );
+
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-7">
       <header>
@@ -183,6 +192,7 @@ function DiscoveryWorkspace({
                 setOpen(true);
                 requestAnimationFrame(() => {
                   const settings = document.getElementById('discovery-settings');
+
                   settings?.scrollIntoView({ block: 'center' });
                   settings?.querySelector<HTMLInputElement>('input:checked')?.focus();
                 });

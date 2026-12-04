@@ -31,9 +31,11 @@ const rsiSpace = () =>
 
 function evaluateFirst(generator: StrategyGenerator) {
   const candidate = generator.next();
+
   if (!candidate) throw new Error('The test requires a candidate.');
   const candles = Array.from({ length: 80 }, (_, index) => {
     const price = 100 + (index % 10 < 5 ? index % 5 : 5 - (index % 5));
+
     return {
       openTime: index * 60000,
       open: price,
@@ -44,6 +46,7 @@ function evaluateFirst(generator: StrategyGenerator) {
       isClosed: true,
     };
   });
+
   return runBacktest({
     candles,
     strategy: candidate.definition,
@@ -64,6 +67,7 @@ describe('Search core integration', () => {
   it('pins algorithm version one to the exact seeded RSI order', () => {
     const generator = new RandomGenerator(rsiSpace(), 42);
     const periods = [];
+
     for (let candidate = generator.next(); candidate; candidate = generator.next()) {
       if (candidate.definition.kind !== 'rsi') throw new Error('The test requires RSI.');
       periods.push(candidate.definition.period);
@@ -82,10 +86,12 @@ describe('Search core integration', () => {
         if (emitted) return null;
         emitted = true;
         const definition = space.at(0n);
+
         return { sequence: 1, definition, identity: canonicalSearchIdentity(definition) };
       },
     };
     const result = evaluateFirst(additional);
+
     expect({ trades: result.summary.totalTrades > 0 }).toEqual({ trades: true });
     expect(Number.isFinite(result.summary.score)).toBe(true);
     expect({ warmup: result.warmupCount }).toEqual({ warmup: 4 });
@@ -94,6 +100,7 @@ describe('Search core integration', () => {
   it('replays candidate and engine output with the same seed and inputs', () => {
     const first = evaluateFirst(new RandomGenerator(rsiSpace(), 42));
     const second = evaluateFirst(new RandomGenerator(rsiSpace(), 42));
+
     expect(new Set([JSON.stringify(first), JSON.stringify(second)]).size).toBe(1);
     expect({ trades: first.summary.totalTrades > 0 }).toEqual({ trades: true });
   });
@@ -124,6 +131,7 @@ describe('Search core integration', () => {
         'domain_guided',
       );
       const result = evaluateFirst(new DomainGuidedGenerator(space, 42));
+
       expect({ warmup: result.warmupCount, start: result.tradingStartTimeMs }).toEqual({
         warmup: 3,
         start: 180000,

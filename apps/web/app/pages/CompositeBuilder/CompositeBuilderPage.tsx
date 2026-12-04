@@ -70,6 +70,7 @@ const SHORT_BLOCK_LABELS: Record<Block, string> = {
 function normalizedWeights(input: CompositeInput): number[] {
   if (input.voteMethod !== 'weighted') return [...input.weights];
   const total = input.weights.reduce((sum, weight) => sum + weight, 0);
+
   return input.weights.map((weight) => weight / total);
 }
 
@@ -85,6 +86,7 @@ function compositeRules(input: CompositeInput): string[] {
           .map((weight) => weight.toFixed(2))
           .join(' / ')}) decides the signal`
       : 'Majority vote decides the signal; ties hold';
+
   return [`${names} each vote BUY, SELL or HOLD on every candle`, decision];
 }
 
@@ -99,21 +101,27 @@ function initialForm(): BuilderForm {
 function formFromItem(item: StrategyLibraryItem): BuilderForm {
   const blocks: Block[] = [];
   const weights = { ...INITIAL_WEIGHTS };
+
   (item.blocks ?? []).forEach((block, index) => {
     if (!isSupportedBlock(block)) return;
     blocks.push(block);
     const weight = item.weights?.[index];
+
     if (weight !== undefined) weights[block] = weight;
   });
+
   return { blocks, voteMethod: item.voteMethod ?? 'weighted', weights };
 }
 
 function formFromContent(content: CompositeDraftContent): BuilderForm {
   const weights = { ...INITIAL_WEIGHTS };
+
   content.blocks.forEach((block, index) => {
     const weight = content.weights[index];
+
     if (weight !== undefined) weights[block] = weight;
   });
+
   return { blocks: [...content.blocks], voteMethod: content.voteMethod, weights };
 }
 
@@ -127,6 +135,7 @@ function toInput(form: BuilderForm): CompositeInput {
 
 function toDraftContent(form: BuilderForm, editId: string | null): CompositeDraftContent {
   const input = toInput(form);
+
   return {
     editId,
     blocks: input.blocks,
@@ -160,6 +169,7 @@ function CompositeBuilderContent({
   const items = listQuery.data?.items ?? [];
   const currentItem = editId === null ? null : (items.find((item) => item.id === editId) ?? null);
   const [editSnapshot, setEditSnapshot] = useState<StrategyLibraryItem | null>(currentItem);
+
   if (editSnapshot === null && currentItem !== null) setEditSnapshot(currentItem);
   const editItem = editSnapshot ?? currentItem;
   const editLoading =
@@ -171,6 +181,7 @@ function CompositeBuilderContent({
 
   const [initialDraft] = useState<CompositeDraftSnapshot | null>(() => {
     if (ownerId === '') return null;
+
     try {
       return readCompositeDraft(window.localStorage, ownerId);
     } catch {
@@ -234,17 +245,21 @@ function CompositeBuilderContent({
     setFormOverride((current) => {
       const base = current ?? recoveredForm ?? baseline;
       const weights = { ...base.weights };
+
       next.blocks.forEach((block, index) => {
         if (!base.blocks.includes(block)) return;
         const weight = next.weights[index];
+
         if (weight !== undefined) weights[block] = weight;
       });
+
       return { blocks: [...next.blocks], voteMethod: next.voteMethod, weights };
     });
   }
 
   function clearOwnerDraft(): void {
     if (ownerId === '') return;
+
     try {
       clearCompositeDraft(window.localStorage, ownerId, editId);
     } catch {
@@ -264,6 +279,7 @@ function CompositeBuilderContent({
   function handleStopEditing(): void {
     if (dirty) {
       setStopEditOpen(true);
+
       return;
     }
     void navigate('/library');
@@ -279,15 +295,19 @@ function CompositeBuilderContent({
     if (!ready || isSaving) return;
     setSaveError(null);
     const input = toInput(form);
+
     if (input.blocks.length < 2) {
       toast.error('Pick at least two building blocks to save a composite.');
+
       return;
     }
+
     if (
       input.voteMethod === 'weighted' &&
       input.weights.reduce((total, weight) => total + weight, 0) <= 0
     ) {
       setSaveError('Weighted vote needs a weight above zero.');
+
       return;
     }
     setSaveError(null);
@@ -300,6 +320,7 @@ function CompositeBuilderContent({
               id: editItem.id,
               input: { ...input, expectedRevision: editItem.revision },
             });
+
       await listQuery.refetch();
 
       setFormOverride(formFromItem(saved));
@@ -307,6 +328,7 @@ function CompositeBuilderContent({
       setRecoveryIgnored(true);
       setNoticeHidden(true);
       clearOwnerDraft();
+
       if (editItem === null) {
         setSearchParams({ edit: saved.id }, { replace: true });
       }
@@ -335,15 +357,19 @@ function CompositeBuilderContent({
   function handleBacktestNow(): void {
     if (!ready || isSaving) return;
     const input = toInput(form);
+
     if (input.blocks.length < 2) {
       setSaveError('Pick at least two building blocks.');
+
       return;
     }
+
     if (
       input.voteMethod === 'weighted' &&
       input.weights.reduce((total, weight) => total + weight, 0) <= 0
     ) {
       setSaveError('Weighted vote needs a weight above zero.');
+
       return;
     }
     setSaveError(null);

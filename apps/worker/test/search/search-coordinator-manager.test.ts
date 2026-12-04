@@ -15,12 +15,14 @@ import {
 import { createSearchTestDatabase, insertSearchSession } from '../support/search-database';
 
 let pool: pg.Pool;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
 }, 60_000);
 afterAll(async () => {
   await pool.end();
 });
+
 function manager(steps: Array<'continue' | 'ended'>, fenced = { value: false }) {
   let now = 0;
   const coordinator = {
@@ -42,6 +44,7 @@ function manager(steps: Array<'continue' | 'ended'>, fenced = { value: false }) 
     monotonicNow: () => now,
     logger: pino({ level: 'silent' }),
   });
+
   return {
     m,
     coordinator,
@@ -51,6 +54,7 @@ function manager(steps: Array<'continue' | 'ended'>, fenced = { value: false }) 
     },
   };
 }
+
 const clearLeases = () =>
   pool.query(
     "UPDATE search_sessions SET status = 'stopped', activity = NULL, active_since = NULL, ended_at = statement_timestamp(), expires_at = statement_timestamp() + interval '30 days' WHERE status IN ('running', 'pausing')",
@@ -60,6 +64,7 @@ it('leases a free session, steps it, and drops it when the step ends', async () 
   await clearLeases();
   const s = await insertSearchSession(pool);
   const h = manager(['continue', 'ended']);
+
   await h.m.tick();
   expect(h.m.ownedSessions()).toEqual([s.sessionId]);
   expect(h.coordinator.step).toHaveBeenCalledWith({ sessionId: s.sessionId, coordinatorEpoch: 1n });
@@ -71,6 +76,7 @@ it('renews the lease after five seconds and drops a lost lease', async () => {
   await clearLeases();
   const s = await insertSearchSession(pool);
   const h = manager([]);
+
   await h.m.tick();
   h.at(5_000);
   await h.m.tick();
@@ -87,6 +93,7 @@ it('forgets all sessions and steps nothing while the process is fenced', async (
   await insertSearchSession(pool);
   const fenced = { value: false };
   const h = manager([], fenced);
+
   await h.m.tick();
   fenced.value = true;
   h.coordinator.step.mockClear();
@@ -97,6 +104,7 @@ it('forgets all sessions and steps nothing while the process is fenced', async (
 it('releases the permits of dead processes on each tick', async () => {
   await clearLeases();
   const h = manager([]);
+
   await h.m.tick();
   await h.m.tick();
   expect(h.permits.releasePermitsOfDeadProcesses).toHaveBeenCalledTimes(2);
@@ -104,6 +112,7 @@ it('releases the permits of dead processes on each tick', async () => {
 it('publishes a changed hint with the current revisions', async () => {
   const s = await insertSearchSession(pool);
   const publish = vi.fn(() => Promise.resolve());
+
   await createChangedPublisher({
     repository: createWorkerSearchRepository(pool),
     bus: { publish },

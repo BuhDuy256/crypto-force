@@ -9,6 +9,7 @@ interface DispatchRow {
   kind: 'evaluate' | 'coordinate' | 'notify';
   claim_token: string;
 }
+
 interface Context {
   user_id: string;
   coordinator_epoch: string;
@@ -24,6 +25,7 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
   return {
     async claim(limit: number): Promise<DispatchRow[]> {
       const client = await pool.connect();
+
       try {
         await client.query('BEGIN');
         const rows = await client.query<DispatchRow>(
@@ -37,7 +39,9 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
           FROM due WHERE d.id = due.id RETURNING d.*`,
           [limit],
         );
+
         await client.query('COMMIT');
+
         return rows.rows;
       } catch (error) {
         await client.query('ROLLBACK');
@@ -60,10 +64,13 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
           [row.id, row.claim_token],
         )
       ).rows[0];
+
       if (!context) return null;
       const common = { sessionId: row.session_id, userId: context.user_id };
+
       if (row.kind === 'notify') {
         if (!context.event_id || !context.event_revision) return null;
+
         return {
           ...common,
           kind: 'terminal',
@@ -73,8 +80,10 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
         };
       }
       const job = { ...common, dispatchId: row.id, enqueuedAt: new Date().toISOString() };
+
       if (row.kind === 'coordinate')
         return { ...job, kind: 'coordinate', coordinatorEpoch: context.coordinator_epoch };
+
       if (
         context.attempt_state !== 'pending' ||
         !context.attempt_token ||
@@ -83,6 +92,7 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
         row.attempt_no === null
       )
         return null;
+
       return {
         ...job,
         kind: 'evaluate',
@@ -94,6 +104,7 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
     },
     async finish(row: DispatchRow, state: 'sent' | 'cancelled'): Promise<void> {
       const client = await pool.connect();
+
       try {
         await client.query('BEGIN');
         const result = await client.query(
@@ -101,6 +112,7 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
           WHERE id = $1 AND claim_token = $2 AND state = 'claimed'`,
           [row.id, row.claim_token, state],
         );
+
         if (result.rowCount && state === 'sent' && row.kind === 'notify')
           await client.query(
             `UPDATE search_notifications SET delivered_at = statement_timestamp(), delivery_count = delivery_count + 1 WHERE session_id = $1`,

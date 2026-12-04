@@ -1,3 +1,7 @@
+import type { SearchService } from './services/search.service';
+import type { createSearchRateLimitService } from './services/search-rate-limit.service';
+import type { createSearchActionService } from './services/search-action.service';
+import type { SearchCandleStreamService } from './services/search-candle-stream.service';
 import type { AuthConfig } from '@crypto-force/shared';
 import { toNodeHandler } from 'better-auth/node';
 import express, { type Request, type Response } from 'express';
@@ -24,10 +28,24 @@ interface AppDependencies {
    */
   strategyService?: StrategyService;
   backtestService?: BacktestService;
+  searchService?: SearchService;
+  searchRateLimit?: ReturnType<typeof createSearchRateLimitService>;
+  searchActions?: ReturnType<typeof createSearchActionService>;
+  searchCandles?: SearchCandleStreamService;
+  searchOrigin?: string;
 }
 
 /** Path templates of the library routes, so the log never holds a raw id. */
 const RESOURCE_PATH_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/api\/search\/preflight$/, '/api/search/preflight'],
+  [/^\/api\/search\/sessions$/, '/api/search/sessions'],
+  [/^\/api\/search\/sessions\/active$/, '/api/search/sessions/active'],
+  [/^\/api\/search\/sessions\/[^/]+\/candidates\/[^/]+\/(retest|save|attempts)$/, '/api/search/sessions/:sessionId/candidates/:candidateId/$1'],
+  [/^\/api\/search\/sessions\/[^/]+\/candidates\/[^/]+$/, '/api/search/sessions/:sessionId/candidates/:candidateId'],
+  [/^\/api\/search\/sessions\/[^/]+\/(pause|resume|stop|retry|leaderboard|audit|candles)$/, '/api/search/sessions/:sessionId/$1'],
+  [/^\/api\/search\/sessions\/[^/]+$/, '/api/search/sessions/:sessionId'],
+  [/^\/api\/search\/notifications$/, '/api/search/notifications'],
+  [/^\/api\/search\/notifications\/[^/]+\/read$/, '/api/search/notifications/:eventId/read'],
   [/^\/api\/strategies$/, '/api/strategies'],
   [/^\/api\/strategies\/preview$/, '/api/strategies/preview'],
   [
@@ -48,6 +66,7 @@ function resourcePath(path: string): string | undefined {
   for (const [pattern, template] of RESOURCE_PATH_PATTERNS) {
     if (pattern.test(path)) return path.replace(pattern, template);
   }
+
   return undefined;
 }
 
@@ -55,9 +74,11 @@ const cachedLogPaths = new WeakMap<Request, string>();
 
 function httpLogPath(req: Request): string {
   const cached = cachedLogPaths.get(req);
+
   if (cached !== undefined) return cached;
   const path = req.originalUrl.split('?')[0] ?? '';
   let resolved: string;
+
   switch (path) {
     case '/api/health':
     case '/api/auth-config':
@@ -73,6 +94,7 @@ function httpLogPath(req: Request): string {
     }
   }
   cachedLogPaths.set(req, resolved);
+
   return resolved;
 }
 
@@ -83,6 +105,7 @@ export function createApp({
   marketDataProvider,
   strategyService,
   backtestService,
+  searchService, searchRateLimit, searchActions, searchCandles, searchOrigin,
 }: AppDependencies) {
   const app = express();
 
@@ -120,11 +143,13 @@ export function createApp({
   // The JSON parser is mounted per router, after `requireSession`, so an unauthenticated request
   // with a malformed body still gets 401 before the body is read.
   const marketDataService = createMarketDataService({ provider: marketDataProvider, logger });
+
   app.use(
     '/api',
     createApiRouter({
       authConfig,
       auth,
+      ...(searchService && searchRateLimit && searchOrigin ? { searchService, searchRateLimit, searchOrigin, ...(searchActions ? { searchActions } : {}), ...(searchCandles ? { searchCandles } : {}) } : {}),
       marketDataService,
       ...(strategyService === undefined ? {} : { strategyService }),
       ...(backtestService === undefined ? {} : { backtestService }),

@@ -32,6 +32,7 @@ const candleSchema = z
       candle.low <= Math.min(candle.open, candle.close),
     { message: 'The candle prices are inconsistent.' },
   );
+
 export const candleHistorySchema = candleHistoryInputSchema
   .extend({
     candles: z.array(candleSchema),
@@ -43,6 +44,7 @@ export const candleHistorySchema = candleHistoryInputSchema
       const invalidOrder = points.findIndex(
         (point, index) => index > 0 && point.openTime <= (points[index - 1]?.openTime ?? -1),
       );
+
       if (invalidOrder >= 0) {
         context.addIssue({
           code: 'custom',
@@ -51,6 +53,7 @@ export const candleHistorySchema = candleHistoryInputSchema
         });
       }
     }
+
     if (
       history.warmupCount !== Math.max(0, history.candles.length - 500) ||
       history.candles.length > 519
@@ -65,6 +68,7 @@ export const candleHistorySchema = candleHistoryInputSchema
         candle.openTime % timeframeIntervals[history.timeframe] !== 0 ||
         (!candle.isClosed && index < history.candles.length - 1),
     );
+
     if (invalidCandle >= 0) {
       context.addIssue({
         code: 'custom',

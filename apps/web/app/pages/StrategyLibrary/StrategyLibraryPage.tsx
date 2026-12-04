@@ -19,6 +19,7 @@ const SKELETON_ROWS = [0, 1, 2, 3];
 
 function matchesSearch(item: StrategyLibraryItem, query: string): boolean {
   if (query === '') return true;
+
   return (
     item.name.toLowerCase().includes(query) ||
     item.tags.some((tag) => tag.toLowerCase().includes(query))
@@ -66,7 +67,9 @@ export function StrategyLibraryPage(): JSX.Element {
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
+
         next.set('open', id);
+
         return next;
       },
       { replace: true },
@@ -83,7 +86,9 @@ export function StrategyLibraryPage(): JSX.Element {
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
+
         next.delete('open');
+
         return next;
       },
       { replace: true },
@@ -262,6 +267,7 @@ export function StrategyLibraryPage(): JSX.Element {
                 item.kind === 'composite'
                   ? `/composite?edit=${encodeURIComponent(item.id)}`
                   : `/strategy?edit=${encodeURIComponent(item.id)}`;
+
               return (
                 <li
                   key={item.id}

@@ -42,8 +42,10 @@ function payloadDigest(payload: Buffer): string {
 function validateCandles(candles: readonly EngineCandle[]): void {
   if (candles.length === 0) throw new CandleSnapshotError('INVALID_CANDLES');
   let previousTime = Number.NEGATIVE_INFINITY;
+
   for (const candle of candles) {
     const { openTime, open, high, low, close, volume } = candle;
+
     if (
       candle.isClosed !== true ||
       !Number.isSafeInteger(openTime) ||
@@ -65,16 +67,20 @@ export function encodeCandleSnapshot(
   chunkRecords = SEARCH_CANDLE_CHUNK_RECORDS,
 ): EncodedCandleSnapshot {
   validateCandles(candles);
+
   if (!Number.isSafeInteger(chunkRecords) || chunkRecords <= 0) {
     throw new CandleSnapshotError('INVALID_CANDLES');
   }
   const hash = snapshotHash();
   const chunks: CandleSnapshotChunk[] = [];
+
   for (let start = 0; start < candles.length; start += chunkRecords) {
     const batch = candles.slice(start, start + chunkRecords);
     const payload = Buffer.alloc(batch.length * SEARCH_CANDLE_RECORD_BYTES);
+
     batch.forEach((candle, index) => {
       const offset = index * SEARCH_CANDLE_RECORD_BYTES;
+
       payload.writeBigInt64BE(BigInt(candle.openTime), offset);
       [candle.open, candle.high, candle.low, candle.close, candle.volume].forEach(
         (value, field) => {
@@ -92,7 +98,9 @@ export function encodeCandleSnapshot(
   }
   const first = candles[0];
   const last = candles[candles.length - 1];
+
   if (!first || !last) throw new CandleSnapshotError('INVALID_CANDLES');
+
   return {
     format: SEARCH_CANDLE_FORMAT,
     digest: hash.digest('hex'),
@@ -110,11 +118,13 @@ export function decodeCandleSnapshot(
   for (const [index, chunk] of chunks.entries()) {
     if (chunk.chunkIndex !== index) throw new CandleSnapshotError('CHUNK_ORDER');
   }
+
   for (const chunk of chunks) {
     if (payloadDigest(chunk.payload) !== chunk.payloadDigest) {
       throw new CandleSnapshotError('DIGEST_MISMATCH');
     }
   }
+
   if (
     chunks.length === 0 ||
     chunks.some(
@@ -124,9 +134,12 @@ export function decodeCandleSnapshot(
     throw new CandleSnapshotError('INVALID_CANDLES');
   }
   const hash = snapshotHash();
+
   for (const chunk of chunks) hash.update(chunk.payload);
+
   if (hash.digest('hex') !== expectedDigest) throw new CandleSnapshotError('DIGEST_MISMATCH');
   const candles: EngineCandle[] = [];
+
   for (const { payload } of chunks) {
     for (let offset = 0; offset < payload.length; offset += SEARCH_CANDLE_RECORD_BYTES) {
       candles.push({
@@ -141,5 +154,6 @@ export function decodeCandleSnapshot(
     }
   }
   validateCandles(candles);
+
   return candles;
 }

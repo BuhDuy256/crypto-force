@@ -4,9 +4,11 @@ function clamp(value: number, min: number, max: number): number {
   if (value < min) {
     return min;
   }
+
   if (value > max) {
     return max;
   }
+
   return value;
 }
 
@@ -20,6 +22,7 @@ export function calculateBacktestScore(
   const drawdownScore = clamp(100 - 2 * Math.abs(maxDrawdownPercent), 0, 100);
   const winRateScore = hasTrades ? clamp(winRatePercent, 0, 100) : 0;
   const rawScore = 0.4 * returnScore + 0.4 * drawdownScore + 0.2 * winRateScore;
+
   return Math.round(rawScore * 10) / 10;
 }
 
@@ -49,14 +52,17 @@ export function evaluateBacktest(input: EvaluateBacktestInput): EngineEvaluation
 
   let maxDrawdownUsd = 0;
   let maxDrawdownPercent = 0;
+
   for (const point of equityCurve) {
     if (point.drawdownUsd < maxDrawdownUsd) {
       maxDrawdownUsd = point.drawdownUsd;
     }
+
     if (point.drawdownPercent < maxDrawdownPercent) {
       maxDrawdownPercent = point.drawdownPercent;
     }
   }
+
   if (bankrupt) {
     maxDrawdownPercent = -100;
   }
@@ -99,15 +105,19 @@ export function evaluateBacktest(input: EvaluateBacktestInput): EngineEvaluation
   const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : null;
 
   let sharpeRatio: number | null = null;
+
   if (totalTrades >= 2) {
     const returns = trades.map((trade) => trade.pnlPercent);
     const mean = returns.reduce((sum, value) => sum + value, 0) / totalTrades;
     let varianceSum = 0;
+
     for (const value of returns) {
       const diff = value - mean;
+
       varianceSum += diff * diff;
     }
     const stdDev = Math.sqrt(varianceSum / (totalTrades - 1));
+
     if (stdDev > 0 && Number.isFinite(stdDev)) {
       sharpeRatio = mean / stdDev;
     }

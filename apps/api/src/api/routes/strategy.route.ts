@@ -23,6 +23,7 @@ export function createStrategyRouters({
   const controller = createStrategyController(strategyService);
 
   const strategies = Router();
+
   strategies.use(requireSession(auth));
   strategies.use(sessionUser);
   strategies.use(express.json());
@@ -38,6 +39,7 @@ export function createStrategyRouters({
   strategies.post('/:id/signal-source', controller.setSignalSource);
 
   const composites = Router();
+
   composites.use(requireSession(auth));
   composites.use(sessionUser);
   composites.use(express.json());

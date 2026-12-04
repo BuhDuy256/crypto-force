@@ -11,8 +11,10 @@ import { defaultStrategyRegistry, evaluateCompositeSignals, runBacktest } from '
 
 function createSeededRng(seed: number): () => number {
   let state = seed >>> 0;
+
   return () => {
     state = (1664525 * state + 1013904223) >>> 0;
+
     return state / 0x1_0000_0000;
   };
 }
@@ -35,6 +37,7 @@ function generateSyntheticCandles(
     const wickDown = rand() * volatility * 0.8;
     const high = Math.max(open, close) * (1 + wickUp);
     const low = Math.max(0.5, Math.min(open, close) * (1 - wickDown));
+
     candles.push({
       openTime: 1_700_000_000_000 + i * 3_600_000,
       open,
@@ -184,6 +187,7 @@ function computeExitSignals(
   if (strategy.kind === 'composite') {
     return undefined;
   }
+
   return defaultStrategyRegistry.require(strategy.kind).generateExitSignals?.(candles, strategy);
 }
 
@@ -204,20 +208,24 @@ describe('Engine property invariants', () => {
     );
 
     let allPrefixesIdentical = true;
+
     for (const strategy of strategiesToTest) {
       const basePrefix = JSON.stringify(computeSignals(baseCandles, strategy).slice(0, pivot + 1));
       const mutatedPrefix = JSON.stringify(
         computeSignals(mutatedCandles, strategy).slice(0, pivot + 1),
       );
+
       if (basePrefix !== mutatedPrefix) {
         allPrefixesIdentical = false;
       }
 
       const baseExits = computeExitSignals(baseCandles, strategy);
       const mutatedExits = computeExitSignals(mutatedCandles, strategy);
+
       if (strategy.kind === 'rule_set' && (!baseExits || !mutatedExits)) {
         allPrefixesIdentical = false;
       }
+
       if (
         JSON.stringify(baseExits?.slice(0, pivot + 1)) !==
         JSON.stringify(mutatedExits?.slice(0, pivot + 1))
@@ -236,6 +244,7 @@ describe('Engine property invariants', () => {
 
     for (let seed = 1; seed <= 5; seed += 1) {
       const candles = generateSyntheticCandles(seed * 97, 120, (seed - 3) * 0.002, 0.04);
+
       for (const strategy of strategiesToTest) {
         const config = {
           pair: 'BTCUSDT' as const,
@@ -261,6 +270,7 @@ describe('Engine property invariants', () => {
             runA.summary.totalSlippageUsd -
             runA.summary.netPnlUsd,
         );
+
         if (accountingErr > maxAccountingError) {
           maxAccountingError = accountingErr;
         }
@@ -269,6 +279,7 @@ describe('Engine property invariants', () => {
         const lastEquity =
           runA.equityCurve[runA.equityCurve.length - 1]?.accountValueUsd ?? config.capitalUsd;
         const capitalErr = Math.abs(config.capitalUsd + sumTradeNet - lastEquity);
+
         if (capitalErr > maxCapitalError) {
           maxCapitalError = capitalErr;
         }

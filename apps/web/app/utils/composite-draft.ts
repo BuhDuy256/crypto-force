@@ -19,6 +19,7 @@ const compositeDraftSnapshotSchema = z
         message: 'Choose each building block once.',
       });
     }
+
     if (draft.weights.length !== draft.blocks.length) {
       context.addIssue({
         code: 'custom',
@@ -50,14 +51,17 @@ export function readCompositeDraft(
   ownerId: string,
 ): CompositeDraftSnapshot | null {
   const raw = storage.getItem(storageKey(ownerId));
+
   if (raw === null) return null;
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(raw);
   } catch {
     return null;
   }
   const draft = compositeDraftSnapshotSchema.safeParse(parsed);
+
   return draft.success ? draft.data : null;
 }
 

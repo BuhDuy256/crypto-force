@@ -9,6 +9,7 @@ import { createProcessLiveness } from '../../src/search/process-liveness';
 import { createSearchTestDatabase } from '../support/search-database';
 
 let pool: pg.Pool;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
 }, 60_000);
@@ -17,6 +18,7 @@ afterAll(async () => {
 });
 const logger = pino({ level: 'silent' });
 const failing = { query: vi.fn(() => Promise.reject(new Error('database down'))) };
+
 function make(
   options: {
     pool?: Pick<pg.Pool, 'query'>;
@@ -36,6 +38,7 @@ function make(
     monotonicNow: () => now,
     wait: options.wait ?? (() => Promise.resolve()),
   });
+
   return {
     liveness,
     stopSearchThreads,
@@ -48,6 +51,7 @@ function make(
 
 it('renews the heartbeat of a registered process', async () => {
   const { liveness } = make();
+
   await liveness.register();
   await pool.query(
     "UPDATE search_worker_processes SET heartbeat_at = started_at - interval '20 seconds', started_at = started_at - interval '20 seconds' WHERE process_incarnation = $1",
@@ -60,6 +64,7 @@ it('renews the heartbeat of a registered process', async () => {
       [liveness.processIncarnation],
     )
   ).rows[0];
+
   expect(row?.fresh).toBe(true);
 });
 it('fences after 15 seconds without a renewal and stops the Search threads', async () => {
@@ -67,12 +72,14 @@ it('fences after 15 seconds without a renewal and stops the Search threads', asy
     pool: failing,
     stop: () => Promise.resolve(),
   });
+
   at(14_999);
   expect(await liveness.tick()).toBe('failed');
   expect(stopSearchThreads).not.toHaveBeenCalled();
   at(15_000);
   expect(await liveness.tick()).toBe('fenced');
   const queries = failing.query.mock.calls.length;
+
   expect(await liveness.tick()).toBe('fenced');
   expect(failing.query.mock.calls.length).toBe(queries);
   expect(stopSearchThreads).toHaveBeenCalledTimes(1);
@@ -96,10 +103,12 @@ it('fences a hung heartbeat and ignores its late success', async () => {
     monotonicNow: () => now,
     wait: () => new Promise(() => undefined),
   });
+
   try {
     await l.register();
     l.start();
     const tick = l.tick();
+
     now = 14999;
     await vi.advanceTimersByTimeAsync(14999);
     expect(l.isFenced()).toBe(false);
@@ -111,6 +120,7 @@ it('fences a hung heartbeat and ignores its late success', async () => {
       expect(result).toBe('fenced');
     });
     const n = query.mock.calls.length;
+
     resolve({ rowCount: 1 });
     await Promise.resolve();
     expect(await l.tick()).toBe('fenced');
@@ -137,11 +147,14 @@ it('exits with code 1 when the thread stop does not finish in 10 seconds', async
     wait: (ms) => {
       requestedMs = ms;
       deadlineEntered();
+
       return deadline;
     },
   });
+
   at(15_000);
   const tick = liveness.tick();
+
   await entered;
   expect(requestedMs).toBe(10_000);
   expect(exit).not.toHaveBeenCalled();
@@ -151,6 +164,7 @@ it('exits with code 1 when the thread stop does not finish in 10 seconds', async
 });
 it('fences at once when another process marked this incarnation stopped', async () => {
   const { liveness, stopSearchThreads } = make();
+
   await liveness.register();
   await pool.query(
     'UPDATE search_worker_processes SET stopped_at = heartbeat_at WHERE process_incarnation = $1',

@@ -20,7 +20,9 @@ const STATUS_VARIANT: Record<BacktestRunStatus, 'info' | 'success' | 'destructiv
 function formatStamp(value: string | null): string {
   if (value === null) return '';
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return value;
+
   return date.toLocaleString('en-GB', {
     day: '2-digit',
     month: 'short',

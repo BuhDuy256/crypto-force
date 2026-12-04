@@ -69,6 +69,7 @@ describe('strategy schemas', () => {
       includeShortExample: true,
       rules: ['LONG when RSI(14) is below 30'],
     };
+
     expect(createStrategyInputSchema.safeParse(base).success).toBe(true);
     expect(createStrategyInputSchema.safeParse({ ...base, name: '   ' }).success).toBe(false);
     expect(createStrategyInputSchema.safeParse({ ...base, name: 'x'.repeat(61) }).success).toBe(
@@ -224,6 +225,7 @@ describe('strategy schemas', () => {
     ).toBe(false);
 
     const { canSave: _omitted, ...legacyPreview } = basePreview;
+
     expect(
       strategyPreviewResponseSchema.safeParse({
         ...legacyPreview,

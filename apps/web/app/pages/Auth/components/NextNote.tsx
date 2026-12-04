@@ -11,6 +11,7 @@ export function NextNote({ next }: { next: string | null }) {
     safeNext === '/strategy' &&
     typeof window !== 'undefined' &&
     readLandingIdea(window.localStorage) !== null;
+
   return (
     <FormAlert tone="info" role="status">
       {hasLandingIdea

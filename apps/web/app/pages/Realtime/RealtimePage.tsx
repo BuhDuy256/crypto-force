@@ -6,6 +6,7 @@ import { RealtimeToolbar } from './components/RealtimeToolbar';
 
 export function RealtimePage() {
   const workspace = useRealtimeWorkspace();
+
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-7">
       {import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true' ? (

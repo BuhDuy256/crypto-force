@@ -17,9 +17,11 @@ export const supportResistanceStrategy: StrategyPlugin<SupportResistanceStrategy
     for (let i = 0; i < candles.length; i += 1) {
       const level = levels[i];
       const candle = candles[i];
+
       if (!level || !candle) {
         continue;
       }
+
       // Flat range has no meaningful support/resistance level (BT-106).
       if (level.resistance <= level.support) {
         continue;
@@ -36,6 +38,7 @@ export const supportResistanceStrategy: StrategyPlugin<SupportResistanceStrategy
 
       const supportThreshold = level.support * (1 + tolerance);
       const resistanceThreshold = level.resistance * (1 - tolerance);
+
       if (candle.close <= supportThreshold && candle.close < resistanceThreshold) {
         signals[i] = 'BUY';
       } else if (candle.close >= resistanceThreshold && candle.close > supportThreshold) {

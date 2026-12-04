@@ -15,6 +15,7 @@ it('maps a different symbol summary without rounding and uses the summary endpoi
       Response.json({ symbol: 'SOLUSDT', lastPrice: '218.375', priceChangePercent: '-2.75' }),
     );
   const provider = createProvider(fetch);
+
   expect(await provider.getSummary('SOLUSDT')).toEqual({
     pair: 'SOLUSDT',
     lastPrice: 218.375,
@@ -22,8 +23,10 @@ it('maps a different symbol summary without rounding and uses the summary endpoi
     dataTime: 1735689660000,
   });
   const input = fetch.mock.calls[0]?.[0];
+
   if (!input) throw new Error('The provider did not call the HTTP fake.');
   const url = new URL(input instanceof Request ? input.url : input);
+
   expect(url.origin).toBe('https://api.binance.com');
   expect(url.pathname).toBe('/api/v3/ticker/24hr');
   expect(Object.fromEntries(url.searchParams)).toEqual({ symbol: 'SOLUSDT' });
@@ -38,6 +41,7 @@ it.each([
   JSON.stringify({ symbol: 'BTCUSDT', lastPrice: '2', priceChangePercent: 'NaN' }),
 ])('rejects unreadable or mismatched summary payload %#', async (body) => {
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(body));
+
   await expect(createProvider(fetch).getSummary('BTCUSDT')).rejects.toMatchObject({
     kind: 'invalid',
   });
@@ -51,6 +55,7 @@ it.each([
   '[[1735689600000,"", "1", "1", "1", "0",1735689659999,"0",0,"0","0","0"]]',
 ])('rejects unreadable kline fields %#', async (body) => {
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(body));
+
   await expect(createProvider(fetch).getCandles(request)).rejects.toMatchObject({
     kind: 'invalid',
   });
@@ -61,6 +66,7 @@ it('classifies transport rejection as unavailable', async () => {
   const fetch = vi
     .fn<typeof globalThis.fetch>()
     .mockRejectedValue(new TypeError('The connection failed.'));
+
   await expect(createProvider(fetch).getSummary('BTCUSDT')).rejects.toMatchObject({
     kind: 'unavailable',
   });
@@ -76,6 +82,7 @@ it('maps every closed candle and requests the specified source key', async () =>
     timeoutMs: 5000,
     logger: capturingLogger().logger,
   });
+
   await provider.getCandles(request).then((result) => {
     expect(result.candles.filter((item: { isClosed: boolean }) => item.isClosed)).toEqual(
       closedCandles,
@@ -83,8 +90,10 @@ it('maps every closed candle and requests the specified source key', async () =>
     expect(result.dataTime).toBe(1735720739999);
   });
   const input = fetch.mock.calls[0]?.[0];
+
   if (!input) throw new Error('The provider did not call the HTTP fake.');
   const url = new URL(input instanceof Request ? input.url : input);
+
   expect(url.origin).toBe('https://api.binance.com');
   expect(url.pathname).toBe('/api/v3/klines');
   expect(Object.fromEntries(url.searchParams)).toEqual({
@@ -103,6 +112,7 @@ it.each([
   let now = 1735689600000;
   const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(() => {
     now = receivedAt;
+
     return Promise.resolve(
       Response.json([
         [
@@ -128,6 +138,7 @@ it.each([
     timeoutMs: 5000,
     logger: capturingLogger().logger,
   });
+
   expect(await provider.getCandles(request)).toEqual({
     candles: [
       {
@@ -162,6 +173,7 @@ it.each([429, 418])(
       timeoutMs: 5000,
       logger: capturingLogger().logger,
     });
+
     await expect(provider.getCandles(request)).rejects.toThrow();
     now = 2999;
     await expect(provider.getSummary('ETHUSDT')).rejects.toThrow();
@@ -183,6 +195,7 @@ it.each([403, 500, 503])('does not retry status %i and permits the next caller',
     .mockResolvedValueOnce(new Response('Source failed.', { status }))
     .mockResolvedValue(Response.json([]));
   const provider = createProvider(fetch);
+
   await expect(provider.getCandles(request)).rejects.toThrow();
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(await provider.getCandles(request)).toEqual({ candles: [], dataTime: 1735689660000 });
@@ -204,12 +217,14 @@ it('aborts at the configured timeout and never accepts a late response', async (
   let signal: AbortSignal | null | undefined;
   const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation((_url, init) => {
     signal = init?.signal;
+
     return pending.promise;
   });
   const provider = createProvider(fetch);
   let settled = false;
   const result = provider.getCandles(request);
   const rejection = expect(result).rejects.toThrow();
+
   void result.then(
     () => {
       settled = true;
@@ -237,6 +252,7 @@ it('rejects an upstream response above the requested limit', async () => {
     timeoutMs: 5000,
     logger: capturingLogger().logger,
   });
+
   await expect(provider.getCandles(request)).rejects.toThrow();
   expect(fetch).toHaveBeenCalledTimes(1);
 });
@@ -249,10 +265,12 @@ it('cancels an abort-aware HTTP transport at the configured deadline', async () 
   });
   const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation((_url, init) => {
     init?.signal?.addEventListener('abort', onAbort, { once: true });
+
     return pending.promise;
   });
   const result = createProvider(fetch).getCandles(request);
   const rejection = expect(result).rejects.toMatchObject({ kind: 'unavailable' });
+
   await vi.advanceTimersByTimeAsync(5000);
   await rejection;
   expect(onAbort).toHaveBeenCalledTimes(1);

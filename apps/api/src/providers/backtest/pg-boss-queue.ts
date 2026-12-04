@@ -34,6 +34,7 @@ export function createPgBossBacktestJobQueue({
       started = undefined;
       throw error;
     });
+
     return started;
   }
 
@@ -41,13 +42,16 @@ export function createPgBossBacktestJobQueue({
     start,
     async enqueue(payload) {
       const parsed = backtestJobPayloadSchema.parse(payload);
+
       await start();
       const jobId = await boss.send(BACKTEST_QUEUE_NAME, parsed, { retryLimit: 0 });
+
       if (!jobId) throw new Error('pg-boss accepted no Backtest job and returned no job id.');
       logger.info(
         { event: 'backtest.enqueued', runId: parsed.runId, userId: parsed.userId, jobId },
         'Enqueued backtest job',
       );
+
       return { jobId };
     },
     async hasActiveJob(runId) {
@@ -55,11 +59,14 @@ export function createPgBossBacktestJobQueue({
       const jobs = await boss.findJobs<BacktestJobPayload>(BACKTEST_QUEUE_NAME, {
         data: { runId },
       });
+
       return jobs.some((job) => ACTIVE_JOB_STATES.has(job.state));
     },
     async stop() {
       const pending = started;
+
       started = undefined;
+
       if (pending) await pending.catch(() => undefined);
       await boss.stop({ graceful: true });
     },

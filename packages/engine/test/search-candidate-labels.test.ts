@@ -64,6 +64,7 @@ describe('Search candidate names', () => {
       stopLossPercent: null,
       takeProfitPercent: null,
     };
+
     expect(searchCandidateName(weighted)).toBe(
       'Weighted vote: RSI 14 30/70 + MA EMA 5/15 crossover',
     );
@@ -81,6 +82,7 @@ describe('Search candidate names', () => {
       signalMode: 'crossover',
       ...risk,
     };
+
     expect(() => searchCandidateName(macd)).toThrow('macd');
   });
 });

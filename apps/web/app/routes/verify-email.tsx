@@ -15,6 +15,7 @@ export default function VerifyEmailRoute() {
   // on reload, and a reload must return to Create account (docs/UCs/authentication.md, CA-15).
   const [email] = useState(() => emailFromState(location.state));
   const next = searchParams.get('next');
+
   useClearHistoryState();
 
   // The email only arrives from the Create account form; without it there is nothing to confirm.

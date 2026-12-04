@@ -15,7 +15,9 @@ export function ErrorSummary<Field extends string>({
   onSelect: (field: Field) => void;
 }) {
   const items = errors.filter((error): error is SummaryError<Field> => !!error);
+
   if (items.length === 0) return null;
+
   return (
     <FormAlert tone="error" role="alert">
       <strong className="font-semibold">

@@ -28,12 +28,15 @@ interface CandleStubState {
 
 async function resetCandleStub(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${CANDLE_STUB_ORIGIN}/__e2e/candles/reset`);
+
   expect(response.status(), 'candle stub reset failed').toBe(200);
 }
 
 async function readCandleStubState(request: APIRequestContext): Promise<CandleStubState> {
   const response = await request.get(`${CANDLE_STUB_ORIGIN}/__e2e/candles/state`);
+
   expect(response.status(), 'candle stub state failed').toBe(200);
+
   return (await response.json()) as CandleStubState;
 }
 
@@ -49,6 +52,7 @@ test.describe('Live River AI full-stack E2E', () => {
 
   test.afterEach(async ({ request }) => {
     const state = await readCandleStubState(request);
+
     expect(state.unexpectedHosts).toEqual([]);
     await resetCandleStub(request);
   });
@@ -74,19 +78,23 @@ test.describe('Live River AI full-stack E2E', () => {
         new URL(response.url()).pathname === '/api/strategies/preview',
       { timeout: LIVE_PREVIEW_TIMEOUT_MS },
     );
+
     await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
     const previewResponse = await previewResponsePromise;
+
     expect(previewResponse.status()).toBe(200);
     const previewBody = (await previewResponse.json()) as {
       canSave?: boolean;
       notConverted?: string[];
     };
+
     expect(previewBody.canSave).toBe(true);
 
     await expect(page.getByRole('rowheader', { name: 'Go long', exact: true })).toBeVisible({
       timeout: LIVE_PREVIEW_TIMEOUT_MS,
     });
     const notConvertedHeading = page.getByRole('heading', { name: 'Not converted', exact: true });
+
     await expect(notConvertedHeading).toBeVisible({ timeout: LIVE_PREVIEW_TIMEOUT_MS });
     await expect(notConvertedHeading.locator('..')).toContainText(/macd/i, {
       timeout: LIVE_PREVIEW_TIMEOUT_MS,
@@ -103,8 +111,10 @@ test.describe('Live River AI full-stack E2E', () => {
         response.request().method() === 'POST' &&
         new URL(response.url()).pathname === '/api/backtests',
     );
+
     await page.getByRole('button', { name: 'Run backtest', exact: true }).click();
     const createRunResponse = await createRunPromise;
+
     expect(createRunResponse.status()).toBe(201);
     const createdRun = (await createRunResponse.json()) as { id: string };
 
@@ -113,15 +123,18 @@ test.describe('Live River AI full-stack E2E', () => {
     });
 
     const detailResponse = await page.request.get(`/api/backtests/${createdRun.id}`);
+
     expect(detailResponse.status()).toBe(200);
     const detail = (await detailResponse.json()) as {
       engineVersion?: string;
       executableDefinition?: { kind?: string } | null;
     };
+
     expect(detail.engineVersion).toBe('1.1.0');
     expect(detail.executableDefinition?.kind).toBe('rule_set');
 
     const stubState = await readCandleStubState(request);
+
     expect(stubState.requests).toBeGreaterThan(0);
   });
 
@@ -134,6 +147,7 @@ test.describe('Live River AI full-stack E2E', () => {
 
     const nonStrategyPrompt = 'How to bake sourdough bread at home';
     const promptInput = page.getByLabel('Describe your trading strategy');
+
     await promptInput.fill(nonStrategyPrompt);
 
     const previewResponsePromise = page.waitForResponse(
@@ -142,13 +156,17 @@ test.describe('Live River AI full-stack E2E', () => {
         new URL(response.url()).pathname === '/api/strategies/preview',
       { timeout: LIVE_PREVIEW_TIMEOUT_MS },
     );
+
     await page.getByRole('button', { name: 'Analyze strategy', exact: true }).click();
     const previewResponse = await previewResponsePromise;
+
     expect(previewResponse.status()).toBe(422);
     const body = (await previewResponse.json()) as { error?: { code?: string } };
+
     expect(body.error?.code).toBe('PREVIEW_NO_STRATEGY');
 
     const alert = page.getByRole('alert');
+
     await expect(alert).toContainText('Preview failed', { timeout: LIVE_PREVIEW_TIMEOUT_MS });
     await expect(alert).toContainText(
       'The input has no supported trading strategy. Check the link or revise the description.',

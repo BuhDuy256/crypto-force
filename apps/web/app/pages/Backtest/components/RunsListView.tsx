@@ -24,7 +24,9 @@ const SKELETON_ROWS = [0, 1, 2];
 
 function formatStamp(value: string): string {
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return value;
+
   return date.toLocaleString('en-GB', {
     day: '2-digit',
     month: 'short',
@@ -36,7 +38,9 @@ function formatStamp(value: string): string {
 
 function versionLabel(run: BacktestRun): string {
   if (run.strategyVersion === 'built-in') return 'built-in strategy';
+
   if (run.strategyVersion === 'unsaved') return 'unsaved strategy';
+
   return `strategy v${run.strategyVersion}`;
 }
 

@@ -16,6 +16,7 @@ let repo: ReturnType<typeof createWorkerSearchRepository>;
 let permits: ReturnType<typeof createWorkerSearchPermitRepository>;
 let recovery: ReturnType<typeof createWorkerSearchRecoveryRepository>;
 let processIncarnation: string;
+
 beforeAll(async () => {
   pool = await createSearchTestDatabase();
   repo = createWorkerSearchRepository(pool);
@@ -42,16 +43,20 @@ const rsi = {
   stopLossPercent: null,
   takeProfitPercent: null,
 };
+
 async function admitted(start: boolean) {
   const s = await insertSearchSession(pool);
   const lease = await repo.acquireLease({ sessionId: s.sessionId, coordinatorId: 'c1' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
   const a = await repo.admitCandidate({
     sessionId: s.sessionId,
     coordinatorEpoch: lease.coordinatorEpoch,
     candidate: { sequence: 1, identity: 'id-1', definition: rsi },
   });
+
   if (a.kind !== 'admitted') throw new Error(a.kind);
+
   if (start) {
     await permits.acquirePermit({
       attemptToken: a.attemptToken,
@@ -63,17 +68,22 @@ async function admitted(start: boolean) {
       coordinatorEpoch: lease.coordinatorEpoch,
     });
   }
+
   return { ...s, epoch: lease.coordinatorEpoch, token: a.attemptToken, candidateId: a.candidateId };
 }
+
 async function takeOver(sessionId: string) {
   await pool.query(
     "UPDATE search_sessions SET lease_until = statement_timestamp() - interval '1 second' WHERE id = $1",
     [sessionId],
   );
   const lease = await repo.acquireLease({ sessionId, coordinatorId: 'c2' });
+
   if (lease.kind !== 'acquired') throw new Error(lease.kind);
+
   return lease.coordinatorEpoch;
 }
+
 const one = async (sql: string, params: unknown[]) =>
   (await pool.query<Record<string, unknown>>(sql, params)).rows[0] ?? {};
 const release = (token: string) =>
@@ -83,15 +93,18 @@ it('lists running sessions with a free lease only', async () => {
   const held = await admitted(false);
   const free = await insertSearchSession(pool);
   const ids = await recovery.listCoordinatorCandidates(1000);
+
   expect(ids).toContain(free.sessionId);
   expect(ids).not.toContain(held.sessionId);
 });
 it('moves a pending attempt to the new epoch with a new token and a pending dispatch', async () => {
   const s = await admitted(false);
+
   await pool.query("UPDATE search_dispatch SET state = 'sent' WHERE candidate_id = $1", [
     s.candidateId,
   ]);
   const epoch = await takeOver(s.sessionId);
+
   expect(
     await recovery.recoverAttempts({ sessionId: s.sessionId, coordinatorEpoch: epoch }),
   ).toEqual({ kind: 'done', moved: 1, superseded: 0, failed: false });
@@ -99,6 +112,7 @@ it('moves a pending attempt to the new epoch with a new token and a pending disp
     'SELECT coordinator_epoch, attempt_token FROM search_attempts WHERE candidate_id = $1',
     [s.candidateId],
   );
+
   expect(attempt.coordinator_epoch).toBe(String(epoch));
   expect(attempt.attempt_token).not.toBe(s.token);
   expect(
@@ -108,6 +122,7 @@ it('moves a pending attempt to the new epoch with a new token and a pending disp
 it('waits for the permit proof, then schedules an infrastructure retry after 5 seconds', async () => {
   const s = await admitted(true);
   const epoch = await takeOver(s.sessionId);
+
   expect(
     await recovery.recoverAttempts({ sessionId: s.sessionId, coordinatorEpoch: epoch }),
   ).toEqual({ kind: 'done', moved: 0, superseded: 0, failed: false });
@@ -124,6 +139,7 @@ it('waits for the permit proof, then schedules an infrastructure retry after 5 s
      WHERE a.candidate_id = $1 AND a.attempt_no = 2`,
     [s.candidateId],
   );
+
   expect(retry).toEqual({ retry_kind: 'infrastructure', delayed: true, same_schedule: true });
   expect(
     await one('SELECT infra_retry_count, activity FROM search_sessions WHERE id = $1', [
@@ -134,6 +150,7 @@ it('waits for the permit proof, then schedules an infrastructure retry after 5 s
 it('fails the session after three infrastructure recoveries', async () => {
   const s = await admitted(true);
   const epoch = await takeOver(s.sessionId);
+
   await pool.query('UPDATE search_sessions SET infra_retry_count = 3 WHERE id = $1', [s.sessionId]);
   await release(s.token);
   expect(
@@ -145,6 +162,7 @@ it('fails the session after three infrastructure recoveries', async () => {
 });
 it('schedules a candidate retry only after its delay and its permit release', async () => {
   const s = await admitted(true);
+
   await repo.recordCompletion({
     attemptToken: s.token,
     coordinatorEpoch: s.epoch,
@@ -157,6 +175,7 @@ it('schedules a candidate retry only after its delay and its permit release', as
   });
   const due = () =>
     recovery.scheduleDueRetries({ sessionId: s.sessionId, coordinatorEpoch: s.epoch });
+
   expect(await due()).toEqual({ kind: 'done', scheduled: 0 });
   await pool.query(
     "UPDATE search_attempts SET retry_at = statement_timestamp() - interval '1 millisecond' WHERE attempt_token = $1",

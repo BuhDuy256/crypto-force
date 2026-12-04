@@ -28,10 +28,13 @@ let stack: Awaited<ReturnType<typeof start>> | undefined;
 
 async function start(requireTls = false, subscriptionFailures = 0, authGate?: () => Promise<void>) {
   const harness = createHarness();
+
   if (authGate) {
     const original = harness.auth.api.getSession;
+
     vi.spyOn(harness.auth.api, 'getSession').mockImplementation(async (input) => {
       await authGate();
+
       return original(input);
     });
   }
@@ -39,16 +42,20 @@ async function start(requireTls = false, subscriptionFailures = 0, authGate?: ()
   const bus: BacktestProgressBus = {
     publish(event) {
       for (const listener of listeners) listener(event);
+
       return Promise.resolve();
     },
     subscribe(listener) {
       if (subscriptionFailures > 0) {
         subscriptionFailures -= 1;
+
         return Promise.reject(new Error('The progress bus is unavailable.'));
       }
       listeners.add(listener);
+
       return Promise.resolve(() => {
         listeners.delete(listener);
+
         return Promise.resolve();
       });
     },
@@ -95,18 +102,23 @@ async function start(requireTls = false, subscriptionFailures = 0, authGate?: ()
     logger: harness.logger,
     now: () => time,
   });
+
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
+
   if (!address || typeof address === 'string') throw new Error('The test server has no port.');
   const port = address.port;
   const clients: WebSocket[] = [];
+
   function connect(cookie = '', origin = APP_URL, path = '/api/backtests/ws') {
     const ws = new WebSocket(`ws://127.0.0.1:${String(port)}${path}`, {
       headers: { cookie, origin },
     });
+
     clients.push(ws);
     const messages: unknown[] = [];
+
     ws.on('message', (data: Buffer) => {
       messages.push(JSON.parse(data.toString()) as unknown);
     });
@@ -126,8 +138,10 @@ async function start(requireTls = false, subscriptionFailures = 0, authGate?: ()
         if (ws.readyState === WebSocket.CONNECTING) reject(error);
       });
     });
+
     return { ws, messages, opened, closed };
   }
+
   return {
     harness,
     bus,
@@ -157,7 +171,9 @@ async function account() {
   const session = await stack.harness.auth.api.getSession({
     headers: new Headers({ cookie: created.cookie }),
   });
+
   if (!session) throw new Error('The test session is absent.');
+
   return { ...created, userId: session.user.id, sessionId: session.session.id };
 }
 
@@ -197,8 +213,10 @@ describe('Backtest WebSocket gateway', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     stack = await start(false, 1);
     const a = await account();
+
     await vi.advanceTimersByTimeAsync(1000);
     const tab = stack.connect(a.cookie);
+
     expect(await tab.opened).toBe(101);
     await stack.bus.publish({
       type: 'progress',
@@ -229,13 +247,17 @@ describe('Backtest WebSocket gateway', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
+
     stack = await start(false, 0, () => {
       entered();
+
       return gate;
     });
     const tab = stack.connect(a.cookie);
+
     await checked;
     const shutdown = stack.gateway.close();
+
     release();
     expect(await tab.opened).toBe(403);
     await shutdown;
@@ -245,11 +267,14 @@ describe('Backtest WebSocket gateway', () => {
     stack = await start();
     const a = await account();
     const market = stack.connect(a.cookie, APP_URL, '/api/market-data/ws');
+
     expect(await market.opened).toBe(101);
     const excessMarket = stack.connect(a.cookie, APP_URL, '/api/market-data/ws');
+
     expect(await excessMarket.opened).toBe(101);
     expect(await excessMarket.closed).toBe(4429);
     const backtest = stack.connect(a.cookie);
+
     expect(await backtest.opened).toBe(101);
     backtest.ws.send('{}');
     market.ws.send(
@@ -268,6 +293,7 @@ describe('Backtest WebSocket gateway', () => {
     stack = await start();
     const a = await account();
     const tab = stack.connect(a.cookie);
+
     expect(await tab.opened).toBe(101);
     await stack.gateway.close();
     expect(await tab.closed).toBe(1001);
@@ -291,6 +317,7 @@ describe('Backtest WebSocket gateway', () => {
     const b = await account();
     const tabs = [stack.connect(a.cookie), stack.connect(a.cookie)];
     const other = stack.connect(b.cookie);
+
     expect(await Promise.all([...tabs, other].map((tab) => tab.opened))).toEqual([101, 101, 101]);
     await stack.bus.publish({
       type: 'cancel_requested',
@@ -305,6 +332,7 @@ describe('Backtest WebSocket gateway', () => {
       progressPercent: 50,
       updatedAt: run.startedAt,
     });
+
     for (const type of ['completed', 'failed', 'cancelled'] as const) {
       await stack.bus.publish({
         type,
@@ -313,6 +341,7 @@ describe('Backtest WebSocket gateway', () => {
         run: { ...run, status: type },
       });
     }
+
     // A reply on each socket proves that all preceding frames reached that socket.
     for (const tab of [...tabs, other]) tab.ws.send('{}');
     await vi.waitFor(() => {
@@ -321,6 +350,7 @@ describe('Backtest WebSocket gateway', () => {
           expect.objectContaining({ code: 'UNSUPPORTED_MESSAGE' }),
         );
     });
+
     for (const tab of tabs)
       expect(tab.messages).toEqual([
         {
@@ -342,8 +372,10 @@ describe('Backtest WebSocket gateway', () => {
     const a = await account();
     const first = stack.connect(a.cookie);
     const second = stack.connect(a.cookie);
+
     expect(await Promise.all([first.opened, second.opened])).toEqual([101, 101]);
     const excess = stack.connect(a.cookie);
+
     expect(await excess.opened).toBe(101);
     expect(await excess.closed).toBe(4429);
     expect(excess.messages).toContainEqual(
@@ -358,6 +390,7 @@ describe('Backtest WebSocket gateway', () => {
     stack = await start();
     const a = await account();
     const tab = stack.connect(a.cookie);
+
     expect(await tab.opened).toBe(101);
     tab.ws.send(JSON.stringify({ type: 'subscribe' }));
     tab.ws.send(Buffer.from('invalid JSON'));
@@ -374,6 +407,7 @@ describe('Backtest WebSocket gateway', () => {
     stack = await start();
     const a = await account();
     const tabs = [stack.connect(a.cookie), stack.connect(a.cookie)];
+
     expect(await Promise.all(tabs.map((tab) => tab.opened))).toEqual([101, 101]);
     stack.gateway.revokeSession(a.sessionId);
     expect(await Promise.all(tabs.map((tab) => tab.closed))).toEqual([4401, 4401]);
@@ -384,6 +418,7 @@ describe('Backtest WebSocket gateway', () => {
     stack = await start();
     const a = await account();
     const tab = stack.connect(a.cookie);
+
     expect(await tab.opened).toBe(101);
     await vi.advanceTimersByTimeAsync(5000);
     await vi.waitFor(() => {
@@ -396,6 +431,7 @@ describe('Backtest WebSocket gateway', () => {
     stack = await start();
     const a = await account();
     const tab = stack.connect(a.cookie);
+
     expect(await tab.opened).toBe(101);
     stack.advance(31 * 24 * 60 * 60 * 1000);
     await vi.advanceTimersByTimeAsync(1000);
@@ -408,6 +444,7 @@ describe('Backtest WebSocket gateway', () => {
     stack = await start();
     const a = await account();
     const tab = stack.connect(a.cookie);
+
     expect(await tab.opened).toBe(101);
     await pool.query('DELETE FROM session WHERE id = $1', [a.sessionId]);
     await vi.advanceTimersByTimeAsync(3000);

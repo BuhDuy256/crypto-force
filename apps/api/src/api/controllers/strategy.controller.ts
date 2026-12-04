@@ -32,27 +32,36 @@ function invalidQuery(): AppError {
 
 function parseBody<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
+
   if (!parsed.success) throw invalidBody();
+
   return parsed.data;
 }
 
 function parseQuery<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value);
+
   if (!parsed.success) throw invalidQuery();
+
   return parsed.data;
 }
 
 function parseId(req: Request): string {
   const parsed = uuidSchema.safeParse(req.params.id);
+
   if (!parsed.success) throw invalidBody();
+
   return parsed.data;
 }
 
 function idempotencyKeyOf(req: Request): string | undefined {
   const header = req.get('Idempotency-Key');
+
   if (header === undefined) return undefined;
   const parsed = idempotencyKeySchema.safeParse(header);
+
   if (!parsed.success) throw invalidBody();
+
   return parsed.data;
 }
 
@@ -60,9 +69,11 @@ function idempotencyKeyOf(req: Request): string | undefined {
 function userIdOf(res: Response): string {
   const locals: Record<string, unknown> = res.locals;
   const value = locals.userId;
+
   if (typeof value !== 'string' || value === '') {
     throw new AppError(401, 'UNAUTHENTICATED', 'The session is not valid.');
   }
+
   return value;
 }
 
@@ -74,7 +85,9 @@ export function createStrategyController(service: StrategyService) {
     const abort = () => {
       controller.abort();
     };
+
     res.on('close', abort);
+
     try {
       res.json(await service.preview(userIdOf(res), input, controller.signal));
     } finally {
@@ -84,6 +97,7 @@ export function createStrategyController(service: StrategyService) {
 
   const list: RequestHandler = async (req, res) => {
     const query = parseQuery(strategyListQuerySchema, req.query);
+
     res.json(
       await service.list(userIdOf(res), {
         ...(query.kind === undefined ? {} : { kind: query.kind }),
@@ -98,16 +112,19 @@ export function createStrategyController(service: StrategyService) {
 
   const create: RequestHandler = async (req, res) => {
     const input = parseBody(createStrategyInputSchema, req.body as unknown);
+
     res.status(201).json(await service.create(userIdOf(res), input, idempotencyKeyOf(req)));
   };
 
   const update: RequestHandler = async (req, res) => {
     const input = parseBody(updateStrategyInputSchema, req.body as unknown);
+
     res.json(await service.update(userIdOf(res), parseId(req), input));
   };
 
   const rename: RequestHandler = async (req, res) => {
     const input = parseBody(renameStrategyInputSchema, req.body as unknown);
+
     res.json(await service.rename(userIdOf(res), parseId(req), input));
   };
 
@@ -129,11 +146,13 @@ export function createStrategyController(service: StrategyService) {
 
   const createComposite: RequestHandler = async (req, res) => {
     const input = parseBody(compositeInputSchema, req.body as unknown);
+
     res.status(201).json(await service.createComposite(userIdOf(res), input));
   };
 
   const updateComposite: RequestHandler = async (req, res) => {
     const input = parseBody(compositeInputSchema, req.body as unknown);
+
     res.json(await service.updateComposite(userIdOf(res), parseId(req), input));
   };
 

@@ -102,6 +102,7 @@ describe('executableStrategyDefinitionSchema', () => {
         stdDevMultiplier: 2,
         ...base,
       });
+
       return parsed.success && parsed.data.kind === 'bollinger_bands' ? parsed.data.mode : null;
     };
     const parseSupportResistance = (mode: string) =>
@@ -380,6 +381,7 @@ describe('executableStrategyDefinitionSchema', () => {
 
     const parseDefaultMode = () => {
       const parsed = singleStrategyDefinitionSchema.safeParse(validMacd);
+
       return parsed.success && parsed.data.kind === 'macd' ? parsed.data.signalMode : null;
     };
     const parseHistogramMode = () => {
@@ -387,6 +389,7 @@ describe('executableStrategyDefinitionSchema', () => {
         ...validMacd,
         signalMode: 'histogram',
       });
+
       return parsed.success && parsed.data.kind === 'macd' ? parsed.data.signalMode : null;
     };
     const parseEqualPeriodsError = () => {
@@ -395,6 +398,7 @@ describe('executableStrategyDefinitionSchema', () => {
         fastPeriod: 26,
         slowPeriod: 26,
       });
+
       return parsed.success
         ? null
         : {
