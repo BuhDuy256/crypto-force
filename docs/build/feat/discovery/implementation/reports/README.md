@@ -1,6 +1,6 @@
 # Discovery Implementation Reports
 
-Read this file to find the execution report for each completed task in the Discovery implementation plan.
+Read this file to find execution reports for the Discovery implementation plan.
 
 | Task | Phase | Status | Report                                                                               |
 | ---- | ----- | ------ | ------------------------------------------------------------------------------------ |
@@ -17,3 +17,4 @@ Read this file to find the execution report for each completed task in the Disco
 | 11   | 4     | Done   | [Search HTTP and WebSocket contracts](task-11-design-search-contracts.md)            |
 | 12   | 4     | Done   | [Search security and architecture reconciliation](task-12-design-search-security.md) |
 | 13   | 4     | Done   | [Independent Search design review](task-13-verify-search-design.md)                  |
+| 14 | 5 | Done | [Search wire contracts](task-14-search-wire-contracts.md) |

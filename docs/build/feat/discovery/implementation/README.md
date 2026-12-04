@@ -106,7 +106,7 @@ Phases 1 through 4 are complete. Phase 5 is Active with Wave 1 (Tasks 14 through
 | 11 | 4 | Done | [Design Search HTTP and WebSocket Contracts](plan/task-11-design-search-contracts.md) | [Report](reports/task-11-design-search-contracts.md) |
 | 12 | 4 | Done | [Design Search Security and Reconcile Architecture](plan/task-12-design-search-security.md) | [Report](reports/task-12-design-search-security.md) |
 | 13 | 4 | Done | [Review Phase 4 Search Design](plan/task-13-verify-search-design.md) | [Report](reports/task-13-verify-search-design.md) |
-| 14 | 5 | Pending | [Search Wire Contracts](plan/task-14-search-wire-contracts.md) | |
+| 14 | 5 | Done | [Search Wire Contracts](plan/task-14-search-wire-contracts.md) | [Report](reports/task-14-search-wire-contracts.md) |
 | 15 | 5 | Pending | [Search Engine Artifact](plan/task-15-search-engine-artifact.md) | |
 | 16 | 5 | Pending | [Search Ledger Tables](plan/task-16-search-ledger-tables.md) | |
 | 17 | 5 | Pending | [Search Coordination Tables](plan/task-17-search-coordination-tables.md) | |

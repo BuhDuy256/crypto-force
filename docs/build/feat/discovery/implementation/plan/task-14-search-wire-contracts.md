@@ -47,7 +47,35 @@ Read this file to learn the steps of Task 14, which defines the strict Search HT
 
 **Forbidden:** Change `packages/shared/src/schemas/search.schema.ts`. Import from an `apps/*` workspace.
 
-- [ ] **Step 1: Write the failing test**
+## Delegated contract decisions
+
+The product owner delegated the missing wire decisions on 2026-12-04 after the executor reported a Task protocol STOP.
+These decisions complete the shapes for this task.
+
+- `searchFailureSchema` uses `{code: non-empty string, message: non-empty string}`.
+  The existing shared Search schema has no domain-code list.
+  Reason: preserve the documented string shape without inventing domain codes.
+  HTTP error codes still use the explicit error table.
+- `searchAuditResponseSchema.manifest` is strict and has these fields:
+  `configuration`, `evaluation`, `seed`, `versions`, `candle`, `domainSize`, `excludedCount`,
+  `requiredWarmupBars`, `inputState`, `inputMode`, `session`, and `replay`.
+  Each field uses its corresponding Search wire schema. `candle` is nullable.
+  Reason: use the fields listed in the API design and reuse their existing representations.
+- `manifest.session` is the full session snapshot. Its `eventRevision` is the manifest snapshot revision.
+  The manifest does not repeat that revision in another field.
+  Reason: keep one location for the snapshot revision inside the manifest.
+- `manifest.replay` is strict with `nodeMajor: positive safe integer`, `requiresSameNodeMajor: true`,
+  `requiresRetainedCandles: true`, and `requiresEngineArtifact: true`.
+  `nodeMajor` comes from the reserved source build manifest, not the process that serves a read.
+  These fields state replay constraints. They do not state that replay is available.
+  Reason: the engine-artifact and Node-version decisions in `phase-5-design.md` require these inputs.
+  A loading input can report these constraints before it has candles.
+- The test uses direct parse calls for error assertions and omits constant-only assertions.
+  Reason: Testware forbids constant-only tests. The ESLint oracle rule also rejects aliases of parsed results.
+  The public queue and channel constants remain required exports.
+  The seed test checks seed handling through `parseSearchPreflightRequest`, not the default-configuration helper.
+
+- [x] **Step 1: Write the failing test**
 
 Create `packages/shared/test/search-wire.schema.test.ts`. Add a Testware header that names this behavior, the run command of Step 2, and `docs/architecture/22-api-endpoints.md` as the source of expected values. Then add this code:
 
@@ -56,15 +84,13 @@ import { describe, expect, it } from 'vitest';
 import {
   createDefaultSearchConfiguration,
   parseSearchPreflightRequest,
+  searchAuditResponseSchema,
   searchBusEventSchema,
   searchErrorResponseSchema,
   searchJobPayloadSchema,
   searchPageQuerySchema,
   searchSessionSchema,
   searchWsServerEventSchema,
-  SEARCH_COORDINATE_QUEUE_NAME,
-  SEARCH_EVALUATE_QUEUE_NAME,
-  SEARCH_EVENTS_CHANNEL,
 } from '../src/index';
 
 const id = '00000000-0000-4000-8000-000000000001';
@@ -157,8 +183,13 @@ describe('Search wire contracts', () => {
     expect(searchSessionSchema.safeParse(session({ status: 'idle' })).success).toBe(false);
   });
   it('adds a server seed only when the preflight configuration has no seed', () => {
-    const { seed, ...withoutSeed } = createDefaultSearchConfiguration(9);
-    expect(seed).toBe(9);
+    const configuration = createDefaultSearchConfiguration(9);
+    const withoutSeed = {
+      method: configuration.method,
+      space: configuration.space,
+      stopConditions: configuration.stopConditions,
+      topK: configuration.topK,
+    };
     expect(
       parseSearchPreflightRequest({ configuration: withoutSeed, evaluation }, () => 42)
         .configuration.seed,
@@ -184,15 +215,16 @@ describe('Search wire contracts', () => {
     expect(searchPageQuerySchema.safeParse({ cursor: 'a'.repeat(2049) }).success).toBe(false);
   });
   it('keeps optional error fields absent and rejects unknown codes', () => {
-    const conflict = searchErrorResponseSchema.parse({
-      error: { code: 'STALE_COMMAND', message: 'Reload.', currentSession: session() },
-    });
-    expect(conflict.error.currentSession?.id).toBe(id);
     expect(
-      'preflight' in
-        searchErrorResponseSchema.parse({ error: { code: 'SEARCH_UNAVAILABLE', message: 'Gone.' } })
-          .error,
-    ).toBe(false);
+      searchErrorResponseSchema.parse({
+        error: { code: 'STALE_COMMAND', message: 'Reload.', currentSession: session() },
+      }).error.currentSession?.id,
+    ).toBe(id);
+    expect(
+      searchErrorResponseSchema.parse({
+        error: { code: 'SEARCH_UNAVAILABLE', message: 'Gone.' },
+      }).error,
+    ).not.toHaveProperty('preflight');
     expect(
       searchErrorResponseSchema.safeParse({ error: { code: 'NOT_A_CODE', message: 'x' } }).success,
     ).toBe(false);
@@ -265,7 +297,7 @@ describe('Search wire contracts', () => {
     expect(searchJobPayloadSchema.safeParse({ ...evaluate, definition: {} }).success).toBe(false);
     expect(searchJobPayloadSchema.safeParse({ ...evaluate, attemptNo: 0 }).success).toBe(false);
   });
-  it('parses bus events and names the queues and channel', () => {
+  it('parses bus events and rejects an empty user ID', () => {
     expect(
       searchBusEventSchema.parse({
         kind: 'terminal',
@@ -286,25 +318,76 @@ describe('Search wire contracts', () => {
         eventId: null,
       }).success,
     ).toBe(false);
-    expect([
-      SEARCH_COORDINATE_QUEUE_NAME,
-      SEARCH_EVALUATE_QUEUE_NAME,
-      SEARCH_EVENTS_CHANNEL,
-    ]).toEqual(['search.coordinate', 'search.evaluate', 'search_events']);
+  });
+  it('parses strict replay constraints without claiming that candles are ready', () => {
+    const audit = {
+      manifest: {
+        configuration: createDefaultSearchConfiguration(7),
+        evaluation,
+        seed: 7,
+        versions,
+        candle: null,
+        domainSize: '123456789012345678901234567890',
+        excludedCount: '0',
+        requiredWarmupBars: 200,
+        inputState: 'loading',
+        inputMode: 'initial',
+        session: session(),
+        replay: {
+          nodeMajor: 22,
+          requiresSameNodeMajor: true,
+          requiresRetainedCandles: true,
+          requiresEngineArtifact: true,
+        },
+      },
+      candidates: { items: [], nextCursor: null, asOf: at, sessionId: id, eventRevision: '4' },
+    };
+    expect(searchAuditResponseSchema.parse(audit).manifest.session.eventRevision).toBe('4');
+    expect(searchAuditResponseSchema.parse(audit).manifest.candle).toBeNull();
+    for (const replay of [
+      { ...audit.manifest.replay, nodeMajor: 0 },
+      { ...audit.manifest.replay, nodeMajor: 22.5 },
+      { ...audit.manifest.replay, nodeMajor: 9007199254740992 },
+      { ...audit.manifest.replay, requiresSameNodeMajor: false },
+      { ...audit.manifest.replay, requiresRetainedCandles: false },
+      { ...audit.manifest.replay, requiresEngineArtifact: false },
+      { ...audit.manifest.replay, available: true },
+    ]) {
+      expect(
+        searchAuditResponseSchema.safeParse({ ...audit, manifest: { ...audit.manifest, replay } })
+          .success,
+      ).toBe(false);
+    }
+    expect(
+      searchAuditResponseSchema.safeParse({
+        ...audit,
+        manifest: { ...audit.manifest, eventRevision: '4' },
+      }).success,
+    ).toBe(false);
+  });
+  it('parses a WebSocket protocol error and rejects unknown codes or fields', () => {
+    const error = { type: 'error', code: 'UNSUPPORTED_MESSAGE', message: 'Unsupported message.' };
+    expect(searchWsServerEventSchema.parse(error)).toEqual(error);
+    expect(searchWsServerEventSchema.safeParse({ ...error, code: 'NOT_A_CODE' }).success).toBe(
+      false,
+    );
+    expect(searchWsServerEventSchema.safeParse({ ...error, detail: 'internal' }).success).toBe(
+      false,
+    );
   });
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm --filter @crypto-force/shared test -- test/search-wire.schema.test.ts`
 Expected: FAIL. Exit code 1. The failure names a missing export from `../src/index`. Record the first failure line.
 
-- [ ] **Step 3: Implement the schemas and ports**
+- [x] **Step 3: Implement the schemas and ports**
 
 Implement every export in `Interfaces` with the `Schema rules`. Re-export each value and each inferred type from `packages/shared/src/index.ts`. Use the field lists of `22-api-endpoints.md` for the objects that the test does not parse.
 
-- [ ] **Step 4: Run the checks**
+- [x] **Step 4: Run the checks**
 
 Run: `pnpm --filter @crypto-force/shared test -- test/search-wire.schema.test.ts`
 Expected: PASS. Exit code 0.
@@ -324,10 +407,10 @@ Expected: the accepted baseline in Global Constraints. No line names a file in `
 Run: `graphify update .`
 Expected: exit code 0.
 
-- [ ] **Step 5: Show that the test can fail**
+- [x] **Step 5: Show that the test can fail**
 
 Remove the `activity` refinement from `searchSessionSchema`. Run the Step 4 test command. Expected: exit code 1 in `permits an activity only while the session runs or pauses`. Restore the refinement and run the command again. Expected: exit code 0. Record both results.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol with `reports/task-14-search-wire-contracts.md`. State that these tests do not prove server behavior.
