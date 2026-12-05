@@ -35,6 +35,7 @@ export function searchCandidateName(definition: ExecutableStrategyDefinition): s
 export function searchCandidateRules(definition: ExecutableStrategyDefinition): string[] {
   const d = definition;
   let signals: string[];
+
   switch (d.kind) {
     case 'rsi':
       signals = [
@@ -50,8 +51,8 @@ export function searchCandidateRules(definition: ExecutableStrategyDefinition): 
       break;
     case 'bollinger_bands':
       signals = [
-        `BUY when close ${d.mode === 'breakout' ? 'breaks above the upper' : 'reaches the lower'} Bollinger band (${d.period}, ${d.stdDevMultiplier}).`,
-        `SELL when close ${d.mode === 'breakout' ? 'breaks below the lower' : 'reaches the upper'} Bollinger band (${d.period}, ${d.stdDevMultiplier}).`,
+        `BUY when close ${d.mode === 'breakout' ? 'is at or above the upper' : 'reaches the lower'} Bollinger band (${d.period}, ${d.stdDevMultiplier}).`,
+        `SELL when close ${d.mode === 'breakout' ? 'is at or below the lower' : 'reaches the upper'} Bollinger band (${d.period}, ${d.stdDevMultiplier}).`,
       ];
       break;
     case 'support_resistance':
@@ -71,6 +72,7 @@ export function searchCandidateRules(definition: ExecutableStrategyDefinition): 
     default:
       throw new Error('This strategy has no Search rules.');
   }
+
   return [
     ...signals,
     ...(d.kind === 'composite' ? [] : [`SHORT entries: ${d.allowShort ? 'enabled' : 'disabled'}.`]),

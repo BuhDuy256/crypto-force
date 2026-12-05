@@ -28,10 +28,10 @@ Read this file to learn the steps of Task 33, which adds owner-scoped WebSocket 
 **Interfaces:**
 
 ```ts
-export interface SearchWsGateway { revokeSession(authSessionId: string): void; close(): Promise<void>; }
+export interface SearchWsGateway { revokeSession(authSessionId: string): void; resync(): void; close(): Promise<void>; }
 export function attachSearchWs(options: {
   server: Server; auth: Auth; wsSessionService: WsSessionService;
-  searchService: Pick<SearchService, 'authorizeHint'>; bus: SearchEventBus;
+  searchService: Pick<SearchService, 'authorizeHint' | 'terminalHint'>; bus: SearchEventBus;
   registry: SearchConnectionRegistry; allowedOrigin: string; requireTls: boolean;
   maxConnectionsPerUser: number; logger: Logger; now: () => number;
 }): SearchWsGateway;
@@ -60,7 +60,7 @@ Add `connect(cookie: string, headers?: Record<string, string>): Promise<import('
 
 **Forbidden:** Use a bus user ID as authorization. Send a terminal event without its durable notification. Share Search quota with another gateway.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Use a Testware header and this code:
 
@@ -125,22 +125,22 @@ it('delivers one strict event through PostgreSQL', async () => {
 });
 ```
 
-- [ ] **Step 2: Record the red result**
+- [x] **Step 2: Record the red result**
 
 Run `pnpm --filter @crypto-force/api test -- test/search/search-ws.test.ts`, then `pnpm --filter @crypto-force/api test -- test/search/search-bus.test.ts`.
 Expected: failure on missing gateway and bus.
 
-- [ ] **Step 3: Implement and check**
+- [x] **Step 3: Implement and check**
 
 Use the rules. Add public-interface tests for Origin rejection, unsupported messages, slow consumers, and slot cleanup on upgrade failure.
 Run the two Step 2 tests separately, API and shared typecheck, and ESLint/Prettier on changed files. Expected: exit code 0.
 Run `pnpm check:exports`. Expected: the accepted baseline only.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 4: Prove the authorization boundary**
+- [x] **Step 4: Prove the authorization boundary**
 
 Skip the REST owner check, skip the durable terminal check, and omit release on close, one change at a time. Run the gateway test for each mutation. Record the failed assertion, restore, and rerun. Expected: exit code 0 after restoration.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Use `reports/task-33-search-websocket-and-bus.md`.

@@ -69,3 +69,16 @@ describe('apiEnvSchema River AI configuration', () => {
     });
   });
 });
+
+it('defaults Search socket capacity to five and rejects zero', () => {
+  const input = {
+    DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
+    BETTER_AUTH_SECRET: 'test-secret-that-is-at-least-32-characters-long',
+    BETTER_AUTH_URL: 'http://localhost:5173',
+  };
+
+  expect(apiEnvSchema.parse(input).WS_SEARCH_MAX_CONNECTIONS_PER_USER).toBe(5);
+  expect(apiEnvSchema.safeParse({ ...input, WS_SEARCH_MAX_CONNECTIONS_PER_USER: 0 }).success).toBe(
+    false,
+  );
+});

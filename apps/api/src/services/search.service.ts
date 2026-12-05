@@ -16,14 +16,16 @@ import {
   type SearchLeaderboardPage,
   type SearchCandidateResponse,
   type SearchNotification,
+  type SearchCandidateSummary,
 } from '@crypto-force/shared';
 import { searchFailure } from '../errors/search-error';
 import type {
   SearchWriteRepository,
   SearchWriteResult,
+  SearchWriteFailure,
   SearchPreflightManifest,
 } from '../repositories/search-write.repository';
-import type { SearchReadRepository } from '../repositories/search-read.repository';
+import type { SearchReadRepository, SearchPageRead } from '../repositories/search-read.repository';
 import type { createSearchCursorCodec, SearchCursorScope } from './search-cursor';
 
 export interface SearchEngineDescription {
@@ -90,12 +92,14 @@ export interface SearchService {
 
 function stable(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stable);
+
   if (value !== null && typeof value === 'object')
     return Object.fromEntries(
       Object.entries(value)
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([k, v]) => [k, stable(v)]),
     );
+
   return value;
 }
 
@@ -126,9 +130,10 @@ export function createSearchService({
     eventId: string,
   ) => Promise<SearchNotification | null>;
 }): SearchService {
-  async function preflight(_userId: string, input: unknown) {
+  function preflight(_userId: string, input: unknown): Promise<SearchPreflightResponse> {
     const parsed = parseSearchPreflightRequest(input, createSeed);
     const order = ['ma_crossover', 'rsi', 'bollinger_bands', 'support_resistance'];
+
     parsed.configuration.space.blocks.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
     const stream = engine.openSearchStream({ configuration: parsed.configuration });
     const metadata = engine.describeArtifact();
@@ -149,18 +154,26 @@ export function createSearchService({
       requiredWarmupBars: stream.requiredWarmupBars,
       versions,
     };
-    return searchPreflightResponseSchema.parse({ ...result, preflightDigest: digest(result) });
+
+    return Promise.resolve(
+      searchPreflightResponseSchema.parse({ ...result, preflightDigest: digest(result) }),
+    );
   }
+
   async function session(userId: string, id: string) {
     const value = await read.sessionById(userId, id);
+
     if (!value) throw searchFailure('SEARCH_UNAVAILABLE');
+
     return value;
   }
+
   async function unwrap(userId: string, result: SearchWriteResult) {
     if (!result.ok) {
-      const f = result.failure;
+      const f: SearchWriteFailure = result.failure;
       const currentSession =
         'currentSessionId' in f ? await session(userId, f.currentSessionId) : undefined;
+
       throw searchFailure(f.code, {
         ...(currentSession ? { currentSession } : {}),
         ...('retryInputMode' in f && f.retryInputMode !== null
@@ -168,15 +181,21 @@ export function createSearchService({
           : {}),
       });
     }
+
     if (result.changed) await publishChanged(result.sessionId).catch(() => undefined);
+
     return { session: await session(userId, result.sessionId), replayed: result.replayed };
   }
+
   function decode(query: SearchPageQuery, scope: SearchCursorScope): Array<string | number> | null {
     if (!query.cursor) return null;
     const key = cursor.decode(query.cursor, scope);
+
     if (!key) throw searchFailure('INVALID_CURSOR');
+
     return key;
   }
+
   return {
     preflight,
     async start(userId, operationKey, input) {
@@ -184,6 +203,7 @@ export function createSearchService({
         { configuration: input.configuration, evaluation: input.evaluation },
         createSeed,
       );
+
       normalized.configuration.space.blocks.sort((a, b) => a.kind.localeCompare(b.kind));
       const request = { ...normalized, preflightDigest: input.preflightDigest };
       const op = {
@@ -192,8 +212,10 @@ export function createSearchService({
         requestDigest: digest({ method: 'POST', path: '/api/search/sessions', body: request }),
       };
       const replay = await write.findOperation(userId, op.operationKeyDigest, op.requestDigest);
+
       if (replay) return { ...(await unwrap(userId, replay)), operationKey };
-      const fresh = await preflight(userId, input);
+      const fresh = await preflight(userId, normalized);
+
       if (fresh.preflightDigest !== input.preflightDigest)
         throw searchFailure('PREFLIGHT_CHANGED', { preflight: fresh });
       const manifest: SearchPreflightManifest = {
@@ -204,6 +226,7 @@ export function createSearchService({
           nodeMajor: engine.nodeMajor,
         },
       };
+
       return {
         ...(await unwrap(userId, await write.reserveStart({ ...op, preflight: manifest }))),
         operationKey,
@@ -229,6 +252,7 @@ export function createSearchService({
           inputMode: input.inputMode,
           currentNodeMajor: engine.nodeMajor,
         }));
+
       return { ...(await unwrap(userId, result)), operationKey };
     },
     async control(userId, sessionId, action, input) {
@@ -241,10 +265,12 @@ export function createSearchService({
           expectedCommandRevision: BigInt(input.expectedCommandRevision),
         }),
       );
+
       return { session: result.session };
     },
     async active(userId) {
       await write.expirePausedSessions(userId);
+
       return read.active(userId);
     },
     async history(userId, query) {
@@ -256,6 +282,7 @@ export function createSearchService({
         revision: null,
       };
       const key = decode(query, scope);
+
       if (key && (key.length !== 3 || !key.every((v) => typeof v === 'string')))
         throw searchFailure('INVALID_CURSOR');
       const page = await read.history({
@@ -265,6 +292,7 @@ export function createSearchService({
         watermark: key ? String(key[2]) : null,
       });
       const last = page.items.at(-1);
+
       return {
         items: page.items,
         asOf: page.asOf,
@@ -277,6 +305,7 @@ export function createSearchService({
     async detail(userId, sessionId, query) {
       await write.expirePausedSessions(userId);
       const bundle = await read.detail({ userId, sessionId, ...query });
+
       if (!bundle) throw searchFailure('SEARCH_UNAVAILABLE');
       const scope: SearchCursorScope = {
         route: 'leaderboard',
@@ -284,12 +313,14 @@ export function createSearchService({
         filter: { sessionId, sort: query.sort, limit: String(query.limit) },
         revision: bundle.eventRevision,
       };
+
       return {
         session: bundle.session,
         candidate: bundle.candidate,
         asOf: bundle.asOf,
         leaderboard: {
-          ...bundle.leaderboard,
+          items: bundle.leaderboard.items,
+          topK: bundle.leaderboard.topK,
           nextCursor: bundle.leaderboard.hasMore
             ? cursor.encode(scope, [bundle.leaderboard.items.length])
             : null,
@@ -310,6 +341,7 @@ export function createSearchService({
         revision: query.atEventRevision,
       };
       const key = decode(query, scope);
+
       if (
         key &&
         (key.length !== 1 ||
@@ -319,10 +351,14 @@ export function createSearchService({
       )
         throw searchFailure('INVALID_CURSOR');
       const offset = key ? Number(key[0]) : 0;
-      const page = await read.leaderboard({ userId, sessionId, ...query, offset });
+      const page: SearchPageRead<SearchCandidateSummary> & { topK?: number } =
+        await read.leaderboard({ userId, sessionId, ...query, offset });
+
       if (page.kind === 'unavailable') throw searchFailure('SEARCH_UNAVAILABLE');
+
       if (page.kind === 'changed')
         throw searchFailure('SNAPSHOT_CHANGED', { currentSession: page.session });
+
       return {
         items: page.items,
         sessionId,
@@ -336,9 +372,12 @@ export function createSearchService({
     async candidate(userId, sessionId, candidateId, atEventRevision) {
       await write.expirePausedSessions(userId);
       const result = await read.candidate({ userId, sessionId, candidateId, atEventRevision });
+
       if (result.kind === 'unavailable') throw searchFailure('SEARCH_UNAVAILABLE');
+
       if (result.kind === 'changed')
         throw searchFailure('SNAPSHOT_CHANGED', { currentSession: result.session });
+
       return {
         candidate: result.candidate,
         eventRevision: result.eventRevision,
@@ -347,6 +386,7 @@ export function createSearchService({
     },
     async authorizeHint(userId, sessionId) {
       await write.expirePausedSessions(userId);
+
       return read.sessionById(userId, sessionId);
     },
     async terminalHint(userId, sessionId, eventId) {

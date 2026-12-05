@@ -76,6 +76,17 @@ The scope also includes the artifact-loader and candle-codec tests that imported
 The public factories and runtime behavior stay intact. No new exports baseline exception applies.
 The later-group execution protocol stays intact.
 
+### Approved Group 4 execution exception
+
+The owner approved one executor for Tasks 31 through 33 on 2026-12-05.
+The group uses the union of those tasks' Files blocks and one final gate.
+The owner also permits scoped task corrections without another permission request.
+Each correction must preserve the product requirements and record its reason in the task report.
+The approved additions cover zero-trade detail and audit metrics, affected read mapping, cursor visibility, and shared env tests.
+Tasks 31 and 32 may reach 16,000 bytes after formatting their complete code examples.
+Later task files keep the 15,000-byte bound and their existing execution protocol.
+The three task reports retain separate evidence. No extra group report applies.
+
 ## Review Focus
 
 - **Pluggable generator boundary:** Check that adding a new `StrategyGenerator` (for example `DomainGuidedGenerator`) requires zero edits to backtester, evaluator, or ranking logic.
@@ -132,9 +143,9 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 28 | 5 | Done | [Coordinator Manager and Worker Bootstrap](plan/task-28-coordinator-manager-and-bootstrap.md) | [Report](reports/task-28-coordinator-manager-and-bootstrap.md) |
 | 29 | 5 | Done | [API Write Repository](plan/task-29-api-write-repository.md) | [Report](reports/task-29-api-write-repository.md) |
 | 30 | 5 | Done | [API Read Repository and Cursor](plan/task-30-api-read-repository-and-cursor.md) | [Report](reports/task-30-api-read-repository-and-cursor.md) |
-| 31 | 5 | Pending | [API Service and Core Routes](plan/task-31-api-service-and-core-routes.md) | ? |
-| 32 | 5 | Pending | [API Action Routes](plan/task-32-api-action-routes.md) | ? |
-| 33 | 5 | Pending | [Search WebSocket and Bus](plan/task-33-search-websocket-and-bus.md) | ? |
+| 31 | 5 | Done | [API Service and Core Routes](plan/task-31-api-service-and-core-routes.md) | [Report](reports/task-31-api-service-and-core-routes.md) |
+| 32 | 5 | Done | [API Action Routes](plan/task-32-api-action-routes.md) | [Report](reports/task-32-api-action-routes.md) |
+| 33 | 5 | Done | [Search WebSocket and Bus](plan/task-33-search-websocket-and-bus.md) | [Report](reports/task-33-search-websocket-and-bus.md) |
 | 34 | 5 | Pending | [Cleanup and Account Deletion](plan/task-34-cleanup-and-account-deletion.md) | ? |
 | 35 | 5 | Pending | [Web Client and Revision Sync](plan/task-35-web-client-and-sync.md) | ? |
 | 36 | 5 | Pending | [Web Actions, History, and Notifications](plan/task-36-web-actions-and-history.md) | ? |

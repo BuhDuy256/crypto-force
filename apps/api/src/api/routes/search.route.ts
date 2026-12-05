@@ -25,6 +25,7 @@ export function createSearchRouter(options: {
 }): Router {
   const router = Router();
   const controller = createSearchController(options.service, options.actions, options.candles);
+
   router.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'private, no-store');
     next();
@@ -41,29 +42,34 @@ export function createSearchRouter(options: {
       next();
     };
     const action = controller[handler];
+
     if (!action) throw new Error('Missing Search controller.');
     router[method](
       path,
-      searchOwner(options.service),
+      searchOwner(options.service, handler !== 'retry'),
       searchOrigin(options.allowedOrigin),
       limit,
       json({ limit: '64kb' }),
       action,
     );
   };
+
   register('post', '/preflight', 'preflight', 'preflight');
   register('post', '/sessions', 'start', 'start');
   register('get', '/sessions/active', 'active', 'read');
   register('get', '/sessions', 'history', 'read');
   register('get', '/sessions/:sessionId', 'detail', 'read');
   register('post', '/sessions/:sessionId/retry', 'retry', 'start');
+
   for (const action of ['pause', 'resume', 'stop']) {
     const control = controller.control;
+
     if (!control) throw new Error('Missing Search controller.');
     const assign: RequestHandler = (req, _res, next) => {
       req.params.action = action;
       next();
     };
+
     router.post(
       `/sessions/:sessionId/${action}`,
       searchOwner(options.service),
@@ -87,5 +93,6 @@ export function createSearchRouter(options: {
   register('get', '/notifications', 'notifications', 'read');
   register('post', '/notifications/:eventId/read', 'markRead', 'mutation');
   router.use(searchErrorHandler);
+
   return router;
 }

@@ -1,7 +1,6 @@
-import { and, eq, sql, asc, desc, gt, or, lt, isNull } from 'drizzle-orm';
+import { and, eq, sql, asc, desc, gt, isNull } from 'drizzle-orm';
 import {
   searchCandidateDetailSchema,
-  searchCandidateSummarySchema,
   searchNotificationSchema,
   searchAttemptSchema,
   searchAuditResponseSchema,
@@ -32,6 +31,7 @@ import {
 } from './search-read.repository';
 import type {
   StrategyRepository,
+  StrategyTransaction,
   StrategyRecord,
   CreateStrategyRowInput,
 } from './strategy.repository';
@@ -44,7 +44,7 @@ interface CursorScope {
   revision: string | null;
 }
 
-type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
+type Tx = StrategyTransaction;
 
 type Candidate = typeof searchCandidates.$inferSelect;
 
@@ -113,7 +113,7 @@ async function current(tx: Tx, userId: string, sessionId: string) {
 function metrics(c: Candidate) {
   if (c.state !== 'accepted_success') return null;
 
-  return searchCandidateSummarySchema.parse({
+  return searchCandidateDetailSchema.shape.metrics.parse({
     id: c.id,
     sessionId: c.sessionId,
     sequence: Number(c.sequence),
@@ -359,7 +359,10 @@ export function createSearchActionRepository({
       return transaction(async (tx) => {
         const asOf = input.watermark ?? (await clock(tx));
         const rows = await tx
-          .select({ n: searchNotifications })
+          .select({
+            n: searchNotifications,
+            createdAt: sql<string>`to_char(${searchNotifications.createdAt} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+          })
           .from(searchNotifications)
           .innerJoin(searchSessions, eq(searchSessions.id, searchNotifications.sessionId))
           .where(
@@ -369,13 +372,7 @@ export function createSearchActionRepository({
               sql`${searchNotifications.createdAt} <= ${asOf}::timestamptz`,
               input.unreadOnly ? isNull(searchNotifications.readAt) : undefined,
               input.after
-                ? or(
-                    lt(searchNotifications.createdAt, new Date(input.after[0])),
-                    and(
-                      eq(searchNotifications.createdAt, new Date(input.after[0])),
-                      lt(searchNotifications.eventId, input.after[1]),
-                    ),
-                  )
+                ? sql`(${searchNotifications.createdAt},${searchNotifications.eventId}) < (${input.after[0]}::timestamptz,${input.after[1]}::uuid)`
                 : undefined,
             ),
           )
@@ -383,7 +380,9 @@ export function createSearchActionRepository({
           .limit(input.limit + 1);
 
         return {
-          items: rows.slice(0, input.limit).map((r) => notification(r.n)),
+          items: rows
+            .slice(0, input.limit)
+            .map((r) => ({ ...notification(r.n), createdAt: r.createdAt })),
           hasMore: rows.length > input.limit,
           asOf,
         };

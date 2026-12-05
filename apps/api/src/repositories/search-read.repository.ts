@@ -257,7 +257,7 @@ async function find(tx: Transaction, userId: string, sessionId: string) {
 function summary(c: Candidate): SearchCandidateSummary | null {
   if (c.state !== 'accepted_success' || c.totalTrades === null) return null;
 
-  return searchCandidateSummarySchema.parse({
+  return searchCandidateDetailSchema.shape.metrics.parse({
     id: c.id,
     sessionId: c.sessionId,
     sequence: Number(c.sequence),

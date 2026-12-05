@@ -11,6 +11,7 @@ export function createSearchRateLimitService({
   now?: () => number;
 }) {
   const limits = { preflight: 10, start: 10, mutation: 60, read: 300 };
+
   return {
     async assertWithinLimit(bucket: SearchRateBucket, userId: string): Promise<void> {
       const result = await repository.consume(
@@ -19,6 +20,7 @@ export function createSearchRateLimitService({
         limits[bucket],
         now(),
       );
+
       if (!result.allowed)
         throw searchFailure('RATE_LIMITED', { retryAfterSeconds: result.retryAfterSec });
     },

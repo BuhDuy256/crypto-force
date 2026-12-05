@@ -1,11 +1,42 @@
-// Search contracts use real Auth, PostgreSQL, HTTP, and the built artifact.
-// Only the event bus is injected. Expected results: Discovery API and Security contracts.
-// Run this file separately with the API test command in its task report.
+import { z } from 'zod';
+// These tests use real Express, Better Auth, PostgreSQL, and the built engine artifact.
+// The event bus is in memory. The rate clock and preflight fault are injected at their ports.
+// The expiry, notification-owner, and byte faults make the action assertions fail.
+// Expected results: docs/architecture/22-api-endpoints.md and docs/architecture/23-security.md.
+// Run: pnpm --filter @crypto-force/api test -- test/search/search-actions.test.ts.
 import { createHash, randomUUID } from 'node:crypto';
-import { searchRetestResponseSchema } from '@crypto-force/shared';
+import {
+  searchRetestResponseSchema,
+  searchNotificationPageSchema,
+  searchNotificationSchema,
+  searchDetailResponseSchema,
+  strategyLibraryItemSchema,
+} from '@crypto-force/shared';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createSearchHttpHarness, type SearchHttpHarness } from './support/search-harness';
+
+function parseRetest(input: unknown) {
+  return searchRetestResponseSchema.parse(input);
+}
+
+function parseDetail(input: unknown) {
+  return searchDetailResponseSchema.parse(input);
+}
+
+function parseNotifications(input: unknown) {
+  return searchNotificationPageSchema.parse(input);
+}
+
+function parseSaved(input: unknown) {
+  return z.strictObject({ strategy: strategyLibraryItemSchema }).parse(input);
+}
+
+function parseRead(input: unknown) {
+  return z.strictObject({ notification: searchNotificationSchema }).parse(input);
+}
+
 let h: SearchHttpHarness;
+
 beforeAll(async () => {
   h = await createSearchHttpHarness();
 });
@@ -18,12 +49,16 @@ it('saves and matches without a manual run', async () => {
   const s = await h.start(a.cookie);
   const c = await h.seedAccepted(s.id);
   const path = `/sessions/${s.id}/candidates/${c.candidateId}`;
-  const before = await h.pool.query('SELECT id FROM backtest_runs WHERE user_id=$1', [a.userId]);
-  const first = searchRetestResponseSchema.parse(
+  const before = await h.pool.query<{ id: string }>(
+    'SELECT id FROM backtest_runs WHERE user_id=$1',
+    [a.userId],
+  );
+  const first = parseRetest(
     await (
       await h.request(`${path}/retest`, { cookie: a.cookie, method: 'POST', body: {} })
     ).json(),
   );
+
   expect(first).toMatchObject({
     libraryMatch: null,
     definition: c.definition,
@@ -35,19 +70,25 @@ it('saves and matches without a manual run', async () => {
     method: 'POST',
     body: { name: first.strategyName },
   });
+
   expect(saved.status).toBe(201);
-  const result = await saved.json();
-  const next = searchRetestResponseSchema.parse(
+  const result = parseSaved(await saved.json());
+  const next = parseRetest(
     await (
       await h.request(`${path}/retest`, { cookie: a.cookie, method: 'POST', body: {} })
     ).json(),
   );
+
   expect(next.libraryMatch).toEqual({
     strategyId: result.strategy.id,
     version: result.strategy.version,
   });
   expect(
-    (await h.pool.query('SELECT id FROM backtest_runs WHERE user_id=$1', [a.userId])).rows,
+    (
+      await h.pool.query<{ id: string }>('SELECT id FROM backtest_runs WHERE user_id=$1', [
+        a.userId,
+      ])
+    ).rows,
   ).toEqual(before.rows);
   await h.fail(s.id);
   await h.pool.query(
@@ -70,6 +111,7 @@ it('rejects a pending candidate and a forged definition', async () => {
   const c = await h.seedAccepted(s.id, { state: 'pending' });
   const path = `/sessions/${s.id}/candidates/${c.candidateId}`;
   const r = await h.request(`${path}/retest`, { cookie: a.cookie, method: 'POST', body: {} });
+
   expect(r.status).toBe(409);
   expect(await r.json()).toMatchObject({ error: { code: 'CANDIDATE_NOT_READY' } });
   expect(
@@ -87,27 +129,33 @@ it('downloads bytes and isolates audit', async () => {
   const b = await h.account();
   const s = await h.start(a.cookie);
   const c = await h.seedAccepted(s.id);
-  const detail = await (await h.request(`/sessions/${s.id}`, { cookie: a.cookie })).json();
+  const detail = parseDetail(
+    await (await h.request(`/sessions/${s.id}`, { cookie: a.cookie })).json(),
+  );
   const rev = detail.session.eventRevision;
   const audit = await h.request(`/sessions/${s.id}/audit?atEventRevision=${rev}&limit=1`, {
     cookie: a.cookie,
   });
+
   expect(audit.status).toBe(200);
   expect(await audit.json()).toMatchObject({
     candidates: { items: [{ id: c.candidateId, attempts: { items: [{ attemptNo: 1 }] } }] },
   });
   const download = await h.request(`/sessions/${s.id}/candles`, { cookie: a.cookie });
   const bytes = new Uint8Array(await download.arrayBuffer());
+
   expect(bytes).toEqual(c.candleBytes);
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(
     download.headers.get('x-candle-digest'),
   );
+
   for (const suffix of [
     '/audit?atEventRevision=1',
     '/candles',
     `/candidates/${c.candidateId}/attempts?atEventRevision=1`,
   ]) {
     const r = await h.request(`/sessions/${s.id}${suffix}`, { cookie: b.cookie });
+
     expect(r.status).toBe(404);
   }
 });
@@ -115,15 +163,21 @@ it('marks read once and isolates events', async () => {
   const a = await h.account();
   const b = await h.account();
   const s = await h.start(a.cookie);
+
   await h.fail(s.id);
-  const page = await (
-    await h.request('/notifications?unreadOnly=true', { cookie: a.cookie })
-  ).json();
+  const page = parseNotifications(
+    await (await h.request('/notifications?unreadOnly=true', { cookie: a.cookie })).json(),
+  );
+
   expect(page.items).toHaveLength(1);
-  const eventId = page.items[0].eventId;
+  const item = page.items[0];
+
+  if (!item) throw new Error('Missing notification.');
+  const eventId = item.eventId;
   const read = () =>
     h.request(`/notifications/${eventId}/read`, { cookie: a.cookie, method: 'POST', body: {} });
-  const first = await (await read()).json();
+  const first = parseRead(await (await read()).json());
+
   expect(first.notification.readAt).not.toBeNull();
   expect(await (await read()).json()).toEqual(first);
   expect(
@@ -144,4 +198,86 @@ it('marks read once and isolates events', async () => {
       })
     ).status,
   ).toBe(404);
+});
+
+it('keeps zero-trade metrics in detail and audit while excluding the candidate from Leaderboard', async () => {
+  const a = await h.account();
+  const session = await h.start(a.cookie);
+  const c = await h.seedAccepted(session.id, { totalTrades: 0 });
+  const detail = await h.request(`/sessions/${session.id}?candidateId=${c.candidateId}`, {
+    cookie: a.cookie,
+  });
+
+  expect(detail.status).toBe(200);
+  const body = parseDetail(await detail.json());
+
+  expect(body.candidate).toMatchObject({
+    state: 'accepted_success',
+    metrics: { totalTrades: 0, score: 1, netReturnPercent: 1 },
+  });
+  expect(body.leaderboard.items).toEqual([]);
+  const audit = await h.request(
+    `/sessions/${session.id}/audit?atEventRevision=${body.session.eventRevision}`,
+    { cookie: a.cookie },
+  );
+
+  expect(audit.status).toBe(200);
+  expect(await audit.json()).toMatchObject({
+    candidates: { items: [{ id: c.candidateId, metrics: { totalTrades: 0, score: 1 } }] },
+  });
+  expect(
+    (
+      await h.request(`/sessions/${session.id}/candidates/${c.candidateId}/retest`, {
+        cookie: a.cookie,
+        method: 'POST',
+        body: {},
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (
+      await h.request(`/sessions/${session.id}/candidates/${c.candidateId}/save`, {
+        cookie: a.cookie,
+        method: 'POST',
+        body: { name: 'Zero trade' },
+      })
+    ).status,
+  ).toBe(201);
+});
+
+it('paginates notifications without losing rows in the same millisecond', async () => {
+  const a = await h.account();
+  const ids: string[] = [];
+
+  for (let i = 0; i < 3; i++) {
+    const session = await h.start(a.cookie);
+
+    await h.fail(session.id);
+    ids.push(session.id);
+    await h.pool.query(
+      'UPDATE search_notifications SET created_at=$2::timestamptz WHERE session_id=$1',
+      [session.id, `2026-01-01T00:00:00.00000${i + 1}Z`],
+    );
+  }
+  const seen: string[] = [];
+  let cursor: string | null = null;
+
+  for (let i = 0; i < 3; i++) {
+    const response = await h.request(
+      '/notifications?limit=1' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
+      { cookie: a.cookie },
+    );
+
+    expect(response.status).toBe(200);
+    const page = parseNotifications(await response.json());
+
+    expect(page.items).toHaveLength(1);
+    const item = page.items[0];
+
+    if (!item) throw new Error('Missing notification.');
+    seen.push(item.sessionId);
+    cursor = page.nextCursor;
+  }
+  expect(seen).toEqual([ids[2], ids[1], ids[0]]);
+  expect(cursor).toBeNull();
 });

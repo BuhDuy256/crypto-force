@@ -37,6 +37,11 @@ export type SearchWriteResult =
   | { ok: true; sessionId: string; replayed: boolean; changed: boolean }
   | { ok: false; failure: SearchWriteFailure };
 export interface SearchWriteRepository {
+  findOperation(
+    userId: string,
+    operationKeyDigest: string,
+    requestDigest: string,
+  ): Promise<SearchWriteResult | null>;
   reserveStart(input: {
     userId: string;
     operationKeyDigest: string;
@@ -278,6 +283,26 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
   }
 
   return {
+    findOperation(userId, operationKeyDigest, requestDigest) {
+      return db.transaction(async (tx) => {
+        if (!(await lockUser(tx, userId))) return unavailable();
+        const result = await operation(tx, { userId, operationKeyDigest, requestDigest });
+
+        if (!result || !result.ok) return result;
+        const [target] = await tx
+          .select({ id: searchSessions.id })
+          .from(searchSessions)
+          .where(
+            and(
+              eq(searchSessions.id, result.sessionId),
+              eq(searchSessions.userId, userId),
+              sql`(${searchSessions.expiresAt} IS NULL OR ${searchSessions.expiresAt} > statement_timestamp())`,
+            ),
+          );
+
+        return target ? result : unavailable();
+      });
+    },
     reserveStart(input) {
       return reservation(input, async (tx) => {
         const conflict = await active(tx, input.userId);

@@ -85,11 +85,22 @@ Requests use `/api/search`, configured Origin, and JSON headers with overrides. 
 
 The harness engine port calls the real artifact. With `preflightFault = true`, its openSearchStream throws `The preflight failed.` for fault injection only.
 
-**STOP when:** A Wave 1 schema cannot represent an API response except the known Library version correction in the API decisions.
+**Group 4 exceptions:** The owner approved scoped task corrections on 2026-12-05.
+The executor may resolve task contradictions without another permission request.
+Keep the product requirements and record each correction in its task report.
+The scope includes zero-trade metrics in detail and audit, their shared schema tests, and read-repository mapping.
+Leaderboard queries still exclude zero-trade candidates.
+The scope also includes type and regression checks for affected consumers.
+Formatting may expand Tasks 31 and 32 to 16,000 bytes.
+This scoped exception retains complete examples under the new spacing rules.
+Later task files keep the 15,000-byte bound.
+Later groups keep their existing execution protocol.
+
+**STOP when:** A contradiction remains after scoped corrections that preserve the product requirements.
 
 **Forbidden:** Import Worker source. Run the generator in a controller. Trust a bus event as a read result.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add a Testware header and this test code:
 
@@ -153,16 +164,16 @@ it('applies the preflight rate bucket per account', async () => {
 });
 ```
 
-- [ ] **Step 2: Record the red result**
+- [x] **Step 2: Record the red result**
 
 Run `pnpm db:up`, `pnpm --filter @crypto-force/engine build`, then `pnpm --filter @crypto-force/api test -- test/search/search-http-core.test.ts`.
 Expected: the test fails on the absent harness or Search routes.
 
-- [ ] **Step 3: Implement the modules and composition**
+- [x] **Step 3: Implement the modules and composition**
 
 Use the interfaces and rules.
 
-- [ ] **Step 4: Check and mutate**
+- [x] **Step 4: Check and mutate**
 
 Run the test command from Step 2, then `pnpm --filter @crypto-force/api typecheck`. Expected: exit code 0.
 Run ESLint and Prettier on Files. Expected: exit code 0.
@@ -172,6 +183,6 @@ Delete the operation lookup, delete the owner predicate, and accept a foreign Or
 For each change, run the test and record the failed assertion. Restore each change. Run the test again. Expected: exit code 0.
 
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Use `reports/task-31-api-service-and-core-routes.md`.

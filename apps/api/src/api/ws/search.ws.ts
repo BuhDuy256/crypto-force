@@ -61,9 +61,10 @@ export function attachSearchWs({
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const clients = new Set<Client>();
   const upgrades = new Set<Promise<void>>();
-  const pending = new Map<string, SearchBusEvent>();
-  let closing = false;
+  const pending = new Map<string, { event: SearchBusEvent; changed: boolean }>();
+  const lifecycle = { closing: false };
   let flush: NodeJS.Immediate | undefined;
+  let draining = false;
   let chain = Promise.resolve();
   let dbRunning = false;
   let unsubscribe: (() => Promise<void>) | undefined;
@@ -100,7 +101,7 @@ export function attachSearchWs({
     socket.end(`HTTP/1.1 ${code} Rejected\r\nConnection: close\r\n\r\n`);
   }
 
-  async function deliver(event: SearchBusEvent) {
+  async function deliver(event: SearchBusEvent, changed: boolean) {
     for (const c of [...clients]) {
       if (c.userId !== event.userId || c.closed) continue;
 
@@ -111,10 +112,14 @@ export function attachSearchWs({
         let notification = null;
 
         if (event.kind === 'terminal') {
-          if (!event.eventId) continue;
-          notification = await searchService.terminalHint(c.userId, event.sessionId, event.eventId);
+          if (event.eventId)
+            notification = await searchService.terminalHint(
+              c.userId,
+              event.sessionId,
+              event.eventId,
+            );
 
-          if (!notification) continue;
+          if (!notification && !changed) continue;
         }
         const current = await searchService.authorizeHint(c.userId, event.sessionId);
 
@@ -143,45 +148,52 @@ export function attachSearchWs({
   function handle(event: SearchBusEvent) {
     const parsed = searchBusEventSchema.safeParse(event);
 
-    if (!parsed.success || closing) return;
-    chain = chain
-      .then(async () => {
-        const e = parsed.data;
+    if (!parsed.success || lifecycle.closing) return;
+    const e = parsed.data;
+    const previous = pending.get(e.sessionId);
+    const changed = e.kind === 'changed' || previous?.changed === true;
 
-        if (
-          e.kind === 'terminal' &&
-          (!e.eventId || !(await searchService.terminalHint(e.userId, e.sessionId, e.eventId)))
-        )
-          return;
-        const previous = pending.get(e.sessionId);
+    if (
+      !previous ||
+      BigInt(e.eventRevision) > BigInt(previous.event.eventRevision) ||
+      (e.eventRevision === previous.event.eventRevision && e.kind === 'terminal')
+    ) {
+      pending.set(e.sessionId, { event: e, changed });
+    } else if (changed) {
+      previous.changed = true;
+    }
 
-        if (
-          !previous ||
-          BigInt(e.eventRevision) > BigInt(previous.eventRevision) ||
-          (e.eventRevision === previous.eventRevision && e.kind === 'terminal')
-        )
-          pending.set(e.sessionId, e);
+    scheduleFlush();
+  }
 
-        if (!flush)
-          flush = setImmediate(() => {
-            flush = undefined;
-            const batch = [...pending.values()];
+  function scheduleFlush() {
+    if (flush || draining || lifecycle.closing) return;
+    flush = setImmediate(() => {
+      flush = undefined;
+      draining = true;
+      const batch = [...pending.values()];
 
-            pending.clear();
+      pending.clear();
+      chain = chain
+        .then(async () => {
+          for (const item of batch) await deliver(item.event, item.changed);
+        })
+        .catch(() => {
+          for (const c of [...clients]) close(c, 4401);
+        })
+        .finally(() => {
+          draining = false;
 
-            for (const item of batch) chain = chain.then(() => deliver(item));
-          });
-      })
-      .catch(() => {
-        for (const c of [...clients]) close(c, 4401);
-      });
+          if (pending.size) scheduleFlush();
+        });
+    });
   }
 
   async function subscribe() {
     try {
       unsubscribe = await bus.subscribe(handle);
     } catch {
-      if (!closing)
+      if (!lifecycle.closing)
         busRetry = setTimeout(() => {
           busRetry = undefined;
           subscription = subscribe();
@@ -202,7 +214,7 @@ export function attachSearchWs({
     for (const c of [...clients]) if (expired.includes(c.sessionId)) close(c, 4401);
   }, 1000);
   const database = setInterval(() => {
-    if (dbRunning || closing) return;
+    if (dbRunning || lifecycle.closing) return;
     dbRunning = true;
     void wsSessionService
       .findExpiredOrRevoked(
@@ -225,14 +237,21 @@ export function attachSearchWs({
       ('encrypted' in req.socket && Boolean(req.socket.encrypted)) ||
       req.headers['x-forwarded-proto'] === 'https';
 
-    if (closing || req.headers.origin !== new URL(allowedOrigin).origin || (requireTls && !tls)) {
+    if (
+      lifecycle.closing ||
+      req.headers.origin !== new URL(allowedOrigin).origin ||
+      (requireTls && !tls)
+    ) {
       reject(socket, 403);
 
       return;
     }
+    const unavailable = () => lifecycle.closing || socket.destroyed;
     const work = (async () => {
-      let release: (() => void) | null = null;
-      let transferred = false;
+      const upgradeState: { release: (() => void) | null; transferred: boolean } = {
+        release: null,
+        transferred: false,
+      };
 
       try {
         const result = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
@@ -244,16 +263,20 @@ export function attachSearchWs({
         }
         await subscription;
 
-        if (closing || !unsubscribe || socket.destroyed) {
+        if (lifecycle.closing || !unsubscribe || socket.destroyed) {
           reject(socket, 403);
 
           return;
         }
-        release = await registry.acquire(result.user.id, 'socket', maxConnectionsPerUser);
+        upgradeState.release = await registry.acquire(
+          result.user.id,
+          'socket',
+          maxConnectionsPerUser,
+        );
 
-        if (closing || socket.destroyed) return;
+        if (unavailable()) return;
         wss.handleUpgrade(req, socket, head, (ws) => {
-          if (!release) {
+          if (!upgradeState.release) {
             ws.send(
               JSON.stringify({
                 type: 'error',
@@ -271,14 +294,14 @@ export function attachSearchWs({
             userId: result.user.id,
             sessionId: result.session.id,
             expiresAt: result.session.expiresAt.getTime(),
-            release,
+            release: upgradeState.release,
             closed: false,
             window: performance.now(),
             frames: 0,
           };
 
           clients.add(c);
-          transferred = true;
+          upgradeState.transferred = true;
           ws.on('close', () => {
             cleanup(c);
           });
@@ -314,7 +337,7 @@ export function attachSearchWs({
       } catch {
         reject(socket, 401);
       } finally {
-        if (!transferred) release?.();
+        if (!upgradeState.transferred) upgradeState.release?.();
       }
     })();
 
@@ -334,8 +357,8 @@ export function attachSearchWs({
         send(c, { type: 'resync_required', occurredAt: new Date(now()).toISOString() });
     },
     async close() {
-      if (closing) return;
-      closing = true;
+      if (lifecycle.closing) return;
+      lifecycle.closing = true;
       server.off('upgrade', upgrade);
       clearInterval(heartbeat);
       clearInterval(memory);

@@ -1,6 +1,7 @@
 import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 
-export type SearchCursorRoute = 'history' | 'leaderboard' | 'notifications' | 'audit' | 'attempts';
+type SearchCursorRoute = 'history' | 'leaderboard' | 'notifications' | 'audit' | 'attempts';
+
 export interface SearchCursorScope {
   route: SearchCursorRoute;
   userId: string;

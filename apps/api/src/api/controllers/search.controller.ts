@@ -1,5 +1,5 @@
+import { AppError } from '../../errors/app-error';
 import {
-  searchPreflightRequestSchema,
   searchStartRequestSchema,
   searchRetryRequestSchema,
   searchControlRequestSchema,
@@ -20,15 +20,18 @@ import { Readable } from 'node:stream';
 function id(req: Request, name: string): string {
   return z.uuid().parse(req.params[name]);
 }
+
 function user(res: Response): string {
   return z.string().parse(res.locals.userId);
 }
+
 function page(req: Request) {
   return searchPageQuerySchema.parse({
     limit: req.query.limit,
     ...(req.query.cursor !== undefined ? { cursor: req.query.cursor } : {}),
   });
 }
+
 function revision(req: Request) {
   return searchDecimalStringSchema.parse(req.query.atEventRevision);
 }
@@ -40,8 +43,10 @@ export function createSearchController(
 ): Record<string, RequestHandler> {
   const requireActions = () => {
     if (!actions) throw searchFailure('SEARCH_TEMPORARILY_UNAVAILABLE');
+
     return actions;
   };
+
   return {
     preflight: async (req, res) => {
       res.json(await service.preflight(user(res), req.body));
@@ -52,6 +57,7 @@ export function createSearchController(
         z.uuid().parse(req.headers['idempotency-key']),
         searchStartRequestSchema.parse(req.body),
       );
+
       res.status(result.replayed ? 200 : 201).json(result);
     },
     retry: async (req, res) => {
@@ -61,6 +67,7 @@ export function createSearchController(
         z.uuid().parse(req.headers['idempotency-key']),
         searchRetryRequestSchema.parse(req.body),
       );
+
       res.status(result.replayed ? 200 : 201).json(result);
     },
     control: async (req, res) => {
@@ -115,7 +122,15 @@ export function createSearchController(
       );
     },
     save: async (req, res) => {
-      const input = searchSaveRequestSchema.parse(req.body);
+      const parsed = searchSaveRequestSchema.safeParse(req.body);
+
+      if (!parsed.success) {
+        if (z.strictObject({ name: z.unknown() }).safeParse(req.body).success)
+          throw new AppError(400, 'INVALID_BODY', 'The request body is not valid.');
+        throw searchFailure('INVALID_REQUEST');
+      }
+      const input = parsed.data;
+
       res
         .status(201)
         .json(
@@ -130,6 +145,7 @@ export function createSearchController(
     notifications: async (req, res) => {
       const unreadOnly =
         z.enum(['true', 'false']).optional().parse(req.query.unreadOnly) === 'true';
+
       res.json(await requireActions().notifications(user(res), { ...page(req), unreadOnly }));
     },
     markRead: async (req, res) => {
@@ -155,7 +171,10 @@ export function createSearchController(
     candles: async (req, res) => {
       if (!candles) throw searchFailure('SEARCH_TEMPORARILY_UNAVAILABLE');
       const controller = new AbortController();
-      const abort = () => controller.abort();
+      const abort = () => {
+        controller.abort();
+      };
+
       res.once('close', abort);
       const download = await candles.download({
         userId: user(res),
@@ -163,6 +182,7 @@ export function createSearchController(
         authSessionId: z.string().parse(res.locals.authSessionId),
         signal: controller.signal,
       });
+
       try {
         res
           .type('application/octet-stream')

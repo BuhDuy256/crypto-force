@@ -1,4 +1,4 @@
-import { createSearchService } from './services/search.service';
+import { createSearchService, type SearchEngineDescription } from './services/search.service';
 import { createSearchRateLimitService } from './services/search-rate-limit.service';
 import { createSearchCursorCodec } from './services/search-cursor';
 import { createSearchActionService, searchLibraryInput } from './services/search-action.service';
@@ -15,7 +15,7 @@ import {
   defaultSearchEngineArtifactPath,
 } from './providers/search/search-engine-artifact';
 import { createPgNotifySearchBus } from './providers/search/pg-notify-search-bus';
-import { attachSearchWs, type SearchWsGateway } from './api/ws/search.ws';
+import { attachSearchWs } from './api/ws/search.ws';
 import { searchEngineArtifacts } from './database/schema/search';
 import { lookup } from 'node:dns/promises';
 import { createApp } from './app';
@@ -156,11 +156,13 @@ await db
     engineVersion: searchArtifact.engineVersion,
   })
   .onConflictDoNothing();
-let searchWsGateway: SearchWsGateway | undefined;
+
 const searchBus = createPgNotifySearchBus({
   connectionString: env.DATABASE_URL,
   logger,
-  onRestored: () => searchWsGateway?.resync(),
+  onRestored: () => {
+    searchWsGateway.resync();
+  },
 });
 const searchCursor = createSearchCursorCodec(env.BETTER_AUTH_SECRET);
 const searchRead = createSearchReadRepository(db);
@@ -168,7 +170,7 @@ const searchActionsRepository = createSearchActionRepository({
   db,
   strategies: strategyRepository,
   makeLibraryInput: searchLibraryInput,
-  encodeCursor: searchCursor.encode,
+  encodeCursor: (scope, key) => searchCursor.encode(scope, key),
 });
 const searchRegistry = createSearchConnectionRegistry();
 const searchService = createSearchService({
@@ -177,11 +179,12 @@ const searchService = createSearchService({
   engine: {
     digest: searchArtifact.digest,
     nodeMajor: Number(process.versions.node.split('.')[0]),
-    describeArtifact: searchArtifact.module.describeArtifact,
-    openSearchStream: searchArtifact.module.openSearchStream,
-  },
+    describeArtifact: () => searchArtifact.module.describeArtifact(),
+    openSearchStream: (input) => searchArtifact.module.openSearchStream(input),
+  } satisfies SearchEngineDescription,
   cursor: searchCursor,
-  terminalNotification: searchActionsRepository.terminalNotification,
+  terminalNotification: (userId, sessionId, eventId) =>
+    searchActionsRepository.terminalNotification(userId, sessionId, eventId),
   publishChanged: async (sessionId) => {
     const row = await db.query.searchSessions.findFirst({
       where: (sessions, { eq }) => eq(sessions.id, sessionId),
@@ -245,7 +248,7 @@ const backtestWsGateway = attachBacktestWs({
   now: Date.now,
 });
 
-searchWsGateway = attachSearchWs({
+const searchWsGateway = attachSearchWs({
   server,
   auth,
   wsSessionService,
@@ -258,8 +261,9 @@ searchWsGateway = attachSearchWs({
   logger,
   now: Date.now,
 });
+
 revokeRef.current = (sessionId) => {
-  searchWsGateway?.revokeSession(sessionId);
+  searchWsGateway.revokeSession(sessionId);
   wsGateway.revokeSession(sessionId);
   backtestWsGateway.revokeSession(sessionId);
 };
@@ -281,7 +285,7 @@ function shutdown(signal: NodeJS.Signals) {
     await backtestWsGateway.close().catch((wsError: unknown) => {
       logger.error({ err: wsError }, 'Failed to close Backtest WebSocket gateway');
     });
-    await searchWsGateway?.close();
+    await searchWsGateway.close();
     await searchBus.close();
     await streamHub.close().catch((hubError: unknown) => {
       logger.error({ err: hubError }, 'Failed to close stream hub');

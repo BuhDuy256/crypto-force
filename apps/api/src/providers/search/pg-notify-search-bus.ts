@@ -21,9 +21,7 @@ export function createPgNotifySearchBus({
   let listener: pg.Client | undefined;
   let connecting: Promise<void> | undefined;
   let timer: NodeJS.Timeout | undefined;
-  let closed = false;
-  let ready = false;
-  let lost = false;
+  const state = { closed: false, ready: false, lost: false };
   let closing: Promise<void> | undefined;
 
   publisher.on('error', () => {
@@ -58,7 +56,7 @@ export function createPgNotifySearchBus({
   }
 
   function reconnect() {
-    if (closed || timer) return;
+    if (state.closed || timer) return;
     timer = setTimeout(() => {
       timer = undefined;
       void open().catch(() => undefined);
@@ -67,9 +65,9 @@ export function createPgNotifySearchBus({
   }
 
   async function open(): Promise<void> {
-    if (closed) throw new Error('The Search bus is closed.');
+    if (state.closed) throw new Error('The Search bus is closed.');
 
-    if (ready) return;
+    if (state.ready) return;
 
     if (connecting) return connecting;
     const client = new pg.Client({ connectionString });
@@ -78,8 +76,8 @@ export function createPgNotifySearchBus({
 
     function disconnected() {
       if (listener !== client) return;
-      ready = false;
-      lost = true;
+      state.ready = false;
+      state.lost = true;
       listener = undefined;
       client.removeListener('notification', deliver);
       void client.end().catch(() => undefined);
@@ -94,15 +92,15 @@ export function createPgNotifySearchBus({
         await client.connect();
         await client.query(`LISTEN ${SEARCH_EVENTS_CHANNEL}`);
 
-        if (closed || listener !== client) {
+        if (state.closed || listener !== client) {
           await client.end();
 
           return;
         }
-        ready = true;
+        state.ready = true;
 
-        if (lost) {
-          lost = false;
+        if (state.lost) {
+          state.lost = false;
           onRestored?.();
         }
       } catch (error) {
@@ -118,19 +116,19 @@ export function createPgNotifySearchBus({
 
   return {
     async publish(event) {
-      if (closed || lost) throw new Error('The Search bus is not available.');
+      if (state.closed || state.lost) throw new Error('The Search bus is not available.');
       const parsed = searchBusEventSchema.parse(event);
 
       await open();
 
-      if (!ready) throw new Error('The Search bus is not available.');
+      if (!state.ready) throw new Error('The Search bus is not available.');
       await publisher.query('SELECT pg_notify($1,$2)', [
         SEARCH_EVENTS_CHANNEL,
         JSON.stringify(parsed),
       ]);
     },
     async subscribe(onEvent) {
-      if (closed) throw new Error('The Search bus is closed.');
+      if (state.closed) throw new Error('The Search bus is closed.');
       subscribers.add(onEvent);
 
       try {
@@ -148,8 +146,8 @@ export function createPgNotifySearchBus({
     },
     async close() {
       closing ??= (async () => {
-        closed = true;
-        ready = false;
+        state.closed = true;
+        state.ready = false;
         subscribers.clear();
 
         if (timer) clearTimeout(timer);

@@ -1,6 +1,7 @@
-// Search contracts use real Auth, PostgreSQL, HTTP, and the built artifact.
-// Only the event bus is injected. Expected results: Discovery API and Security contracts.
-// Run this file separately with the API test command in its task report.
+// This test sends a strict Search event through real PostgreSQL LISTEN and NOTIFY.
+// No Auth, HTTP server, Worker, engine artifact, or fake bus runs in this test.
+// Expected results follow the Search bus port in docs/architecture/22-api-endpoints.md.
+// Run: pnpm --filter @crypto-force/api test -- test/search/search-bus.test.ts.
 import { pino } from 'pino';
 import { expect, it } from 'vitest';
 import { createPgNotifySearchBus } from '../../src/providers/search/pg-notify-search-bus';
@@ -30,6 +31,7 @@ it('delivers one strict event through PostgreSQL', async () => {
     commandRevision: '1',
     eventId: null,
   };
+
   try {
     await sender.publish(event);
     expect(await received).toEqual(event);

@@ -35,6 +35,7 @@ export function searchFailure(
                 : ['INVALID_REQUEST', 'INVALID_CURSOR'].includes(code)
                   ? 400
                   : 409;
+
   return new SearchError(status, {
     error: {
       code,

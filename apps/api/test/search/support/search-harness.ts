@@ -27,7 +27,7 @@ import {
   loadSearchEngineArtifactFile,
   defaultSearchEngineArtifactPath,
 } from '../../../src/providers/search/search-engine-artifact';
-import { attachSearchWs, type SearchWsGateway } from '../../../src/api/ws/search.ws';
+import { attachSearchWs } from '../../../src/api/ws/search.ws';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -50,7 +50,7 @@ const nativeFetch = globalThis.fetch;
 
 export async function createSearchHttpHarness() {
   const base = createHarness();
-  let gateway: SearchWsGateway | undefined;
+
   const auth = createAuth({
     env: {
       NODE_ENV: 'test',
@@ -62,7 +62,9 @@ export async function createSearchHttpHarness() {
     db,
     emails: createAuthEmails(base.mailer, 'http://localhost:5173'),
     logger: base.logger,
-    onSessionRevoked: (id) => gateway?.revokeSession(id),
+    onSessionRevoked: (id) => {
+      gateway.revokeSession(id);
+    },
   });
   const authHarness = {
     ...base,
@@ -131,7 +133,7 @@ export async function createSearchHttpHarness() {
     db,
     strategies: createStrategyRepository(db),
     makeLibraryInput: searchLibraryInput,
-    encodeCursor: cursor.encode,
+    encodeCursor: (scope, key) => cursor.encode(scope, key),
   });
   const service = createSearchService({
     write: createSearchWriteRepository(db),
@@ -139,7 +141,7 @@ export async function createSearchHttpHarness() {
     engine: {
       digest: artifact.digest,
       nodeMajor: Number(process.versions.node.split('.')[0]),
-      describeArtifact: artifact.module.describeArtifact,
+      describeArtifact: () => artifact.module.describeArtifact(),
       openSearchStream(input) {
         if (harness.preflightFault) throw new Error('The preflight failed.');
 
@@ -148,7 +150,8 @@ export async function createSearchHttpHarness() {
     },
     cursor,
     publishChanged: () => Promise.resolve(),
-    terminalNotification: actionsRepository.terminalNotification,
+    terminalNotification: (userId, sessionId, eventId) =>
+      actionsRepository.terminalNotification(userId, sessionId, eventId),
   });
   const registry = createSearchConnectionRegistry();
   const app = createApp({
@@ -180,7 +183,7 @@ export async function createSearchHttpHarness() {
   if (!address || typeof address === 'string') throw new Error('Missing HTTP address.');
   const origin = `http://127.0.0.1:${address.port}`;
 
-  gateway = attachSearchWs({
+  const gateway = attachSearchWs({
     server,
     auth,
     wsSessionService: createWsSessionService({
@@ -346,7 +349,7 @@ export async function createSearchHttpHarness() {
         connection.release();
       }
 
-      return { candidateId, definition, candleBytes, digest };
+      return { candidateId, definition, candleBytes: new Uint8Array(candleBytes), digest };
     },
     async fail(sessionId: string) {
       const connection = await pool.connect();
@@ -377,6 +380,9 @@ export async function createSearchHttpHarness() {
 
       return socket;
     },
+    resync() {
+      gateway.resync();
+    },
     publish(event: SearchBusEvent) {
       return bus.publish(event);
     },
@@ -386,7 +392,7 @@ export async function createSearchHttpHarness() {
       if (response.status !== 200) throw new Error('Auth revocation failed.');
     },
     async close() {
-      await gateway?.close();
+      await gateway.close();
       await bus.close();
       await new Promise<void>((resolve, reject) =>
         server.close((e) => {

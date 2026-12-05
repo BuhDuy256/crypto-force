@@ -43,7 +43,7 @@ export interface SearchActionRepository {
   attempts(userId: string, sessionId: string, candidateId: string, input: { limit: number; afterAttempt: number; atEventRevision: string }): Promise<SearchAttemptPage>;
 }
 export function createSearchActionRepository(options: { db: Database; strategies: StrategyRepository; makeLibraryInput: (definition: ExecutableStrategyDefinition, name: string) => CreateStrategyRowInput; encodeCursor: (scope: SearchCursorScope, key: Array<string | number>) => string }): SearchActionRepository;
-export function createSearchActionService(options: { repository: SearchActionRepository }): {
+export function createSearchActionService(options: { repository: SearchActionRepository; cursor: ReturnType<typeof createSearchCursorCodec> }): {
   retest(userId: string, sessionId: string, candidateId: string): Promise<SearchRetestResponse>;
   notifications(userId: string, query: SearchPageQuery & {unreadOnly: boolean}): Promise<SearchNotificationPage>;
   markRead: SearchActionRepository['markRead'];
@@ -91,7 +91,7 @@ Harness: `seedAccepted(sessionId, options?: {state?: 'accepted_success' | 'pendi
 
 **Forbidden:** Create manual Backtest runs in these actions. Add a Search FK to Library. Buffer all candle chunks in the server.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Use a Testware header and this code in the API test:
 
@@ -162,13 +162,13 @@ it('describes RSI threshold signals and risk', () => {
 
 
 
-- [ ] **Step 2: Record the red result**
+- [x] **Step 2: Record the red result**
 
 Run `pnpm db:up`, then `pnpm --filter @crypto-force/api test -- test/search/search-actions.test.ts`.
 Run `pnpm --filter @crypto-force/engine test -- test/candidate-labels.test.ts`.
 Expected: failure on absent actions and rules.
 
-- [ ] **Step 3: Implement and check**
+- [x] **Step 3: Implement and check**
 
 Use the rules.
 Run Step 2 and each affected workspace typecheck separately. Expected: exit code 0.
@@ -176,10 +176,10 @@ Run ESLint and Prettier on the changed files, then `pnpm check:exports` and `gra
 Expected: exit code 0 for lint, formatting, and graph. exports retains the accepted baseline only.
 Run `pnpm --filter @crypto-force/api test -- test/strategy-backtest/strategy-repository.test.ts` after the Library refactor. Expected: exit code 0.
 
-- [ ] **Step 4: Prove the assertions**
+- [x] **Step 4: Prove the assertions**
 
 Delete Save's source expiry check. delete the notification owner predicate. change one downloaded byte. Run the affected tests for each mutation and record a failed assertion. Restore each mutation and run the two Step 2 commands again. Expected: exit code 0.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Use `reports/task-32-api-action-routes.md`.

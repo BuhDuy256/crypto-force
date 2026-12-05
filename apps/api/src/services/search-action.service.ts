@@ -6,7 +6,10 @@ import {
   type ExecutableStrategyDefinition,
   type SearchPageQuery,
 } from '@crypto-force/shared';
-import type { SearchActionRepository } from '../repositories/search-action.repository';
+import type {
+  SearchActionRepository,
+  SearchRetestSource,
+} from '../repositories/search-action.repository';
 import {
   StrategyRepositoryError,
   type StrategyRecord,
@@ -102,7 +105,7 @@ export function createSearchActionService({
 
   return {
     async retest(userId: string, sessionId: string, candidateId: string) {
-      const source = await repository.retest(userId, sessionId, candidateId);
+      const source: SearchRetestSource = await repository.retest(userId, sessionId, candidateId);
       const identity = canonicalSearchIdentity(source.candidate.definition);
       const match = source.libraryCandidates.find(
         (r) =>
@@ -173,7 +176,7 @@ export function createSearchActionService({
             : null,
       };
     },
-    markRead: repository.markRead,
+    markRead: (userId: string, eventId: string) => repository.markRead(userId, eventId),
     audit(userId: string, sessionId: string, query: SearchPageQuery & { atEventRevision: string }) {
       const scope: SearchCursorScope = {
         route: 'audit',

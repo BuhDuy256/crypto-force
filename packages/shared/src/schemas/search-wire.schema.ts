@@ -137,9 +137,13 @@ export const searchCandidateSummarySchema = z.strictObject({
   netReturnPercent: z.number(),
   maxDrawdownPercent: z.number().nonpositive(),
   winRatePercent: z.number().nonnegative(),
-  totalTrades: z.number().int().nonnegative(),
+  totalTrades: z.number().int().positive(),
   fewTrades: z.boolean(),
 });
+const candidateMetricsSchema = searchCandidateSummarySchema.extend({
+  totalTrades: z.number().int().nonnegative(),
+});
+
 export const searchCandidateDetailSchema = z.strictObject({
   id: z.uuid(),
   sessionId: z.uuid(),
@@ -147,7 +151,7 @@ export const searchCandidateDetailSchema = z.strictObject({
   identity: textSchema,
   definition: executableStrategyDefinitionSchema,
   state: searchCandidateStateSchema,
-  metrics: searchCandidateSummarySchema.nullable(),
+  metrics: candidateMetricsSchema.nullable(),
   failure: searchFailureSchema.nullable(),
   acceptedAt: timestampSchema.nullable(),
   inTopK: z.boolean(),
@@ -304,7 +308,7 @@ export const searchAuditCandidateSchema = z.strictObject({
   identity: textSchema,
   definition: executableStrategyDefinitionSchema,
   state: searchCandidateStateSchema,
-  metrics: searchCandidateSummarySchema.nullable(),
+  metrics: candidateMetricsSchema.nullable(),
   failure: searchFailureSchema.nullable(),
   attempts: searchAttemptPageSchema,
 });

@@ -112,6 +112,7 @@ export interface StrategyRepository {
 }
 
 export type StrategyTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 type Transaction = StrategyTransaction;
 
 type StrategyRow = typeof strategies.$inferSelect;
@@ -382,6 +383,7 @@ export function createStrategyRepository(
 
         return requireRecord(tx, userId, insertedRow.id);
       };
+
       return withNameConflictMapping(() =>
         transaction ? create(transaction) : db.transaction(create),
       );
