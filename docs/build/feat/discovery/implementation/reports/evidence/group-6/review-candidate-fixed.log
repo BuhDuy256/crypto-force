@@ -1,0 +1,15 @@
+pnpm.exe : $ vitest run test/mocks/discovery.test.ts
+At C:\dev_env\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run te...scovery.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+ RUN  v5.1.0 C:/Users/Duy/Desktop/crypto-force/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  11:54:29
+   Duration  1.92s (tests 45%, import 39%, transform 15%, worker 1%)

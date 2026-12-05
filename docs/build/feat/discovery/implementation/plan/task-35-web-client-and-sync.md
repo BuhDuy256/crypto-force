@@ -73,7 +73,7 @@ Create `searchBundle(revision: string, evaluated = '0'): SearchDetailResponse` i
 
 **Forbidden:** Optimistically increment counters or command revisions. Reconstruct a candidate definition from summary metrics.
 
-- [ ] **Step 1: Write the failing sync tests**
+- [x] **Step 1: Write the failing sync tests**
 
 Use a Testware header and this complete code:
 
@@ -109,26 +109,26 @@ it('discards a response after selecting another session', async () => {
 });
 ```
 
-- [ ] **Step 2: Record the red result**
+- [x] **Step 2: Record the red result**
 
 Run `pnpm --filter @crypto-force/web test -- test/lib/search-sync.test.ts`.
 Expected: failure on the missing sync module.
 
-- [ ] **Step 3: Implement the API, sync, hook, and settings**
+- [x] **Step 3: Implement the API, sync, hook, and settings**
 
 Use the rules. Preserve existing test coverage while replacing stub envelopes. Add API tests for exact paths, shared parse rejection, same-key retry, and Search error fields. Add page tests for invalidated preview, Pausing, stale controls, visible-only fallback, and seed preservation.
 
-- [ ] **Step 4: Check the Web flow**
+- [x] **Step 4: Check the Web flow**
 
 Run `pnpm --filter @crypto-force/web test -- test/lib/search-sync.test.ts test/api/discovery.test.ts test/pages/Discovery/DiscoveryPage.test.tsx`, then `pnpm --filter @crypto-force/web typecheck`.
 Expected: exit code 0. Run ESLint and Prettier on Files. Expected: exit code 0.
 Use `playwright-cli` to open `/discovery`, preview, Start, Pause, wait for Paused, Resume, and Stop. Use the real API/Worker and local database. Record the displayed IDs and revisions and screenshots in the task report. Do not claim browser verification from MSW tests.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Prove revision safety**
+- [x] **Step 5: Prove revision safety**
 
 Compare revisions as strings. drop hints received during reads. delete the generation check, one mutation at a time. Run the sync test for each mutation. Record failure and restore. Run the Step 4 tests again. Expected: exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Use `reports/task-35-web-client-and-sync.md`.

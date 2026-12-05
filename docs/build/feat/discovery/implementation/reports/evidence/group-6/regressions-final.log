@@ -1,0 +1,16 @@
+pnpm.exe : $ vitest run test/utils/composite-draft.test.ts test/mocks/strategy-backtest.test.ts
+test/hooks/useBacktests.rerun.test.tsx
+At C:\dev_env\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run te....rerun.test.tsx:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+ RUN  v5.1.0 C:/Users/Duy/Desktop/crypto-force/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  20 passed (20)
+   Start at  11:30:23
+   Duration  6.28s (tests 37%, import 33%, environment 23%, transform 7%, worker 1%)

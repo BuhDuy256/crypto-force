@@ -1,0 +1,12 @@
+### Result
+{"status":201,"source":"a2901e27-4f06-45ac-9678-4c4f7ff2b561","newId":"31042821-796f-40b3-aed5-7181e7293e0b"}
+### Ran Playwright code
+```js
+await (async (page) => { const old='c6a8c0b3-b23a-44e1-acdf-f730b19663d4';const next='a2901e27-4f06-45ac-9678-4c4f7ff2b561'; await page.route('**/api/search/sessions/'+old+'/retry',route=>route.abort('failed')); await page.getByRole('checkbox',{name:'I accept that candles can differ'}).check(); await page.getByRole('button',{name:'Retry with the same settings'}).click(); await page.getByRole('alert').filter({hasText:'Failed to fetch'}).waitFor(); await page.getByRole('button',{name:next+' · failed',exact:true}).click(); await page.getByRole('checkbox',{name:'I accept that candles can differ'}).check(); const reply=page.waitForResponse(r=>r.url().endsWith('/sessions/'+next+'/retry'));await page.getByRole('button',{name:'Retry with the same settings'}).click();const response=await reply;const result=await response.json();await page.unroute('**/api/search/sessions/'+old+'/retry');return {status:response.status(),source:result.session.retryOfSessionId,newId:result.session.id}; })(page);
+```
+### Page
+- Page URL: http://localhost:5185/discovery?session=31042821-796f-40b3-aed5-7181e7293e0b
+- Page Title: Discovery – Crypto Force
+- Console: 1 errors, 5 warnings
+### Events
+- New console entries: .playwright-cli\console-2026-12-05T04-56-52-639Z.log#L2-L7

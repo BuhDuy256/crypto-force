@@ -289,6 +289,7 @@ export function BacktestSetupForm({
             className={selectClass}
             aria-invalid={errors.timeframe === undefined ? undefined : true}
             {...form.register('timeframe')}
+            value={form.watch('timeframe')}
           >
             {backtestTimeframeSchema.options.map((timeframe) => (
               <option key={timeframe} value={timeframe}>

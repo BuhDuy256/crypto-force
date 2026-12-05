@@ -24,6 +24,10 @@ tester.run('no-implementation-oracle', rule('no-implementation-oracle'), {
   valid: [
     {
       filename: webUnitTest,
+      code: "import { getSafeNext } from './auth-redirect'; const result = getSafeNext('//evil.example'); expect(result).toBe('/realtime');",
+    },
+    {
+      filename: webUnitTest,
       code: `import { getSafeNext } from './auth-redirect';
         expect(getSafeNext('//evil.example')).toBe('/realtime');`,
     },

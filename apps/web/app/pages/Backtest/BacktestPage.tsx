@@ -1,3 +1,4 @@
+import { readSearchRetestDraft, type SearchRetestDraft } from '~/utils/search-retest';
 import { useState, type JSX } from 'react';
 import {
   backtestRunSchema,
@@ -37,6 +38,7 @@ import { BacktestResultsSection } from './components/BacktestResultsSection';
 type BacktestTab = 'setup' | 'runs';
 
 interface BacktestRouteState {
+  searchRetest?: SearchRetestDraft | undefined;
   from?: string | undefined;
   strategyName?: string | undefined;
   unsavedRules?: string[] | undefined;
@@ -82,6 +84,7 @@ function readRouteState(value: unknown): BacktestRouteState {
   const definition = executableStrategyDefinitionSchema.safeParse(record.unsavedDefinition);
 
   return {
+    searchRetest: readSearchRetestDraft(record.searchRetest) ?? undefined,
     from: typeof record.from === 'string' ? record.from : undefined,
     strategyName: typeof record.strategyName === 'string' ? record.strategyName : undefined,
     unsavedRules: readStringArray(record.unsavedRules),
@@ -164,8 +167,11 @@ function BacktestHeader() {
 function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
   const [, setSearchParams] = useSearchParams();
   const strategiesQuery = useStrategyList();
+  const sourceLocation = useLocation();
+  const sourceState: unknown = sourceLocation.state;
+  const sourceDraft = readRouteState(sourceState).searchRetest ?? null;
 
-  if (strategyParam !== null && strategiesQuery.isPending) {
+  if (strategyParam !== null && sourceDraft === null && strategiesQuery.isPending) {
     return (
       <section className={PAGE_CLASS}>
         <BacktestHeader />
@@ -176,7 +182,7 @@ function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
     );
   }
 
-  if (strategyParam !== null && strategiesQuery.isError) {
+  if (strategyParam !== null && sourceDraft === null && strategiesQuery.isError) {
     const errorMessage = strategiesQuery.error.message.trim();
 
     return (
@@ -242,6 +248,7 @@ function BacktestWorkspace({
 }) {
   const location = useLocation();
   const routeState = readRouteState(location.state);
+  const searchRetest = routeState.searchRetest ?? null;
   const [searchParams, setSearchParams] = useSearchParams();
   const runId = readRunId(searchParams.get('run'));
   const showRuns = runId !== null || searchParams.get('view') === 'runs';
@@ -251,18 +258,27 @@ function BacktestWorkspace({
   const handoffItem =
     strategyParam === null ? undefined : items.find((item) => item.id === strategyParam);
   const handoffUnsaved =
-    handoffItem === undefined && routeState.unsavedRules !== undefined
+    searchRetest !== null
       ? {
-          name: routeState.strategyName ?? 'Unsaved strategy',
-          rules: routeState.unsavedRules,
-          definition: routeState.unsavedDefinition,
+          name: searchRetest.strategyName,
+          rules: searchRetest.unsavedRules,
+          definition: searchRetest.unsavedDefinition,
         }
-      : null;
+      : handoffItem === undefined && routeState.unsavedRules !== undefined
+        ? {
+            name: routeState.strategyName ?? 'Unsaved strategy',
+            rules: routeState.unsavedRules,
+            definition: routeState.unsavedDefinition,
+          }
+        : null;
 
   const form = useBacktestForm({
     ...DEFAULT_VALUES,
     strategyName: handoffItem?.name ?? handoffUnsaved?.name ?? DEFAULT_VALUES.strategyName,
     strategyId: handoffItem?.id ?? null,
+    ...(searchRetest === null
+      ? {}
+      : { ...searchRetest.evaluation, strategyName: searchRetest.strategyName, strategyId: null }),
     ...(handoffUnsaved === null
       ? {}
       : { unsavedRules: handoffUnsaved.rules, unsavedDefinition: handoffUnsaved.definition }),
@@ -509,6 +525,27 @@ function BacktestWorkspace({
         )
       ) : (
         <>
+          {searchRetest !== null && (
+            <Alert>
+              <AlertTitle>Search range overlap</AlertTitle>
+              <AlertDescription>
+                Validate this candidate on independent data.{' '}
+                <a
+                  href={
+                    '/discovery?session=' +
+                    searchRetest.sourceSessionId +
+                    '&candidate=' +
+                    searchRetest.sourceCandidateId
+                  }
+                >
+                  Source session and candidate
+                </a>
+                {handoffItem && handoffItem.version !== searchRetest.strategyVersion && (
+                  <p>The Library item changed. This form keeps the source definition.</p>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
           <BacktestSetupForm
             form={form}
             strategies={items}

@@ -11,20 +11,20 @@ import { Tooltip } from 'radix-ui';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '~/components/ui/card';
 import { Button } from '~/components/ui/button';
 import { Badge } from '~/components/ui/badge';
-import type { DiscoveryCandidate } from '~/utils/discovery';
+import type { SearchCandidateSummary as DiscoveryCandidate } from '@crypto-force/shared';
 
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() });
 const helper = createColumnHelper<typeof features, DiscoveryCandidate>();
 const metrics = [
-  ['returnPct', 'Return'],
-  ['winRatePct', 'Win rate'],
-  ['maxDrawdownPct', 'Max DD'],
+  ['netReturnPercent', 'Return'],
+  ['winRatePercent', 'Win rate'],
+  ['maxDrawdownPercent', 'Max DD'],
   ['score', 'Score'],
 ] as const;
 const scoreSort: SortFn<typeof features, DiscoveryCandidate> = (a, b) =>
   a.original.score - b.original.score ||
-  a.original.maxDrawdownPct - b.original.maxDrawdownPct ||
-  a.original.returnPct - b.original.returnPct;
+  a.original.maxDrawdownPercent - b.original.maxDrawdownPercent ||
+  a.original.netReturnPercent - b.original.netReturnPercent;
 const columns = helper.columns(
   metrics.map(([key, label]) =>
     helper.accessor(key, {
@@ -66,24 +66,26 @@ function MetricHelp({ label, text }: { label: string; text: string }) {
 }
 
 function Comparison({ candidate }: { candidate: DiscoveryCandidate }) {
-  const total = Math.abs(candidate.returnPct) + Math.abs(candidate.maxDrawdownPct);
+  const total = Math.abs(candidate.netReturnPercent) + Math.abs(candidate.maxDrawdownPercent);
 
   return (
     <div
       role="img"
-      aria-label={`Return ${candidate.returnPct.toFixed(1)}%, drawdown ${candidate.maxDrawdownPct.toFixed(1)}%`}
+      aria-label={`Return ${candidate.netReturnPercent.toFixed(1)}%, drawdown ${candidate.maxDrawdownPercent.toFixed(1)}%`}
       className="flex h-2 w-full overflow-hidden rounded bg-muted"
     >
       <span
         className="bg-success"
-        style={{ width: `${total === 0 ? 0 : (Math.abs(candidate.returnPct) / total) * 100}%` }}
+        style={{
+          width: `${total === 0 ? 0 : (Math.abs(candidate.netReturnPercent) / total) * 100}%`,
+        }}
       />
       <span className="flex-1 bg-destructive" />
     </div>
   );
 }
 
-export function LeaderboardCard({
+function LeaderboardCard({
   candidates,
   onRetest,
   onSetup,
@@ -124,13 +126,13 @@ export function LeaderboardCard({
               setKeep(Number(event.target.value));
             }}
           >
-            {[3, 5, 10].map((value) => (
+            {[3, 5, 10, 25, 50, 100].map((value) => (
               <option key={value}>{value}</option>
             ))}
           </select>
         </label>
         <p className="text-sm text-muted-foreground">
-          Display limit only. Demo results contain up to 10 candidates.
+          Display limit applies to the retained Top-K candidates.
         </p>
         {candidates.length === 0 ? (
           <div className="flex flex-col items-start gap-3 py-8">
@@ -176,7 +178,7 @@ export function LeaderboardCard({
                               ? ' ↑'
                               : ''}
                         </Button>
-                        {header.id === 'maxDrawdownPct' && (
+                        {header.id === 'maxDrawdownPercent' && (
                           <MetricHelp
                             label="Max DD"
                             text="Maximum peak-to-trough decline. A value nearer zero ranks higher."
@@ -185,7 +187,7 @@ export function LeaderboardCard({
                         {header.id === 'score' && (
                           <MetricHelp
                             label="Score"
-                            text="Combines net return, maximum drawdown, and win rate. Demo scores are simulated."
+                            text="Combines net return, maximum drawdown, and win rate. "
                           />
                         )}
                       </th>
@@ -208,8 +210,8 @@ export function LeaderboardCard({
                         </td>
                       ))}
                       <td className="p-2">
-                        {candidate.trades}{' '}
-                        {candidate.trades < 50 && <Badge variant="outline">few</Badge>}
+                        {candidate.totalTrades}{' '}
+                        {candidate.fewTrades && <Badge variant="outline">few</Badge>}
                       </td>
                       <td>
                         <Button
@@ -220,7 +222,7 @@ export function LeaderboardCard({
                             onRetest(candidate);
                           }}
                         >
-                          Re-test
+                          Open {candidate.name}
                         </Button>
                       </td>
                     </tr>
@@ -255,24 +257,22 @@ export function LeaderboardCard({
               </Button>
               <details className="text-sm">
                 <summary className="min-h-11 cursor-pointer py-3">Metric definitions</summary>
-                <p>
-                  Score combines net return, maximum drawdown, and win rate. Demo scores are
-                  simulated.
-                </p>
+                <p>Score combines net return, maximum drawdown, and win rate.</p>
                 <p>Max DD: maximum peak-to-trough decline. A value nearer zero ranks higher.</p>
               </details>
               {rows.map(({ original: candidate }) => (
                 <article key={candidate.id} className="flex flex-col gap-3 rounded-lg border p-3">
                   <h3 className="font-semibold">{candidate.name}</h3>
                   <p>
-                    Score {candidate.score.toFixed(1)} · Return {candidate.returnPct.toFixed(1)}% ·
-                    Max DD {candidate.maxDrawdownPct.toFixed(1)}%
+                    Score {candidate.score.toFixed(1)} · Return{' '}
+                    {candidate.netReturnPercent.toFixed(1)}% · Max DD{' '}
+                    {candidate.maxDrawdownPercent.toFixed(1)}%
                   </p>
                   <details>
                     <summary className="min-h-11 cursor-pointer py-3">More metrics</summary>
                     <p>
-                      Win rate {candidate.winRatePct.toFixed(1)}% · {candidate.trades} trades{' '}
-                      {candidate.trades < 50 && <Badge variant="outline">few</Badge>}
+                      Win rate {candidate.winRatePercent.toFixed(1)}% · {candidate.totalTrades}{' '}
+                      trades {candidate.fewTrades && <Badge variant="outline">few</Badge>}
                     </p>
                     <Comparison candidate={candidate} />
                   </details>
@@ -283,7 +283,7 @@ export function LeaderboardCard({
                       onRetest(candidate);
                     }}
                   >
-                    Re-test
+                    Open {candidate.name}
                   </Button>
                 </article>
               ))}
@@ -292,5 +292,28 @@ export function LeaderboardCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+import type { SearchCandidateSummary } from '@crypto-force/shared';
+
+export function SearchLeaderboardCard({
+  candidates,
+  onSelect,
+  disabled,
+}: {
+  candidates: SearchCandidateSummary[];
+  onSelect: (id: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <LeaderboardCard
+      candidates={candidates}
+      onRetest={(candidate) => {
+        onSelect(candidate.id);
+      }}
+      retestDisabled={disabled}
+      onSetup={() => document.getElementById('search-method')?.focus()}
+    />
   );
 }

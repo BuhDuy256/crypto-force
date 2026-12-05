@@ -1,0 +1,15 @@
+pnpm.exe : $ vitest run test/search-wire.schema.test.ts
+At C:\dev_env\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run te....schema.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+ RUN  v5.1.0 C:/Users/Duy/Desktop/crypto-force/packages/shared
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  11:34:48
+   Duration  1.56s (transform 54%, import 35%, tests 10%, worker 1%)

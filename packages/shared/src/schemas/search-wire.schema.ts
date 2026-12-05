@@ -72,6 +72,9 @@ export const searchErrorCodeSchema = z.enum([
   'SEARCH_TEMPORARILY_UNAVAILABLE',
   'INTERNAL_ERROR',
   'REQUEST_TOO_LARGE',
+  'STRATEGY_NAME_TAKEN',
+  'LIBRARY_LIMIT_REACHED',
+  'STRATEGY_NOT_FOUND',
 ]);
 
 export const searchEvaluationContextSchema = z

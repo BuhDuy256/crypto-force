@@ -1,146 +1,248 @@
-import type { UseFormReturn } from 'react-hook-form';
+﻿import type { UseFormReturn } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '~/components/ui/card';
-import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Field, FieldGroup, FieldLabel, FieldSet, FieldLegend } from '~/components/ui/field';
-import type { DiscoveryConfig } from '~/utils/discovery';
 
-const limits = [
-  { key: 'candidates', label: 'Candidates evaluated', min: 10, max: 10000, initial: 500 },
-  { key: 'minutes', label: 'Search time (minutes)', min: 1, max: 1440, initial: 60 },
-  { key: 'stagnant', label: 'Rounds without a better candidate', min: 1, max: 500, initial: 50 },
-] as const;
+import type { z } from 'zod';
+import type { searchPreflightRequestSchema } from '@crypto-force/shared';
+import { replaceSearchBlock } from '~/utils/discovery';
 
-export function SearchConfigCard({
+type SearchFormValues = z.infer<typeof searchPreflightRequestSchema>;
+
+export function SearchSettingsForm({
   form,
-  open,
-  setOpen,
   locked,
+  onEdit,
 }: {
-  form: UseFormReturn<DiscoveryConfig>;
-  open: boolean;
-  setOpen: (value: boolean) => void;
+  form: UseFormReturn<SearchFormValues>;
   locked: boolean;
+  onEdit: () => void;
 }) {
   const values = form.watch();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <h2>Search configuration</h2>
-        </CardTitle>
-        <CardDescription>
-          Set your search method and limits. You can update these between runs.
-        </CardDescription>
+        <CardTitle>Search settings</CardTitle>
+        <CardDescription>Inspect the settings before previewing your search.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
-            {values.method} ·{' '}
-            {limits
-              .filter((l) => values[l.key] !== null)
-              .map((l) => `${values[l.key]} ${l.label.toLowerCase()}`)
-              .join(' · ') || 'No stop conditions'}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            aria-expanded={open}
-            aria-controls="discovery-settings"
-            onClick={() => {
-              setOpen(!open);
-            }}
-          >
-            Search settings
-          </Button>
-        </div>
-        <div id="discovery-settings" hidden={!open}>
-          {locked && (
-            <p className="mb-4 text-sm text-muted-foreground">
-              Settings are locked while this search is in progress. Stop it to change them.
-            </p>
-          )}
-          <FieldSet disabled={locked}>
-            <FieldSet>
-              <FieldLegend>Search method</FieldLegend>
-              <FieldGroup className="grid gap-4 sm:grid-cols-3">
-                {(
-                  [
-                    ['random', 'Random', 'Sample combinations and parameters at random.'],
-                    [
-                      'domain',
-                      'Domain-guided',
-                      'Combine complementary strategy groups using domain rules.',
-                    ],
-                    [
-                      'genetic',
-                      'Genetic',
-                      'Evolve candidates from the strongest previous generation.',
-                    ],
-                  ] as const
-                ).map(([value, label, description]) => (
-                  <Field key={value}>
-                    <FieldLabel className="min-h-11">
-                      <input type="radio" value={value} {...form.register('method')} />
-                      {label}
-                    </FieldLabel>
-                    <p className="text-sm text-muted-foreground">{description}</p>
-                  </Field>
-                ))}
-              </FieldGroup>
-            </FieldSet>
-            <FieldSet>
-              <FieldLegend>Stop when any of these is reached</FieldLegend>
-              <FieldGroup className="grid gap-4 sm:grid-cols-3">
-                {limits.map((limit) => {
-                  const error = form.formState.errors[limit.key]?.message;
-
-                  return (
-                    <Field key={limit.key} data-invalid={Boolean(error)}>
-                      <FieldLabel className="min-h-11">
-                        <input
-                          id={`enable-${limit.key}`}
-                          type="checkbox"
-                          checked={values[limit.key] !== null}
-                          onChange={(event) => {
-                            form.setValue(limit.key, event.target.checked ? limit.initial : null, {
-                              shouldValidate: true,
-                            });
-                          }}
-                        />
-                        {limit.label}
-                      </FieldLabel>
-                      <Input
-                        type="number"
-                        aria-label={limit.label}
-                        min={limit.min}
-                        max={limit.max}
-                        step={1}
-                        disabled={values[limit.key] === null}
-                        aria-invalid={Boolean(error)}
-                        aria-describedby={error ? `${limit.key}-error` : undefined}
-                        {...form.register(limit.key, {
-                          setValueAs: (value: string | number | null) =>
-                            value === null ? null : Number(value),
-                        })}
+      <CardContent onChange={onEdit}>
+        <FieldSet disabled={locked}>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="search-method">Search method</FieldLabel>
+              <select id="search-method" {...form.register('configuration.method')}>
+                <option value="random">Random</option>
+                <option value="domain_guided">Domain-guided</option>
+                <option disabled>Genetic (not supported)</option>
+              </select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="search-seed">Seed</FieldLabel>
+              <Input
+                id="search-seed"
+                type="number"
+                {...form.register('configuration.seed', { valueAsNumber: true })}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="search-top-k">Top-K</FieldLabel>
+              <Input
+                id="search-top-k"
+                type="number"
+                {...form.register('configuration.topK', { valueAsNumber: true })}
+              />
+            </Field>
+          </FieldGroup>
+          <details>
+            <summary>Stop conditions</summary>
+            <FieldGroup>
+              {(['candidates', 'timeMinutes', 'stagnantRounds'] as const).map((key) => (
+                <Field key={key}>
+                  <FieldLabel>
+                    <input
+                      type="checkbox"
+                      checked={values.configuration.stopConditions[key] !== null}
+                      onChange={(event) => {
+                        form.setValue(
+                          `configuration.stopConditions.${key}`,
+                          event.target.checked ? (key === 'candidates' ? 500 : 60) : null,
+                          { shouldValidate: true },
+                        );
+                        onEdit();
+                      }}
+                    />
+                    {key}
+                  </FieldLabel>
+                  <Input
+                    aria-label={key}
+                    type="number"
+                    disabled={values.configuration.stopConditions[key] === null}
+                    {...form.register(`configuration.stopConditions.${key}`, {
+                      setValueAs: (value: unknown) =>
+                        value === null || value === '' ? null : Number(value),
+                    })}
+                  />
+                </Field>
+              ))}
+            </FieldGroup>
+          </details>
+          <details>
+            <summary>Blocks and parameter grids</summary>
+            <FieldGroup>
+              {(['ma_crossover', 'rsi', 'bollinger_bands', 'support_resistance'] as const).map(
+                (kind) => (
+                  <Field key={kind}>
+                    <FieldLabel>
+                      <input
+                        type="checkbox"
+                        checked={values.configuration.space.blocks.some(
+                          (block) => block.kind === kind,
+                        )}
+                        onChange={(event) => {
+                          form.setValue(
+                            'configuration',
+                            replaceSearchBlock(values.configuration, kind, event.target.checked),
+                            { shouldValidate: true },
+                          );
+                          onEdit();
+                        }}
                       />
-                      {error && (
-                        <p
-                          id={`${limit.key}-error`}
-                          role="alert"
-                          className="text-sm text-destructive"
-                        >
-                          {error}
-                        </p>
+                      {kind}
+                    </FieldLabel>
+                  </Field>
+                ),
+              )}
+              {values.configuration.space.blocks.map((block, index) => (
+                <FieldSet key={block.kind}>
+                  <FieldLegend>{block.kind}</FieldLegend>
+                  {Object.entries<readonly (number | string)[]>(block.parameters).map(
+                    ([key, grid]) => (
+                      <Field key={key}>
+                        <FieldLabel>
+                          {key}
+                          <Input
+                            aria-label={`${block.kind} ${key}`}
+                            value={grid.join(', ')}
+                            onChange={(event) => {
+                              const numeric = typeof grid[0] === 'number';
+                              const next = event.target.value
+                                .split(',')
+                                .map((value) => (numeric ? Number(value.trim()) : value.trim()));
+                              const blocks = structuredClone(
+                                form.getValues('configuration.space.blocks'),
+                              );
+                              const current = blocks[index];
+
+                              if (current) {
+                                Object.assign(current.parameters, { [key]: next });
+                                form.setValue('configuration.space.blocks', blocks, {
+                                  shouldValidate: true,
+                                });
+                              }
+                              onEdit();
+                            }}
+                          />
+                        </FieldLabel>
+                      </Field>
+                    ),
+                  )}
+                </FieldSet>
+              ))}
+            </FieldGroup>
+          </details>
+          <details>
+            <summary>Votes and fixed risk</summary>
+            <FieldGroup>
+              {(['majority', 'weighted'] as const).map((method) => (
+                <Field key={method}>
+                  <FieldLabel>
+                    <input
+                      type="checkbox"
+                      checked={values.configuration.space.voteMethods.includes(method)}
+                      onChange={(event) => {
+                        const votes = form
+                          .getValues('configuration.space.voteMethods')
+                          .filter((item) => item !== method);
+
+                        form.setValue(
+                          'configuration.space.voteMethods',
+                          event.target.checked ? [...votes, method] : votes,
+                          { shouldValidate: true },
+                        );
+                        onEdit();
+                      }}
+                    />
+                    {method}
+                  </FieldLabel>
+                </Field>
+              ))}
+              <Field>
+                <FieldLabel>
+                  <input
+                    type="checkbox"
+                    {...form.register('configuration.space.risk.allowShort')}
+                  />
+                  Allow short
+                </FieldLabel>
+              </Field>
+              {(['stopLossPercent', 'takeProfitPercent'] as const).map((key) => (
+                <Field key={key}>
+                  <FieldLabel>
+                    {key}
+                    <Input
+                      aria-label={key}
+                      type="number"
+                      step="any"
+                      {...form.register(`configuration.space.risk.${key}`, {
+                        setValueAs: (value: unknown) =>
+                          value === '' || value === null ? null : Number(value),
+                      })}
+                    />
+                  </FieldLabel>
+                </Field>
+              ))}
+            </FieldGroup>
+          </details>
+          <details open>
+            <summary>Evaluation</summary>
+            <FieldGroup>
+              {(
+                [
+                  'pair',
+                  'timeframe',
+                  'from',
+                  'to',
+                  'capitalUsd',
+                  'feePercent',
+                  'slippageBps',
+                ] as const
+              ).map((key) => (
+                <Field key={key}>
+                  <FieldLabel>
+                    {key}
+                    <Input
+                      aria-label={key}
+                      type={
+                        key === 'from' || key === 'to'
+                          ? 'date'
+                          : ['capitalUsd', 'feePercent', 'slippageBps'].includes(key)
+                            ? 'number'
+                            : 'text'
+                      }
+                      {...form.register(
+                        `evaluation.${key}`,
+                        ['capitalUsd', 'feePercent', 'slippageBps'].includes(key)
+                          ? { valueAsNumber: true }
+                          : {},
                       )}
-                    </Field>
-                  );
-                })}
-              </FieldGroup>
-            </FieldSet>
-          </FieldSet>
-        </div>
+                    />
+                  </FieldLabel>
+                </Field>
+              ))}
+            </FieldGroup>
+          </details>
+        </FieldSet>
       </CardContent>
     </Card>
   );

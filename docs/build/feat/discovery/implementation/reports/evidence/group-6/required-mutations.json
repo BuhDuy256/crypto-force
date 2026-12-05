@@ -1,0 +1,107 @@
+[
+  {
+    "name": "revision-strings",
+    "file": "apps/web/app/lib/search-sync.ts",
+    "digest": "1595246abee9bba5191ae97b8d020b2e3d85f3cfe3909846a147a2ab93a9ecca",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected \"vi.fn()\" to be called 1 times, but got 2 times\n ❯ test/lib/search-sync.test.ts:22:61"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "drop-inflight-hints",
+    "file": "apps/web/app/lib/search-sync.ts",
+    "digest": "1595246abee9bba5191ae97b8d020b2e3d85f3cfe3909846a147a2ab93a9ecca",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected \"vi.fn()\" to be called 2 times, but got 1 times\n ❯ test/lib/search-sync.test.ts:17:16"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "remove-generation-check",
+    "file": "apps/web/app/lib/search-sync.ts",
+    "digest": "1595246abee9bba5191ae97b8d020b2e3d85f3cfe3909846a147a2ab93a9ecca",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected \"vi.fn()\" to not be called with arguments: [ { session: { …(18) }, …(3) } ]\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "source-defaults",
+    "file": "apps/web/app/pages/Backtest/BacktestPage.tsx",
+    "digest": "96303b78fb41b7841774a0a9c5c78148a25805b4f8eebadadb94bc0783e9bd25",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected [ 'BTCUSDT', '5m', '2025-05-01', …(5) ] to deeply equal ArrayContaining{…}\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "drop-warning-after-date",
+    "file": "apps/web/app/pages/Backtest/BacktestPage.tsx",
+    "digest": "96303b78fb41b7841774a0a9c5c78148a25805b4f8eebadadb94bc0783e9bd25",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected 'BacktestReplay a strategy over a past…' to contain 'Search range overlap'\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "run-during-retest",
+    "file": "apps/web/app/api/discovery.ts",
+    "digest": "68162d5de501d90bcf1e39d007d4a253d7c0b5a68b10baba603a49c400a8561d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected [ {} ] to deeply equal []\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "failed-read-ready",
+    "file": "apps/web/app/lib/search-sync.ts",
+    "digest": "1595246abee9bba5191ae97b8d020b2e3d85f3cfe3909846a147a2ab93a9ecca",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected last \"vi.fn()\" call to have been called with [ 'stale' ]\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  }
+]

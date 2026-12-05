@@ -306,3 +306,16 @@ describe('Search wire contracts', () => {
     );
   });
 });
+it.each(['STRATEGY_NAME_TAKEN', 'LIBRARY_LIMIT_REACHED', 'STRATEGY_NOT_FOUND'] as const)(
+  'parses the Save Library error code %s',
+  (code) => {
+    const result = searchErrorResponseSchema.safeParse({
+      error: { code, message: 'The Library rejected this save.' },
+    });
+
+    expect(result.success).toBe(true);
+
+    if (result.success)
+      expect(result.data).toEqual({ error: { code, message: 'The Library rejected this save.' } });
+  },
+);

@@ -1,41 +1,36 @@
-import { executableStrategyDefinitionSchema } from '@crypto-force/shared';
-import { z } from 'zod';
+import {
+  searchPreflightRequestSchema,
+  createDefaultSearchConfiguration,
+  type SearchConfiguration,
+} from '@crypto-force/shared';
 
-const limit = (min: number, max: number) => z.number().int().min(min).max(max).nullable();
+export const searchFormSchema = searchPreflightRequestSchema;
+export function createSearchFormDefaults() {
+  return {
+    configuration: createDefaultSearchConfiguration(7),
+    evaluation: {
+      pair: 'BTCUSDT' as const,
+      timeframe: '5m' as const,
+      from: '2025-05-01',
+      to: '2025-05-15',
+      capitalUsd: 100,
+      feePercent: 0.08,
+      slippageBps: 5,
+    },
+  };
+}
+export function replaceSearchBlock(
+  configuration: SearchConfiguration,
+  kind: SearchConfiguration['space']['blocks'][number]['kind'],
+  enabled: boolean,
+): SearchConfiguration {
+  const blocks = configuration.space.blocks.filter((block) => block.kind !== kind);
+  const block = createDefaultSearchConfiguration(configuration.seed).space.blocks.find(
+    (item) => item.kind === kind,
+  );
 
-export const discoveryConfigSchema = z
-  .object({
-    method: z.enum(['random', 'domain', 'genetic']),
-    candidates: limit(10, 10000),
-    minutes: limit(1, 1440),
-    stagnant: limit(1, 500),
-  })
-  .refine((value) => [value.candidates, value.minutes, value.stagnant].some((v) => v !== null), {
-    message: 'Turn on at least one stop condition so the search can end on its own.',
-    path: ['candidates'],
-  });
-
-export const discoveryCandidateSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  returnPct: z.number(),
-  winRatePct: z.number(),
-  maxDrawdownPct: z.number(),
-  score: z.number(),
-  trades: z.number().int(),
-  rules: z.array(z.string()),
-  definition: executableStrategyDefinitionSchema,
-});
-export const discoverySessionSchema = z.object({
-  status: z.enum(['idle', 'running', 'paused', 'completed', 'stopped', 'failed']),
-  config: discoveryConfigSchema,
-  evaluated: z.number(),
-  rounds: z.number(),
-  minutes: z.number(),
-  stagnant: z.number(),
-  reason: z.string().nullable(),
-  best: discoveryCandidateSchema.nullable(),
-});
-export type DiscoveryConfig = z.infer<typeof discoveryConfigSchema>;
-export type DiscoveryCandidate = z.infer<typeof discoveryCandidateSchema>;
-export type DiscoverySession = z.infer<typeof discoverySessionSchema>;
+  return {
+    ...configuration,
+    space: { ...configuration.space, blocks: enabled && block ? [...blocks, block] : blocks },
+  };
+}

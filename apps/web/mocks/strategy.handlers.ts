@@ -437,3 +437,11 @@ export const strategyHandlers = [
     return HttpResponse.json(updated);
   }),
 ];
+export function retainMockSearchStrategy(item: StrategyLibraryItem): StrategyLibraryItem {
+  if (hasName(item.name)) throw new Error('STRATEGY_NAME_TAKEN');
+
+  if (library.length >= MAX_LIBRARY_ITEMS) throw new Error('LIBRARY_LIMIT_REACHED');
+  library.push(structuredClone(item));
+
+  return structuredClone(item);
+}

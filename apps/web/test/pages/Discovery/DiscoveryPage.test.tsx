@@ -1,105 +1,160 @@
 // @vitest-environment happy-dom
-// Faults: removed embedded mode and settings lock, bypassed validation, changed name matching.
-// All five initial tests failed on these product faults.
-// The terminal-banner test failed when the Completed transition was removed.
-// Name-only matching failed the candidate snapshot tests.
-// Disabling Library links failed the matching-definition test.
-// Removing Score tie-breaks failed the ranking test.
-// The old polling implementation failed both late-response tests.
-// Checks Discovery UI in happy-dom with real Query, Router, and MSW boundaries.
-// The controlled clock advances Search without real-time waits.
-// Run: pnpm --filter @crypto-force/web test -- test/pages/Discovery/DiscoveryPage.test.tsx
-// Expected results: docs/design/prototype/docs/requirements/discovery.md.
+/**
+ * Faults bypassed preview, controls, fallback, and Builder embedding.
+ * Checks Discovery settings, lifecycle, and atomic Search bundles.
+ * Uses Router, Query, MSW, and isolated Search snapshots in happy-dom.
+ * Run the Web test command with this file path.
+ * Expected results follow the Discovery Search contract.
+ */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setupServer } from 'msw/node';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, ws } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { SearchDetailResponse, SearchPreflightResponse } from '@crypto-force/shared';
 import { DiscoveryPage } from '~/pages/Discovery/DiscoveryPage';
-import type { DiscoverySession } from '~/utils/discovery';
-
-import { discoveryHandlers, resetDiscoveryMockState } from '../../../mocks/discovery.handlers';
+import { searchBundle } from '../../support/search-fixtures';
 import { strategyHandlers } from '../../../mocks/strategy.handlers';
-import { backtestHandlers } from '../../../mocks/backtest.handlers';
-import { seedDiscoveryCandidates } from '../../../mocks/fixtures/discovery';
-import { seedStrategyLibrary } from '../../../mocks/fixtures/strategy-backtest';
-
-const expectedDefinition = {
-  kind: 'composite',
-  voteMethod: 'majority',
-  weights: [1, 1, 1],
-  stopLossPercent: null,
-  takeProfitPercent: null,
-  blocks: [
-    {
-      kind: 'ma_crossover',
-      maType: 'sma',
-      fastPeriod: 20,
-      slowPeriod: 50,
-      signalMode: 'trend',
-      allowShort: true,
-      stopLossPercent: null,
-      takeProfitPercent: null,
-    },
-    {
-      kind: 'rsi',
-      period: 14,
-      oversold: 30,
-      overbought: 70,
-      allowShort: true,
-      stopLossPercent: null,
-      takeProfitPercent: null,
-    },
-    {
-      kind: 'support_resistance',
-      lookback: 20,
-      tolerancePercent: 0.5,
-      mode: 'reversion',
-      allowShort: true,
-      stopLossPercent: null,
-      takeProfitPercent: null,
-    },
-  ],
-};
-const expectedRules = [
-  'MA, RSI, Support / Resistance each vote BUY, SELL or HOLD on every candle',
-  'Majority vote decides the signal; ties hold',
-];
-
-function Handoff() {
-  const location = useLocation();
-
-  return <pre>{JSON.stringify(location.state)}</pre>;
-}
-
-const server = setupServer(...discoveryHandlers, ...strategyHandlers, ...backtestHandlers);
+const socket = ws.link('ws://localhost:3000/api/search/ws');
+const server = setupServer(
+  ...strategyHandlers,
+  socket.addEventListener('connection', () => {}),
+);
 let host: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
 let router: ReturnType<typeof createMemoryRouter>;
+let bundle: SearchDetailResponse | null;
+let detailStatus: number;
+let starts: number;
+let reads: number;
+let previews: unknown[];
 
-function button(name: string): HTMLButtonElement {
-  const value = [...host.querySelectorAll('button')].find((node) => node.textContent === name);
+function button(name: string) {
+  const item = [...host.querySelectorAll('button')].find((node) => node.textContent === name);
 
-  if (!value) throw new Error(`Missing button: ${name}`);
+  if (!item) throw new Error(`Missing button: ${name}`);
 
-  return value;
+  return item;
 }
 
 async function click(name: string) {
   await act(async () => {
     await Promise.resolve();
     button(name).click();
+    await Promise.resolve();
+  });
+}
+
+async function setInput(label: string, value: string) {
+  const input = host.querySelector<HTMLInputElement>(
+    `input[aria-label="${label}"],input[id="${label}"]`,
+  );
+
+  if (!input) throw new Error(`Missing input: ${label}`);
+  await act(async () => {
+    await Promise.resolve();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function ready() {
+  await vi.waitFor(() => {
+    expect(button('Preview search').disabled).toBe(false);
   });
 }
 
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-12-03T00:00:00Z'));
-  resetDiscoveryMockState();
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  bundle = null;
+  detailStatus = 200;
+  starts = 0;
+  reads = 0;
+  previews = [];
+  server.use(
+    http.get('/api/search/sessions/active', () => {
+      reads++;
+
+      return HttpResponse.json({
+        session: bundle?.session ?? null,
+        asOf: '2026-01-01T00:00:00.000Z',
+      });
+    }),
+    http.get('/api/search/sessions', () =>
+      HttpResponse.json({
+        items: bundle ? [bundle.session] : [],
+        nextCursor: null,
+        asOf: '2026-01-01T00:00:00.000Z',
+      }),
+    ),
+    http.get('/api/search/notifications', () =>
+      HttpResponse.json({ items: [], nextCursor: null, asOf: '2026-01-01T00:00:00.000Z' }),
+    ),
+    http.get('/api/search/sessions/:id', () => {
+      reads++;
+
+      return detailStatus === 200
+        ? HttpResponse.json(bundle)
+        : HttpResponse.json(
+            { error: { code: 'SEARCH_TEMPORARILY_UNAVAILABLE', message: 'Offline.' } },
+            { status: 503 },
+          );
+    }),
+    http.post('/api/search/preflight', async ({ request }) => {
+      const raw = (await request.json()) as {
+        configuration: Omit<SearchPreflightResponse['configuration'], 'seed'> & { seed?: number };
+        evaluation: SearchPreflightResponse['evaluation'];
+      };
+
+      previews.push(raw);
+
+      return HttpResponse.json({
+        ...raw,
+        configuration: { ...raw.configuration, seed: raw.configuration.seed ?? 123 },
+        domainSize: '1000',
+        excludedCount: '0',
+        requiredWarmupBars: 30,
+        versions: searchBundle('1').session.input.versions,
+        preflightDigest: 'checked',
+      });
+    }),
+    http.post('/api/search/sessions', async ({ request }) => {
+      starts++;
+      const raw = (await request.json()) as {
+        configuration: SearchPreflightResponse['configuration'];
+        evaluation: SearchPreflightResponse['evaluation'];
+      };
+
+      bundle = searchBundle('1');
+      bundle.session.configuration = raw.configuration;
+      bundle.session.evaluation = raw.evaluation;
+
+      return HttpResponse.json(
+        {
+          session: bundle.session,
+          operationKey: request.headers.get('idempotency-key'),
+          replayed: false,
+        },
+        { status: 201 },
+      );
+    }),
+    ...(['pause', 'resume', 'stop'] as const).map((action) =>
+      http.post(`/api/search/sessions/:id/${action}`, () => {
+        if (!bundle) throw new Error('Missing session.');
+        bundle.session.status =
+          action === 'pause' ? 'pausing' : action === 'resume' ? 'running' : 'stopped';
+        bundle.session.activity = null;
+        bundle.session.eventRevision = String(BigInt(bundle.session.eventRevision) + 1n);
+        bundle.leaderboard.eventRevision = bundle.session.eventRevision;
+
+        return HttpResponse.json({ session: bundle.session });
+      }),
+    ),
+  );
   server.listen({ onUnhandledFrame: 'error' });
   host = document.createElement('div');
   document.body.append(host);
@@ -107,13 +162,9 @@ beforeEach(async () => {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  router = createMemoryRouter(
-    [
-      { path: '/discovery', element: <DiscoveryPage /> },
-      { path: '/backtest', element: <Handoff /> },
-    ],
-    { initialEntries: ['/discovery'] },
-  );
+  router = createMemoryRouter([{ path: '/discovery', element: <DiscoveryPage /> }], {
+    initialEntries: ['/discovery'],
+  });
   await act(async () => {
     await Promise.resolve();
     root.render(
@@ -122,9 +173,7 @@ beforeEach(async () => {
       </QueryClientProvider>,
     );
   });
-  await vi.waitFor(() => {
-    expect(host.textContent).toContain('Nothing ranked yet');
-  });
+  await ready();
 });
 afterEach(async () => {
   await act(async () => {
@@ -136,216 +185,165 @@ afterEach(async () => {
   host.remove();
   server.close();
   server.resetHandlers();
+  Reflect.deleteProperty(document, 'visibilityState');
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-
-it('renders one page heading and embeds the existing Composite builder', () => {
-  expect(host.querySelectorAll('h1').length).toBe(1);
-  expect(host.querySelector('#discovery-composite-heading')?.textContent).toBe('Composite builder');
+it('renders one heading and preserves the embedded Composite Builder', () => {
+  expect(host.querySelectorAll('h1')).toHaveLength(1);
   expect(host.textContent).toContain('Save composite');
+  expect(host.querySelector('#discovery-composite-heading')?.textContent).toBe('Composite builder');
 });
-it('opens invalid settings and focuses the first invalid field', async () => {
-  const input = host.querySelector<HTMLInputElement>('input[aria-label="Candidates evaluated"]');
-
-  if (!input) throw new Error('Missing candidate limit.');
-  await act(async () => {
-    await Promise.resolve();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, '9');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await click('Search settings');
-  await click('Start search');
+it('requires a matching preview and preserves seed after edits', async () => {
+  expect(button('Start search').disabled).toBe(true);
+  await click('Preview search');
   await vi.waitFor(() => {
-    expect(document.activeElement).toBe(input);
+    expect(button('Start search').disabled).toBe(false);
   });
-  expect(button('Search settings').getAttribute('aria-expanded')).toBe('true');
-  expect(input.getAttribute('aria-invalid')).toBe('true');
-  expect(host.textContent).not.toContain('Pause');
+  expect(host.textContent).toContain('Valid domain 1000');
+  expect(host.textContent).toContain('Warm-up 30');
+  await setInput('search-top-k', '20');
+  expect(button('Start search').disabled).toBe(true);
+  expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('7');
+  expect(starts).toBe(0);
 });
-it('requires at least one enabled stop condition', async () => {
-  for (const input of host.querySelectorAll<HTMLInputElement>(
-    '#discovery-settings input[type="checkbox"]',
-  )) {
-    await act(async () => {
-      await Promise.resolve();
-      input.click();
-    });
-  }
-  await click('Start search');
+it('requests a new seed only after an explicit New seed action', async () => {
+  await click('New seed');
+  await click('Preview search');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Turn on at least one stop condition');
+    expect(button('Start search').disabled).toBe(false);
   });
-  expect(host.textContent).not.toContain('Pause');
+  expect(JSON.stringify(previews[0])).not.toContain('"seed"');
+  expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('123');
 });
-it('locks active settings and exposes pause, resume, and stop controls', async () => {
+it('blocks invalid settings before creating a session', async () => {
+  await setInput('candidates', '9');
+  await click('Preview search');
+  await vi.waitFor(() => {
+    expect(host.textContent).toContain('Check the search settings');
+  });
+  expect(previews).toEqual([]);
+  expect(starts).toBe(0);
+});
+it('keeps Pausing until the checked bundle reports Paused', async () => {
+  await click('Preview search');
+  await vi.waitFor(() => {
+    expect(button('Start search').disabled).toBe(false);
+  });
   await click('Start search');
   await vi.waitFor(() => {
     expect(host.textContent).toContain('Pause');
   });
   expect(host.querySelector('fieldset')?.disabled).toBe(true);
-  vi.setSystemTime(new Date(Date.now() + 2000));
   await click('Pause');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Resume');
+    expect(host.textContent).toContain('Pausing');
   });
-  expect(host.textContent).toContain('50 / 500');
+  expect(button('Pausing').disabled).toBe(true);
+
+  if (!bundle) throw new Error('Missing session.');
+  bundle.session.status = 'paused';
+  bundle.session.eventRevision = '3';
+  bundle.leaderboard.eventRevision = '3';
+  await act(async () => {
+    await Promise.resolve();
+    window.dispatchEvent(new Event('focus'));
+  });
+  await vi.waitFor(() => {
+    expect(button('Resume').disabled).toBe(false);
+  });
   await click('Resume');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Pause');
+    expect(button('Pause').disabled).toBe(false);
   });
   await click('Stop');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Stopped by you');
+    expect(host.querySelector('[data-search-status="stopped"]')).not.toBeNull();
   });
-  expect(host.querySelector('fieldset')?.disabled).toBe(false);
-  expect(host.textContent).toContain('MA + RSI + S/R');
 });
-it('shows sortable results and preserves candidate definitions during Re-test', async () => {
+it('keeps the last bundle but disables controls after a failed refresh', async () => {
+  await click('Preview search');
+  await vi.waitFor(() => {
+    expect(button('Start search').disabled).toBe(false);
+  });
   await click('Start search');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Pause');
+    expect(button('Pause').disabled).toBe(false);
   });
-  vi.setSystemTime(new Date(Date.now() + 2000));
-  await click('Stop');
-  await vi.waitFor(() => {
-    expect(host.textContent).toContain('Re-test');
-  });
-  expect(host.querySelector('th[aria-sort="descending"]')?.textContent).toContain('Score');
-  await click('Win rate');
-  expect(host.querySelector('th[aria-sort="descending"]')?.textContent).toContain('Win rate');
-  expect(host.querySelector('tbody tr')?.textContent).toContain('Discovery composite 10');
-  await click('Max DD');
-  expect(host.querySelector('th[aria-sort="descending"]')?.textContent).toContain('Max DD');
-  expect(host.querySelector('tbody tr')?.textContent).toContain('MA + RSI + S/R');
-  await click('Return');
-  expect(host.querySelector('th[aria-sort="descending"]')?.textContent).toContain('Return');
-  expect(host.querySelector('tbody tr')?.textContent).toContain('MA + RSI + S/R');
-  await click('Score');
-  const select = host.querySelector('select');
-
-  if (!select) throw new Error('Missing Keep top selector.');
+  detailStatus = 503;
   await act(async () => {
     await Promise.resolve();
-    select.value = '3';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  expect(host.querySelectorAll('tbody tr').length).toBe(3);
-  expect(host.textContent).toContain('few');
-  await click('Re-test');
-  await vi.waitFor(() => {
-    expect(router.state.location.pathname).toBe('/backtest');
-  });
-  expect(router.state.location.search).toBe('');
-  expect(router.state.location.state).toEqual({
-    from: 'the Discovery leaderboard',
-    strategyName: 'MA + RSI + S/R',
-    unsavedRules: expectedRules,
-    unsavedDefinition: expectedDefinition,
-  });
-  expect(host.textContent).toContain('the Discovery leaderboard');
-  await act(async () => {
-    await router.navigate('/discovery');
+    window.dispatchEvent(new Event('focus'));
   });
   await vi.waitFor(() => {
-    expect(host.querySelectorAll('tbody tr').length).toBe(5);
+    expect(host.textContent).toContain('Search is stale');
   });
-  const retests = [...host.querySelectorAll<HTMLButtonElement>('tbody button')];
-
-  await act(async () => {
-    await Promise.resolve();
-    retests[1]?.click();
-  });
-  await vi.waitFor(() => {
-    expect(router.state.location.pathname).toBe('/backtest');
-  });
-  expect(router.state.location.search).toBe('');
-  expect(host.textContent).toContain('Discovery composite 2');
+  expect(button('Pause').disabled).toBe(true);
+  expect(
+    host.querySelector('[data-search-session="00000000-0000-4000-8000-000000000001"]'),
+  ).not.toBeNull();
 });
+it('resynchronizes immediately on focus', async () => {
+  const before = reads;
 
-it.each(['same', 'vote', 'parameters', 'risk'] as const)(
-  'links a Library candidate only when its definition matches: %s',
-  async (difference) => {
-    const candidate = seedDiscoveryCandidates()[0];
-
-    if (!candidate || candidate.definition.kind !== 'composite')
-      throw new Error('Missing composite candidate.');
-    const definition = structuredClone(candidate.definition);
-
-    if (difference === 'vote') definition.voteMethod = 'weighted';
-
-    if (difference === 'risk') definition.stopLossPercent = 2;
-
-    if (difference === 'parameters') {
-      const block = definition.blocks[0];
-
-      if (!block || block.kind !== 'ma_crossover') throw new Error('Missing MA block.');
-      block.fastPeriod = 10;
-    }
-    const items = seedStrategyLibrary().map((item) =>
-      item.name === candidate.name ? { ...item, executableDefinition: definition } : item,
-    );
-
-    server.use(
-      http.get('/api/strategies', () => HttpResponse.json({ items, totalCount: items.length })),
-    );
-    await act(async () => {
-      await client.invalidateQueries({ queryKey: ['strategies'] });
-    });
-    await click('Start search');
-    await vi.waitFor(() => {
-      expect(host.textContent).toContain('Pause');
-    });
-    vi.setSystemTime(new Date(Date.now() + 2000));
-    await click('Stop');
-    await vi.waitFor(() => {
-      expect(host.textContent).toContain('Re-test');
-    });
-    await click('Re-test');
-    await vi.waitFor(() => {
-      expect(router.state.location.pathname).toBe('/backtest');
-    });
-
-    if (difference === 'same') {
-      expect(router.state.location.search).toBe('?strategy=cp-ma-rsi-sr');
-      expect(router.state.location.state).toEqual({ from: 'the Discovery leaderboard' });
-    } else {
-      expect(router.state.location.search).toBe('');
-      expect(router.state.location.state).toEqual({
-        from: 'the Discovery leaderboard',
-        strategyName: 'MA + RSI + S/R',
-        unsavedRules: expectedRules,
-        unsavedDefinition: expectedDefinition,
-      });
-    }
-  },
-);
-
-it('breaks Score ties by lower drawdown, then higher return before Keep top', async () => {
-  const candidate = seedDiscoveryCandidates()[0];
-
-  if (!candidate) throw new Error('Missing candidate.');
-  const candidates = [
-    {
-      ...candidate,
-      id: 'a',
-      name: 'Worse drawdown',
-      score: 80,
-      maxDrawdownPct: -10,
-      returnPct: 40,
-    },
-    { ...candidate, id: 'b', name: 'Lower return', score: 80, maxDrawdownPct: -5, returnPct: 10 },
-    { ...candidate, id: 'c', name: 'Higher return', score: 80, maxDrawdownPct: -5, returnPct: 20 },
-    { ...candidate, id: 'd', name: 'Higher score', score: 90, maxDrawdownPct: -20, returnPct: 5 },
-  ];
-
-  server.use(http.get('/api/discovery/leaderboard', () => HttpResponse.json(candidates)));
   await act(async () => {
-    await client.invalidateQueries({ queryKey: ['discovery', 'leaderboard'] });
+    await Promise.resolve();
+    window.dispatchEvent(new Event('focus'));
   });
-  const keep = host.querySelector('select');
+  await vi.waitFor(() => {
+    expect(reads).toBeGreaterThan(before);
+  });
+});
+it('sorts Score ties by drawdown and return before the display limit', async () => {
+  bundle = searchBundle('10');
+  bundle.session.status = 'completed';
+  bundle.session.activity = null;
+  const base = {
+    sessionId: bundle.session.id,
+    sequence: 1,
+    name: 'Candidate',
+    score: 80,
+    netReturnPercent: 10,
+    maxDrawdownPercent: -5,
+    winRatePercent: 60,
+    totalTrades: 12,
+    fewTrades: false,
+  };
 
-  if (!keep) throw new Error('Missing Keep top selector.');
+  bundle.leaderboard.items = [
+    {
+      ...base,
+      id: '00000000-0000-4000-8000-000000000011',
+      name: 'Worse drawdown',
+      netReturnPercent: 40,
+      maxDrawdownPercent: -10,
+    },
+    { ...base, id: '00000000-0000-4000-8000-000000000012', name: 'Lower return' },
+    {
+      ...base,
+      id: '00000000-0000-4000-8000-000000000013',
+      name: 'Higher return',
+      netReturnPercent: 20,
+    },
+    {
+      ...base,
+      id: '00000000-0000-4000-8000-000000000014',
+      name: 'Higher score',
+      score: 90,
+      maxDrawdownPercent: -20,
+      netReturnPercent: 5,
+    },
+  ];
+  await act(async () => {
+    await Promise.resolve();
+    window.dispatchEvent(new Event('focus'));
+  });
+  await vi.waitFor(() => {
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(4);
+  });
+  const keep = host.querySelector<HTMLSelectElement>('label select');
+
+  if (!keep) throw new Error('Missing display limit.');
   await act(async () => {
     await Promise.resolve();
     keep.value = '3';
@@ -359,118 +357,166 @@ it('breaks Score ties by lower drawdown, then higher return before Keep top', as
     'Higher return',
     'Lower return',
   ]);
-  await click('Return');
-  await click('Score');
-  expect(
-    [...host.querySelectorAll('tbody th')].map((node) => node.querySelector('span')?.textContent),
-  ).toEqual(['Higher score', 'Higher return', 'Lower return']);
 });
-
-it.each(['pause', 'stop'] as const)('rejects old polling responses after %s', async (action) => {
-  await click('Start search');
-  await vi.waitFor(() => {
-    expect(host.textContent).toContain('Pause');
-  });
-  vi.setSystemTime(new Date(Date.now() + 2000));
-  const staleSession = client.getQueryData<DiscoverySession>(['discovery', 'session']);
-
-  if (!staleSession) throw new Error('Missing running session.');
-  let release: () => void = () => undefined;
+it('discards a preview response after settings change during the request', async () => {
+  let release: (() => void) | undefined;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let requests = 0;
-  const originalFetch = globalThis.fetch;
 
-  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path =
-      typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+  server.use(
+    http.post('/api/search/preflight', async ({ request }) => {
+      const raw: unknown = await request.json();
 
-    if (path === '/api/discovery/session' || path === '/api/discovery/leaderboard') {
-      requests++;
       await gate;
 
-      return Response.json(path.endsWith('/session') ? staleSession : []);
-    }
-
-    return originalFetch(input, init);
-  });
-  const polls = client.refetchQueries({ queryKey: ['discovery'] });
-
-  try {
-    await vi.waitFor(() => {
-      expect(requests).toBe(2);
-    });
-    vi.stubGlobal('fetch', originalFetch);
-    await click(action === 'pause' ? 'Pause' : 'Stop');
-    await vi.waitFor(() => {
-      expect(client.getQueryData(['discovery', 'session'])).toMatchObject({
-        status: action === 'pause' ? 'paused' : 'stopped',
-        evaluated: 50,
+      return HttpResponse.json({
+        ...(typeof raw === 'object' && raw !== null ? raw : {}),
+        domainSize: '1000',
+        excludedCount: '0',
+        requiredWarmupBars: 30,
+        versions: searchBundle('1').session.input.versions,
+        preflightDigest: 'old',
       });
-    });
-    await act(async () => {
-      release();
-      await polls;
-    });
-    expect(client.getQueryData(['discovery', 'session'])).toMatchObject({
-      status: action === 'pause' ? 'paused' : 'stopped',
-      evaluated: 50,
-    });
-    await vi.waitFor(() => {
-      expect(host.textContent).toContain('MA + RSI + S/R');
-    });
-    expect(client.getQueryData(['discovery', 'leaderboard'])).toHaveLength(10);
-    expect(host.textContent).not.toContain('Pause');
-  } finally {
-    release();
-    await polls;
-  }
+    }),
+  );
+  await click('Preview search');
+  await setInput('search-top-k', '20');
+  await act(async () => {
+    await Promise.resolve();
+    release?.();
+  });
+  await vi.waitFor(() => {
+    expect(button('Preview search').disabled).toBe(false);
+  });
+  expect(button('Start search').disabled).toBe(true);
+  expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('7');
 });
+it('reuses the exact Start operation after a network failure', async () => {
+  const requests: { key: string | null; body: unknown }[] = [];
 
-it('shows completion and failure banners and retries the failed settings', async () => {
+  server.use(
+    http.post('/api/search/sessions', async ({ request }) => {
+      requests.push({ key: request.headers.get('idempotency-key'), body: await request.json() });
+
+      if (requests.length === 1) return HttpResponse.error();
+      bundle = searchBundle('1');
+
+      return HttpResponse.json({
+        session: bundle.session,
+        operationKey: request.headers.get('idempotency-key'),
+        replayed: true,
+      });
+    }),
+  );
+  await click('Preview search');
+  await vi.waitFor(() => {
+    expect(button('Start search').disabled).toBe(false);
+  });
   await click('Start search');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Pause');
+    expect(button('Retry Start').disabled).toBe(false);
   });
-  vi.setSystemTime(new Date(Date.now() + 20000));
-  await act(async () => {
-    await client.refetchQueries({ queryKey: ['discovery', 'session'] });
-  });
+  expect(host.querySelector('fieldset')?.disabled).toBe(true);
+  await click('Retry Start');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Search completed');
+    expect(requests).toHaveLength(2);
   });
-  expect(host.textContent).toContain('Reached 500 candidates evaluated.');
-  const genetic = host.querySelector<HTMLInputElement>('input[value="genetic"]');
-  const limit = host.querySelector<HTMLInputElement>('input[aria-label="Candidates evaluated"]');
+  expect(requests[1]).toEqual(requests[0]);
+});
+it('polls while visible with a live socket and stops reads while hidden', async () => {
+  const initial = reads;
 
-  if (!genetic || !limit) throw new Error('Missing search controls.');
   await act(async () => {
     await Promise.resolve();
-    genetic.click();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(limit, '50');
-    limit.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await click('Start new search');
-  await vi.waitFor(() => {
-    expect(host.textContent).toContain('Pause');
-  });
-  vi.setSystemTime(new Date(Date.now() + 1000));
-  await act(async () => {
-    await client.refetchQueries({ queryKey: ['discovery', 'session'] });
+    await vi.advanceTimersByTimeAsync(5000);
   });
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Search failed');
+    expect(reads).toBeGreaterThan(initial);
   });
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  const hidden = reads;
+
   await act(async () => {
     await Promise.resolve();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(limit, '200');
-    limit.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(10000);
   });
-  await click('Retry with the same settings');
+  expect(reads).toBe(hidden);
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+  await act(async () => {
+    await Promise.resolve();
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Pause');
+    expect(reads).toBeGreaterThan(hidden);
   });
-  expect(limit.value).toBe('50');
-  expect(host.textContent).toContain('0 / 50');
+});
+it('shows the selected session configuration and evaluation after a resync', async () => {
+  bundle = searchBundle('12');
+  bundle.session.status = 'completed';
+  bundle.session.activity = null;
+  bundle.session.configuration.seed = 123;
+  bundle.session.configuration.topK = 20;
+  await act(async () => {
+    await Promise.resolve();
+    window.dispatchEvent(new Event('focus'));
+  });
+  await vi.waitFor(() => {
+    expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('123');
+  });
+  expect(host.querySelector<HTMLInputElement>('#search-top-k')?.value).toBe('20');
+  expect(host.querySelector<HTMLInputElement>('input[aria-label="timeframe"]')?.value).toBe('1h');
+});
+it('selects history without stopping the active session and can return to it', async () => {
+  const old = searchBundle('10');
+
+  old.session.status = 'completed';
+  old.session.activity = null;
+  const active = searchBundle('1');
+
+  active.session.id = '00000000-0000-4000-8000-000000000003';
+  active.leaderboard.sessionId = active.session.id;
+  const commands: string[] = [];
+
+  server.use(
+    http.get('/api/search/sessions/active', () =>
+      HttpResponse.json({ session: active.session, asOf: active.asOf }),
+    ),
+    http.get('/api/search/sessions', () =>
+      HttpResponse.json({ items: [old.session, active.session], nextCursor: null, asOf: old.asOf }),
+    ),
+    http.get('/api/search/sessions/:id', ({ params }) =>
+      HttpResponse.json(params.id === old.session.id ? old : active),
+    ),
+    http.post('/api/search/sessions/:id/stop', () => {
+      commands.push('stop');
+
+      return HttpResponse.json({ session: active.session });
+    }),
+  );
+  await act(async () => {
+    await Promise.resolve();
+    window.dispatchEvent(new Event('focus'));
+    await client.invalidateQueries({ queryKey: ['search', 'history'] });
+  });
+  await vi.waitFor(() => {
+    expect(
+      host.querySelector('[data-search-session="00000000-0000-4000-8000-000000000003"]'),
+    ).not.toBeNull();
+  });
+  await click('00000000-0000-4000-8000-000000000001 · completed');
+  await vi.waitFor(() => {
+    expect(
+      host.querySelector('[data-search-session="00000000-0000-4000-8000-000000000001"]'),
+    ).not.toBeNull();
+  });
+  expect(commands).toEqual([]);
+  await click('Return to active search');
+  await vi.waitFor(() => {
+    expect(
+      host.querySelector('[data-search-session="00000000-0000-4000-8000-000000000003"]'),
+    ).not.toBeNull();
+  });
+  expect(active.session.status).toBe('running');
+  expect(commands).toEqual([]);
 });

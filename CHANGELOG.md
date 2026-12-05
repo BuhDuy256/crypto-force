@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
+- Discovery kết nối Search API thật, đồng bộ revision và hỗ trợ history, Retry, Save, Re-test cùng thông báo bền.
+
 - Search dọn phiên hết hạn, giữ artifact cần replay và chuyển permit sang quarantine khi xóa account.
 - Search có HTTP API cho phiên, Save, Re-test, audit và tải nến, cùng WebSocket hints kiểm quyền từ dữ liệu bền.
 - Search kết nối coordinator, dispatcher, queue và evaluate handler với vòng đời Worker.
@@ -21,7 +23,6 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 - Search có bảng lưu artifact, snapshot nến, phiên, candidate và attempt, kèm ràng buộc quyền sở hữu và kết quả.
 - Search có bảng điều phối dispatch, thông báo, operation và permit, kèm capacity mặc định và đăng ký worker process.
 - Miền Search có chỉ số hỗ trợ đếm chính xác, loại trùng và tính warm-up mà không dựng toàn bộ candidate.
-- Discovery có điều khiển Search mô phỏng, Leaderboard responsive, Composite Builder nhúng và chuyển candidate sang Backtest.
 - Strategy Engine hỗ trợ Library, Composite, trích xuất strategy qua River AI, rule_set và MACD.
 - Backtest có engine tất định, worker riêng, snapshot, tiến độ WebSocket và bộ kiểm thử tích hợp.
 - Market Data hỗ trợ tải nến lịch sử, WebSocket trực tiếp, cache và chia sẻ subscription.

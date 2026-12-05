@@ -1,0 +1,73 @@
+### Result
+[
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "1",
+    "status": "running"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "3",
+    "status": "pausing"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "3",
+    "status": "pausing"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "3",
+    "status": "pausing"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "3",
+    "status": "pausing"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "4",
+    "status": "paused"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "4",
+    "status": "paused"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "4",
+    "status": "paused"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "4",
+    "status": "paused"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "4",
+    "status": "paused"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "4",
+    "status": "paused"
+  },
+  {
+    "id": "57e86016-67e3-4a1c-93b7-71cde12f191e",
+    "revision": "4",
+    "status": "paused"
+  }
+]
+### Ran Playwright code
+```js
+await page.evaluate('() => (window.searchStates)');
+```
+### Page
+- Page URL: http://localhost:5185/discovery?session=57e86016-67e3-4a1c-93b7-71cde12f191e
+- Page Title: Discovery – Crypto Force
+- Console: 0 errors, 27 warnings
+### Events
+- New console entries: .playwright-cli\console-2026-12-05T04-37-36-078Z.log#L26-L28

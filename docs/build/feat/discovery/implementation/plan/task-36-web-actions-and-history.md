@@ -64,7 +64,7 @@ export function readSearchRetestDraft(value: unknown): SearchRetestDraft | null;
 
 **Forbidden:** Start a Backtest during navigation. Match Library items by name alone. Reconstruct the source definition from current form defaults.
 
-- [ ] **Step 1: Write the failing draft tests**
+- [x] **Step 1: Write the failing draft tests**
 
 Use a Testware header and this complete code:
 
@@ -97,22 +97,22 @@ it('rejects an incomplete or forged route state', () => {
 
 In the page test, use the existing MemoryRouter and MSW setup. Serve the source above at the real Re-test path. Spy on `POST /api/backtests`. Click Re-test. Assert BTCUSDT, 1h, both dates, capital 10000, fee 0.1, and slippage 5 in the form. Assert the source RSI definition and overlap warning. assert zero Backtest requests. Edit `to` and assert the warning/source link remain. Click Run and assert exactly one request with the source definition and edited evaluation. Add reload-mode confirmation and notification read/dedup tests with the shared fixtures.
 
-- [ ] **Step 2: Record the red result**
+- [x] **Step 2: Record the red result**
 
 Run `pnpm --filter @crypto-force/web test -- test/utils/search-retest.test.ts`.
 Expected: failure on the missing draft module.
 
-- [ ] **Step 3: Implement and check**
+- [x] **Step 3: Implement and check**
 
 Use the interfaces and rules. Run `pnpm --filter @crypto-force/web test -- test/utils/search-retest.test.ts test/pages/DiscoveryActions.test.tsx`, then `pnpm --filter @crypto-force/web typecheck`.
 Expected: exit code 0. Run ESLint and Prettier on Files. Expected: exit code 0.
 Use `playwright-cli` with real services to open history, retry a Failed source, Save a candidate, open Re-test, and reload unread notifications. Record what was exercised and what was not.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 4: Prove the handoff**
+- [x] **Step 4: Prove the handoff**
 
 Replace the source evaluation with manual defaults. drop the overlap warning on date edits. create a run during Re-test, one mutation at a time. Run the affected page test and record a failure. Restore each change. Run the Step 3 tests again. Expected: exit code 0.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Use `reports/task-36-web-actions-and-history.md`.
