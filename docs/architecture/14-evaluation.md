@@ -54,7 +54,7 @@ Bảng ánh xạ nhóm chỉ số mà `evaluateBacktest` xuất ra:
 ## Rủi ro và giới hạn
 
 - Sharpe Ratio tính theo từng lệnh không chuẩn hóa theo năm bằng số nến vì tần suất giao dịch thay đổi mạnh theo strategy và timeframe; tài liệu người dùng cần hiểu đây là tỷ số lợi nhuận trên độ biến động giữa các lệnh.
-- Thiết kế Discovery đã có [schema và Top-K](21-database.md#schema-search-và-top-k-thiết-kế-discovery-phase-4) cùng [API Search](22-api-endpoints.md#search-http-và-websocket-thiết-kế-discovery-phase-4). Runtime và hiệu năng truy vấn vẫn chưa được kiểm chứng [[3]](#ref-3) [[4]](#ref-4).
+- Discovery đã có [schema và Top-K](21-database.md#schema-search-và-top-k-phase-5) cùng [API Search](22-api-endpoints.md#search-http-và-websocket-phase-5) [[3]](#ref-3) [[4]](#ref-4). Hiệu năng truy vấn dưới tải chưa được chứng minh; report hội tụ Phase 5 hiện failed [[5]](#ref-5).
 
 ## References
 
@@ -62,3 +62,4 @@ Bảng ánh xạ nhóm chỉ số mà `evaluateBacktest` xuất ra:
 2. <a id="ref-2"></a>[Architectural Decisions](30-decisions.md)
 3. <a id="ref-3"></a>[Data Model & Persistence](21-database.md)
 4. <a id="ref-4"></a>[API & Realtime Communication Contracts](22-api-endpoints.md)
+5. <a id="ref-5"></a>[Phase 5 convergence summary](../testing/evidence/discovery/phase-5-convergence/summary.json)

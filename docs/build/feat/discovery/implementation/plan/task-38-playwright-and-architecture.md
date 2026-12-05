@@ -55,7 +55,7 @@ export { test, expect } from '@playwright/test';
 
 **Forbidden:** Use stub responses as real-flow evidence. Change migrations to fix prose. Mark Phase 5 Done here.
 
-- [ ] **Step 1: Write the flow spec**
+- [x] **Step 1: Write the flow spec**
 
 Add a Testware header and this code. The exact button labels are part of the Web tasks. use accessible labels, not positional selectors.
 
@@ -95,7 +95,7 @@ test('evaluates, saves, and hands the pinned candidate to manual Backtest', asyn
 });
 ```
 
-- [ ] **Step 2: Write the access spec**
+- [x] **Step 2: Write the access spec**
 
 Use this code with a Testware header:
 
@@ -130,20 +130,20 @@ test('isolates owners and denies expired data before cleanup', async ({ page, br
 });
 ```
 
-- [ ] **Step 3: Run each spec and record evidence**
+- [x] **Step 3: Run each spec and record evidence**
 
 Run `pnpm db:up` and `pnpm --filter @crypto-force/engine build`.
 Run `pnpm --filter @crypto-force/web exec playwright test --config playwright.discovery.config.ts e2e/discovery/search-flow.spec.ts --workers=1`.
 Run `pnpm --filter @crypto-force/web exec playwright test --config playwright.discovery.config.ts e2e/discovery/search-access.spec.ts --workers=1`.
 Expected: exit code 0 for each spec after red evidence on a product mutant. Record screenshots at 1440x900 and 390x844 for the Search activity, candidate dialog, and Backtest handoff. Do not run the full E2E suite.
 
-- [ ] **Step 4: Reconcile and check architecture**
+- [x] **Step 4: Reconcile and check architecture**
 
 Use the architecture rules. Run `pnpm check:docs` and Prettier on changed Markdown. Expected: the accepted docs baseline only and formatting exit code 0.
 Run Web typecheck and scoped ESLint/Prettier for test/config files. Expected: exit code 0.
 Run STE English lint on the test headers and Vietnamese lint on changed architecture using `uv run python -I` with the scripts in `.agents/skills/asd-ste100/scripts/`.
 Use `review-change` with a fresh reviewer. Fix its findings and repeat only affected checks. Run `graphify update .` after test source changes.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Use `reports/task-38-playwright-and-architecture.md`. Link the exact test runs, screenshots, and ADR changes. Keep Phase 5 Active.

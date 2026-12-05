@@ -17,9 +17,9 @@
 | Xác thực, kiểm `Origin`, `WSS` production, cưỡng chế phiên và giới hạn số tab đồng thời (MK-118 đến MK-121, MK-142)                                                                                                                                                     | Bắt tay HTTP upgrade tại `/api/market-data/ws` và mã đóng `4401`, `4429` ([Kênh WebSocket Market Data](#kênh-websocket-market-data), [Security](23-security.md))                                                                                                                       |
 | Xem trước từ mô tả hoặc link, lưu/sửa/đổi tên/nhân bản/xóa có Undo, giới hạn số item, khóa lạc quan và chọn signal source (SE-01 đến SE-09, SE-19, SE-32, SE-37 đến SE-42, SE-45 đến SE-53, SE-57, SE-67 đến SE-71, SE-82 đến SE-94, SE-99 đến SE-101, SL-01 đến SL-28) | [Endpoint Strategy Library và Composite Builder](#endpoint-strategy-library-và-composite-builder-thiết-kế-phase-4) (ADR-015, ADR-016, ADR-021) [[11]](#ref-11) [[13]](#ref-13)                                                                                                         |
 | Chạy backtest thủ công, chặn chạy song song, hủy hợp tác, xem danh sách/chi tiết/trades, đồng bộ tiến độ giữa các tab và lưu phiên bản engine (BT-01 đến BT-35, BT-47, BT-77 đến BT-92, BT-97, BT-101 đến BT-104, BT-112, QA-04, QA-07, QA-19)                          | [Endpoint Backtest](#endpoint-backtest-thiết-kế-phase-4), [Kênh WebSocket tiến độ Backtest](#kênh-websocket-tiến-độ-backtest-thiết-kế-phase-4) và [Cổng hàng đợi và bus tiến độ](#cổng-hàng-đợi-và-bus-tiến-độ-thiết-kế-phase-4) (ADR-017 đến ADR-019) [[12]](#ref-12) [[13]](#ref-13) |
-| Seed, số miền, điều khiển bền, audit và owner (DI-62, DI-64, DI-81, DI-82, DI-90, DI-106, DI-116)                                                                                                                                                                       | [Search HTTP và WebSocket](#search-http-và-websocket-thiết-kế-discovery-phase-4), preflight, revision và REST resync [[15]](#ref-15)                                                                                                                                                   |
-| Latency đọc và control dưới tải Search (QA-21) [[20]](#ref-20)                                                                                                                                                                                                          | Trang có giới hạn và transaction control ngắn, engine chạy ngoài API. Đo request-to-response theo workload QA ở Phase 5/6                                                                                                                                                              |
-| Freshness cùng revision và hội tụ control nhiều tab (QA-23, QA-25) [[20]](#ref-20)                                                                                                                                                                                      | WS invalidation, REST bundle nguyên tử và loại revision cũ. Đo acceptance/command commit tới UI ở Phase 5                                                                                                                                                                              |
+| Seed, số miền, điều khiển bền, audit và owner (DI-62, DI-64, DI-81, DI-82, DI-90, DI-106, DI-116)                                                                                                                                                                       | [Search HTTP và WebSocket](#search-http-và-websocket-phase-5), preflight, revision và REST resync [[15]](#ref-15)                                                                                                                                                   |
+| Latency đọc và control dưới tải Search (QA-21) [[20]](#ref-20)                                                                                                                                                                                                          | Trang có giới hạn và transaction control ngắn, engine chạy ngoài API. Phase 5 chưa đo throughput; report hội tụ failed nên chưa có bằng chứng đạt target [[21]](#ref-21)                                                                                           |
+| Freshness cùng revision và hội tụ control nhiều tab (QA-23, QA-25) [[20]](#ref-20)                                                                                                                                                                                      | WS invalidation, REST bundle nguyên tử và loại revision cũ. Harness Phase 5 hiện `passed: false`; chưa có bằng chứng đạt target [[21]](#ref-21)                                                                                                                    |
 
 ## Thành phần
 
@@ -36,6 +36,7 @@
 | API ↔ Binance                        | HTTPS REST và WSS combined stream                                          | Đã triển khai; chỉ qua `MarketDataProvider` và `MarketDataStreamProvider` [[9]](#ref-9)                                                         |
 | API → River AI                       | HTTPS REST (`POST ${RIVER_BASE_URL}/chat/completions`, tương thích OpenAI) | Thiết kế Phase 5b (ADR-021); chỉ qua `RiverStrategyExtractor` sau port `StrategyAiExtractor`                                                    |
 | Worker → PostgreSQL                  | pg-boss và `LISTEN/NOTIFY`                                                 | Đã triển khai `BacktestJobQueue` (`pg-boss@12.38.2`) và `BacktestProgressBus` (`LISTEN/NOTIFY`) ở Phase 5 (ADR-018)                             |
+| Trình duyệt → API Search             | HTTP `/api/search/*` và WebSocket `/api/search/ws`                         | Đã triển khai route, controller và gateway Phase 5; quyền sở hữu lọc theo cookie session [[22]](#ref-22)                                          |
 
 Web gọi API qua module `app/api/`; contract Auth hiện nằm trong `apps/web/app/api/auth.ts`. `AuthConfig` và các schema Market Data được kiểm bằng Zod từ `packages/shared`; kết quả Auth lấy type từ Better Auth client [[3]](#ref-3).
 
@@ -261,12 +262,13 @@ Tốc độ thông điệp đến từ mỗi kết nối chịu giới hạn t�
 | `4429`     | Vượt giới hạn số tab đồng thời (MK-142) hoặc vượt giới hạn tốc độ thông điệp                                                              | Dừng tự kết nối lại; hiển thị cảnh báo vượt giới hạn tab đồng thời khi nhận `CONNECTION_LIMIT_EXCEEDED` hoặc cảnh báo vượt giới hạn tốc độ thao tác khi nhận `RATE_LIMITED`, giữ dữ liệu đã tải             |
 | `4008`     | `SLOW_CONSUMER` — bộ đệm gửi phía server vượt ngưỡng (quyết định chuyển giao ADR-011, ngưỡng trong [Security](23-security.md#quyết-định)) | Tự kết nối lại và chạy đồng bộ bù nến qua REST (MK-104, MK-105)                                                                                                                                             |
 
-## Search HTTP và WebSocket (thiết kế Discovery Phase 4)
+## Search HTTP và WebSocket (Phase 5)
 
-Trạng thái: contract đích cho Phase 5, chưa triển khai endpoint Search.
+Trạng thái: đã triển khai ở Phase 5 trong `search.route.ts`, `search.controller.ts` và `search.ws.ts` [[22]](#ref-22).
 Agent chốt contract theo ủy quyền của product owner, với trade-off trong ADR-026 [[13]](#ref-13).
 Lifecycle và persistence sở hữu chuyển trạng thái, snapshot và retention [[16]](#ref-16) [[17]](#ref-17).
-Khi triển khai, wire schemas dùng Zod strict trong `packages/shared`.
+Wire schemas là Zod strict trong `packages/shared`, không phải kiểu TypeScript thuần [[18]](#ref-18).
+Report hội tụ Phase 5 hiện `passed: false`; contract này không kèm bằng chứng đạt latency hoặc convergence target [[21]](#ref-21).
 
 ### Kiểu dữ liệu và snapshot đọc
 
@@ -395,6 +397,7 @@ Draft giữ definition, pair, timeframe, ngày, vốn, phí và slippage của n
 Web giữ source IDs và cảnh báo overlap khi người dùng sửa ngày kiểm chứng.
 Response Re-test thêm `strategyName`, `rules: string[]` và `libraryMatch: {strategyId, version}|null`.
 Rules hợp lệ sinh từ definition nguồn, không chứa nhãn placeholder.
+`libraryMatch.version` là semver của version Library đã lưu, lấy từ `strategyLibraryItemSchema.shape.version`; không phải nhãn candidate và không phải số đo engine.
 Library match chỉ có khi tên và canonical executable definition cùng khớp một item còn hiệu lực của owner.
 Nếu nhiều item khớp, chọn ID tăng dần để kết quả ổn định.
 Không match thì draft dùng strategyId null, unsavedDefinition và unsavedRules, giữ nguyên tên nguồn (DI-40, DI-41).
@@ -440,6 +443,9 @@ Không trả currentSession, mode, digest hoặc revision trước kiểm quyề
 Search trả `Cache-Control: private, no-store`.
 
 Pagination dùng keyset, không nhận offset hoặc SQL sort tùy ý.
+Cursor là base64url của payload và chữ ký HMAC-SHA256. Khóa ký là HKDF-SHA256 từ `BETTER_AUTH_SECRET` với info `crypto-force/search-cursor/v1`.
+Payload ràng buộc owner, route, filter và revision; đổi một trường làm decode trả `null` và route trả `400 INVALID_CURSOR`.
+Xoay `BETTER_AUTH_SECRET` làm cursor cũ không hợp lệ; client tải lại trang đầu. Cursor dài quá 2048 byte bị từ chối trước decode [[25]](#ref-25).
 Agent đề xuất theo ủy quyền: limit mặc định 25, tối đa 100 để chặn response lớn và phục vụ UI từng trang.
 Giá trị ngoài miền trả `400 INVALID_REQUEST`, không cắt ngầm.
 Cursor opaque có chữ ký, ràng buộc owner, route, filter, sort và revision nếu thuộc một phiên.
@@ -472,9 +478,10 @@ Cursor quá dài trả `400 INVALID_CURSOR`. Các giới hạn còn lại dùng 
 
 ### Search WebSocket và khôi phục đồng bộ
 
-`GET /api/search/ws` là kênh đích riêng, server chỉ gửi sự kiện của owner.
+`GET /api/search/ws` đã triển khai trong `apps/api/src/api/ws/search.ws.ts`; server chỉ gửi sự kiện của owner [[22]](#ref-22).
 Upgrade kiểm Origin, TLS production và cookie session như kênh Backtest.
-Quota Search riêng để không chiếm quota Market Data/Backtest. Thu hồi session đóng 4401, vượt quota đóng 4429.
+Quota Search riêng để không chiếm quota Market Data/Backtest. Registry hiện nằm trong bộ nhớ một process, nên quota nhiều instance API chưa được bảo vệ.
+Thu hồi session đóng 4401, vượt quota đóng 4429.
 Client gửi frame ngoài ping nhận UNSUPPORTED_MESSAGE.
 Heartbeat là `{type: heartbeat, serverTime: timestamp}`, không mang revision nghiệp vụ.
 
@@ -496,7 +503,7 @@ Control chỉ mở sau REST đồng bộ thành công.
 Reconnect, mất event và resync_required chạy lại đường đọc REST, không replay event log.
 API mất bus phát resync_required khi bus phục hồi.
 Web revalidate REST lúc focus và theo chu kỳ fallback cấu hình, kể cả socket còn sống.
-Nhịp fallback, quota và request bounds thuộc [Search security](23-security.md#search-security-thiết-kế-discovery-phase-4). Heartbeat không xác định các giá trị này.
+Nhịp fallback, quota và request bounds thuộc [Search security](23-security.md#search-security-phase-5). Heartbeat không xác định các giá trị này.
 Chậm tiêu thụ đóng 4008, Web reconnect và đọc REST.
 Close 1001/1006 dùng backoff. Close 4401/4429 dừng tự reconnect.
 WS không thay notification store bền [[15]](#ref-15) [[17]](#ref-17).
@@ -510,43 +517,44 @@ Một lượt đọc đang chạy giữ hint mới để đọc tiếp, không b
 Response control cũng đưa session đã commit vào đường đồng bộ bundle.
 Terminal fencing bảo vệ kết quả dù tab nhận event trễ hoặc gửi control đồng thời.
 Các cơ chế này phục vụ freshness và hội tụ lệnh (QA-23, QA-25) [[20]](#ref-20).
-Phase 5 phải đo từ acceptance hoặc control commit tới UI dưới workload đã công bố, gồm render và mạng.
-Không lấy latency riêng của endpoint làm bằng chứng toàn bộ đường UI.
-Nếu gom hint, REST, mạng hoặc render vượt ngân sách QA, báo target chưa đạt.
+Report hội tụ Phase 5 hiện `passed: false`, nên chưa có bằng chứng đạt freshness hoặc hội tụ lệnh [[21]](#ref-21).
+Không lấy latency riêng của endpoint làm bằng chứng toàn bộ đường UI [[21]](#ref-21).
 
-### Port queue và bus Search dự kiến
+### Queue, dispatcher và bus Search
 
-Các tên dưới đây là port dự kiến, không phải API có sẵn của pg-boss.
-Shared wire schemas thuộc packages/shared. Adapter riêng ở API/Worker, không import app khác.
-`SearchJobQueue.enqueue(payload): Promise<{jobId: string}>` nhận dispatch đã commit.
-`SearchJobQueue.consume(handler, {concurrency}): Promise<void>` là port phía Worker.
+`SearchJobQueue` là port trong `packages/shared`, gồm `start`, `enqueue(payload)` và `stop`; port không có `consume`.
+Worker gọi `boss.work` trực tiếp trong bootstrap cho `search.coordinate` và `search.evaluate`. Vì vậy việc tiêu thụ job nằm ở ranh giới bootstrap, không phải trong adapter queue [[23]](#ref-23).
+`createPgBossSearchJobQueue` tạo hai queue với `retryLimit: 0`; `search.evaluate` thêm `expireInSeconds: 900`.
+Queue ack sau khi handler xử lý xong. Retry state nằm trong DB, không dựa vào retry của pg-boss.
 
 | Payload job strict | Nội dung                                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | Điều phối          | `{kind: coordinate, dispatchId, sessionId, userId, coordinatorEpoch, enqueuedAt}`                                     |
 | Đánh giá           | `{kind: evaluate, dispatchId, sessionId, userId, candidateId, attemptNo, attemptToken, coordinatorEpoch, enqueuedAt}` |
 
-Worker không tin quyền từ userId trong queue. Worker đọc owner, dispatch, snapshot và fencing token trong DB.
-Job không chứa candles/definition. Queue ack chỉ sau khi kết quả hoặc quyết định no-op đã bền.
-Duplicate, epoch cũ và attempt token cũ không được nhận lại [[16]](#ref-16).
+Dispatcher riêng claim `search_dispatch` theo lô 50 với nhịp 250 mili giây.
+Dòng `coordinate`/`evaluate` đi vào `SearchJobQueue`; dòng `notify` đi vào `SearchEventBus`.
+Dispatcher đánh dấu `sent` sau khi gửi và tăng `send_count`/lùi `available_at` khi gửi lỗi.
+Evaluate handler riêng nhận job, xin permit, kiểm fence, nạp artifact và snapshot, chạy thread, ghi completion rồi trả permit.
 
-`SearchEventBus.publish(event): Promise<void>` và `subscribe(onEvent): Promise<unsubscribe>` là port hint dự kiến.
+Worker không tin quyền từ `userId` trong queue. Worker đọc owner, dispatch, snapshot và fencing token trong DB.
+Job không chứa candles/definition. Duplicate, epoch cũ và attempt token cũ không được nhận lại [[16]](#ref-16).
+
+`SearchEventBus.publish(event)` và `subscribe(onEvent)` là port hint.
 Bus event gồm `kind: changed|terminal`, `userId`, `sessionId`, `eventRevision`, `commandRevision`, `eventId: UUID|null`.
-Adapter PostgreSQL dùng channel search_events, chỉ phát sau commit.
+Adapter PostgreSQL dùng channel `search_events`, chỉ phát sau commit.
 Agent đề xuất payload dưới 1 KiB để giữ metadata nhỏ, không đưa snapshot/Top-K vào NOTIFY.
 Đây là giới hạn kỹ thuật, không thay giới hạn sản phẩm.
-API chọn socket bằng userId rồi kiểm quyền hiện tại trước gửi.
+API chọn socket bằng `userId` rồi kiểm quyền hiện tại trước gửi.
 Publisher lỗi không rollback kết quả. Durable dispatch/reconciliation và REST phục hồi từ DB.
-Notification có thể phát lại nhưng giữ eventId đã ghi.
+Notification có thể phát lại nhưng giữ `eventId` đã ghi.
 Queue/bus không giữ lifecycle hoặc counters [[17]](#ref-17).
 
-### Bản đồ thay MSW hiện có
+### Bản đồ thay MSW
 
-Client/mock hiện chỉ có session, leaderboard và control [[19]](#ref-19).
-Mock dùng domain, cho genetic, state Idle và progress theo timer.
-Phase 5 thay schema UI bằng shared wire schemas, không giữ mô phỏng làm hành vi backend.
+Phase 5 đã thay client/mock cũ bằng shared wire schemas. Không còn handler MSW `discovery` làm hành vi backend [[19]](#ref-19).
 
-| MSW/client hiện có                                 | Contract thay thế Phase 5                                                                  |
+| MSW/client cũ                                      | Contract thay thế Phase 5                                                                  |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | GET /api/discovery/session                         | GET /api/search/sessions/active, detail khi mở lịch sử                                     |
 | POST /api/discovery/session                        | Preflight, hiển thị seed/count, POST /api/search/sessions với key                          |
@@ -559,13 +567,13 @@ Phase 5 thay schema UI bằng shared wire schemas, không giữ mô phỏng làm
 | Chưa có handler tương ứng                          | History, detail, Retry, candidate, Re-test, Save, notification, audit, candles, Search WS  |
 
 Không triển khai alias âm thầm từ /api/discovery sang /api/search.
-Phase 5 chuyển client, mock và consumer cùng contract rồi kiểm reconnect, stale control và duplicate operation.
+Playwright đã kiểm luồng Re-test, Save và owner/expiry trên contract mới [[24]](#ref-24).
 
 ## Quyết định
 
 | Hạng mục                                    | Quyết định                                                                                                                                                                                     |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Quyền sở hữu route                          | Better Auth sở hữu `/api/auth/*`; router Express của ứng dụng sở hữu `/api/health`, `/api/auth-config`, `/api/market-data/*`; WebSocket Gateway sở hữu upgrade `/api/market-data/ws`           |
+| Quyền sở hữu route                          | Better Auth sở hữu `/api/auth/*`; router Express của ứng dụng sở hữu `/api/health`, `/api/auth-config`, `/api/market-data/*`, `/api/search/*`; mỗi WebSocket Gateway sở hữu upgrade `/api/market-data/ws`, `/api/backtests/ws` hoặc `/api/search/ws` |
 | Callback                                    | URL callback backend thuộc `/api/auth/*`; route form `/reset-password` và route `/sign-up/verify` là Web UI, không thay thế endpoint kiểm token                                                |
 | Cấu hình Google                             | API trả capability công khai; Auth layout dùng false nếu không đọc được cấu hình, không suy ra secret từ phía client                                                                           |
 | Truy cập Market Data                        | Cả REST và WebSocket đều yêu cầu phiên hợp lệ. Endpoint công khai sẽ biến API thành proxy miễn phí tới Binance                                                                                 |
@@ -573,6 +581,7 @@ Phase 5 chuyển client, mock và consumer cùng contract rồi kiểm reconnect
 | Vai trò song song REST và WebSocket         | REST phục vụ lịch sử đầu, đổi lựa chọn khi tạm dừng và backfill; WebSocket phục vụ cập nhật trực tiếp và tín hiệu đồng bộ; cả hai dùng chung `candleSchema` và `marketSummarySchema` (ADR-009) |
 | Kênh tiến độ Backtest tách riêng (Phase 4)  | Tách `/api/backtests/ws` khỏi `/api/market-data/ws` để tránh mở kênh dữ liệu thị trường trên các tab Strategy/Library/Backtest, tái sử dụng xác thực và thu hồi phiên (ADR-010, ADR-019)       |
 | Tách cổng hàng đợi và bus tiến độ (Phase 4) | Ẩn `pg-boss` và PostgreSQL `LISTEN/NOTIFY` sau `BacktestJobQueue` và `BacktestProgressBus`, payload job chỉ mang `runId` (ADR-018)                                                             |
+| Queue và bus Search (Phase 5)                | `SearchJobQueue` có `start`/`enqueue`/`stop`; Worker gọi `boss.work` cho hai queue và tách dispatcher khỏi evaluate handler. Bus hint dùng channel `search_events` (ADR-026)                  |
 
 ## Rủi ro
 
@@ -603,3 +612,8 @@ Phase 5 chuyển client, mock và consumer cùng contract rồi kiểm reconnect
 18. <a id="ref-18"></a>[Shared Search schemas](../../packages/shared/src/schemas/search.schema.ts) và [Search engine types](../../packages/engine/src/search/types.ts)
 19. <a id="ref-19"></a>[Web Discovery API](../../apps/web/app/api/discovery.ts), [Discovery MSW handlers](../../apps/web/mocks/discovery.handlers.ts) và [UI Discovery schemas](../../apps/web/app/utils/discovery.ts)
 20. <a id="ref-20"></a>[Quality Attributes](../UCs/quality-attributes.md)
+21. <a id="ref-21"></a>[Phase 5 convergence summary](../testing/evidence/discovery/phase-5-convergence/summary.json)
+22. <a id="ref-22"></a>[Search API routes](../../apps/api/src/api/routes/search.route.ts), [Search controller](../../apps/api/src/api/controllers/search.controller.ts) và [Search WebSocket gateway](../../apps/api/src/api/ws/search.ws.ts)
+23. <a id="ref-23"></a>[Worker bootstrap](../../apps/worker/src/index.ts) và [pg-boss Search queue adapter](../../apps/worker/src/search/pg-boss-search-queue.ts)
+24. <a id="ref-24"></a>[Discovery flow spec](../../apps/web/e2e/discovery/search-flow.spec.ts) và [access spec](../../apps/web/e2e/discovery/search-access.spec.ts)
+25. <a id="ref-25"></a>[Search cursor codec](../../apps/api/src/services/search-cursor.ts)

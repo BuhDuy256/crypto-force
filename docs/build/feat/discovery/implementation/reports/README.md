@@ -41,3 +41,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 35 | 5 | Done | [Web Client and Revision Sync](task-35-web-client-and-sync.md) |
 | 36 | 5 | Done | [Web Actions and History](task-36-web-actions-and-history.md) |
 | 37 | 5 | Done | [Crash, Race, and Convergence Tests](task-37-crash-race-and-convergence-tests.md) |
+| 38 | 5 | Done | [Playwright E2E and Architecture](task-38-playwright-and-architecture.md) |

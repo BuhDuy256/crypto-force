@@ -907,6 +907,7 @@ Recovery phải giữ counters và lịch retry bền.
 Phải đo thời gian chờ đầu prefix, contention và mức sử dụng permit trước khi đổi cơ chế.
 Xét lại khi kết quả đo chứng minh acceptance có thứ tự hoặc PostgreSQL là nút thắt.
 Cơ chế mới vẫn phải giữ ý nghĩa vòng, stop boundary và kết quả đã chấp nhận.
+Phase 5 triển khai liveness process và permit quarantine; cơ chế nằm trong [Lifecycle](20-state-machine.md#vòng-đời-search-và-recovery-phase-5) và quyết định heartbeat process (ADR-029).
 
 ## ADR-025: Giữ ledger Search, snapshot dùng chung và truy vấn Top-K từ kết quả đã nhận
 
@@ -970,6 +971,7 @@ Phải kiểm crash trước publish input, sau admission và sau completion, c�
 Xét lại snapshot sharing khi đo thấy khóa cleanup hoặc lưu trữ PostgreSQL là nút thắt.
 Xét lại query Top-K khi đo thấy partial index không đáp ứng ngân sách đọc Leaderboard.
 Mọi thay đổi vẫn phải giữ ownership, thời hạn truy cập và ledger acceptance duy nhất.
+Phase 5 triển khai cơ chế này; artifact và Node major nằm trong [Data Model & Persistence](21-database.md#schema-search-và-top-k-phase-5) và quyết định artifact replay (ADR-028).
 
 ## ADR-026: Dùng HTTP snapshot có revision và WebSocket hint cho Search
 
@@ -1030,6 +1032,7 @@ Phải kiểm revision lệch, event trùng, bus mất kết nối và offline n
 Phải kiểm owner masking và expiry cạnh tranh Save, Re-test và download.
 Xét lại WS hint khi tải REST đo được vượt ngân sách hoặc cần replay ngoài retention hiện tại.
 Mọi thay đổi vẫn phải giữ kết quả đã nhận, ownership và giới hạn lifecycle.
+Phase 5 triển khai contract này; queue, dispatcher và gateway nằm trong [API Contracts](22-api-endpoints.md#queue-dispatcher-và-bus-search).
 
 ## ADR-027: Search kiểm owner và expiry tại boundary, dùng quota riêng và bản sao Library độc lập
 
@@ -1078,6 +1081,107 @@ Phase 5 phải kiểm owner/expiry trên mọi route, lỗi masking và race Sav
 Phải kiểm socket bị thu hồi, download tới hạn và job cũ sau cascade.
 Phải đo fallback và quota khi nhiều tab reconnect, rồi xét lại giá trị vận hành nếu tải vượt ngân sách.
 Giữ accepted counters, retry schedules và fencing đã chốt trong lifecycle.
+Phase 5 triển khai boundary này; giới hạn registry hiện tại nằm trong [Security](23-security.md#search-security-phase-5).
+
+## ADR-028: Replay Search bằng artifact ESM pin theo digest, ABI và Node major
+
+**Status:** Accepted (2026-12-05)
+
+### Bối cảnh
+
+Search phải chạy lại cùng candidate, nến và engine để audit (DI-106–DI-108, DI-128) [[27]](#ref-27).
+Chạy engine source của deploy hiện tại làm kết quả đổi khi code engine hoặc V8 đổi.
+Snapshot chỉ giữ version string không đủ bảo đảm code cũ còn chạy được [[25]](#ref-25).
+Phase 5 cần một đường thực thi duy nhất cho cả phiên mới và phiên replay, không có nhánh phụ chỉ dùng khi test.
+Product owner chọn full artifact replay ngày 2026-12-04; agent chốt ABI và Node major theo ủy quyền của product owner.
+
+### Phương án đã xét
+
+| Phương án                                             | Dễ hơn                                                    | Khó hơn                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Chạy source engine hiện tại                            | Không thêm bảng và build                                  | Kết quả replay đổi theo deploy; audit không tái lập                     |
+| Lưu toàn bộ `node_modules` của engine                 | Không cần bundle                                          | Dung lượng lớn, import không tất định, khó kiểm ABI                     |
+| Một artifact ESM tự chứa, pin digest, ABI và Node major | Replay đúng code, một đường chạy cho mọi phiên            | Tăng dung lượng DB; đổi Node major làm artifact cũ không chạy           |
+
+### Quyết định
+
+Build `packages/engine/dist/search-engine-artifact.mjs` bằng esbuild, từ chối external import, ghi digest SHA-256 và metadata [[30]](#ref-30).
+Artifact export ABI 1 gồm `SEARCH_ENGINE_ABI_VERSION`, `describeArtifact`, `openSearchStream` và `evaluateSearchCandidate`.
+API và Worker đăng ký artifact hiện tại vào `search_engine_artifacts` lúc boot với `ON CONFLICT DO NOTHING`.
+Snapshot tham chiếu artifact bằng `build_digest`; manifest giữ Node major tại Reserve Start.
+Worker nạp byte theo digest, kiểm SHA-256, kiểm ABI, ghi file tạm và import; loader cache một promise cho mỗi digest [[31]](#ref-31).
+Coordinator và evaluate handler đều dùng loader này, nên không có đường chạy source engine riêng cho Search.
+Node major khác manifest làm API từ chối Retry với `REPLAY_UNAVAILABLE`; coordinator và loader cũng từ chối chạy artifact. ABI mới phải giữ ABI 1 gọi được, nếu không snapshot cũ cũng trả `REPLAY_UNAVAILABLE`.
+Lifecycle rules chạy từ code hiện tại, không từ artifact, vì đó là rule sản phẩm đã duyệt.
+
+### Lý do
+
+Digest nối đúng byte code đã tạo kết quả, không chỉ một nhãn version.
+Một artifact tự chứa loại bỏ phụ thuộc `node_modules` của môi trường replay.
+Một đường thực thi giúp test và production dùng cùng cơ chế, tránh nhánh replay chỉ được kiểm khi có sự cố.
+
+### Rủi ro chấp nhận
+
+Artifact trong DB tăng dung lượng theo số engine version được dùng.
+Pin Node major làm replay thất bại sau nâng Node, dù code engine không đổi.
+ABI 1 phải giữ tương thích lâu hơn một phiên bản engine; thay đổi phá vỡ ABI làm mất replay của snapshot cũ.
+Build artifact là bước bắt buộc trước khi chạy API/Worker Search.
+
+### Hệ quả
+
+Dev và CI phải chạy `pnpm --filter @crypto-force/engine build` trước khi khởi động Search.
+Cleanup chỉ xóa artifact ngoài digest đang bảo vệ khi không còn snapshot tham chiếu.
+Xét lại pin Node major khi có yêu cầu replay xuyên major; khi đó cần kiểm tương thích V8 thay vì bỏ rule.
+Xét lại lưu artifact khi đo dung lượng DB hoặc thời gian nạp vượt ngân sách.
+
+## ADR-029: Dùng heartbeat process và self-fence để giữ uy tín lease Search
+
+**Status:** Accepted (2026-12-05)
+
+### Bối cảnh
+
+Search phải phục hồi sau crash và không chạy hai thread cho cùng candidate (DI-88, DI-110, DI-111, QA-24) [[27]](#ref-27).
+Lease hết hạn cho phép coordinator mới tiếp quản, nhưng không chứng minh thread cũ đã dừng.
+Permit vật lý bảo vệ capacity; trả permit sai có thể chạy quá capacity.
+Pg-boss không giữ trạng thái nghiệp vụ và không chứng minh process đã chết.
+Product owner chọn heartbeat lease và self-fence ngày 2026-12-04; agent chốt thời gian theo ủy quyền của product owner.
+
+### Phương án đã xét
+
+| Phương án                                      | Dễ hơn                                             | Khó hơn                                                       |
+| ---------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |
+| Chỉ dựa vào lease coordinator                  | Ít bảng và ít nhịp                                 | Không biết thread cũ còn chạy; có thể cấp CPU trùng            |
+| Dựa vào advisory lock hoặc session DB          | Không cần heartbeat riêng                          | Mất lock không chứng minh thread dừng; khó phân biệt host chết |
+| Heartbeat process, self-fence và permit cách ly | Chứng minh process chết, giữ capacity an toàn      | Trễ tối đa 30 giây; cần bảng process và proof dừng             |
+
+### Quyết định
+
+Mỗi Worker tạo `process_incarnation` và ghi `search_worker_processes` lúc boot [[32]](#ref-32).
+Process gia hạn heartbeat mỗi 5 giây. Process khác coi incarnation chết khi heartbeat cũ hơn 30 giây theo giờ DB.
+Process tự fence khi 15 giây không gia hạn thành công theo đồng hồ monotonic của chính nó: dừng Search thread pool, chờ tối đa 10 giây rồi `process.exit(1)` nếu chưa dừng.
+Hai stop proof hợp lệ là `thread_idle` và `thread_terminated`; permit chỉ được trả khi handler ghi một proof đó [[33]](#ref-33).
+Cleanup hoặc xóa account chuyển permit `held` sang `quarantined`, bỏ liên kết account/session/candidate và giữ capacity.
+Permit của process chết được giải phóng với proof `process_dead`; permit chưa có proof không được cấp lại.
+
+### Lý do
+
+Heartbeat tách "process còn sống" khỏi "job còn trong queue", nên dispatch lại không cấp CPU trùng.
+Self-fence dừng thread trước khi process biến mất, giảm khả năng ghi kết quả sau khi mất quyền.
+Quarantine giữ giới hạn capacity đúng cho tới khi có bằng chứng dừng, thay vì giải phóng theo lease.
+
+### Rủi ro chấp nhận
+
+Một host mất mạng có thể giữ capacity tới 30 giây trước khi bị coi là chết.
+Đồng hồ DB và đồng hồ monotonic của process phải cùng được kiểm trong test.
+Self-fence dừng toàn bộ Search thread pool của process, không chỉ một candidate.
+Chưa có bằng chứng đạt target phục hồi; report hội tụ Phase 5 hiện failed [[34]](#ref-34).
+
+### Hệ quả
+
+Recovery test phải dùng process mới và kiểm proof, không tái dùng object trong cùng process.
+Giữ permit cách ly thay vì hạ capacity khi chưa chứng minh process chết.
+Xét lại thời gian heartbeat/self-fence khi đo thấy phục hồi vượt ngân sách hoặc giữ capacity quá lâu.
+Xét lại heartbeat khi deploy nhiều host cần adapter liveness dùng chung.
 
 ## References
 
@@ -1110,3 +1214,8 @@ Giữ accepted counters, retry schedules và fencing đã chốt trong lifecycle
 27. <a id="ref-27"></a>[Discovery](../UCs/discovery.md)
 28. <a id="ref-28"></a>[Phase 3 Execution Design](../build/feat/discovery/implementation/plan/README.md)
 29. <a id="ref-29"></a>[Strategy Search & Continuous Loop](15-search.md)
+30. <a id="ref-30"></a>[Engine artifact entry](../../packages/engine/src/artifact/entry.ts) và [artifact build script](../../packages/engine/scripts/build-search-artifact.mjs)
+31. <a id="ref-31"></a>[Worker artifact loader](../../apps/worker/src/search/artifact-loader.ts)
+32. <a id="ref-32"></a>[Search process liveness](../../apps/worker/src/search/process-liveness.ts)
+33. <a id="ref-33"></a>[Search thread pool](../../apps/worker/src/search/search-thread-pool.ts) và [permit repository](../../apps/worker/src/repositories/worker-search-permit.repository.ts)
+34. <a id="ref-34"></a>[Phase 5 convergence summary](../testing/evidence/discovery/phase-5-convergence/summary.json)

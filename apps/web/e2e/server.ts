@@ -766,6 +766,10 @@ const isEntrypoint =
 
 if (isEntrypoint) {
   const handle = await startE2eServer(process.argv[2] ?? 'main');
+
+  // The convergence harness starts the Discovery Worker itself, after its API and Web are ready.
+  // The Playwright `discovery` entrypoint owns that start instead, so one command serves the spec.
+  if (handle.name === 'discovery') handle.spawnWorker();
   let stoppingChildren = false;
 
   async function stopAll(exitCode: number): Promise<void> {

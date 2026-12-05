@@ -14,9 +14,9 @@
 | Chạy một backtest thủ công mỗi tài khoản, hủy hợp tác, khóa trạng thái cuối và đồng bộ giữa các tab (BT-12, BT-18, BT-20, BT-81, BT-83 đến BT-89, BT-112) | Khóa partial unique index cho run `running`, chuyển trạng thái nguyên tử có điều kiện, hủy hai lớp qua `BacktestProgressBus` + `SharedArrayBuffer` và đẩy sự kiện qua `/api/backtests/ws` (ADR-017 đến ADR-019) [[10]](#ref-10) |
 | Xóa item Strategy Library có Undo ngắn hạn và khóa lạc quan khi sửa song song (SE-36, SE-49, SE-50, SL-19, SL-25)                                         | Trạng thái mềm `deleted_at` kèm cửa sổ khôi phục giới hạn phía server và kiểm tra phiên bản kỳ vọng khi lưu sửa (ADR-016) [[11]](#ref-11)                                                                                       |
 
-| Search có giới hạn, điều khiển bền và phục hồi cùng phiên (DI-03, DI-15–DI-31, DI-63, DI-70–DI-90, DI-100, DI-109–DI-114, DI-117) | Ledger bền, khóa phiên, acceptance theo sequence, lease và permit cách ly trong thiết kế Discovery Phase 4 [[13]](#ref-13) |
-| Tải Search đồng thời và không lặp kết quả (QA-21, QA-22) [[2]](#ref-2) | Worker threads, permit bền, fairness và ledger acceptance theo sequence. Phase 5/6 đo workload QA, không suy diễn thông lượng |
-| Phục hồi trong ngân sách và hội tụ lệnh nhiều tab (QA-24, QA-25) [[2]](#ref-2) | Lease và retry deadline chạy song song, proof dừng, khóa phiên và terminal fencing. Kiểm bằng fault injection và race test ở Phase 5 |
+| Search có giới hạn, điều khiển bền và phục hồi cùng phiên (DI-03, DI-15–DI-31, DI-63, DI-70–DI-90, DI-100, DI-109–DI-114, DI-117) | Ledger bền, khóa phiên, acceptance theo sequence, lease, permit và heartbeat process đã triển khai trong Discovery Phase 5 [[13]](#ref-13) |
+| Tải Search đồng thời và không lặp kết quả (QA-21, QA-22) [[2]](#ref-2) | Worker threads, permit bền, fairness và ledger acceptance theo sequence. Phase 5 chưa đo workload QA; throughput thuộc Phase 6 |
+| Phục hồi trong ngân sách và hội tụ lệnh nhiều tab (QA-24, QA-25) [[2]](#ref-2) | Lease, deadline và proof dừng chạy song song, khóa phiên và terminal fencing. Report hội tụ Phase 5 hiện failed nên target chưa được chứng minh [[14]](#ref-14) |
 
 ## Đối tượng và bên sở hữu trạng thái
 
@@ -33,7 +33,8 @@
 | Backtest run thủ công (thiết kế Phase 4)           | API và Worker qua bản ghi `backtest_runs`, handler và repository đã có trong source             | Tạo bản ghi `running`, cập nhật `progress_percent` đơn điệu, đặt `cancel_requested_at`, kết thúc nguyên tử sang `completed`, `failed` hoặc `cancelled` (ADR-017, ADR-018)                                              |
 | Kênh tiến độ Backtest WebSocket (thiết kế Phase 4) | `BacktestWsGateway` đã có trong API, giữ ánh xạ `userId ↔ sockets` trong bộ nhớ                 | Upgrade hợp lệ tại `/api/backtests/ws`, nhận `LISTEN/NOTIFY` từ `BacktestProgressBus`, đẩy sự kiện cho các tab của cùng tài khoản, thu hồi phiên (`4401`), đóng chủ động (`1000`) hoặc shutdown (`1001`) (ADR-019)     |
 | Item trong Strategy Library (thiết kế Phase 4)     | API qua bảng `strategies` và router Library đã có trong source                                  | Tạo mới (`deleted_at = null`), cập nhật tạo version mới, đổi tên không tăng version, đặt hoặc gỡ signal source, xóa mềm (`deleted_at` trong cửa sổ Undo), khôi phục trong cửa sổ Undo, xóa vĩnh viễn quá hạn (ADR-016) |
-| Strategy Search loop (thiết kế Discovery Phase 4)  | PostgreSQL sở hữu trạng thái, Worker điều phối bằng lease. Chưa có handler Search trong runtime | Chuyển Running, Pausing, Paused và trạng thái cuối. Fence công việc cũ, phục hồi phần chưa có kết quả                                                                                                                  |
+| Process liveness của Search (Phase 5)               | Bảng `search_worker_processes`; mỗi process có `process_incarnation` và heartbeat do chính process gia hạn | Ghi danh lúc boot, gia hạn mỗi 5 giây, bị coi là chết sau 30 giây theo giờ DB, tự fence sau 15 giây không gia hạn thành công [[15]](#ref-15) |
+| Strategy Search loop (Phase 5)                       | PostgreSQL sở hữu trạng thái; Worker điều phối bằng lease, ghi completion rồi acceptance theo sequence | Chuyển Running, Pausing, Paused và trạng thái cuối; fence công việc cũ; phục hồi phần chưa có kết quả [[13]](#ref-13) |
 
 Nguồn cho vòng đời process hiện tại là bootstrap API/Worker [[3]](#ref-3); representation dữ liệu nằm trong Database [[4]](#ref-4). Vòng đời session và token được API kiểm, không phụ thuộc việc Web đang mở hay đã đóng.
 
@@ -217,18 +218,19 @@ Bản ghi `strategies` có ba trạng thái logic điều khiển bằng cột `
 - **Đã xóa trong cửa sổ Undo (`deleted_at` còn trong cửa sổ khôi phục phía server):** Ẩn khỏi danh sách Library, lập tức giải phóng tên và gỡ cờ `is_signal_source` (SL-14). `POST /api/strategies/:id/restore` chỉ khôi phục lại `deleted_at = NULL` nếu còn trong cửa sổ 15 giây kể từ `deleted_at` (agent đề xuất theo ủy quyền của product owner: lớn hơn thời hạn toast có Undo SE-36 để chừa biên trễ mạng) và tên chưa bị item khác chiếm, đồng thời không vượt giới hạn số item (SL-26).
 - **Đã quá cửa sổ Undo:** Không thể khôi phục qua API (SL-25); job dọn nền xóa vĩnh viễn bản ghi `strategies` và `strategy_versions` liên quan. Các `backtest_runs` từng tham chiếu item giữ nguyên toàn bộ snapshot nhờ `ON DELETE SET NULL` trên `strategy_id` (BT-11, SL-23).
 
-### Vòng đời Search và recovery (thiết kế Discovery Phase 4)
+### Vòng đời Search và recovery (Phase 5)
 
-Thiết kế Search dưới đây chưa có handler hoặc bảng trong runtime.
-Pure generator đã có `StrategyGenerator.next()`, không sở hữu đồng hồ hay kết quả [[12]](#ref-12).
-Worker Backtest đã có handler, thread pool và bộ đối soát trong bootstrap [[3]](#ref-3).
+Search chạy thật trong Phase 5: bảng ledger và coordination đã có migration, coordinator và evaluate handler chạy trong `apps/worker`, API mở route Search và WebSocket hint.
+Pure generator vẫn có `StrategyGenerator.next()`, không sở hữu đồng hồ hay kết quả [[12]](#ref-12).
+Worker Backtest giữ handler, thread pool và bộ đối soát riêng [[3]](#ref-3).
 Search dùng lại ranh giới tính thuần, không dùng lịch sử hoặc thông báo từng Backtest run.
 
 PostgreSQL sở hữu phiên, sổ candidate và tiến độ đã chấp nhận.
 API nhận lệnh. Search coordinator trong Worker nhận quyền điều phối có lease.
 Mỗi phép chuyển trạng thái khóa hàng phiên trước khi đọc lại điều kiện.
 Queue và bus chỉ đánh thức consumer. Chúng không thay thế dữ liệu bền.
-Quyết định về quyền điều phối và thứ tự kết quả nằm trong ADR-024 [[6]](#ref-6).
+Quyền điều phối và thứ tự kết quả nằm trong ADR-024; liveness process nằm trong ADR-029 [[6]](#ref-6).
+Trạng thái schema và migration đã có trong source; report hội tụ hiện failed nên tài liệu này không tuyên bố QA-24 hoặc QA-25 đã đạt [[14]](#ref-14).
 
 ```mermaid
 stateDiagram-v2
@@ -282,6 +284,32 @@ Admission, acceptance và terminal transition phải đọc cùng hàng phiên.
 API đọc lại deadline trước lệnh, nên Resume không thắng việc hết hạn Paused.
 Stop hợp lệ ưu tiên ý định dừng của người dùng tại transaction đó.
 Nếu transaction trước đã kết thúc phiên, Stop chỉ trả trạng thái cuối.
+
+#### Process liveness, dispatch và terminal
+
+Mỗi process Worker Search tạo `process_incarnation` mới và ghi vào `search_worker_processes` lúc boot [[15]](#ref-15).
+Process gia hạn `heartbeat_at` mỗi 5 giây. Process khác chỉ coi incarnation đó là chết khi `heartbeat_at` cũ hơn 30 giây tính bằng giờ PostgreSQL.
+Nếu process không gia hạn thành công trong 15 giây theo đồng hồ monotonic của chính nó, process tự fence: dừng Search thread pool, chờ tối đa 10 giây rồi gọi `process.exit(1)` nếu chưa dừng. Process đã fence không gia hạn incarnation cũ lần nữa.
+Backtest thread độc lập không bị dừng trong bước fence đầu tiên.
+
+Dispatcher claim `search_dispatch` theo lô 50 với nhịp 250 mili giây [[16]](#ref-16).
+Một dòng `coordinate` hoặc `evaluate` được gửi vào `SearchJobQueue`; dòng `notify` được phát qua `SearchEventBus`.
+Bootstrap Worker gọi `boss.work` trực tiếp cho hai queue `search.coordinate` và `search.evaluate`, với local concurrency lần lượt 1 và `SEARCH_WORKER_CONCURRENCY`.
+Evaluate handler riêng nhận job, xin permit, kiểm fence, nạp artifact và snapshot, chạy thread, ghi completion rồi trả permit.
+Queue ack chỉ sau khi handler hoàn tất; retry state nằm trong DB, không dựa vào retry của queue.
+
+Terminal transition dùng hàm `search_finish_session` trong transaction đang giữ khóa phiên [[17]](#ref-17).
+Hàm cập nhật trạng thái, chốt active time, đặt `expires_at`, tăng command/event revision và epoch, hủy phần ledger chưa áp dụng, hủy dispatch, rồi tạo notification và notify intent duy nhất.
+Stop muộn trên phiên terminal trả NULL và không tăng revision.
+
+##### Stop proof, permit và quarantine
+
+Mỗi lần đánh giá giữ một permit từ lúc thread bắt đầu đến khi có proof dừng.
+Hai proof hợp lệ là `thread_idle` sau message kết quả và `thread_terminated` sau khi `worker.terminate()` hoàn tất [[18]](#ref-18).
+Permit chỉ được trả khi handler ghi một trong hai proof đó. Hết lease không trả permit.
+Khi cleanup hoặc xóa account gặp permit `held`, permit chuyển `quarantined`, mất liên kết account/session/candidate và vẫn giữ capacity.
+Process được xác định chết theo heartbeat 30 giây giải phóng permit với proof `process_dead`.
+Permit chưa có proof dừng không được cấp lại cho thread thay thế [[19]](#ref-19).
 
 #### Admission, vòng logic và chấp nhận kết quả
 
@@ -403,11 +431,12 @@ Nếu retry thực thi vẫn lỗi, giữ nguyên lịch, bộ đếm và điề
 
 Khóa phiên chọn một thứ tự commit cho lệnh và acceptance cạnh tranh.
 Terminal transition fence mọi acceptance muộn, không chờ tab khác hội tụ.
-Phase 5 phải đo hội tụ UI sau lệnh cuối và kiểm ledger không đổi sau terminal (QA-25) [[2]](#ref-2).
-Phase 5/6 phải đo tải đồng thời và bậc song song theo đúng workload QA (QA-21, QA-22) [[2]](#ref-2).
+Harness hội tụ Phase 5 đã chạy nhưng report hiện `passed: false`; vì vậy chưa có bằng chứng đạt hội tụ UI sau lệnh cuối hoặc ledger không đổi sau terminal (QA-25) [[2]](#ref-2) [[14]](#ref-14).
+Phase 6 đo tải đồng thời và bậc song song theo workload QA (QA-21, QA-22) [[2]](#ref-2).
 Không áp ngưỡng engine ba block cho candidate bốn block.
 Recovery test phải ghi lúc hạ tầng sẵn sàng, proof hợp lệ, takeover và admission đầu tiên.
 Điểm bắt đầu phép đo không phải lúc process mới nhận job.
+Report hiện failed ở bước đo control và recovery, nên target 60 giây của QA-24 chưa được chứng minh [[14]](#ref-14).
 
 #### Các điểm crash và trạng thái cuối
 
@@ -430,6 +459,15 @@ Consumer khử trùng bằng ID thông báo.
 Không phát hoặc tái tạo thông báo nếu tài khoản đã bị xóa.
 Retention và xóa vật lý thuộc Database [[4]](#ref-4). Contract và quyền truy cập thuộc Security [[7]](#ref-7).
 
+#### Cleanup và retention
+
+Worker chạy Search cleanup mỗi giờ và một lần lúc khởi động [[20]](#ref-20).
+Hàm `search_cleanup_expired` chốt phiên Paused quá hạn thành Failed, rồi xóa phiên terminal đã hết hạn theo lô.
+Cleanup xóa snapshot chỉ khi không còn phiên nào tham chiếu, và xóa artifact ngoài digest đang được bảo vệ khi không còn snapshot dùng digest đó.
+Cleanup không xóa bản sao Library (DI-103).
+Đường đọc đã từ chối dữ liệu hết hạn trước khi cleanup chạy; cleanup chỉ giải phóng dung lượng.
+Permit chưa có proof dừng chuyển `quarantined` và giữ capacity thay vì bị xóa cùng phiên.
+
 ### Đồng bộ trạng thái tại Web
 
 Web không giữ một bản sao bền của trạng thái session. Middleware đọc API khi điều hướng; khi tab hiện lại, `visibilitychange` gọi revalidation. Kết quả `null` mở màn chặn; request lỗi mở lỗi tải có nút thử lại. Cơ chế hiển thị cụ thể thuộc ADR về màn chặn workspace [[6, ADR-001]](#ref-6).
@@ -443,13 +481,14 @@ Web chỉ xóa QueryClient cache và điều hướng sau khi request Sign out t
 | Trạng thái process và domain    | Process phục vụ HTTP/WS hoặc queue có vòng đời riêng, không dùng thay trạng thái session hoặc job                                                                                                        |
 | Trạng thái logic và persistence | Hiệu lực session tính từ dữ liệu và thời gian; trạng thái kết nối WebSocket chỉ giữ trong bộ nhớ runtime                                                                                                 |
 | Phân tầng trạng thái Realtime   | Tách trạng thái kết nối cấp tab với trạng thái đồng bộ cấp từng chart để xử lý độc lập lỗi khởi tạo (MK-131) và lỗi đồng bộ từng phần (MK-127)                                                           |
-| Trạng thái chưa triển khai      | BacktestRun, Worker threads và Strategy Library đã có migration và handler trong source (ADR-016 đến ADR-018). Vòng đời Discovery Search là thiết kế đích của Discovery Phase 4, chưa triển khai runtime |
+| Trạng thái chưa triển khai      | BacktestRun, Worker threads và Strategy Library đã có migration và handler trong source (ADR-016 đến ADR-018). Vòng đời Discovery Search cũng đã có schema, migration, coordinator và evaluate handler từ Phase 5 (ADR-024, ADR-029); chất lượng hội tụ và phục hồi chưa được chứng minh vì report hiện failed [[14]](#ref-14) |
 
 ## Rủi ro
 
 - Với màn hình workspace chưa mở WebSocket, phiên kết thúc ở tab hoặc thiết bị khác chỉ hiện sau lần kiểm phiên tiếp theo. Realtime và Backtest đã có gateway WebSocket cùng hook thu hồi tại API [[3]](#ref-3). Kết nối đang mở nhận mã đóng `4401` khi phiên hết hạn hoặc bị thu hồi. Cơ chế và giới hạn thu hồi nằm trong Security (ADR-010, ADR-019) [[7]](#ref-7).
 - Trong trường hợp `LISTEN/NOTIFY` của PostgreSQL mất kết nối tạm thời giữa Worker và API, sự kiện tiến độ có thể bị rớt; thiết kế bù đắp bằng việc ghi `progress_percent` xuống bảng `backtest_runs` mỗi giây và để API tự động đăng ký lại `LISTEN` kèm fallback đọc `GET /api/backtests/active` phía Web (BT-88, BT-89).
-- Vòng đời Search chưa có runtime. Thiết kế phải kiểm deadline độc lập với completion và giữ activity đủ mới cho quan sát loop (QA-08) [[2]](#ref-2).
+- Search đã có runtime nhưng report hội tụ Phase 5 failed ở control và recovery. Chưa có bằng chứng đạt target freshness, hội tụ lệnh nhiều tab hoặc phục hồi; deadline và activity vẫn phải được kiểm độc lập với completion (QA-08, QA-23–QA-25) [[2]](#ref-2) [[14]](#ref-14).
+- Registry quota Search hiện là bộ đếm trong bộ nhớ của một process API. Deploy nhiều instance API có thể vượt quota kết nối và download của một account; chưa có adapter dùng chung. Cơ chế này chưa hỗ trợ multi-instance [[21]](#ref-21).
 
 ## References
 
@@ -467,3 +506,11 @@ Web chỉ xóa QueryClient cache và điều hướng sau khi request Sign out t
 
 12. <a id="ref-12"></a>[Search types](../../packages/engine/src/search/types.ts)
 13. <a id="ref-13"></a>[Discovery](../UCs/discovery.md)
+14. <a id="ref-14"></a>[Phase 5 convergence summary](../testing/evidence/discovery/phase-5-convergence/summary.json)
+15. <a id="ref-15"></a>[Search process liveness](../../apps/worker/src/search/process-liveness.ts)
+16. <a id="ref-16"></a>[Search dispatcher](../../apps/worker/src/search/search-dispatcher.ts)
+17. <a id="ref-17"></a>[Terminal Search function](../../apps/api/drizzle/0007_search_finish_session.sql)
+18. <a id="ref-18"></a>[Search thread pool](../../apps/worker/src/search/search-thread-pool.ts)
+19. <a id="ref-19"></a>[Worker Search permit repository](../../apps/worker/src/repositories/worker-search-permit.repository.ts)
+20. <a id="ref-20"></a>[Search cleanup function](../../apps/api/drizzle/0008_search_cleanup_and_account_fence.sql) và [cleanup runner](../../apps/worker/src/search/search-cleanup.ts)
+21. <a id="ref-21"></a>[Search connection registry](../../apps/api/src/services/search-connection-registry.ts)

@@ -19,7 +19,9 @@
 
 Shared contracts, SearchSpace và hai generator đã triển khai trong các package thuần.
 Các test integration truyền candidate tới backtest hiện có [[8]](#ref-8).
-Runtime Search, storage, HTTP/WS và benchmark thuộc giai đoạn sau [[3, Task Order and Review Focus]](#ref-3).
+Runtime Search, storage, HTTP/WS và benchmark đã có trong Phase 5: API giữ phiên và ledger, Worker chạy coordinator và đánh giá candidate, Web đọc snapshot qua REST và nhận hint qua WebSocket [[9]](#ref-9) [[10]](#ref-10).
+Engine Search chạy trong Worker từ artifact ESM đã pin, không đọc source package trực tiếp [[11]](#ref-11).
+Report hội tụ Phase 5 hiện `passed: false`; tài liệu này không tuyên bố target QA-23, QA-24 hoặc QA-25 đã đạt [[12]](#ref-12).
 
 ```mermaid
 flowchart LR
@@ -39,6 +41,27 @@ flowchart LR
 
 Diagram thể hiện quan hệ thành phần trong hai package. Caller truyền candidate và nến tới backtest, generator không gọi backtest.
 
+```mermaid
+flowchart LR
+    Web["Web: Discovery page"]
+    Api["API: Search routes và WS gateway"]
+    Db[("PostgreSQL: ledger, coordination, artifact")]
+    Queue["pg-boss: search.coordinate, search.evaluate"]
+    Worker["Worker: coordinator, dispatcher, evaluate handler"]
+    Pool["Search thread pool"]
+    Artifact["Engine artifact ESM (ABI 1)"]
+    Web -->|"HTTP + WS hint"| Api
+    Api -->|"transaction và outbox"| Db
+    Api -->|"dispatch notify"| Queue
+    Worker -->|"lease, claim, completion"| Db
+    Queue -->|"job wake-up"| Worker
+    Worker -->|"generator và evaluate"| Artifact
+    Worker -->|"definition, candles"| Pool
+    Pool -->|"metrics"| Worker
+```
+
+API và Worker không gọi engine source trực tiếp cho Search. Worker nạp artifact theo `buildDigest` của snapshot, kiểm digest, ABI và Node major trước khi dùng [[11]](#ref-11).
+
 | Thành phần              | Trách nhiệm và contract                                                                                                                                                                             |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shared Search contracts | `SearchConfiguration` bắt buộc có `method`, `seed`, `space`, `stopConditions`, `topK`. Method là `random` hoặc `domain_guided`. Genetic chưa thuộc enum thực thi                                    |
@@ -48,6 +71,10 @@ Diagram thể hiện quan hệ thành phần trong hai package. Caller truyền 
 | Hàm mặc định            | `createDefaultSearchConfiguration(seed)` yêu cầu seed cụ thể và trả object mới. Grids và settings lấy từ UC [[1, Miền tìm kiếm và dữ liệu đánh giá]](#ref-1)                                        |
 | `SearchSpace`           | Parse và tách input, tính `size`, số candidate bị loại và warm-up. `at(rank)` tra một định nghĩa độc lập bằng rank `bigint`                                                                         |
 | `StrategyGenerator`     | Công bố ID, version và `next()` trả candidate kế tiếp hoặc `null` khi hết miền. Hai implementation ban đầu là `RandomGenerator` và `DomainGuidedGenerator`                                          |
+| Search engine artifact  | Một file ESM tự chứa, export ABI 1, `describeArtifact`, `openSearchStream` và `evaluateSearchCandidate`. Build ghi thêm digest SHA-256 và metadata [[11]](#ref-11)                                  |
+| Worker coordinator      | Giữ lease process, nạp input, áp dụng acceptance theo sequence, drain và gọi `search_finish_session` khi terminal [[13]](#ref-13)                                                                    |
+| Dispatcher              | Claim `search_dispatch`, gửi job vào `search.coordinate`/`search.evaluate` hoặc phát bus event, rồi đánh dấu `sent` [[14]](#ref-14)                                                                  |
+| Evaluate handler        | Nhận permit, kiểm fence, nạp artifact và candle snapshot, chạy thread, ghi completion và trả permit chỉ khi có stop proof [[15]](#ref-15)                                                           |
 
 Risk mặc định của contract là `allowShort: true`, stop loss và take profit đều `null` [[3, Phase 3 Decisions]](#ref-3).
 Seed ngẫu nhiên khi người dùng bỏ trống thuộc caller, ngoài pure core.
@@ -69,7 +96,24 @@ Các điểm sau đã đối chiếu trực tiếp trên source:
 | [`search-space.ts`](../../packages/engine/src/search/search-space.ts)                                                                                                                 | Engine dựng segment, tra rank, tính số loại và warm-up qua registry                                 |
 | [`types.ts`](../../packages/engine/src/search/types.ts), [`seeded-generator.ts`](../../packages/engine/src/search/seeded-generator.ts)                                                | Contract generator và phép hoán vị có seed dùng chung cho Random và Domain-guided                   |
 | [`canonical-identity.ts`](../../packages/engine/src/search/canonical-identity.ts)                                                                                                     | Identity giữ cặp block-weight và chuẩn hóa tỷ lệ Weighted                                           |
+| [`entry.ts`](../../packages/engine/src/artifact/entry.ts)                                                                                                                             | ABI 1 export bốn entry point; evaluate dùng `runBacktest` hiện có và cờ hủy `Atomics`               |
+| [`build-search-artifact.mjs`](../../packages/engine/scripts/build-search-artifact.mjs)                                                                                                | esbuild bundle một file ESM, từ chối external import, ghi digest SHA-256 và metadata                |
+| [`lifecycle-rules.ts`](../../packages/engine/src/search/lifecycle-rules.ts)                                                                                                           | Stop, admission, vòng, failure streak, retry và active time là hàm thuần chạy từ code hiện tại      |
 | [`search-integration.test.ts`](../../packages/engine/test/search-integration.test.ts)                                                                                                 | Golden order, replay, generator bổ sung và composite Majority/Weighted chạy qua public backtest     |
+
+### Artifact replay và phiên bản thực thi
+
+Mỗi lần Reserve Start ghi `buildDigest`, `buildManifestJson` với Node major và danh sách version vào snapshot [[13]](#ref-13).
+API và Worker đăng ký artifact hiện tại vào `search_engine_artifacts` khi khởi động; snapshot tham chiếu artifact bằng foreign key [[16]](#ref-16).
+Worker nạp byte theo digest, kiểm SHA-256 và ABI, rồi import file tạm. Loader cache một promise cho mỗi digest.
+Manifest ghi Node major của process tạo phiên. API từ chối Retry trên Node major khác với `REPLAY_UNAVAILABLE`; coordinator và loader cũng kiểm Node major trước khi mở stream [[17]](#ref-17).
+ABI 1 phải tiếp tục gọi được khi thêm ABI mới; artifact cũ không còn chạy được thì snapshot cũ trả `REPLAY_UNAVAILABLE`.
+Đây là điều kiện replay, không phải cam kết mọi artifact cũ chạy được trên mọi Node major.
+
+Lifecycle rules không nằm trong artifact. Lý do là stop, budget, round và retry là rule sản phẩm đã duyệt, phải sửa được mà không đổi artifact của phiên đang chạy.
+Engine thực thi candidate và generator vẫn là artifact đã pin. Vì vậy replay giữ đúng code tính chỉ số, không giữ đúng code quyết định dừng giữa các deploy [[18]](#ref-18).
+
+`scoreVersion` và từng `strategyVersions` dùng `sha256:<buildDigest>` vì phần code đó nằm trong artifact. `engineVersion` và generator version là nhãn do artifact công bố, không phải số đo app.
 
 Tái sử dụng mô phỏng, đánh giá và Score theo kiến trúc hiện có [[4]](#ref-4) [[5]](#ref-5).
 Singles nhận risk của cấu hình, gồm `allowShort`.
@@ -160,7 +204,7 @@ Giai đoạn snapshot phải giữ phiên bản thực tế. Thiết kế pure c
 
 ```mermaid
 sequenceDiagram
-    participant Caller as Caller tương lai
+    participant Caller as Runtime coordinator
     participant Shared as Shared contracts
     participant Space as SearchSpace
     participant Generator as Generator
@@ -184,25 +228,59 @@ sequenceDiagram
     end
 ```
 
-Caller tương lai sở hữu đồng hồ, giới hạn thực thi, accepted-result counters và Top-K.
+Coordinator sở hữu đồng hồ, giới hạn thực thi, accepted-result counters và Top-K.
 Generator biết đã sinh bao nhiêu candidate, không biết bao nhiêu kết quả thành công được giữ.
-Trần an toàn và stop conditions phải được thực thi ngoài generator trước đánh giá và trước nhận kết quả [[1, Quy tắc thực thi và điều khiển]](#ref-1).
+Trần an toàn và stop conditions được thực thi ngoài generator trước đánh giá và trước nhận kết quả [[1, Quy tắc thực thi và điều khiển]](#ref-1).
+
+Runtime Phase 5 nối các phần trên qua HTTP, PostgreSQL và Worker:
+
+```mermaid
+sequenceDiagram
+    participant W as Web
+    participant A as API
+    participant D as PostgreSQL
+    participant Q as pg-boss
+    participant K as Worker coordinator
+    participant T as Search thread
+    W->>A: Start với preflight digest (DI-62, DI-64, DI-81)
+    A->>D: Reserve session, snapshot và dispatch intent
+    A-->>W: 201 SearchSession ở trạng thái loading
+    K->>D: Claim dispatch, nhận lease và tải input
+    K->>D: Publish snapshot ready (DI-66–DI-69)
+    K->>K: Bỏ prefix bền và admission theo sequence (DI-70, DI-72)
+    K->>D: Lưu candidate và evaluate dispatch
+    Q-->>K: Job evaluate
+    K->>T: Nạp artifact, candles và evaluate
+    T-->>K: Completion
+    K->>D: Ghi completion rồi acceptance theo prefix (DI-90, DI-95)
+    D-->>A: NOTIFY search_events sau commit
+    A-->>W: search_changed hoặc search_terminal
+    W->>A: Đọc lại detail và Leaderboard cùng revision (QA-23)
+```
+
+Web không dựng state từ thứ tự event WebSocket. Event chỉ là hint để đọc lại snapshot REST. API trả bundle của một revision; Web bỏ response thấp hơn revision đã áp dụng.
 
 | Handoff Phase 5            | Phần pure core cung cấp          | Thiết kế Phase 4 đã có                                                                                                                                                    |
 | -------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dữ liệu chung              | Warm-up lớn nhất                 | [Snapshot input bất biến](21-database.md#snapshot-bất-biến-và-retry)                                                                                                      |
-| Persistence và Leaderboard | Identity, sequence, definition   | [Schema và Top-K](21-database.md#schema-search-và-top-k-thiết-kế-discovery-phase-4)                                                                                       |
-| Điều khiển và quan sát     | Hết miền hữu hạn                 | [Lifecycle](20-state-machine.md#vòng-đời-search-và-recovery-thiết-kế-discovery-phase-4) và [API](22-api-endpoints.md#search-http-và-websocket-thiết-kế-discovery-phase-4) |
-| Retry và phục hồi          | Stream tái lập, prefix có thể bỏ | [Lifecycle](20-state-machine.md#vòng-đời-search-và-recovery-thiết-kế-discovery-phase-4) và [Search security](23-security.md#search-security-thiết-kế-discovery-phase-4)   |
+| Persistence và Leaderboard | Identity, sequence, definition   | [Schema và Top-K](21-database.md#schema-search-và-top-k-phase-5)                                                                                                           |
+| Điều khiển và quan sát     | Hết miền hữu hạn                 | [Lifecycle](20-state-machine.md#vòng-đời-search-và-recovery-phase-5) và [API](22-api-endpoints.md#search-http-và-websocket-phase-5)                                             |
+| Retry và phục hồi          | Stream tái lập, prefix có thể bỏ | [Lifecycle](20-state-machine.md#vòng-đời-search-và-recovery-phase-5) và [Search security](23-security.md#search-security-phase-5)                                              |
 
 State machine, database, API và security giữ tài liệu sở hữu riêng [[6]](#ref-6).
-Phase 5 triển khai các contract đó. Thiết kế Phase 4 không chứng minh runtime hoặc throughput.
-Không có endpoint, bảng lưu Search hoặc lifecycle worker mới trong thiết kế pure core.
+Phase 5 triển khai các contract đó trên PostgreSQL, API, Worker và Web.
+Report hội tụ hiện `passed: false`, nên Phase 5 chưa chứng minh freshness, hội tụ lệnh nhiều tab hoặc recovery theo target QA [[12]](#ref-12).
+Throughput và so sánh `pg-boss` với Redis thuộc Phase 6.
+Pure core không sở hữu endpoint, bảng lưu Search hoặc vòng đời Worker.
+
 Các ADR về bộ nhớ miền và ranh giới generator nằm ở quyết định indexed space (ADR-022) và pure generators (ADR-023) [[7]](#ref-7).
+Artifact replay, ABI và Node major nằm ở ADR-028; heartbeat process và permit quarantine nằm ở ADR-029.
+Queue, dispatcher và evaluate handler dùng `SearchJobQueue` và `boss.work` trong bootstrap Worker [[14]](#ref-14) [[15]](#ref-15).
 
 Test integration dùng nến đóng, warm-up chung và plugin thật.
 Test giữ thứ tự seed cố định và xác nhận định nghĩa composite có thể thực thi [[8]](#ref-8).
-Kiểm chứng này không chứng minh recovery, storage, API, Top-K hoặc throughput.
+Playwright chạy luồng thật từ Discovery tới manual Backtest và kiểm owner/expiry trên API [[19]](#ref-19).
+Các test này chứng minh luồng được kiểm, không chứng minh target throughput hoặc độ trễ dưới tải.
 
 ## References
 
@@ -214,3 +292,14 @@ Kiểm chứng này không chứng minh recovery, storage, API, Top-K hoặc thr
 6. <a id="ref-6"></a>[Architecture](README.md)
 7. <a id="ref-7"></a>[Architecture Decisions](30-decisions.md)
 8. <a id="ref-8"></a>[Search Integration Tests](../../packages/engine/test/search-integration.test.ts)
+9. <a id="ref-9"></a>[Search API routes](../../apps/api/src/api/routes/search.route.ts), [Search controller](../../apps/api/src/api/controllers/search.controller.ts) và [Search WebSocket gateway](../../apps/api/src/api/ws/search.ws.ts)
+10. <a id="ref-10"></a>[Discovery client](../../apps/web/app/api/discovery.ts) và [revision sync](../../apps/web/app/lib/search-sync.ts)
+11. <a id="ref-11"></a>[Engine artifact entry](../../packages/engine/src/artifact/entry.ts) và [artifact build script](../../packages/engine/scripts/build-search-artifact.mjs)
+12. <a id="ref-12"></a>[Phase 5 convergence summary](../testing/evidence/discovery/phase-5-convergence/summary.json)
+13. <a id="ref-13"></a>[Worker Search coordinator](../../apps/worker/src/search/search-session-coordinator.ts)
+14. <a id="ref-14"></a>[Search dispatcher](../../apps/worker/src/search/search-dispatcher.ts)
+15. <a id="ref-15"></a>[Search evaluate handler](../../apps/worker/src/jobs/search-evaluate.handler.ts)
+16. <a id="ref-16"></a>[Search ledger schema](../../apps/api/src/database/schema/search.ts) và [migration 0003](../../apps/api/drizzle/0003_search_ledger.sql)
+17. <a id="ref-17"></a>[Worker artifact loader](../../apps/worker/src/search/artifact-loader.ts)
+18. <a id="ref-18"></a>[Search lifecycle rules](../../packages/engine/src/search/lifecycle-rules.ts)
+19. <a id="ref-19"></a>[Discovery Playwright flow](../../apps/web/e2e/discovery/search-flow.spec.ts) và [access spec](../../apps/web/e2e/discovery/search-access.spec.ts)

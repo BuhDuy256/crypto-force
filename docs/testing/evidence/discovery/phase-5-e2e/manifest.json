@@ -1,0 +1,73 @@
+{
+  "benchmark": "discovery-phase-5-e2e",
+  "recordedAtUtc": "2026-12-05T12:12:42.096Z",
+  "git": {
+    "head": "79ca4be",
+    "branch": "feat/discovery",
+    "taskFiles": [
+      "apps/web/playwright.discovery.config.ts",
+      "apps/web/e2e/discovery/fixtures.ts",
+      "apps/web/e2e/discovery/search-flow.spec.ts",
+      "apps/web/e2e/discovery/search-access.spec.ts",
+      "apps/web/e2e/server.ts",
+      "apps/web/e2e/environment.ts"
+    ]
+  },
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "win32 x64",
+    "playwright": "1.65.1",
+    "baseUrl": "http://localhost:5188",
+    "database": "crypto_force_e2e_discovery",
+    "candleSource": "deterministic local Binance kline stub from e2e/server.ts",
+    "worker": "real apps/worker process"
+  },
+  "commands": [
+    "pnpm db:up",
+    "pnpm --filter @crypto-force/engine build",
+    "pnpm --filter @crypto-force/web exec playwright test --config playwright.discovery.config.ts e2e/discovery/search-flow.spec.ts --workers=1",
+    "pnpm --filter @crypto-force/web exec playwright test --config playwright.discovery.config.ts e2e/discovery/search-access.spec.ts --workers=1"
+  ],
+  "results": [
+    {
+      "spec": "e2e/discovery/search-flow.spec.ts",
+      "title": "evaluates, saves, and hands the pinned candidate to manual Backtest",
+      "passed": true,
+      "durationMs": 24500,
+      "screenshots": [
+        "search-activity-1440x900.png",
+        "search-activity-390x844.png",
+        "candidate-dialog-1440x900.png",
+        "candidate-dialog-390x844.png",
+        "backtest-handoff-1440x900.png",
+        "backtest-handoff-390x844.png"
+      ]
+    },
+    {
+      "spec": "e2e/discovery/search-access.spec.ts",
+      "title": "isolates owners and denies expired data before cleanup",
+      "passed": true,
+      "durationMs": 21200
+    }
+  ],
+  "redEvidence": [
+    {
+      "spec": "e2e/discovery/search-flow.spec.ts",
+      "mutant": "apps/web/app/utils/search-retest.ts: toSearchRetestDraft set evaluation.capitalUsd to 1",
+      "failedAssertion": "search-flow.spec.ts:62 Expected \"100\" Received \"1\" for Capital (USD)",
+      "reverted": true
+    },
+    {
+      "spec": "e2e/discovery/search-access.spec.ts",
+      "mutant": "apps/api/src/repositories/search-read.repository.ts: visible() removed the expires_at predicate",
+      "failedAssertion": "search-access.spec.ts:98 Expected 404 Received 200 for an expired session",
+      "reverted": true
+    }
+  ],
+  "qualityTargets": {
+    "qa21": "not measured in this task",
+    "qa23": "not proven; phase-5-convergence summary.json has passed: false",
+    "qa24": "not proven; phase-5-convergence summary.json has passed: false",
+    "qa25": "not proven; phase-5-convergence summary.json has passed: false"
+  }
+}

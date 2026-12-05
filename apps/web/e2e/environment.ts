@@ -4,8 +4,8 @@
 // ports and its own database, and prints emails to its console instead of sending them:
 // - `main` has Google sign-in turned on. Almost every spec uses it.
 // - `withoutGoogle` has Google sign-in turned off, for checks of the screens without Google.
-// The Discovery convergence runner starts a third, isolated copy (`discovery`) from its own
-// harness, so Playwright never starts it. See e2e/discovery/system-harness.ts.
+// `playwright.discovery.config.ts` starts the third, isolated copy (`discovery`) for the focused
+// specs. The convergence runner starts its own copy from `e2e/discovery/system-harness.ts`.
 // Every setting that a test depends on comes from this file, not from `.env`, so the result of a
 // test does not change with the values in a developer's `.env`. `.env` gives only the PostgreSQL
 // connection and the auth secret.
