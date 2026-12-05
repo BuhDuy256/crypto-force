@@ -1,0 +1,229 @@
+{
+  "benchmark": "discovery-phase-5-convergence",
+  "qualityAttributes": [
+    "QA-21",
+    "QA-23",
+    "QA-24",
+    "QA-25"
+  ],
+  "recordedAtUtc": "2026-12-05T10:31:13.333Z",
+  "finishedAtUtc": "2026-12-05T10:40:10.383Z",
+  "git": {
+    "head": "2b0d1e560bb1ae7b289ef6d125f2464df8a4e068",
+    "branch": "feat/discovery",
+    "dirtyPaths": [
+      "M apps/web/e2e/environment.ts",
+      " M apps/web/e2e/server.ts",
+      "?? .tmp-control-range.txt",
+      "?? apps/web/e2e/discovery/",
+      "?? apps/web/test/utils/search-measurement.test.ts",
+      "?? apps/worker/test/search/search-terminal-race.test.ts",
+      "?? docs/testing/evidence/README.md",
+      "?? docs/testing/evidence/discovery/"
+    ]
+  },
+  "runtime": {
+    "node": "v22.23.5",
+    "pnpm": "12.25.1",
+    "platform": "win32",
+    "os": "Windows_NT 10.0.26300",
+    "arch": "x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "totalMemoryBytes": 16857645056
+  },
+  "artifactDigest": "44d70a6ee64aadcc475a1f926e923d7b98bf7841cc5a3422e553d549b30442e1",
+  "database": {
+    "url": "postgres://crypto_force:redacted@localhost:5432/crypto_force_e2e_discovery",
+    "version": "17.10"
+  },
+  "workload": {
+    "accounts": 4,
+    "pagesPerAccount": 2,
+    "seed": 7,
+    "candidateBudget": 10000,
+    "expectedCandleCount": 100000,
+    "requiredWarmupBars": 640,
+    "configuration": {
+      "method": "random",
+      "seed": 7,
+      "space": {
+        "blocks": [
+          {
+            "kind": "ma_crossover",
+            "parameters": {
+              "fastPeriod": [
+                10,
+                20,
+                50
+              ],
+              "slowPeriod": [
+                20,
+                50,
+                640
+              ],
+              "maType": [
+                "sma",
+                "ema"
+              ],
+              "signalMode": [
+                "trend",
+                "crossover"
+              ]
+            }
+          },
+          {
+            "kind": "rsi",
+            "parameters": {
+              "period": [
+                14,
+                21
+              ],
+              "oversold": [
+                20,
+                25,
+                30
+              ],
+              "overbought": [
+                70,
+                75,
+                80
+              ]
+            }
+          },
+          {
+            "kind": "bollinger_bands",
+            "parameters": {
+              "period": [
+                20,
+                30
+              ],
+              "stdDevMultiplier": [
+                1.5,
+                2,
+                2.5
+              ],
+              "mode": [
+                "reversion",
+                "breakout"
+              ]
+            }
+          },
+          {
+            "kind": "support_resistance",
+            "parameters": {
+              "lookback": [
+                20,
+                50,
+                100
+              ],
+              "tolerancePercent": [
+                0.25,
+                0.5,
+                1
+              ],
+              "mode": [
+                "reversion",
+                "breakout"
+              ]
+            }
+          }
+        ],
+        "voteMethods": [
+          "majority",
+          "weighted"
+        ],
+        "risk": {
+          "allowShort": true,
+          "stopLossPercent": null,
+          "takeProfitPercent": null
+        }
+      },
+      "stopConditions": {
+        "candidates": 10000,
+        "timeMinutes": null,
+        "stagnantRounds": null
+      },
+      "topK": 10
+    },
+    "evaluation": {
+      "pair": "BTCUSDT",
+      "timeframe": "1m",
+      "from": "2026-01-02",
+      "to": "2026-03-11",
+      "capitalUsd": 10000,
+      "feePercent": 0.1,
+      "slippageBps": 5
+    },
+    "domainSize": "8765856",
+    "candleCount": "100000",
+    "warmupCount": "640",
+    "buildDigest": "44d70a6ee64aadcc475a1f926e923d7b98bf7841cc5a3422e553d549b30442e1"
+  },
+  "ports": {
+    "api": 3012,
+    "web": 5188,
+    "candle": 3112
+  },
+  "processes": {
+    "initialWorkerPid": 6116,
+    "currentWorkerPid": 6116,
+    "apiPid": 16808,
+    "webPid": 10664,
+    "childPids": [
+      16808,
+      10664,
+      6116
+    ]
+  },
+  "clocks": {
+    "method": "Trigger clock_timestamp() before commit; pg_notify after commit. Offsets map the remote clock to runner time as (runner - remote), bounded by the request/response interval. The upper bound is the latest possible render minus the earliest possible start. Receipt time is recorded but never used as the start.",
+    "calibration": [
+      {
+        "batch": "acceptance",
+        "phase": "before",
+        "db": {
+          "low": -6.303955078125,
+          "high": 0.696044921875
+        },
+        "browser": {
+          "low": -18,
+          "high": 8
+        },
+        "uncertaintyMs": 33
+      },
+      {
+        "batch": "acceptance",
+        "phase": "after",
+        "db": {
+          "low": -13.550048828125,
+          "high": -1.550048828125
+        },
+        "browser": {
+          "low": -3,
+          "high": 0
+        },
+        "uncertaintyMs": 15
+      },
+      {
+        "batch": "control",
+        "phase": "before",
+        "db": {
+          "low": -3.428955078125,
+          "high": -2.428955078125
+        },
+        "browser": {
+          "low": -2,
+          "high": 0
+        },
+        "uncertaintyMs": 3
+      }
+    ]
+  },
+  "replay": {
+    "oldSent": 8,
+    "duplicateSent": 8,
+    "rollback": false
+  },
+  "invalidSamples": []
+}

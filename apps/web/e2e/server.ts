@@ -1,43 +1,33 @@
 // Starts one E2E server: `node --import tsx e2e/server.ts <main|withoutGoogle>`.
-// Playwright runs this from `playwright.config.ts`; you do not run it by hand.
+// Playwright runs this from `playwright.config.ts`; the Discovery convergence harness calls
+// `startE2eServer('discovery')` directly. You do not run it by hand.
 //
 // Steps:
 // 1. Drop and create the database of this server, then apply the migrations, so every run starts
 //    with no accounts.
-// 2. For `main`, start a deterministic local Binance kline HTTP stub on `127.0.0.1:<apiPort+100>`
-//    and redirect `apps/worker` historical kline fetches to it so Backtest worker runs never call
-//    live Binance.
+// 2. For a server with `candleStub`, start a deterministic local Binance kline HTTP stub on
+//    `127.0.0.1:<apiPort+100>` and redirect `apps/worker` historical kline fetches to it so
+//    Backtest and Search worker runs never call live Binance.
 // 3. Unless `RIVER_LIVE_TEST === 'true'`, start a deterministic local River AI HTTP stub on
-//    `127.0.0.1:<apiPort+101>` for `main` and point `apps/api` at it. In live mode, load root
-//    `.env` when `RIVER_API_KEY` is unset and pass River AI settings through to `apps/api`.
-// 4. Start API, Worker (`main`), and Web with `VITE_API_MOCKING=false` and the ports and settings
-//    from `E2E_SERVERS` in `environment.ts`. Resend is turned off so emails print to console.
+//    `127.0.0.1:<apiPort+101>` for a server with `riverStub` and point `apps/api` at it. In live
+//    mode, load root `.env` when `RIVER_API_KEY` is unset and pass River AI settings to `apps/api`.
+// 4. Start API, Worker (if `worker`), and Web with `VITE_API_MOCKING=false` and the ports and
+//    settings from `environment.ts`. Resend is turned off so emails print to console.
 // 5. Copy the combined console output to `server.consoleLog` and stop all child processes and stub
-//    servers cleanly on exit.
+//    servers cleanly on exit. The returned handle can restart the Worker with the same environment.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
-import { E2E_SERVERS, type E2eServer, e2eDatabase, originOf } from './environment';
+import { E2E_SERVERS, e2eDatabase, e2eServerByName, originOf, type E2eServer } from './environment';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const rootEnvFile = new URL('../../../.env', import.meta.url);
 const shell = process.platform === 'win32';
-const isRiverLiveMode = process.env.RIVER_LIVE_TEST === 'true';
 const DEFAULT_RIVER_BASE_URL = 'https://api.river.ai/v1';
 const DEFAULT_RIVER_MODEL = 'deepseek-ai/DeepSeek-V4.1-Flash-1017';
-
-const name = process.argv[2] ?? 'main';
-
-if (!(name in E2E_SERVERS)) {
-  throw new Error(
-    `Unknown E2E server "${name}". Use one of: ${Object.keys(E2E_SERVERS).join(', ')}.`,
-  );
-}
-const server: E2eServer = E2E_SERVERS[name as keyof typeof E2E_SERVERS];
-const isMain = name === 'main';
 
 const INTERVAL_MS: Record<string, number> = {
   '1m': 60_000,
@@ -252,11 +242,11 @@ async function startCandleStub(port: number): Promise<{ server: Server; origin: 
     })();
   });
 
-  await new Promise<void>((resolve, reject) => {
+  await new Promise<void>((resolveListen, reject) => {
     stubServer.once('error', reject);
     stubServer.listen(port, '127.0.0.1', () => {
       stubServer.off('error', reject);
-      resolve();
+      resolveListen();
     });
   });
 
@@ -522,11 +512,11 @@ async function startRiverStub(port: number): Promise<{ server: Server; origin: s
     })();
   });
 
-  await new Promise<void>((resolve, reject) => {
+  await new Promise<void>((resolveListen, reject) => {
     stubServer.once('error', reject);
     stubServer.listen(port, '127.0.0.1', () => {
       stubServer.off('error', reject);
-      resolve();
+      resolveListen();
     });
   });
 
@@ -577,7 +567,7 @@ function buildWorkerPreloadUrl(candleStubOrigin: string): string {
   return `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`;
 }
 
-async function recreateDatabase() {
+async function recreateDatabase(server: E2eServer) {
   const { adminUrl, url, name: database } = e2eDatabase(server);
   const quoted = `"${database.replaceAll('"', '""')}"`;
   const admin = new pg.Client({ connectionString: adminUrl });
@@ -610,119 +600,191 @@ function killProcessTree(child: ChildProcess): void {
 
     return;
   }
-  child.kill('SIGTERM');
+  child.kill('SIGKILL');
 }
 
-const riverEnv = isRiverLiveMode
-  ? resolveLiveRiverEnv()
-  : {
-      RIVER_BASE_URL: `http://127.0.0.1:${String(E2E_SERVERS.main.apiPort + 101)}/v1`,
-      RIVER_API_KEY: 'e2e-test-river-key',
-      RIVER_MODEL: DEFAULT_RIVER_MODEL,
-    };
+export interface StartedE2eServer {
+  readonly name: string;
+  readonly server: E2eServer;
+  readonly apiOrigin: string;
+  readonly webOrigin: string;
+  readonly databaseUrl: string;
+  readonly env: NodeJS.ProcessEnv;
+  readonly children: readonly ChildProcess[];
+  readonly api: ChildProcess;
+  readonly web: ChildProcess;
+  readonly worker: ChildProcess | null;
+  /** Starts a Worker process with the same environment and preload as the first one. */
+  spawnWorker(): ChildProcess;
+  /** Force-kills the current Worker process tree. */
+  killWorker(): void;
+  /** Stops the stubs and every child process and ends the console copy. */
+  stop(): Promise<void>;
+}
 
-const databaseUrl = await recreateDatabase();
+export async function startE2eServer(name: string): Promise<StartedE2eServer> {
+  const server = e2eServerByName(name);
+  const isRiverLiveMode = process.env.RIVER_LIVE_TEST === 'true';
+  const databaseUrl = await recreateDatabase(server);
 
-mkdirSync(dirname(server.consoleLog), { recursive: true });
-const consoleLog = createWriteStream(server.consoleLog, { flags: 'w' });
+  mkdirSync(dirname(server.consoleLog), { recursive: true });
+  const consoleLog = createWriteStream(server.consoleLog, { flags: 'w' });
 
-const candleStub = isMain ? await startCandleStub(server.apiPort + 100) : null;
-const riverStub = isMain && !isRiverLiveMode ? await startRiverStub(server.apiPort + 101) : null;
+  const candleStub = server.candleStub ? await startCandleStub(server.apiPort + 100) : null;
+  const riverStub =
+    server.riverStub && !isRiverLiveMode ? await startRiverStub(server.apiPort + 101) : null;
+  const apiOrigin = `http://localhost:${String(server.apiPort)}`;
+  const webOrigin = originOf(server);
+  const riverEnv = isRiverLiveMode
+    ? resolveLiveRiverEnv()
+    : name === 'discovery'
+      ? {}
+      : {
+          RIVER_BASE_URL: `http://127.0.0.1:${String(E2E_SERVERS.main.apiPort + 101)}/v1`,
+          RIVER_API_KEY: 'e2e-test-river-key',
+          RIVER_MODEL: DEFAULT_RIVER_MODEL,
+        };
+  // A variable set here wins over the same variable in .env, also when the value is empty.
+  const sharedEnv: NodeJS.ProcessEnv = {
+    ...process.env,
+    NODE_ENV: 'development',
+    LOG_LEVEL: 'info',
+    DATABASE_URL: databaseUrl,
+    WEB_PORT: String(server.webPort),
+    VITE_API_MOCKING: 'false',
+    VITE_CACHE_DIR: `node_modules/.vite-e2e-${name}`,
+    API_PORT: String(server.apiPort),
+    API_PROXY_TARGET: apiOrigin,
+    BETTER_AUTH_URL: webOrigin,
+    GOOGLE_CLIENT_ID: server.google ? 'e2e-google-client-id' : '',
+    GOOGLE_CLIENT_SECRET: server.google ? 'e2e-google-client-secret' : '',
+    RESEND_API_KEY: '',
+    EMAIL_FROM: '',
+    ...riverEnv,
+    ...(name === 'discovery'
+      ? { BINANCE_WS_URL: 'ws://127.0.0.1:9/stream', DATABASE_POOL_MAX: '20' }
+      : {}),
+  };
+  const children: ChildProcess[] = [];
+  let worker: ChildProcess | null = null;
+  let stopping = false;
 
-const apiOrigin = `http://localhost:${String(server.apiPort)}`;
-// A variable set here wins over the same variable in .env, also when the value is empty.
-const sharedEnv: NodeJS.ProcessEnv = {
-  ...process.env,
-  NODE_ENV: 'development',
-  DATABASE_URL: databaseUrl,
-  WEB_PORT: String(server.webPort),
-  VITE_API_MOCKING: 'false',
-  VITE_CACHE_DIR: `node_modules/.vite-e2e-${name}`,
-  API_PORT: String(server.apiPort),
-  API_PROXY_TARGET: apiOrigin,
-  BETTER_AUTH_URL: originOf(server),
-  GOOGLE_CLIENT_ID: server.google ? 'e2e-google-client-id' : '',
-  GOOGLE_CLIENT_SECRET: server.google ? 'e2e-google-client-secret' : '',
-  RESEND_API_KEY: '',
-  EMAIL_FROM: '',
-  ...riverEnv,
-};
+  function registerChild(child: ChildProcess): void {
+    children.push(child);
 
-const children: ChildProcess[] = [];
-
-function registerChild(child: ChildProcess): void {
-  children.push(child);
-
-  for (const stream of [child.stdout, child.stderr]) {
-    if (!stream) continue;
-    stream.on('data', (chunk: Buffer) => {
-      consoleLog.write(chunk);
-      process.stdout.write(chunk);
-    });
+    for (const stream of [child.stdout, child.stderr]) {
+      if (!stream) continue;
+      stream.on('data', (chunk: Buffer) => {
+        consoleLog.write(chunk);
+        process.stdout.write(chunk);
+      });
+    }
   }
-}
 
-registerChild(
-  spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
+  const workerPreloadUrl = candleStub === null ? null : buildWorkerPreloadUrl(candleStub.origin);
+
+  function spawnWorker(): ChildProcess {
+    const preload = workerPreloadUrl === null ? [] : ['--import', workerPreloadUrl];
+    const child = spawn(process.execPath, [...preload, '--import', 'tsx', 'src/index.ts'], {
+      cwd: join(root, 'apps/worker'),
+      env: sharedEnv,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    registerChild(child);
+    worker = child;
+
+    return child;
+  }
+
+  const api = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
     cwd: join(root, 'apps/api'),
     env: sharedEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
-  }),
-);
+  });
 
-if (candleStub !== null) {
-  registerChild(
-    spawn(
-      process.execPath,
-      ['--import', buildWorkerPreloadUrl(candleStub.origin), '--import', 'tsx', 'src/index.ts'],
-      {
-        cwd: join(root, 'apps/worker'),
-        env: sharedEnv,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      },
-    ),
-  );
-}
+  registerChild(api);
 
-registerChild(
-  spawn('pnpm', ['--filter', '@crypto-force/web', 'dev'], {
+  if (server.worker && name !== 'discovery') spawnWorker();
+
+  const web = spawn('pnpm', ['--filter', '@crypto-force/web', 'dev'], {
     cwd: root,
     shell,
     env: sharedEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
-  }),
-);
+  });
 
-let stopping = false;
+  registerChild(web);
 
-function stop(exitCode = 0): void {
-  if (stopping) return;
-  stopping = true;
+  async function stop(): Promise<void> {
+    if (stopping) return;
+    stopping = true;
 
-  if (candleStub !== null) {
-    candleStub.server.closeAllConnections();
-    candleStub.server.close();
+    if (candleStub !== null) {
+      candleStub.server.closeAllConnections();
+      candleStub.server.close();
+    }
+
+    if (riverStub !== null) {
+      riverStub.server.closeAllConnections();
+      riverStub.server.close();
+    }
+
+    for (const child of children) killProcessTree(child);
+
+    await new Promise<void>((resolveEnd) => {
+      consoleLog.end(() => {
+        resolveEnd();
+      });
+    });
   }
 
-  if (riverStub !== null) {
-    riverStub.server.closeAllConnections();
-    riverStub.server.close();
-  }
-
-  for (const child of children) killProcessTree(child);
-  consoleLog.end();
-  process.exit(exitCode);
+  return {
+    name,
+    server,
+    apiOrigin,
+    webOrigin,
+    databaseUrl,
+    env: sharedEnv,
+    children,
+    api,
+    web,
+    get worker() {
+      return worker;
+    },
+    spawnWorker,
+    killWorker() {
+      if (worker !== null) killProcessTree(worker);
+    },
+    stop,
+  };
 }
 
-process.once('SIGINT', () => {
-  stop(0);
-});
-process.once('SIGTERM', () => {
-  stop(0);
-});
+const entrypoint = process.argv[1];
+const isEntrypoint =
+  entrypoint !== undefined && pathToFileURL(resolve(entrypoint)).href === import.meta.url;
 
-for (const child of children) {
-  child.once('exit', (code) => {
-    if (!stopping) stop(code ?? 1);
+if (isEntrypoint) {
+  const handle = await startE2eServer(process.argv[2] ?? 'main');
+  let stoppingChildren = false;
+
+  async function stopAll(exitCode: number): Promise<void> {
+    if (stoppingChildren) return;
+    stoppingChildren = true;
+    await handle.stop();
+    process.exit(exitCode);
+  }
+
+  process.once('SIGINT', () => {
+    void stopAll(0);
   });
+  process.once('SIGTERM', () => {
+    void stopAll(0);
+  });
+
+  for (const child of handle.children) {
+    child.once('exit', (code) => {
+      if (!stoppingChildren) void stopAll(code ?? 1);
+    });
+  }
 }

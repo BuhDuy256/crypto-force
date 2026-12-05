@@ -149,7 +149,7 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 34 | 5 | Done | [Cleanup and Account Deletion](plan/task-34-cleanup-and-account-deletion.md) | [Report](reports/task-34-cleanup-and-account-deletion.md) |
 | 35 | 5 | Done | [Web Client and Revision Sync](plan/task-35-web-client-and-sync.md) | [Report](reports/task-35-web-client-and-sync.md) |
 | 36 | 5 | Done | [Web Actions, History, and Notifications](plan/task-36-web-actions-and-history.md) | [Report](reports/task-36-web-actions-and-history.md) |
-| 37 | 5 | Pending | [Crash, Race, and Convergence Tests](plan/task-37-crash-race-and-convergence-tests.md) | ? |
+| 37 | 5 | Done | [Crash, Race, and Convergence Tests](plan/task-37-crash-race-and-convergence-tests.md) | [Report](reports/task-37-crash-race-and-convergence-tests.md) |
 | 38 | 5 | Pending | [Playwright E2E and Architecture](plan/task-38-playwright-and-architecture.md) | ? |
 | 39 | 5 | Pending | [Independent Phase Review](plan/task-39-independent-phase-review.md) | ? |
 

@@ -40,3 +40,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 34 | 5 | Done | [Cleanup and Account Deletion](task-34-cleanup-and-account-deletion.md) |
 | 35 | 5 | Done | [Web Client and Revision Sync](task-35-web-client-and-sync.md) |
 | 36 | 5 | Done | [Web Actions and History](task-36-web-actions-and-history.md) |
+| 37 | 5 | Done | [Crash, Race, and Convergence Tests](task-37-crash-race-and-convergence-tests.md) |

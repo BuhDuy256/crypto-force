@@ -61,7 +61,7 @@ export function createSearchSystemHarness(): Promise<SearchSystemHarness>;
 
 **Forbidden:** Replace real Search work with canned completions. Kill unrelated Node processes. Change product code while collecting an official measurement.
 
-- [ ] **Step 1: Write the terminal-fence test**
+- [x] **Step 1: Write the terminal-fence test**
 
 Use a Testware header and this code:
 
@@ -92,7 +92,7 @@ it('keeps the terminal ledger unchanged after a late completion', async () => {
 });
 ```
 
-- [ ] **Step 2: Write the measurement runner**
+- [x] **Step 2: Write the measurement runner**
 
 The runner calls `createSearchSystemHarness`, `startWorkload`, `sampleAcceptance(100)`, `sampleControlRaces(40)`, and `crashAndRecover` in that order, then closes in `finally`. Write manifest and raw samples before asserting targets. Exit 1 on an invalid run or failed target. Record Node, pnpm, OS, CPU, memory, git HEAD, dirty paths, artifact digest, database version, workload, clocks, and every process PID. Do not record secrets.
 Use this measurement test code. Implement the two pure functions in `e2e/discovery/measurement.ts`. Offsets map each remote clock to runner time. Upper bound = latest possible render minus earliest possible start. Reject non-finite inputs, empty samples, and negative durations.
@@ -120,7 +120,7 @@ assert.equal(recovery.duplicateCount, 0);
 assert.equal(recovery.snapshotBefore, recovery.snapshotAfter);
 ```
 
-- [ ] **Step 3: Check and collect evidence**
+- [x] **Step 3: Check and collect evidence**
 
 Run `pnpm --filter @crypto-force/worker test -- test/search/search-terminal-race.test.ts`.
 Run `pnpm --filter @crypto-force/web test -- test/utils/search-measurement.test.ts`.
@@ -129,10 +129,14 @@ Run Worker and Web typecheck separately. run ESLint/Prettier on changed files. E
 Stop dev servers on the named ports, build the engine, and run `pnpm --filter @crypto-force/web exec tsx e2e/discovery/convergence-runner.ts`.
 Expected: exit code 0 and all stated targets pass. An exit 1 keeps Phase 5 Active.
 
-- [ ] **Step 4: Prove the measurements and fences**
+Result: exit 1. The run collected 72 of 100 acceptance samples (p95 1,902 ms) and then the Pause drain exceeded 180 s. The host STOP applies. See [the report](../reports/task-37-crash-race-and-convergence-tests.md).
+
+- [x] **Step 4: Prove the measurements and fences**
 
 Inject a 2,100 ms delay before applying each bundle in a separate excluded run. assert the freshness target fails. Kill/restart only a JS coordinator object in another excluded run. assert the PID/incarnation check rejects it. Delete the completion epoch fence for the worker test. assert failure, then restore. Keep official evidence separate from all mutations. Run the restored worker test and official runner again.
 
-- [ ] **Step 5: Write the report file and stop**
+Result: the worker terminal and epoch fences, p95, clock-endpoint, and finite-value mutants failed their tests and passed after restore. The 2,100 ms delay and JS coordinator runs are unverified because the host STOP blocks a full run. See [the report](../reports/task-37-crash-race-and-convergence-tests.md).
+
+- [x] **Step 5: Write the report file and stop**
 
 Use `reports/task-37-crash-race-and-convergence-tests.md`. Include sample counts, p95 upper bounds, clock uncertainty, recovery time, fault evidence, and scope limits. Link all raw artifacts. A smoke run cannot close the quality gate.

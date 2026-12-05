@@ -1,0 +1,105 @@
+{
+  "benchmark": "discovery-phase-5-convergence",
+  "qualityAttributes": [
+    "QA-23",
+    "QA-24",
+    "QA-25"
+  ],
+  "targets": {
+    "acceptanceCount": 100,
+    "controlCount": 40,
+    "freshnessP95Ms": 2000,
+    "convergenceP95Ms": 2000,
+    "recoveryMs": 60000
+  },
+  "sampleCounts": {
+    "acceptance": 72,
+    "control": 0
+  },
+  "p95UpperBoundMs": {
+    "acceptance": 1902.4609375,
+    "control": null
+  },
+  "rollbacks": 0,
+  "terminalLedgerChanges": 0,
+  "recovery": null,
+  "invalidReason": "HarnessError: The paused status timed out after 180000 ms.",
+  "passed": false,
+  "checks": [
+    {
+      "name": "acceptance sample count is 100",
+      "passed": false,
+      "detail": "Expected values to be strictly equal:\n\n72 !== 100\n"
+    },
+    {
+      "name": "control sample count is 40",
+      "passed": false,
+      "detail": "Expected values to be strictly equal:\n\n0 !== 40\n"
+    },
+    {
+      "name": "acceptance freshness p95 is below 2,000 ms",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "control convergence p95 is below 2,000 ms",
+      "passed": false,
+      "detail": "The expression evaluated to a falsy value:\n\n  assert.ok(controlP95 !== null && controlP95 < CONVERGENCE_P95_MS)\n"
+    },
+    {
+      "name": "no acceptance revision rolled back",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "no control committed a terminal ledger change",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "recovery used a new process",
+      "passed": false,
+      "detail": "Expected \"actual\" to be strictly unequal to:\n\nundefined"
+    },
+    {
+      "name": "recovery finished within 60,000 ms",
+      "passed": false,
+      "detail": "The expression evaluated to a falsy value:\n\n  assert.ok(recoveryRecord !== null && recoveryRecord.recoveryMs <= RECOVERY_MS)\n"
+    },
+    {
+      "name": "recovery kept every accepted sequence",
+      "passed": false,
+      "detail": "The expression evaluated to a falsy value:\n\n  assert.ok(recoveryRecord !== null)\n"
+    },
+    {
+      "name": "recovery accepted no duplicate result",
+      "passed": false,
+      "detail": "Expected values to be strictly equal:\n\nundefined !== 0\n"
+    },
+    {
+      "name": "recovery kept the snapshot",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "no invalid sample was recorded",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "the replayed old WebSocket frames caused no rollback",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "the clock intervals are finite",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "the published candle count is 100,000",
+      "passed": true,
+      "detail": "ok"
+    }
+  ]
+}
