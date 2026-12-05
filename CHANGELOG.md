@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
+- Skill `format-and-typecheck` hướng dẫn agent chạy ESLint, Prettier và typecheck theo phạm vi thay đổi.
 - Discovery kết nối Search API thật, đồng bộ revision và hỗ trợ history, Retry, Save, Re-test cùng thông báo bền.
 
 - Search dọn phiên hết hạn, giữ artifact cần replay và chuyển permit sang quarantine khi xóa account.
