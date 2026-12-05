@@ -13,6 +13,8 @@ import { createWorkerSearchRepository } from './repositories/worker-search.repos
 import { createWorkerSearchRecoveryRepository } from './repositories/worker-search-recovery.repository';
 import { createWorkerSearchPermitRepository } from './repositories/worker-search-permit.repository';
 import { createWorkerSearchDispatchRepository } from './repositories/worker-search-dispatch.repository';
+import { createWorkerSearchCleanupRepository } from './repositories/worker-search-cleanup.repository';
+import { createSearchCleanup } from './search/search-cleanup';
 import { createProcessLiveness } from './search/process-liveness';
 import { createSearchThreadPool } from './search/search-thread-pool';
 import {
@@ -124,7 +126,16 @@ const liveness = createProcessLiveness({
 
 await liveness.register();
 liveness.start();
-await registerWorkerSearchArtifact(pool, defaultSearchEngineArtifactPath());
+const currentSearchArtifact = await registerWorkerSearchArtifact(
+  pool,
+  defaultSearchEngineArtifactPath(),
+);
+const searchCleanup = createSearchCleanup({
+  repository: createWorkerSearchCleanupRepository(pool, currentSearchArtifact.digest),
+  logger,
+});
+
+searchCleanup.start();
 const artifactLoader = createSearchArtifactLoader({ pool });
 const searchRepository = createWorkerSearchRepository(pool);
 const recovery = createWorkerSearchRecoveryRepository(pool);
@@ -213,6 +224,7 @@ async function shutdown(signal: NodeJS.Signals) {
   let failed = false;
 
   for (const close of [
+    () => searchCleanup.stop(),
     () => manager.stop(),
     () => dispatcher.stop(),
     () => sweeper.stop(),

@@ -37,3 +37,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 31 | 5 | Done | [API Service and Core Routes](task-31-api-service-and-core-routes.md) |
 | 32 | 5 | Done | [API Action Routes](task-32-api-action-routes.md) |
 | 33 | 5 | Done | [Search WebSocket and Bus](task-33-search-websocket-and-bus.md) |
+| 34 | 5 | Done | [Cleanup and Account Deletion](task-34-cleanup-and-account-deletion.md) |

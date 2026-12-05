@@ -6,6 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
+- Search dọn phiên hết hạn, giữ artifact cần replay và chuyển permit sang quarantine khi xóa account.
 - Search có HTTP API cho phiên, Save, Re-test, audit và tải nến, cùng WebSocket hints kiểm quyền từ dữ liệu bền.
 - Search kết nối coordinator, dispatcher, queue và evaluate handler với vòng đời Worker.
 - Search có heartbeat, self-fence, permit theo capacity và fairness, cùng thread pool riêng có stop proof.

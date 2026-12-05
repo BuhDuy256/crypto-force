@@ -47,7 +47,7 @@ export function createSearchCleanup(options: { repository: { sweep(limit: number
 
 **Forbidden:** Treat quarantine as free capacity. Delete operation tombstones before account deletion. Import Worker source in API tests.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create the API test with a Testware header and this code. It calls the migration's public SQL function, not Worker source.
 
@@ -127,24 +127,24 @@ it('quarantines deleted-account permits until process death proof', async () => 
 });
 ```
 
-- [ ] **Step 2: Record the red result**
+- [x] **Step 2: Record the red result**
 
 Run `pnpm --filter @crypto-force/api test -- test/search/search-cleanup-race.test.ts` and `pnpm --filter @crypto-force/worker test -- test/search/search-account-deletion.test.ts` separately.
 Expected: failure on the absent cleanup function and missing quarantine behavior.
 
-- [ ] **Step 3: Implement the migration and cleanup**
+- [x] **Step 3: Implement the migration and cleanup**
 
 Run `pnpm --filter @crypto-force/api exec drizzle-kit generate --custom --name=search_cleanup_and_account_fence`.
 Use the newly generated filename and metadata. do not assume a migration number. Implement the function and trigger rules.
 The API test database and Worker test database rebuild from migrations. run each test file separately.
 
-- [ ] **Step 4: Check the boundary**
+- [x] **Step 4: Check the boundary**
 
 Run both Step 2 tests, API and Worker typecheck, and ESLint/Prettier on the changed files. Expected: exit code 0.
 Delete the snapshot `NOT EXISTS` check and then delete permit quarantine, one mutation at a time. Run the relevant test, record the failure, and restore. Run both tests again. Expected: exit code 0.
 Add an artifact-retention test with one referenced artifact and one unreferenced non-current artifact. After sweep, assert the former exists and the latter does not.
 Run `graphify update .`. Expected: exit code 0.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Use `reports/task-34-cleanup-and-account-deletion.md`.

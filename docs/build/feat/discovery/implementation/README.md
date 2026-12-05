@@ -146,7 +146,7 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 31 | 5 | Done | [API Service and Core Routes](plan/task-31-api-service-and-core-routes.md) | [Report](reports/task-31-api-service-and-core-routes.md) |
 | 32 | 5 | Done | [API Action Routes](plan/task-32-api-action-routes.md) | [Report](reports/task-32-api-action-routes.md) |
 | 33 | 5 | Done | [Search WebSocket and Bus](plan/task-33-search-websocket-and-bus.md) | [Report](reports/task-33-search-websocket-and-bus.md) |
-| 34 | 5 | Pending | [Cleanup and Account Deletion](plan/task-34-cleanup-and-account-deletion.md) | ? |
+| 34 | 5 | Done | [Cleanup and Account Deletion](plan/task-34-cleanup-and-account-deletion.md) | [Report](reports/task-34-cleanup-and-account-deletion.md) |
 | 35 | 5 | Pending | [Web Client and Revision Sync](plan/task-35-web-client-and-sync.md) | ? |
 | 36 | 5 | Pending | [Web Actions, History, and Notifications](plan/task-36-web-actions-and-history.md) | ? |
 | 37 | 5 | Pending | [Crash, Race, and Convergence Tests](plan/task-37-crash-race-and-convergence-tests.md) | ? |
