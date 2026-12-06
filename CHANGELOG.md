@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
+- Search có StratifiedGenerator tất định, dùng chung artifact và Top-K hiện tại.
+
 - Playwright E2E cho Discovery từ Search tới manual Backtest và kiểm owner/expiry.
 - Skill `format-and-typecheck` hướng dẫn agent chạy ESLint, Prettier và typecheck theo phạm vi thay đổi.
 - Discovery kết nối Search API thật, đồng bộ revision và hỗ trợ history, Retry, Save, Re-test cùng thông báo bền.
@@ -34,7 +36,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 ### Changed
 
 - Kiến trúc Discovery cập nhật runtime Search, artifact replay, liveness và giới hạn registry một API instance.
-- Hook sau khi agent sửa file tự chạy eslint --fix và prettier --write; ESLint thêm quy tắc dòng trống giữa function, class, type và khai báo.
+- Hook sau khi agent sửa file tự chạy eslint --fix và prettier --write. ESLint thêm quy tắc dòng trống giữa function, class, type và khai báo.
 - Leaderboard bổ sung điều khiển chiều sort trên mobile, định nghĩa chỉ số và nhãn giới hạn hiển thị.
 - Backtest dùng worker pool, dữ liệu nến dùng chung và tải nến song song.
 - Strategy Library và Backtest dùng API thật, WebSocket và phân trang trades.

@@ -10,3 +10,4 @@ Mỗi thư mục con chứa bằng chứng của một tính năng. File `manife
 | Strategy, Backtest | [strategy-backtest](strategy-backtest/) | Thông lượng engine, cô lập API, bằng chứng mở rộng |
 | Discovery | [discovery/phase-5-convergence](discovery/phase-5-convergence/) | Freshness, hội tụ điều khiển nhiều tab, phục hồi sau khi Worker dừng (QA-23, QA-24, QA-25). Report hiện `passed: false` |
 | Discovery | [discovery/phase-5-e2e](discovery/phase-5-e2e/) | Playwright flow từ Search tới manual Backtest, ảnh giao diện 1440x900 và 390x844, và owner/expiry trên Search API |
+| Discovery | [discovery/extensibility-generator.json](discovery/extensibility-generator.json) | Bằng chứng generator thứ ba chạy qua artifact, Worker ledger và API Top-K |

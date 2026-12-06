@@ -155,7 +155,7 @@ Phases 1 through 5 are complete. Phase 6 is Active. The orchestrator accepted Wa
 | 38 | 5 | Done | [Playwright E2E and Architecture](plan/task-38-playwright-and-architecture.md) | [Report](reports/task-38-playwright-and-architecture.md) |
 | 39 | 5 | Done | [Independent Phase Review](plan/task-39-independent-phase-review.md) | [Report](reports/task-39-independent-phase-review.md) |
 | 40 | 5 | Done | [Phase 5 Gate Corrections](plan/task-40-phase-5-gate-corrections.md) | [Report](reports/task-40-phase-5-gate-corrections.md) |
-| 41 | 6 | Pending | [Generator Extensibility Proof](plan/task-41-generator-extensibility-proof.md) | — |
+| 41 | 6 | Done | [Generator Extensibility Proof](plan/task-41-generator-extensibility-proof.md) | [Report](reports/task-41-generator-extensibility-proof.md) |
 | 42 | 6 | Pending | [Search Artifact Throughput Benchmark](plan/task-42-artifact-throughput-benchmark.md) | — |
 | 43 | 6 | Pending | [Multi-Account Scaling and API Isolation Benchmark Harness](plan/task-43-scaling-and-isolation-harness.md) | — |
 | 44 | 6 | Pending | [Run Scaling Benchmark and Record pg-boss vs. Redis Decision](plan/task-44-run-scaling-benchmark-and-queue-decision.md) | — |

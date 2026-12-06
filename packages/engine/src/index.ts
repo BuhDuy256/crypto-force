@@ -42,6 +42,7 @@ export { searchCandidateName, searchCandidateRules } from './search/candidate-la
 export type { SearchSpace, StrategyGenerator } from './search/types';
 export { RandomGenerator } from './search/random-generator';
 export { DomainGuidedGenerator } from './search/domain-guided-generator';
+export { StratifiedGenerator } from './search/stratified-generator';
 export {
   SEARCH_ROUND_SIZE,
   SEARCH_SAFETY_CAP,

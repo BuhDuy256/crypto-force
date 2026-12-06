@@ -8,7 +8,7 @@ Read this file to add a third deterministic `StrategyGenerator` and prove zero e
 
 - [Global Constraints and Task protocol](../README.md#global-constraints)
 - `docs/UCs/quality-attributes.md` (`QA-02`, `QA-20`)
-- `docs/architecture/15-search.md` (`Thành phần và ranh giới`, `Sinh không lặp, identity và replay`)
+- `docs/architecture/15-search.md` (`ThÃ nh pháº§n vÃ  ranh giá»›i`, `Sinh khÃ´ng láº·p, identity vÃ  replay`)
 - `packages/engine/src/search/types.ts`, `packages/engine/src/search/search-space.ts`, `packages/engine/src/search/random-generator.ts`, `packages/engine/src/search/canonical-identity.ts`
 - `packages/engine/src/artifact/entry.ts`
 - `packages/engine/test/search-integration.test.ts`
@@ -53,7 +53,7 @@ Read this file to add a third deterministic `StrategyGenerator` and prove zero e
 - Add I/O, system clock reads, or `Math.random` inside `packages/engine`.
 - Weaken an existing test or lint rule.
 
-- [ ] **Step 1: Write failing extensibility tests in Engine and API**
+- [x] **Step 1: Write failing extensibility tests in Engine and API**
 
 1. Create `packages/engine/test/generator-extensibility.test.ts` with a Testware header.
    - Check that `StratifiedGenerator` emits every rank in a finite `SearchSpace` without duplicates and returns `null` after exhaustion.
@@ -66,7 +66,7 @@ Read this file to add a third deterministic `StrategyGenerator` and prove zero e
 3. Run `pnpm --filter @crypto-force/engine exec vitest run test/generator-extensibility.test.ts`.
    - Expected: FAIL with exit 1 because `StratifiedGenerator` does not exist yet. Record the failing output.
 
-- [ ] **Step 2: Implement `StratifiedGenerator` and export it**
+- [x] **Step 2: Implement `StratifiedGenerator` and export it**
 
 1. Create `packages/engine/src/search/stratified-generator.ts` implementing `StrategyGenerator`.
 2. Export `StratifiedGenerator` from `packages/engine/src/index.ts`.
@@ -76,21 +76,21 @@ Read this file to add a third deterministic `StrategyGenerator` and prove zero e
 5. Run `pnpm db:up`, then run `pnpm --filter @crypto-force/api exec vitest run test/search/generator-extensibility.test.ts`.
    - Expected: PASS with exit 0.
 
-- [ ] **Step 3: Check zero core edits and write evidence JSON**
+- [x] **Step 3: Check zero core edits and write evidence JSON**
 
-1. Run `git diff --name-only` and check that changed production files contain only `packages/engine/src/search/stratified-generator.ts` and `packages/engine/src/index.ts`.
-2. Check that `0` files changed in `backtesting`, `combinations`, `evaluation`, `apps/worker/src/`, `apps/api/src/`, and `apps/web/app/`.
+1. Run `git diff --name-only`. Separate concurrent changes from task-owned changes. Check that task-owned production files contain only `packages/engine/src/search/stratified-generator.ts` and `packages/engine/src/index.ts`.
+2. Check that this task changed `0` files in `backtesting`, `combinations`, `evaluation`, `apps/worker/src/`, `apps/api/src/`, and `apps/web/app/`.
 3. Write `docs/testing/evidence/discovery/extensibility-generator.json` with the exact diff list, git HEAD, and test counts.
 4. Link `extensibility-generator.json` in `docs/testing/evidence/README.md`.
 
-- [ ] **Step 4: Run scoped checks and independent review**
+- [x] **Step 4: Run scoped checks and independent review**
 
 1. Run `pnpm --filter @crypto-force/engine typecheck` and `pnpm --filter @crypto-force/api typecheck`.
 2. Run `pnpm exec eslint packages/engine/src/search/stratified-generator.ts packages/engine/src/index.ts packages/engine/test/generator-extensibility.test.ts apps/api/test/search/generator-extensibility.test.ts`.
 3. Run `pnpm exec prettier --check` on all changed files.
 4. Run `pnpm check:exports` and `pnpm check:docs` and check that only the accepted baselines appear.
-5. Run an independent read-only review of the task diff before writing the report.
+5. Omit independent review under the direct user instruction for Tasks 41 through 45.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Follow the Task protocol in `README.md`. Record the initial red output, the green test results, the `git diff --name-only` proof, and what the commands do not prove.
