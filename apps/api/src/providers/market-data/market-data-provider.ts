@@ -38,9 +38,11 @@ export interface StreamStatusEvent {
   resyncRequired: boolean;
 }
 
+export type MarketDataStreamChannel = Exclude<MarketChannel, { kind: 'signal' }>;
+
 export interface MarketDataStreamProvider {
-  subscribe(channel: MarketChannel): void;
-  unsubscribe(channel: MarketChannel): void;
+  subscribe(channel: MarketDataStreamChannel): void;
+  unsubscribe(channel: MarketDataStreamChannel): void;
   onCandle(handler: (event: StreamCandleEvent) => void): void;
   onSummary(handler: (event: StreamSummaryEvent) => void): void;
   onStatus(handler: (event: StreamStatusEvent) => void): void;

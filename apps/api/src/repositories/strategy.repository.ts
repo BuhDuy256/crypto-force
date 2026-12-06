@@ -108,6 +108,7 @@ export interface StrategyRepository {
   softDelete(userId: string, id: string): Promise<{ deletedId: string; undoExpiresAt: string }>;
   restoreWithinWindow(userId: string, id: string): Promise<StrategyRecord>;
   setSignalSource(userId: string, id: string): Promise<StrategyRecord>;
+  clearSignalSource(userId: string): Promise<void>;
   purgeExpiredDeleted(cutoff: Date): Promise<number>;
 }
 
@@ -573,6 +574,26 @@ export function createStrategyRepository(
         if (updated.length === 0) throw notFound();
 
         return requireRecord(tx, userId, id);
+      });
+    },
+
+    async clearSignalSource(userId) {
+      await db.transaction(async (tx) => {
+        await lockUser(tx, userId);
+
+        await tx
+          .update(strategies)
+          .set({
+            isSignalSource: false,
+            updatedAt: sql`${strategies.updatedAt}`,
+          })
+          .where(
+            and(
+              eq(strategies.userId, userId),
+              eq(strategies.isSignalSource, true),
+              isNull(strategies.deletedAt),
+            ),
+          );
       });
     },
 

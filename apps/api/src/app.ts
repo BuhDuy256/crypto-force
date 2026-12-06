@@ -14,6 +14,10 @@ import type { Auth } from './configs/auth';
 import type { MarketDataProvider } from './providers/market-data/market-data-provider';
 import type { BacktestService } from './services/backtest.service';
 import { createMarketDataService } from './services/market-data.service';
+import {
+  createRealtimeSignalService,
+  type RealtimeSignalService,
+} from './services/realtime-signal.service';
 import type { StrategyService } from './services/strategy.service';
 
 interface AppDependencies {
@@ -21,6 +25,7 @@ interface AppDependencies {
   auth: Auth;
   authConfig: AuthConfig;
   marketDataProvider: MarketDataProvider;
+  realtimeSignalService?: RealtimeSignalService | undefined;
   /**
    * Optional together: the Auth and Market Data test apps mount this app without the Strategy and
    * Backtest wiring. Production passes both (see `apps/api/src/index.ts`), and the library routes
@@ -57,6 +62,7 @@ const RESOURCE_PATH_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/api\/search\/notifications\/[^/]+\/read$/, '/api/search/notifications/:eventId/read'],
   [/^\/api\/strategies$/, '/api/strategies'],
   [/^\/api\/strategies\/preview$/, '/api/strategies/preview'],
+  [/^\/api\/strategies\/signal-source$/, '/api/strategies/signal-source'],
   [
     /^\/api\/strategies\/[^/]+\/(rename|duplicate|restore|signal-source)$/,
     '/api/strategies/:id/$1',
@@ -93,6 +99,7 @@ function httpLogPath(req: Request): string {
     case '/api/auth-config':
     case '/api/market-data/candles':
     case '/api/market-data/summary':
+    case '/api/market-data/signals':
       resolved = path;
       break;
     default: {
@@ -112,6 +119,7 @@ export function createApp({
   auth,
   authConfig,
   marketDataProvider,
+  realtimeSignalService,
   strategyService,
   backtestService,
   searchService,
@@ -156,6 +164,9 @@ export function createApp({
   // The JSON parser is mounted per router, after `requireSession`, so an unauthenticated request
   // with a malformed body still gets 401 before the body is read.
   const marketDataService = createMarketDataService({ provider: marketDataProvider, logger });
+  const resolvedRealtimeSignalService =
+    realtimeSignalService ??
+    createRealtimeSignalService({ provider: marketDataProvider, strategyService, logger });
 
   app.use(
     '/api',
@@ -172,6 +183,7 @@ export function createApp({
           }
         : {}),
       marketDataService,
+      realtimeSignalService: resolvedRealtimeSignalService,
       ...(strategyService === undefined ? {} : { strategyService }),
       ...(backtestService === undefined ? {} : { backtestService }),
     }),

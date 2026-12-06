@@ -13,6 +13,7 @@ import type { Auth } from '../../configs/auth';
 import { AppError } from '../../errors/app-error';
 import type { BacktestService } from '../../services/backtest.service';
 import type { createMarketDataService } from '../../services/market-data.service';
+import type { RealtimeSignalService } from '../../services/realtime-signal.service';
 import type { StrategyService } from '../../services/strategy.service';
 import { createMarketDataRouter } from './market-data.route';
 import { createStrategyRouters } from './strategy.route';
@@ -21,6 +22,7 @@ interface ApiRouterDependencies {
   authConfig: AuthConfig;
   auth: Auth;
   marketDataService: ReturnType<typeof createMarketDataService>;
+  realtimeSignalService?: RealtimeSignalService | undefined;
   /**
    * Optional together: the Auth and Market Data test apps mount this router without the Strategy
    * and Backtest wiring. Production passes both (see `apps/api/src/index.ts`), and these routes
@@ -59,6 +61,7 @@ export function createApiRouter({
   authConfig,
   auth,
   marketDataService,
+  realtimeSignalService,
   strategyService,
   backtestService,
   searchService,
@@ -83,7 +86,10 @@ export function createApiRouter({
     );
   apiRouter.use('/health', healthRouter);
   apiRouter.use('/auth-config', createAuthConfigRouter(authConfig));
-  apiRouter.use('/market-data', createMarketDataRouter({ auth, marketDataService }));
+  apiRouter.use(
+    '/market-data',
+    createMarketDataRouter({ auth, marketDataService, realtimeSignalService }),
+  );
 
   if ((strategyService === undefined) !== (backtestService === undefined)) {
     throw new Error('Provide both strategyService and backtestService, or neither.');

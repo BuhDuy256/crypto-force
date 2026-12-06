@@ -7,6 +7,7 @@ import type { Logger } from 'pino';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import type { Auth } from '../../configs/auth';
 import type { MarketDataStreamHub } from '../../services/market-data-stream.service';
+import type { RealtimeSignalService } from '../../services/realtime-signal.service';
 import type { WsSessionService } from '../../services/ws-session.service';
 
 const WS_PATH = '/api/market-data/ws';
@@ -16,6 +17,7 @@ const RATE_LIMIT_MAX_MESSAGES = 20;
 const RATE_LIMIT_WINDOW_MS = 10_000;
 const MAX_BUFFERED_BYTES = 65_536;
 const HEARTBEAT_INTERVAL_MS = 5_000;
+const SIGNAL_OPEN_CANDLE_THROTTLE_MS = 1_000;
 const MEMORY_SESSION_CHECK_MS = 1_000;
 const DB_SESSION_CHECK_MS = 3_000;
 
@@ -35,10 +37,22 @@ interface ClientConnection {
   closed: boolean;
 }
 
+interface SignalSubscriptionEntry {
+  client: ClientConnection;
+  channelKey: string;
+  strategyId: string | null;
+  lastEvaluatedAt: number;
+  inFlight: boolean;
+}
+
 function channelKey(channel: MarketChannel): string {
-  return channel.kind === 'kline'
-    ? `kline:${channel.pair}:${channel.timeframe}`
-    : `summary:${channel.pair}`;
+  if (channel.kind === 'kline') return `kline:${channel.pair}:${channel.timeframe}`;
+
+  if (channel.kind === 'signal') {
+    return `signal:${channel.pair}:${channel.timeframe}:${channel.strategyId ?? 'builtin'}`;
+  }
+
+  return `summary:${channel.pair}`;
 }
 
 function rawDataToString(raw: RawData): string {
@@ -71,6 +85,7 @@ export function attachMarketDataWs({
   auth,
   wsSessionService,
   streamHub,
+  realtimeSignalService,
   allowedOrigin,
   requireTls,
   maxConnectionsPerUser,
@@ -81,6 +96,7 @@ export function attachMarketDataWs({
   auth: Auth;
   wsSessionService: WsSessionService;
   streamHub: MarketDataStreamHub;
+  realtimeSignalService?: RealtimeSignalService | undefined;
   allowedOrigin: string;
   requireTls: boolean;
   maxConnectionsPerUser: number;
@@ -92,6 +108,7 @@ export function attachMarketDataWs({
   const connections = new Map<string, ClientConnection>();
   const userConnections = new Map<string, Set<ClientConnection>>();
   const sessionConnections = new Map<string, Set<ClientConnection>>();
+  const signalSubscriptions = new Map<string, Map<string, SignalSubscriptionEntry>>();
   let closing = false;
   let dbCheckRunning = false;
 
@@ -117,6 +134,19 @@ export function attachMarketDataWs({
       bySession.delete(client);
 
       if (bySession.size === 0) sessionConnections.delete(client.sessionId);
+    }
+
+    for (const [key, channel] of client.channels) {
+      if (channel.kind === 'signal') {
+        const klineKey = `kline:${channel.pair}:${channel.timeframe}`;
+        const bucket = signalSubscriptions.get(klineKey);
+
+        if (bucket) {
+          bucket.delete(`${client.id}:${key}`);
+
+          if (bucket.size === 0) signalSubscriptions.delete(klineKey);
+        }
+      }
     }
     client.channels.clear();
     streamHub.removeClient(client.id);
@@ -245,9 +275,27 @@ export function attachMarketDataWs({
       for (const [key, channel] of nextChannels) {
         if (!client.channels.has(key)) {
           client.channels.set(key, channel);
-          streamHub.subscribe(client.id, channel, (frame) => {
-            deliverFrame(client, frame);
-          });
+
+          if (channel.kind === 'signal') {
+            const klineKey = `kline:${channel.pair}:${channel.timeframe}`;
+            let bucket = signalSubscriptions.get(klineKey);
+
+            if (!bucket) {
+              bucket = new Map();
+              signalSubscriptions.set(klineKey, bucket);
+            }
+            bucket.set(`${client.id}:${key}`, {
+              client,
+              channelKey: key,
+              strategyId: channel.strategyId,
+              lastEvaluatedAt: 0,
+              inFlight: false,
+            });
+          } else {
+            streamHub.subscribe(client.id, channel, (frame) => {
+              deliverFrame(client, frame);
+            });
+          }
         }
       }
       deliverFrame(
@@ -262,7 +310,18 @@ export function attachMarketDataWs({
       const key = channelKey(channel);
 
       if (client.channels.delete(key)) {
-        streamHub.unsubscribe(client.id, channel);
+        if (channel.kind === 'signal') {
+          const klineKey = `kline:${channel.pair}:${channel.timeframe}`;
+          const bucket = signalSubscriptions.get(klineKey);
+
+          if (bucket) {
+            bucket.delete(`${client.id}:${key}`);
+
+            if (bucket.size === 0) signalSubscriptions.delete(klineKey);
+          }
+        } else {
+          streamHub.unsubscribe(client.id, channel);
+        }
       }
     }
     deliverFrame(
@@ -284,6 +343,49 @@ export function attachMarketDataWs({
       if (client.channels.size === 0) {
         deliverFrame(client, frame);
       }
+    }
+  });
+
+  const unsubscribeHubCandle = streamHub.onCandle((event) => {
+    if (!realtimeSignalService) return;
+    realtimeSignalService.onLiveCandle(event);
+    const klineKey = `kline:${event.pair}:${event.timeframe}`;
+    const bucket = signalSubscriptions.get(klineKey);
+
+    if (!bucket || bucket.size === 0) return;
+    const timestamp = now();
+
+    for (const entry of bucket.values()) {
+      if (entry.client.closed || entry.inFlight) continue;
+
+      if (
+        !event.candle.isClosed &&
+        timestamp - entry.lastEvaluatedAt < SIGNAL_OPEN_CANDLE_THROTTLE_MS
+      ) {
+        continue;
+      }
+      entry.inFlight = true;
+      entry.lastEvaluatedAt = timestamp;
+      void realtimeSignalService
+        .evaluateFromCache({
+          userId: entry.client.userId,
+          pair: event.pair,
+          timeframe: event.timeframe,
+          strategyId: entry.strategyId,
+        })
+        .then((signal) => {
+          if (entry.client.closed || !entry.client.channels.has(entry.channelKey)) return;
+          deliverFrame(entry.client, JSON.stringify({ type: 'signal', signal }));
+        })
+        .catch((error: unknown) => {
+          logger.warn(
+            { path: WS_PATH, pair: event.pair, timeframe: event.timeframe, err: error },
+            'Failed to evaluate live realtime strategy signal.',
+          );
+        })
+        .finally(() => {
+          entry.inFlight = false;
+        });
     }
   });
 
@@ -483,6 +585,8 @@ export function attachMarketDataWs({
       clearInterval(memorySessionTimer);
       clearInterval(dbSessionTimer);
       unsubscribeHubStatus();
+      unsubscribeHubCandle();
+      signalSubscriptions.clear();
       server.off('upgrade', handleUpgrade);
 
       const openClients = [...connections.values()];

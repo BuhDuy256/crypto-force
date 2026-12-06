@@ -41,6 +41,7 @@ import { createBacktestService } from './services/backtest.service';
 import { createMailer } from './services/mailer';
 import { createMarketDataStreamHub } from './services/market-data-stream.service';
 import { createRateLimitService } from './services/rate-limit.service';
+import { createRealtimeSignalService } from './services/realtime-signal.service';
 import { createStrategyService, type StrategyAiExtractor } from './services/strategy.service';
 import { createWsSessionService } from './services/ws-session.service';
 
@@ -129,6 +130,11 @@ const strategyService = createStrategyService({
   previewTimeoutMs: PREVIEW_TIMEOUT_MS,
   now: Date.now,
 });
+const realtimeSignalService = createRealtimeSignalService({
+  provider: marketDataProvider,
+  strategyService,
+  logger,
+});
 const jobQueue = createPgBossBacktestJobQueue({ connectionString: env.DATABASE_URL, logger });
 const progressBus = createPgNotifyBacktestProgressBus({
   connectionString: env.DATABASE_URL,
@@ -207,6 +213,7 @@ const app = createApp({
   auth,
   authConfig: { google: isGoogleEnabled(env) },
   marketDataProvider,
+  realtimeSignalService,
   strategyService,
   backtestService,
   searchService,
@@ -230,6 +237,7 @@ const wsGateway = attachMarketDataWs({
   auth,
   wsSessionService,
   streamHub,
+  realtimeSignalService,
   allowedOrigin: env.BETTER_AUTH_URL,
   requireTls: env.NODE_ENV === 'production',
   maxConnectionsPerUser: env.WS_MAX_CONNECTIONS_PER_USER,

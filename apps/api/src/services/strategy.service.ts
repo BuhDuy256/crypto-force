@@ -133,6 +133,7 @@ export interface StrategyService {
   delete(userId: string, id: string): Promise<DeleteStrategyResponse>;
   restore(userId: string, id: string): Promise<StrategyLibraryItem>;
   setSignalSource(userId: string, id: string): Promise<StrategyLibraryItem>;
+  clearSignalSource(userId: string): Promise<void>;
   createComposite(userId: string, input: CompositeInput): Promise<StrategyLibraryItem>;
   updateComposite(userId: string, id: string, input: CompositeInput): Promise<StrategyLibraryItem>;
 }
@@ -690,6 +691,14 @@ export function createStrategyService({
         const record = await strategyRepository.setSignalSource(userId, id);
 
         return toStrategyItem(record);
+      } catch (error) {
+        throw mapRepositoryError(error);
+      }
+    },
+
+    async clearSignalSource(userId) {
+      try {
+        await strategyRepository.clearSignalSource(userId);
       } catch (error) {
         throw mapRepositoryError(error);
       }

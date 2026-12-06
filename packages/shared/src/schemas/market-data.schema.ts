@@ -85,6 +85,49 @@ export const marketSummarySchema = z.object({
 });
 export const marketSummaryInputSchema = z.strictObject({ pair: marketPairSchema });
 
+export const realtimeSignalValueSchema = z.enum(['BUY', 'SELL', 'HOLD']);
+export const realtimeSignalMarkerSchema = z.strictObject({
+  openTime: timestampSchema,
+  signal: z.enum(['BUY', 'SELL']),
+});
+export const realtimeOverlayToneSchema = z.enum([
+  'primary',
+  'secondary',
+  'upper',
+  'lower',
+  'support',
+  'resistance',
+]);
+export const realtimeOverlayPointSchema = z.strictObject({
+  openTime: timestampSchema,
+  value: z.number(),
+});
+export const realtimeOverlaySeriesSchema = z.strictObject({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  tone: realtimeOverlayToneSchema,
+  points: z.array(realtimeOverlayPointSchema),
+});
+export const realtimeSignalSnapshotInputSchema = z.strictObject({
+  pair: marketPairSchema,
+  timeframe: marketTimeframeSchema,
+  strategyId: z.uuid().optional(),
+});
+export const realtimeSignalSnapshotSchema = z.strictObject({
+  pair: marketPairSchema,
+  timeframe: marketTimeframeSchema,
+  strategyId: z.uuid().nullable(),
+  strategyName: z.string().min(1),
+  strategyKind: z.enum(['builtin', 'strategy', 'composite']),
+  fallbackNotice: z.string().min(1).optional(),
+  latestSignal: realtimeSignalValueSchema,
+  provisional: z.boolean(),
+  lastEvaluatedOpenTime: timestampSchema.nullable(),
+  markers: z.array(realtimeSignalMarkerSchema),
+  overlays: z.array(realtimeOverlaySeriesSchema),
+  dataTime: timestampSchema,
+});
+
 const marketChannelSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('kline'),
@@ -94,6 +137,12 @@ const marketChannelSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('summary'),
     pair: marketPairSchema,
+  }),
+  z.strictObject({
+    kind: z.literal('signal'),
+    pair: marketPairSchema,
+    timeframe: marketTimeframeSchema,
+    strategyId: z.uuid().nullable(),
   }),
 ]);
 
@@ -139,6 +188,10 @@ export const wsServerMessageSchema = z
       sourceTime: timestampSchema.optional(),
     }),
     z.strictObject({
+      type: z.literal('signal'),
+      signal: realtimeSignalSnapshotSchema,
+    }),
+    z.strictObject({
       type: z.literal('heartbeat'),
       serverTime: timestampSchema,
     }),
@@ -172,6 +225,13 @@ export type MarketTimeframe = z.infer<typeof marketTimeframeSchema>;
 export type Candle = z.infer<typeof candleSchema>;
 export type CandleHistory = z.infer<typeof candleHistorySchema>;
 export type MarketSummary = z.infer<typeof marketSummarySchema>;
+export type RealtimeSignalValue = z.infer<typeof realtimeSignalValueSchema>;
+export type RealtimeSignalMarker = z.infer<typeof realtimeSignalMarkerSchema>;
+export type RealtimeOverlayTone = z.infer<typeof realtimeOverlayToneSchema>;
+export type RealtimeOverlayPoint = z.infer<typeof realtimeOverlayPointSchema>;
+export type RealtimeOverlaySeries = z.infer<typeof realtimeOverlaySeriesSchema>;
+export type RealtimeSignalSnapshotInput = z.infer<typeof realtimeSignalSnapshotInputSchema>;
+export type RealtimeSignalSnapshot = z.infer<typeof realtimeSignalSnapshotSchema>;
 export type MarketChannel = z.infer<typeof marketChannelSchema>;
 export type WsClientMessage = z.infer<typeof wsClientMessageSchema>;
 export type WsServerMessage = z.infer<typeof wsServerMessageSchema>;

@@ -178,6 +178,7 @@ function createStrategyRepositoryStub(
     softDelete: notUsed,
     restoreWithinWindow: notUsed,
     setSignalSource: notUsed,
+    clearSignalSource: notUsed,
     purgeExpiredDeleted: notUsed,
     ...overrides,
   };

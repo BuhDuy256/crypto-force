@@ -144,6 +144,11 @@ export function createStrategyController(service: StrategyService) {
     res.json(await service.setSignalSource(userIdOf(res), parseId(req)));
   };
 
+  const clearSignalSource: RequestHandler = async (_req, res) => {
+    await service.clearSignalSource(userIdOf(res));
+    res.status(204).end();
+  };
+
   const createComposite: RequestHandler = async (req, res) => {
     const input = parseBody(compositeInputSchema, req.body as unknown);
 
@@ -167,6 +172,7 @@ export function createStrategyController(service: StrategyService) {
     remove,
     restore,
     setSignalSource,
+    clearSignalSource,
     createComposite,
     updateComposite,
   };

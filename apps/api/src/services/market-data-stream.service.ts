@@ -1,12 +1,8 @@
 import { monitorEventLoopDelay } from 'node:perf_hooks';
-import {
-  wsServerMessageSchema,
-  type MarketChannel,
-  type MarketPair,
-  type MarketTimeframe,
-} from '@crypto-force/shared';
+import { wsServerMessageSchema, type MarketPair, type MarketTimeframe } from '@crypto-force/shared';
 import type { Logger } from 'pino';
 import type {
+  MarketDataStreamChannel,
   MarketDataStreamProvider,
   StreamCandleEvent,
   StreamStatusEvent,
@@ -19,22 +15,23 @@ const METRICS_INTERVAL_MS = 10_000;
 type ClientFrameSink = (serializedFrame: string) => void;
 
 export interface MarketDataStreamHub {
-  subscribe(clientId: string, channel: MarketChannel, sink: ClientFrameSink): void;
-  unsubscribe(clientId: string, channel: MarketChannel): void;
+  subscribe(clientId: string, channel: MarketDataStreamChannel, sink: ClientFrameSink): void;
+  unsubscribe(clientId: string, channel: MarketDataStreamChannel): void;
   removeClient(clientId: string): void;
   isUpstreamAvailable(): boolean;
+  onCandle(handler: (event: StreamCandleEvent) => void): () => void;
   onStatus(handler: (status: StreamStatusEvent) => void): () => void;
   close(): Promise<void>;
 }
 
 interface TopicEntry {
-  channel: MarketChannel;
+  channel: MarketDataStreamChannel;
   subscribers: Map<string, ClientFrameSink>;
   idleTimer?: ReturnType<typeof setTimeout> | undefined;
   lastValidEventAt?: number | undefined;
 }
 
-function channelKey(channel: MarketChannel): string {
+function channelKey(channel: MarketDataStreamChannel): string {
   return channel.kind === 'kline'
     ? `kline:${channel.pair}:${channel.timeframe}`
     : `summary:${channel.pair}`;
@@ -54,6 +51,7 @@ export function createMarketDataStreamHub({
   const topics = new Map<string, TopicEntry>();
   const clientSinks = new Map<string, ClientFrameSink>();
   const clientTopics = new Map<string, Set<string>>();
+  const candleListeners = new Set<(event: StreamCandleEvent) => void>();
   const statusListeners = new Set<(status: StreamStatusEvent) => void>();
   let upstreamAvailable = true;
   let droppedInvalidEvents = 0;
@@ -87,6 +85,10 @@ export function createMarketDataStreamHub({
 
     if (event.candle.isClosed) {
       onCandleClosed(event.pair, event.timeframe);
+    }
+
+    for (const listener of candleListeners) {
+      listener(event);
     }
 
     const key = `kline:${event.pair}:${event.timeframe}`;
@@ -288,6 +290,13 @@ export function createMarketDataStreamHub({
     isUpstreamAvailable() {
       return upstreamAvailable;
     },
+    onCandle(handler) {
+      candleListeners.add(handler);
+
+      return () => {
+        candleListeners.delete(handler);
+      };
+    },
     onStatus(handler) {
       statusListeners.add(handler);
 
@@ -309,6 +318,7 @@ export function createMarketDataStreamHub({
       topics.clear();
       clientSinks.clear();
       clientTopics.clear();
+      candleListeners.clear();
       statusListeners.clear();
       await streamProvider.close();
     },

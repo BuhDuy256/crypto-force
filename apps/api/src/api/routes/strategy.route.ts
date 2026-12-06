@@ -28,6 +28,7 @@ export function createStrategyRouters({
   strategies.use(sessionUser);
   strategies.use(express.json());
   strategies.post('/preview', controller.preview);
+  strategies.delete('/signal-source', controller.clearSignalSource);
   strategies.get('/', controller.list);
   strategies.get('/:id', controller.detail);
   strategies.post('/', controller.create);
