@@ -9,6 +9,7 @@ import type {
   EngineBacktestOutput,
   EngineCandle,
   EngineExitSignal,
+  EngineEvaluationSummary,
   EngineSignal,
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
@@ -40,7 +41,7 @@ function isCompositeDefinition(
   return strategy.kind === 'composite';
 }
 
-export function runBacktest(
+function computeBacktest(
   input: RunBacktestInput,
   options?: RunBacktestOptions,
 ): EngineBacktestOutput {
@@ -205,5 +206,19 @@ export function runBacktest(
     summary,
   };
 
-  return engineBacktestOutputSchema.parse(output);
+  return output;
+}
+
+export function runBacktest(
+  input: RunBacktestInput,
+  options?: RunBacktestOptions,
+): EngineBacktestOutput {
+  return engineBacktestOutputSchema.parse(computeBacktest(input, options));
+}
+
+export function runBacktestSummary(
+  input: RunBacktestInput,
+  options?: RunBacktestOptions,
+): EngineEvaluationSummary {
+  return engineBacktestOutputSchema.shape.summary.parse(computeBacktest(input, options).summary);
 }

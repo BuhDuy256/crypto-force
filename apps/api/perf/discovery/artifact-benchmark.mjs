@@ -184,7 +184,12 @@ async function runCli() {
       index * 6,
     ),
   );
-  const evidenceDir = resolve(root, 'docs/testing/evidence/discovery/artifact-throughput-v1');
+  const outputArgument = process.argv.find((argument) => argument.startsWith('--output-dir='));
+  const evidenceDir = resolve(
+    root,
+    outputArgument?.slice('--output-dir='.length) ??
+      'docs/testing/evidence/discovery/artifact-throughput-v1',
+  );
   const manifest = {
     benchmark: 'discovery-artifact-throughput-v1',
     recordedUtc: new Date().toISOString(),

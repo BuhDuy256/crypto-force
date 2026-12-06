@@ -5,7 +5,7 @@ import {
   searchConfigurationSchema,
 } from '@crypto-force/shared';
 import type { EngineCandle, SearchCandidate } from '@crypto-force/shared';
-import { ENGINE_VERSION, runBacktest } from '../backtesting/run-backtest';
+import { ENGINE_VERSION, runBacktestSummary } from '../backtesting/run-backtest';
 import { BacktestEngineError } from '../backtesting/validate-candles';
 import { DomainGuidedGenerator } from '../search/domain-guided-generator';
 import { RandomGenerator } from '../search/random-generator';
@@ -122,13 +122,13 @@ export function evaluateSearchCandidate(input: {
         isClosed: true,
       });
     }
-    const summary = runBacktest(
+    const summary = runBacktestSummary(
       { candles, strategy: definition.data, config: config.data },
       {
         shouldCancel: () =>
           input.cancelFlag !== undefined && Atomics.load(input.cancelFlag, 0) === 1,
       },
-    ).summary;
+    );
 
     return {
       kind: 'success',
