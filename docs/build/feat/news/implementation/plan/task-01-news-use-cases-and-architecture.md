@@ -44,7 +44,7 @@ Read this file to learn the steps of Task 1. This task writes the News use case 
 - Copy prototype doc text from `docs/design/prototype/docs/requirements/news.md` without verifying it against `News.dc.html`.
 - Describe internal mechanisms inside `docs/UCs/news.md`. Keep `docs/UCs/news.md` black-box.
 
-- [ ] **Step 1: Write `docs/UCs/news.md` in Vietnamese**
+- [x] **Step 1: Write `docs/UCs/news.md` in Vietnamese**
 
 Follow `docs/conventions/use-cases.md` and `docs/conventions/docs.md`. Use the declared prefix `NW` and map every group to its source section. Cover these observable user flows from `News.dc.html` and Project Brief sections 14 and 15:
 
@@ -55,11 +55,11 @@ Follow `docs/conventions/use-cases.md` and `docs/conventions/docs.md`. Use the d
 - Strategy integration and out-of-scope note: `Use in strategies` links to Strategy Engine. `NewsSentimentStrategy` reads only articles with `publishedAt <= candle.time`. `Self-healing` template automation stays out of scope.
 - Exception flows and non-functional rules: cover source timeout, HTTP 5xx, River AI timeout, invalid LLM output, and Redis outage. Isolate failures so Chart, Market Data, and Backtest stay unaffected.
 
-- [ ] **Step 2: Link `docs/UCs/news.md` in `docs/UCs/README.md`**
+- [x] **Step 2: Link `docs/UCs/news.md` in `docs/UCs/README.md`**
 
 Add a row for `[news.md](news.md)` in the table `Danh sách file` of `docs/UCs/README.md`. Keep the existing rows unchanged.
 
-- [ ] **Step 3: Write `docs/architecture/16-news-sentiment.md` in Vietnamese**
+- [x] **Step 3: Write `docs/architecture/16-news-sentiment.md` in Vietnamese**
 
 Follow `docs/conventions/architecture.md` and `docs/conventions/docs.md`. Answer the `NW` use cases and quality attributes with these required sections:
 
@@ -71,7 +71,7 @@ Follow `docs/conventions/architecture.md` and `docs/conventions/docs.md`. Answer
 - Fault isolation and retry policy: bounded exponential backoff on provider and LLM failures. Keep Redis failures isolated from `pg-boss`, Chart, Market Data, and Backtest.
 - Engine boundary for `NewsSentimentStrategy`: zero I/O inside `packages/engine`. Enforce strict `publishedAt <= candle.time` filtering.
 
-- [ ] **Step 4: Append `ADR-031`, `ADR-032`, and `ADR-033` to `docs/architecture/30-decisions.md`**
+- [x] **Step 4: Append `ADR-031`, `ADR-032`, and `ADR-033` to `docs/architecture/30-decisions.md`**
 
 Match the exact heading and section structure of `ADR-030` in `docs/architecture/30-decisions.md`:
 
@@ -79,11 +79,11 @@ Match the exact heading and section structure of `ADR-030` in `docs/architecture
 - `ADR-032`: Use River AI (`POST /v1/chat/completions`) behind `SentimentAnalyzer` with `(newsId, model, promptVersion)` PostgreSQL caching and strict Zod validation. Record trade-offs and revisit criteria.
 - `ADR-033`: Use keyless MVP `NewsProvider` adapters (`RssNewsProvider` for CoinDesk, Cointelegraph, and Decrypt, and `JsonApiNewsProvider` for `https://cryptocurrency.cv/api/news`). Enforce decoupled `Collect -> Store -> Analyze` stages and local HTTP stubs in automated tests.
 
-- [ ] **Step 5: Update `docs/architecture/README.md`**
+- [x] **Step 5: Update `docs/architecture/README.md`**
 
 Replace the stub sentence for `16-news-sentiment.md` with a summary of the News architecture and `ADR-031` to `ADR-033`. Add News rows to the table `Driver và file đáp ứng` linking `../UCs/news.md`, `16-news-sentiment.md`, and `30-decisions.md`.
 
-- [ ] **Step 6: Verify formatting and documentation rules**
+- [x] **Step 6: Verify formatting and documentation rules**
 
 Run: `pnpm exec prettier --check docs/UCs/news.md docs/UCs/README.md docs/architecture/16-news-sentiment.md docs/architecture/30-decisions.md docs/architecture/README.md`
 Expected: PASS. Exit code 0.
@@ -91,6 +91,6 @@ Expected: PASS. Exit code 0.
 Run: `pnpm check:docs`
 Expected: PASS for all files changed by this task. Zero errors reference `docs/UCs/news.md`, `docs/UCs/README.md`, `docs/architecture/16-news-sentiment.md`, `docs/architecture/30-decisions.md`, or `docs/architecture/README.md`. Pre-existing errors outside these files stay unchanged.
 
-- [ ] **Step 7: Write the report file and stop**
+- [x] **Step 7: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol in `../README.md`. Create `../reports/task-01-news-use-cases-and-architecture.md` and add its row to `../reports/README.md`.

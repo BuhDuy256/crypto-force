@@ -41,7 +41,7 @@ Read this file to learn the steps of Task 2, which adds News Zod contracts, port
 - Add runtime dependencies such as `bullmq` or `ioredis` to `packages/shared`.
 - Change existing auth, market-data, strategy, backtest, or search exports in `packages/shared/src/index.ts`.
 
-- [ ] **Step 1: Check affected workspaces for env schema changes**
+- [x] **Step 1: Check affected workspaces for env schema changes**
 
 Run: `graphify affected "apiEnvSchema"`
 Expected: PASS. Exit code 0. Record the affected workspaces for the report.
@@ -49,7 +49,7 @@ Expected: PASS. Exit code 0. Record the affected workspaces for the report.
 Run: `graphify affected "workerEnvSchema"`
 Expected: PASS. Exit code 0. Record the affected workspaces for the report.
 
-- [ ] **Step 2: Write the failing schema tests in `packages/shared/test/news.schema.test.ts`**
+- [x] **Step 2: Write the failing schema tests in `packages/shared/test/news.schema.test.ts`**
 
 Test cases:
 
@@ -65,12 +65,12 @@ Test cases:
 - `workerEnvSchema` accepts `rediss://cache.example.com:6380` and rejects `http://localhost:6379`.
 - `apiEnvSchema` defaults `REDIS_URL` to `'redis://localhost:6379'` and rejects `ftp://localhost:6379`.
 
-- [ ] **Step 3: Run the test and check that it fails**
+- [x] **Step 3: Run the test and check that it fails**
 
 Run: `pnpm --filter @crypto-force/shared test test/news.schema.test.ts`
 Expected: FAIL. Exit code non-zero because `news.schema.ts` exports do not exist yet.
 
-- [ ] **Step 4: Implement `packages/shared/src/schemas/news.schema.ts`**
+- [x] **Step 4: Implement `packages/shared/src/schemas/news.schema.ts`**
 
 Define all schemas and inferred TypeScript types listed in `Interfaces`:
 
@@ -82,7 +82,7 @@ Define all schemas and inferred TypeScript types listed in `Interfaces`:
 - `newsSourceHealthSchema`: `z.enum(['ok', 'degraded', 'down'])`.
 - `rawNewsItemSchema`, `newsSentimentResultSchema`, `newsArticleSchema`, `newsFeedQuerySchema`, `newsFeedResponseSchema`, `newsSentimentSummary24hSchema`, `newsSourceItemSchema`, `newsSourcesResponseSchema`, `toggleNewsSourceInputSchema`, `newsCrawlConfigSchema`, `updateNewsCrawlConfigInputSchema`, `startCrawlResponseSchema`, `newsCollectJobPayloadSchema`, and `newsAnalyzeJobPayloadSchema` with strict `http`/`https` URL validation (`z.url({ protocol: /^https?$/ })`), ISO datetime strings (`z.iso.datetime()`), and bounded numeric ranges (`score` in `-1..1`, `confidence` in `0..1`, `limit` in `1..100`).
 
-- [ ] **Step 5: Implement `packages/shared/src/types/news-ports.ts`**
+- [x] **Step 5: Implement `packages/shared/src/types/news-ports.ts`**
 
 Export the two queue name constants and three port interfaces:
 
@@ -91,7 +91,7 @@ Export the two queue name constants and three port interfaces:
 - `SentimentAnalyzer`: `readonly model: string`, `readonly promptVersion: string`, and `analyze(input: { newsId: string; title: string; summary: string; content: string; asset: NewsAsset; signal?: AbortSignal }): Promise<NewsSentimentResult>`.
 - `NewsQueue`: `start(): Promise<void>`, `enqueueCollect(payload: NewsCollectJobPayload): Promise<{ jobId: string }>`, `enqueueAnalyze(payload: NewsAnalyzeJobPayload): Promise<{ jobId: string }>`, `scheduleRecurringCollect(input: { sourceKey: string; intervalMinutes: NewsRefreshIntervalMinutes }): Promise<void>`, `removeRecurringCollect(sourceKey: string): Promise<void>`, and `stop(): Promise<void>`.
 
-- [ ] **Step 6: Update `packages/shared/src/schemas/env.schema.ts` and `packages/shared/src/index.ts`**
+- [x] **Step 6: Update `packages/shared/src/schemas/env.schema.ts` and `packages/shared/src/index.ts`**
 
 In `packages/shared/src/schemas/env.schema.ts`:
 
@@ -100,7 +100,7 @@ In `packages/shared/src/schemas/env.schema.ts`:
 
 In `packages/shared/src/index.ts`, re-export all runtime values and types from `./schemas/news.schema` and `./types/news-ports`.
 
-- [ ] **Step 7: Run tests, typecheck, lint, exports check, Prettier, and Graphify update**
+- [x] **Step 7: Run tests, typecheck, lint, exports check, Prettier, and Graphify update**
 
 Run: `pnpm --filter @crypto-force/shared test test/news.schema.test.ts`
 Expected: PASS. Exit code 0 with all test cases passing.
@@ -126,6 +126,6 @@ Expected: PASS. Exit code 0.
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 8: Write the report file and stop**
+- [x] **Step 8: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol in `../README.md`. Create `../reports/task-02-shared-news-contracts-and-ports.md` and add its row to `../reports/README.md`.

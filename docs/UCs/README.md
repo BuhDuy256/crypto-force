@@ -34,6 +34,7 @@ flowchart LR
 | [strategy-engine.md](strategy-engine.md)                       | Strategy Engine, Composite Builder và Strategy Library: tạo strategy, kết hợp block và weights, lưu, khôi phục nháp, sửa, chuyển sang Backtest và quản lý Library              |
 | [backtest.md](backtest.md)                                     | Backtest thủ công: cấu hình và chạy, xung đột run đang chạy, hủy run, danh sách Runs, chi tiết run và kết quả                                                                  |
 | [discovery.md](discovery.md) | Search có giới hạn, điều khiển phiên, Search activity, Top-K Leaderboard, Re-test và điểm vào Composite Builder |
+| [news.md](news.md) | Thu thập tin tức đa nguồn, lọc feed, tổng hợp sentiment 24 giờ, quản lý nguồn tin và đưa sentiment vào strategy |
 | [quality-attributes.md](quality-attributes.md)                 | Quality attribute scenario toàn hệ thống: modifiability, scalability, performance, realtime, reliability, observability                                                        |
 | [sources/project-brief.md](sources/project-brief.md)           | Đề bài gốc: mục tiêu, module, architectural drivers, MVP                                                                                                                       |
 | [sources/system-description.md](sources/system-description.md) | Mô tả domain: Market, Strategy, Backtest, Evaluation, Leaderboard, Search, News                                                                                                |

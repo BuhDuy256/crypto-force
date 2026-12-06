@@ -1256,6 +1256,125 @@ Chạy lại workload có Leaderboard query hợp lệ và đủ control sequenc
 Chỉ xét migration sau phép đo hợp lệ có attribution queue/DB và đánh giá integrity.
 Công bố lại phần cứng khi đổi host. Không dùng số đo laptop để cam kết scaling production.
 
+## ADR-031: Dùng BullMQ và Redis sau cổng NewsQueue cho News, tách biệt khỏi pg-boss
+
+**Status:** Accepted (2026-12-06)
+
+### Bối cảnh
+
+Pipeline thu thập và phân tích tin tức (NW-12, NW-15 đến NW-17, NW-23, NW-26) cần hàng đợi tách rời bước thu thập và bước phân tích LLM, hỗ trợ lịch chạy lặp theo chu kỳ và retry exponential backoff [[38]](#ref-38). Hệ thống hiện vận hành `pg-boss` trên PostgreSQL cho Backtest (ADR-018) và Discovery Search (ADR-030). Product owner phê duyệt tách riêng hạ tầng hàng đợi của News sang `BullMQ` và Redis để cô lập tải và lỗi của News khỏi PostgreSQL chính [[40, Decisions]](#ref-40).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Dùng lại `pg-boss` trên PostgreSQL cho hàng đợi News | Không cần container Redis và client mới | Dồn tải polling/retry của crawl và LLM lên cùng database Backtest/Search; không tách được lỗi hàng đợi News khỏi PostgreSQL |
+| B. Dùng `BullMQ` + Redis sau interface cổng `NewsQueue`, giữ nguyên `pg-boss` cho Backtest và Search | Cô lập hoàn toàn tải hàng đợi và retry của News khỏi Backtest/Search; hỗ trợ lặp lịch và backoff gốc của `BullMQ`; dễ thay thế sau cổng `NewsQueue` | Thêm container `redis:7-alpine` và quản lý lỗi kết nối Redis ở luồng News |
+
+### Quyết định
+
+Chọn phương án B [[39, Ba cổng adapter và ranh giới phụ thuộc]](#ref-39) [[40, Decisions]](#ref-40):
+
+- Định nghĩa interface `NewsQueue` cùng hai tên hàng đợi cố định `news.collect` và `news.analyze` trong `packages/shared`.
+- Cài adapter `BullMqNewsQueue` chỉ tại composition root của `apps/api` và `apps/worker`; service và job handler không import `bullmq` hoặc `ioredis` trực tiếp.
+- Giữ nguyên `pg-boss` cho Backtest và Search (ADR-030). Không chuyển Backtest hoặc Search sang Redis theo quyết định này.
+- Cô lập lỗi Redis (NW-07, NW-17): khi Redis gián đoạn, thao tác kích hoạt crawl trả lỗi ứng dụng cho người dùng nhưng màn hình News vẫn đọc được tin và sentiment đã lưu trong PostgreSQL, và Chart, Market Data cùng Backtest tiếp tục hoạt động bình thường.
+
+### Lý do
+
+Tách `BullMQ` + Redis riêng cho News sau cổng `NewsQueue` cô lập lỗi và tần suất polling/retry của các tác vụ I/O ngoài mạng khỏi PostgreSQL đang phục vụ giao dịch Backtest và Search, đồng thời giữ ranh giới phụ thuộc sạch để đổi cài đặt hàng đợi nếu nhu cầu vận hành thay đổi.
+
+### Rủi ro chấp nhận
+
+- Phát sinh thêm container Redis trong môi trường local và deploy (`docker-compose.yml`).
+- Trạng thái lịch chạy lặp trong Redis không dùng chung transaction PostgreSQL của `news_articles`; `apps/api` và `apps/worker` cần xử lý mất kết nối Redis an toàn mà không làm treo process.
+
+### Hệ quả
+
+- Task 3 bổ sung `redis:7-alpine` vào `docker-compose.yml` và `REDIS_URL` vào biến môi trường; Phase 2 cài `bullmq` và `BullMqNewsQueue` (trì hoãn cài gói ở Phase 1 để giữ kiểm tra export sạch).
+- Phase 4 phải kiểm chứng cô lập lỗi: tắt hoặc làm lỗi kết nối Redis trong lúc Chart, Market Data WebSocket và Backtest đang chạy và xác nhận không có lỗi lan truyền (NW-07, NW-17).
+- Xét lại nếu chi phí vận hành hai hệ thống hàng đợi (`pg-boss` và Redis/`BullMQ`) vượt lợi ích cô lập trên hạ tầng deploy thực tế.
+
+## ADR-032: Dùng River AI sau cổng SentimentAnalyzer kèm cache PostgreSQL và kiểm chặt Zod
+
+**Status:** Accepted (2026-12-06)
+
+### Bối cảnh
+
+Mỗi bài viết thu thập được cần phân tích nhãn sentiment, điểm số, độ tin cậy, loại sự kiện và bản tóm tắt theo các rule giá trị của News (NW-02 đến NW-04, NW-58) [[38]](#ref-38). Đầu vào là văn bản từ nguồn tin công khai bên ngoài nên có nguy cơ prompt injection hoặc đầu ra LLM sai cấu trúc (NW-47). Đồng thời hệ thống phải kiểm soát chi phí gọi LLM và bảo đảm khả năng truy vết khi thay đổi model hoặc prompt [[40, Decisions]](#ref-40).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Phân loại bằng từ khóa cục bộ (rule-based) | Không tốn chi phí API và không phụ thuộc mạng ngoài | Độ chính xác ngữ cảnh thấp, khó phân loại đa dạng loại sự kiện và sắc thái thị trường crypto |
+| B. Gọi River AI trực tiếp không cache hoặc không kiểm chặt schema | Ít mã cầu nối ban đầu | Gọi lặp lại LLM cho cùng bài viết khi chạy lại hoặc đổi lịch; dễ lưu nhãn sai cấu trúc hoặc dính prompt injection |
+| C. Dùng River AI (`POST /v1/chat/completions`) sau `SentimentAnalyzer`, cache PostgreSQL theo `(newsId, model, promptVersion)` và kiểm chặt Zod | Tái sử dụng pattern an toàn đã kiểm chứng từ `river-strategy-extractor.ts`; bỏ qua gọi lặp API khi đã có kết quả đúng phiên bản; từ chối đầu ra hỏng | Phụ thuộc độ trễ và hạn mức của River AI; cần quản lý `promptVersion` khi thay đổi prompt |
+
+### Quyết định
+
+Chọn phương án C [[39, Phòng thủ prompt injection và kiểm tra đầu ra]](#ref-39) [[40, Decisions]](#ref-40):
+
+- Định nghĩa cổng `SentimentAnalyzer` trong `packages/shared`; `RiverSentimentAnalyzer` gọi endpoint River AI `POST /v1/chat/completions` bằng `fetch` chuẩn tương tự `river-strategy-extractor.ts` (`ADR-021`) [[41]](#ref-41).
+- Bọc nội dung bài viết trong thẻ phân tách `<untrusted_news_source>`, cắt độ dài văn bản đầu vào, gọi với `temperature: 0` và `response_format: { type: 'json_object' }`, kiểm tra phản hồi bằng `newsSentimentResultSchema` và cho phép tối đa một lần thử sửa lỗi trong phần thời gian chờ còn lại.
+- Lưu kết quả vào bảng `news_sentiments` với ràng buộc duy nhất `(news_id, model, prompt_version)` kèm `token_usage_json`. Trước khi gọi River AI, Worker kiểm tra bản ghi theo bộ ba khóa này; nếu đã tồn tại thì tái sử dụng và bỏ qua gọi mạng.
+- Khi quá hạn hoặc đầu ra vẫn sai sau một lần thử sửa, từ chối kết quả (không ghi nhãn giả), để job `news.analyze` tự retry theo backoff có trần và giữ nguyên bài viết trong `news_articles` (NW-23, NW-26, NW-47).
+
+### Lý do
+
+Tái sử dụng pattern của `river-strategy-extractor.ts` giữ thống nhất cách phòng thủ prompt injection, kiểm tra Zod và cấu hình môi trường (`RIVER_API_KEY`, `RIVER_BASE_URL`, `RIVER_MODEL`), trong khi khóa `(news_id, model, prompt_version)` vừa tránh lãng phí chi phí LLM vừa cho phép so sánh kết quả khi nâng phiên bản prompt.
+
+### Rủi ro chấp nhận
+
+- Chất lượng phân loại và độ ổn định ngữ nghĩa phụ thuộc snapshot model trên River AI; kiểm soát bằng `temperature: 0`, Zod strict và lưu kèm `model` + `promptVersion`.
+- Khi `RIVER_API_KEY` trống ở môi trường development hoặc dịch vụ River AI gián đoạn, các bài viết mới nằm ở trạng thái chờ phân tích thay vì tự gán nhãn mặc định (NW-48).
+
+### Hệ quả
+
+- Bảng `news_sentiments` bắt buộc mang ràng buộc duy nhất `(news_id, model, prompt_version)` (Task 3).
+- Phase 2 phải có integration test chứng minh gọi lại pipeline với cùng `(newsId, model, promptVersion)` không phát thêm request tới River AI (0 lần gọi lặp).
+- Xét lại nếu cần hỗ trợ nhiều nhà cung cấp LLM song song hoặc chuyển sang mô hình phân loại chạy cục bộ khi khối lượng tin vượt ngân sách API.
+
+## ADR-033: Dùng hai adapter NewsProvider không cần API key cho MVP với pipeline tách ba giai đoạn
+
+**Status:** Accepted (2026-12-06, theo ủy quyền của product owner)
+
+### Bối cảnh
+
+Hệ thống cần thu thập tin tức crypto theo danh sách coin hỗ trợ (NW-01) từ nhiều nguồn mà không gắn cứng logic lưu trữ hoặc phân tích vào một trang web cụ thể [[3, §14]](#ref-3) [[38]](#ref-38). Việc chọn nguồn MVP phải chạy được ngay không cần API key thương mại, tránh flaky trong bộ test tự động và bảo đảm bài viết không bị mất khi dịch vụ LLM gặp sự cố (NW-15, NW-16, NW-22, NW-23). Agent chốt lựa chọn nguồn MVP theo ủy quyền của product owner trong kế hoạch News [[40, Decisions]](#ref-40).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| A. Gắn một nguồn tin trả phí hoặc cào HTML tùy ý không qua interface | Ít lớp adapter ban đầu | Đòi hỏi API key để chạy local/CI, dễ vỡ khi HTML trang web đổi và vi phạm biên mở rộng nguồn tin |
+| B. Crawl và gọi `SentimentAnalyzer` đồng bộ trong cùng handler | Ít bước hàng đợi | Mất bài viết hoặc nghẽn toàn bộ lượt crawl khi River AI chậm hoặc lỗi |
+| C. Hai adapter không cần API key (`RssNewsProvider` và `JsonApiNewsProvider`) sau cổng `NewsProvider`, chạy pipeline `Collect -> Store -> Analyze` và stub HTTP cục bộ khi test | Chạy ngay không cần đăng ký key; thêm nguồn mới không sửa core; không mất tin đã thu thập khi LLM lỗi; test tự động ổn định | Cần duy trì ánh xạ định dạng cho từng adapter RSS/JSON và bản kiểm thử live riêng sau cờ opt-in |
+
+### Quyết định
+
+Chọn phương án C [[39, Ba cổng adapter và ranh giới phụ thuộc]](#ref-39) [[40, Decisions]](#ref-40):
+
+- Cài hai adapter MVP cài đặt interface `NewsProvider`: `RssNewsProvider` (cho CoinDesk, Cointelegraph và Decrypt RSS) và `JsonApiNewsProvider` (cho `https://cryptocurrency.cv/api/news`), đều không yêu cầu API key. Đối chiếu với prototype `News.dc.html`: file HTML mẫu liệt kê 10 nguồn minh họa (gắn `Decrypt` là `Website` và chưa có `cryptocurrency.cv`), còn MVP thật dùng RSS cho ba đầu báo trên và JSON API cho `cryptocurrency.cv` [[38]](#ref-38).
+- Chuẩn hóa đầu ra mọi adapter về `RawNewsItem` và chống trùng trước/tại bước lưu bằng `canonical_url` và `content_hash` trong `news_articles` (NW-22).
+- Bắt buộc tách ba giai đoạn `Collect -> Store -> Analyze` qua `news.collect` (`NewsCollected`) và `news.analyze` (`SentimentAnalyzed`); `NewsProvider` và collect handler tuyệt đối không gọi `SentimentAnalyzer` (NW-23).
+- Toàn bộ kiểm thử tự động trong CI và local mặc định chạy qua HTTP stub cục bộ; kiểm thử gọi nguồn thật chỉ kích hoạt qua biến môi trường opt-in.
+
+### Lý do
+
+Hai nguồn không cần API key giúp môi trường phát triển chạy đầy đủ luồng thật mà không bị chặn bởi credential, trong khi tách `Collect -> Store -> Analyze` bảo toàn dữ liệu thu thập khi bước AI gián đoạn và chứng minh khả năng mở rộng adapter `NewsProvider` mà không sửa lưu trữ, dịch vụ phân tích hay UI.
+
+### Rủi ro chấp nhận
+
+- Cấu trúc RSS hoặc endpoint công khai `cryptocurrency.cv` có thể thay đổi hoặc giới hạn tần suất ngoài tầm kiểm soát của Crypto Force; lỗi từng nguồn được cô lập trên bản ghi `news_sources` (NW-15, NW-16).
+- Một số nút chọn loại nguồn giao diện (`Website`, `HTML`) chưa có adapter HTML/crawler tổng quát trong MVP và giữ trạng thái cấu hình mở cho các nguồn ngoài phạm vi hiện tại (NW-40).
+
+### Hệ quả
+
+- Phase 2 triển khai `RssNewsProvider`, `JsonApiNewsProvider`, bước lưu chống trùng `Store` và hai handler hàng đợi tách biệt.
+- Phase 4 chứng minh khả năng mở rộng bằng cách bổ sung một `NewsProvider` adapter mới mà không chỉnh sửa tầng lưu trữ, `RiverSentimentAnalyzer`, REST API hay `apps/web` [[40, Phase Roadmap]](#ref-40).
+- Xét lại khi bổ sung nguồn có trả phí/API key hoặc khi mở rộng sang cào HTML tùy chỉnh có kiểm soát SSRF tương tự `safe-url-fetcher.ts` (ADR-019).
+
 ## References
 
 1. <a id="ref-1"></a>[Authentication](../UCs/authentication.md)
@@ -1296,3 +1415,7 @@ Công bố lại phần cứng khi đổi host. Không dùng số đo laptop đ�
 35. <a id="ref-35"></a>[Discovery scaling and isolation summary](../testing/evidence/discovery/scaling-and-isolation-v1/summary.json)
 36. <a id="ref-36"></a>[Discovery scaling environment manifest](../testing/evidence/discovery/scaling-and-isolation-v1/manifest.json)
 37. <a id="ref-37"></a>[Search artifact throughput summary](../testing/evidence/discovery/artifact-throughput-v1/summary.json)
+38. <a id="ref-38"></a>[News](../UCs/news.md)
+39. <a id="ref-39"></a>[News Collection & Sentiment Analysis](16-news-sentiment.md)
+40. <a id="ref-40"></a>[News and Sentiment Implementation Plan](../build/feat/news/implementation/README.md)
+41. <a id="ref-41"></a>[River strategy extractor](../../apps/api/src/providers/strategy/river-strategy-extractor.ts)

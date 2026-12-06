@@ -47,7 +47,7 @@ Read this file to learn the steps of Task 3. This task adds the News PostgreSQL 
 - Change the behavior of `pnpm db:up` or `pnpm db:reset` for existing PostgreSQL workflows.
 - Install `bullmq` or `ioredis` in this task.
 
-- [ ] **Step 1: Add `redis` service to `docker-compose.yml`, update `.env.example`, and add root scripts**
+- [x] **Step 1: Add `redis` service to `docker-compose.yml`, update `.env.example`, and add root scripts**
 
 In `docker-compose.yml`:
 
@@ -64,7 +64,7 @@ In `.env.example`, append:
 
 In `package.json`, add `"redis:up": "docker compose up -d redis"` and `"infra:up": "docker compose up -d postgres redis"`.
 
-- [ ] **Step 2: Start PostgreSQL and Redis and check Redis health**
+- [x] **Step 2: Start PostgreSQL and Redis and check Redis health**
 
 Run: `docker compose up -d --wait postgres redis`
 Expected: PASS. Exit code 0.
@@ -72,7 +72,7 @@ Expected: PASS. Exit code 0.
 Run: `docker compose exec -T redis redis-cli ping`
 Expected: PASS. Exit code 0 and output `PONG`.
 
-- [ ] **Step 3: Write the failing integration test in `apps/api/test/news-schema.test.ts`**
+- [x] **Step 3: Write the failing integration test in `apps/api/test/news-schema.test.ts`**
 
 Test cases:
 
@@ -83,12 +83,12 @@ Test cases:
 - Check constraints reject `news_sentiments.score` equal to `1.0001` or `-1.0001`, `news_sentiments.confidence` equal to `-0.0001` or `1.0001`, and `news_crawl_settings.refreshIntervalMinutes` equal to `6` (PostgreSQL check violation `23514`).
 - Deleting a `news_sources` row cascades to its `news_articles` and `news_sentiments` rows.
 
-- [ ] **Step 4: Run the test and check that it fails before creating the schema**
+- [x] **Step 4: Run the test and check that it fails before creating the schema**
 
 Run: `pnpm --filter @crypto-force/api test test/news-schema.test.ts`
 Expected: FAIL. Exit code non-zero because `newsSources`, `newsArticles`, `newsSentiments`, and `newsCrawlSettings` do not exist yet.
 
-- [ ] **Step 5: Implement `apps/api/src/database/schema/news.ts` and export it**
+- [x] **Step 5: Implement `apps/api/src/database/schema/news.ts` and export it**
 
 Create `apps/api/src/database/schema/news.ts` with `casing: 'snake_case'` naming and these four tables:
 
@@ -99,7 +99,7 @@ Create `apps/api/src/database/schema/news.ts` with `casing: 'snake_case'` naming
 
 Re-export `./news` from `apps/api/src/database/schema/index.ts`.
 
-- [ ] **Step 6: Generate and apply the Drizzle migration**
+- [x] **Step 6: Generate and apply the Drizzle migration**
 
 Run: `pnpm db:generate`
 Expected: PASS. Exit code 0. One new SQL migration `apps/api/drizzle/0009_*.sql` creates only `news_sources`, `news_articles`, `news_sentiments`, and `news_crawl_settings` and their constraints and indexes.
@@ -107,7 +107,7 @@ Expected: PASS. Exit code 0. One new SQL migration `apps/api/drizzle/0009_*.sql`
 Run: `pnpm db:migrate`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 7: Run tests, typecheck, lint, Prettier, and Graphify update**
+- [x] **Step 7: Run tests, typecheck, lint, Prettier, and Graphify update**
 
 Run: `pnpm --filter @crypto-force/api test test/news-schema.test.ts`
 Expected: PASS. Exit code 0 with all test cases passing.
@@ -124,6 +124,6 @@ Expected: PASS. Exit code 0.
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 8: Write the report file and stop**
+- [x] **Step 8: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol in `../README.md`. Create `../reports/task-03-news-database-schema-and-redis-infra.md` and add its row to `../reports/README.md`.

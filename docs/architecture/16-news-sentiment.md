@@ -1,3 +1,131 @@
 # News Collection & Sentiment Analysis
 
-Đọc file này để biết cách thu thập News, phân tích Sentiment và dùng kết quả trong Strategy.
+Đọc file này để biết ranh giới kiến trúc, ba cổng adapter, pipeline tách giai đoạn `Collect -> Store -> Analyze`, cơ chế cache sentiment, phòng thủ prompt injection, cô lập lỗi và biên tính toán của `NewsSentimentStrategy`.
+
+## Drivers
+
+| Driver | Cơ chế đáp ứng |
+| --- | --- |
+| Thu thập đa nguồn không gắn cứng crawler và cô lập thay đổi khi thêm nguồn mới (NW-01, NW-09, NW-14, NW-34, NW-40) [[1]](#ref-1) | Cổng `NewsProvider` chuẩn hóa đầu ra về `RawNewsItem` chung cho `RssNewsProvider` và `JsonApiNewsProvider`; adapter chỉ đăng ký ở composition root ([Ba cổng adapter và ranh giới phụ thuộc](#ba-cổng-adapter-và-ranh-giới-phụ-thuộc), [ADR-033](30-decisions.md#adr-033-dùng-hai-adapter-newsprovider-không-cần-api-key-cho-mvp-với-pipeline-tách-ba-giai-đoạn)) |
+| Điều khiển thu thập, không gửi lặp khi đang khởi tạo và giữ dữ liệu đã lưu khi dừng hoặc lỗi nguồn (NW-10 đến NW-16, NW-59, NW-61) [[1]](#ref-1) | Trạng thái cấu hình theo tài khoản trong PostgreSQL, khóa thao tác trên Web tới khi API xác nhận và hàng đợi `news.collect` xử lý độc lập từng nguồn có retry giới hạn |
+| Chống trùng bài viết và không mất tin đã thu thập khi bước phân tích lỗi (NW-22, NW-23, NW-26) [[1]](#ref-1) | Khóa duy nhất theo `canonical_url` và `content_hash` trên `news_articles`, lưu bền ở bước `Store` trước khi đẩy job sang `news.analyze` ([Pipeline tách giai đoạn và hợp đồng lưu trữ](#pipeline-tách-giai-đoạn-và-hợp-đồng-lưu-trữ)) |
+| Phân tích sentiment kèm độ tin cậy, loại sự kiện, truy vết model/prompt và tiết kiệm chi phí LLM (NW-02 đến NW-04, NW-47, NW-58) [[1]](#ref-1) | Cổng `SentimentAnalyzer` (`RiverSentimentAnalyzer`), khóa duy nhất `(newsId, model, promptVersion)` trên `news_sentiments`, bọc dữ liệu ngoài bằng thẻ phân tách, kiểm chặt Zod và tối đa một lần thử sửa lỗi ([ADR-032](30-decisions.md#adr-032-dùng-river-ai-sau-cổng-sentimentanalyzer-kèm-cache-postgresql-và-kiểm-chặt-zod)) |
+| Cô lập lỗi Redis, nguồn tin và dịch vụ LLM khỏi Chart, Market Data và Backtest (NW-07, NW-08, NW-17, NW-27) [[1]](#ref-1) | Pipeline News dùng `BullMQ` trên Redis sau cổng `NewsQueue`, tách hẳn khỏi `pg-boss` của Backtest và Search; lỗi kết nối hoặc phân tích chỉ trả mã lỗi ứng dụng cho luồng News ([Cô lập lỗi và chính sách retry](#cô-lập-lỗi-và-chính-sách-retry), [ADR-031](30-decisions.md#adr-031-dùng-bullmq-và-redis-sau-cổng-newsqueue-cho-news-tách-biệt-khỏi-pg-boss)) |
+| Xem feed 24 giờ, tổng hợp `Sentiment, last 24h`, drawer chi tiết, accessibility và chuyển sang Strategy Engine (NW-18 đến NW-21, NW-28 đến NW-33, NW-39, NW-41 đến NW-43, NW-48, NW-49, NW-60, NW-62) [[1]](#ref-1) | Endpoint đọc feed và tổng hợp trên `apps/api` loại trừ bài chưa phân tích khỏi mẫu số trung bình và giữ nguyên liên kết tới Strategy Engine |
+| Tín hiệu `NewsSentimentStrategy` tất định và không có look-ahead bias (NW-05, NW-06, NW-44, NW-45) [[1]](#ref-1) | Thực thi thuần túy không I/O trong `packages/engine` qua `StrategyPlugin`, lọc cứng mốc xuất bản không vượt mốc nến; giữ `Self-healing` ngoài phạm vi ([Biên engine cho NewsSentimentStrategy](#biên-engine-cho-newssentimentstrategy)) |
+
+## Ranh giới hệ thống và C4 Container
+
+Mọi kết nối tới nguồn tin và River AI đều đi qua backend và giữ khóa truy cập trong cấu hình môi trường; `apps/web` chỉ giao tiếp cùng origin với `apps/api` [[2]](#ref-2).
+
+```mermaid
+flowchart LR
+    Web["Web: News page (apps/web)"] -- "HTTP /api/news/*" --> Api["API Express (apps/api)"]
+    Api --> Pg[("PostgreSQL: news_*")]
+    Api -- "NewsQueue" --> Redis[("Redis: BullMQ")]
+    Worker["News Worker (apps/worker)"] -- "poll & ack" --> Redis
+    Worker --> Pg
+    Worker -- "NewsProvider" --> Sources["Nguồn tin ngoài (RSS, JSON API)"]
+    Worker -- "SentimentAnalyzer" --> River["River AI (/v1/chat/completions)"]
+    Api -. "Đọc sentiment cho backtest" .-> Engine["packages/engine (không I/O)"]
+```
+
+Hiện trạng đối chiếu trực tiếp tại source trước khi triển khai các task kế tiếp:
+
+| Nguồn kiểm chứng | Hiện trạng thực tế |
+| --- | --- |
+| [`package.json`](../../apps/api/package.json), [`worker/package.json`](../../apps/worker/package.json) | `apps/api` và `apps/worker` hiện dùng `pg-boss` và `pg`, chưa cài `bullmq` hoặc `ioredis`; gói hàng đợi sẽ được bổ sung ở Phase 2 để giữ sạch kiểm tra export |
+| [`docker-compose.yml`](../../docker-compose.yml) | Hiện chỉ khai báo service `postgres`; service `redis` được bổ sung ở Task 3 |
+| [`env.schema.ts`](../../packages/shared/src/schemas/env.schema.ts) | `RIVER_API_KEY`, `RIVER_BASE_URL`, `RIVER_MODEL` hiện mới có trong `apiEnvSchema`; biến Redis và News cho `workerEnvSchema` được thêm ở Task 2 |
+| [`river-strategy-extractor.ts`](../../apps/api/src/providers/strategy/river-strategy-extractor.ts) | Pattern gọi River AI (`POST /v1/chat/completions`), bọc thẻ phân tách, kiểm Zod và tối đa một lần retry sửa lỗi đã tồn tại trong `apps/api` [[3, ADR-021]](#ref-3) |
+| [`types.ts`](../../packages/engine/src/strategies/types.ts) | `StrategyPlugin.generateSignals(candles, definition)` hiện chỉ nhận mảng nến và định nghĩa strategy, chưa nhận tham số ngữ cảnh bài viết/sentiment [[6]](#ref-6) |
+
+## Ba cổng adapter và ranh giới phụ thuộc
+
+Kiến trúc tách logic nghiệp vụ khỏi thư viện hàng đợi và nhà cung cấp bên ngoài qua ba interface công bố ở `packages/shared`:
+
+| Cổng interface | Adapter MVP | Trách nhiệm | Ranh giới cấm |
+| --- | --- | --- | --- |
+| `NewsProvider` | `RssNewsProvider` (CoinDesk, Cointelegraph, Decrypt), `JsonApiNewsProvider` (`cryptocurrency.cv`) | Tải feed thô từ nguồn ngoài, chuẩn hóa về `RawNewsItem` (`sourceKey`, `canonicalUrl`, `contentHash`, `asset`, `publishedAt`) | Không gọi `SentimentAnalyzer`, không ghi PostgreSQL trực tiếp, không import Express |
+| `SentimentAnalyzer` | `RiverSentimentAnalyzer` | Phân tích tiêu đề, tóm tắt và nội dung thành `NewsSentimentResult` (`sentiment`, `score`, `confidence`, `eventType`, `summary`) | Không lưu DB trực tiếp, không đọc queue, không ghi log khóa API hay nội dung thô |
+| `NewsQueue` | `BullMqNewsQueue` | Đóng gói `news.collect`, `news.analyze` và lịch thu thập lặp theo `sourceKey` | Không chứa nghiệp vụ lọc tin hay gọi provider ngoài |
+
+Mọi adapter cụ thể chỉ được khởi tạo và gắn kết tại composition root của `apps/api` và `apps/worker` (`apps/api/src/index.ts`, `apps/worker/src/index.ts`) [[2, API: layer-based]](#ref-2). Service trong `apps/api` và job handler trong `apps/worker` chỉ import các interface cổng từ `@crypto-force/shared`, không phụ thuộc chi tiết của `bullmq`, parser RSS hay payload thô của từng website. Nhờ vậy, việc thêm nguồn tin mới chỉ cần thêm một adapter cài `NewsProvider` và đăng ký ở composition root mà không sửa logic lưu trữ, phân tích hay giao diện [[4, Decisions]](#ref-4).
+
+Trên giao diện, ba nút `Source type` (`Website`, `RSS`, `HTML`) (NW-09) [[1]](#ref-1) ánh xạ sang phân loại nguồn `NewsSourceType` (`rss`, `json_api`, `website`, `html`). Lưu ý đối chiếu với prototype `News.dc.html`: file HTML mẫu liệt kê 10 nguồn minh họa (gắn `Decrypt` là `Website` và không có `cryptocurrency.cv`), còn MVP thật triển khai ba RSS feed qua `RssNewsProvider` và một nguồn API JSON qua `JsonApiNewsProvider` (`ADR-033`) [[3, ADR-033]](#ref-3).
+
+## Pipeline tách giai đoạn và hợp đồng lưu trữ
+
+Pipeline thu thập và phân tích chia thành ba giai đoạn tách rời qua hai hàng đợi `news.collect` và `news.analyze`:
+
+```mermaid
+sequenceDiagram
+    participant C as News Service / Scheduler
+    participant Q1 as Queue news.collect
+    participant W1 as Collect Handler
+    participant P as NewsProvider
+    participant DB as PostgreSQL (news_articles / news_sentiments)
+    participant Q2 as Queue news.analyze
+    participant W2 as Analyze Handler
+    participant L as SentimentAnalyzer (River AI)
+
+    C->>Q1: Đẩy job thu thập theo sourceKey (NW-12)
+    Q1->>W1: Giao job Collect
+    W1->>P: fetchLatest()
+    P-->>W1: Danh sách RawNewsItem (hoặc lỗi nguồn NW-15, NW-16)
+    W1->>DB: Lưu news_articles chống trùng canonical_url và content_hash (NW-22)
+    W1->>Q2: Phát sự kiện NewsCollected qua news.analyze (NW-23)
+    Q2->>W2: Giao job Analyze theo newsId, model, promptVersion
+    W2->>DB: Kiểm tra khóa cache (newsId, model, promptVersion)
+    alt Chưa có bản ghi sentiment cho phiên bản prompt hiện tại
+        W2->>L: analyze(title, summary, content, asset)
+        L-->>W2: Kết quả hợp lệ hoặc lỗi bị từ chối (NW-26, NW-47)
+        W2->>DB: Lưu news_sentiments và phát SentimentAnalyzed
+    else Đã có bản ghi cache
+        W2-->>W2: Bỏ qua gọi River AI, tái sử dụng kết quả đã lưu
+    end
+```
+
+1. **Quy tắc tách trách nhiệm:** `NewsProvider` và `Collect Handler` không bao giờ gọi trực tiếp `SentimentAnalyzer`. Khi dịch vụ phân tích bị chậm hoặc lỗi, bài viết vẫn tồn tại an toàn trong `news_articles` (NW-23) và job trong `news.analyze` tự thử lại độc lập [[4, Decisions]](#ref-4).
+2. **Chống trùng bài viết (`news_articles`):** Áp dụng hai chỉ mục duy nhất trên `canonical_url` (`uq_news_articles_canonical_url`) và `content_hash` (`uq_news_articles_content_hash`) để loại bỏ bài trùng giữa các nguồn hoặc qua nhiều lượt thu thập (NW-22).
+3. **Cache và truy vết sentiment (`news_sentiments`):** Lưu kết quả kèm `model`, `prompt_version` và `token_usage_json` với ràng buộc duy nhất `(news_id, model, prompt_version)`. Khi pipeline xử lý lại cùng bài viết với cùng model và phiên bản prompt, Worker đọc bản ghi đã lưu và bỏ qua lời gọi River AI [[4, Decisions]](#ref-4).
+4. **Tính tổng hợp 24 giờ:** Truy vấn `Sentiment, last 24h` nối `news_articles` với `news_sentiments` theo `published_at` trong cửa sổ 24 giờ gần nhất và chỉ tính các bài đã có kết quả trong `news_sentiments` để tránh làm sai lệch `Average confidence` khi còn bài chờ phân tích (NW-48) [[1]](#ref-1).
+
+## Phòng thủ prompt injection và kiểm tra đầu ra
+
+Văn bản bài viết từ nguồn tin bên ngoài là dữ liệu không tin cậy. `RiverSentimentAnalyzer` kế thừa cơ chế bảo vệ đã áp dụng cho trích xuất strategy trong `river-strategy-extractor.ts` [[5]](#ref-5):
+
+- **Phân tách ngữ cảnh:** Cắt độ dài văn bản đầu vào theo giới hạn cấu hình trước khi gửi, escape các thẻ đóng giả mạo và bọc nội dung bài viết trong cặp thẻ `<untrusted_news_source>...</untrusted_news_source>` kèm system prompt chỉ thị bỏ qua mọi mệnh lệnh bên trong dữ liệu bài viết (NW-47).
+- **Ép cấu trúc và validate Zod:** Gửi `temperature: 0` và `response_format: { type: 'json_object' }`, sau đó kiểm tra đầu ra qua `newsSentimentResultSchema` (`sentiment`, `score`, `confidence`, `eventType`, `summary`) khớp miền hợp lệ của tài liệu yêu cầu (NW-02 đến NW-04, NW-58) [[1]](#ref-1).
+- **Một lần thử sửa lỗi có kiểm soát:** Nếu phản hồi lần đầu sai JSON hoặc vi phạm ràng buộc Zod, adapter gửi lại tối đa một lượt repair kèm danh sách lỗi schema rút gọn trong phần thời gian timeout còn lại; nếu vẫn sai thì từ chối kết quả và chuyển cho cơ chế retry của hàng đợi mà không lưu nhãn giả (NW-26, NW-47) [[3, ADR-021]](#ref-3).
+- **Bảo mật log:** Log của API và Worker không ghi `RIVER_API_KEY` và không in nguyên văn nội dung bài viết thô từ nguồn ngoài (NW-08).
+
+## Cô lập lỗi và chính sách retry
+
+- **Tách hạ tầng hàng đợi:** `pg-boss` trên PostgreSQL tiếp tục phục vụ Backtest và Discovery Search [[3, ADR-030]](#ref-3). Toàn bộ pipeline News chạy qua `BullMQ` + Redis sau `NewsQueue` [[3, ADR-031]](#ref-3). Khi Redis ngừng hoạt động hoặc mất kết nối, `apps/api` từ chối thao tác kích hoạt crawl bằng mã lỗi ứng dụng rõ ràng (NW-17) nhưng vẫn giữ khả năng đọc dữ liệu đã lưu trong PostgreSQL và không làm sập process API hay làm lỗi Chart, Market Data và Backtest (NW-07).
+- **Cô lập lỗi theo từng nguồn tin:** Mỗi lượt thu thập lặp qua từng nguồn đang bật một cách độc lập. Lỗi `timeout`, DNS hoặc HTTP `5xx` của một nguồn chỉ cập nhật bộ đếm lỗi (`consecutive_failures`, `health_status` sang `degraded` hoặc `down`) trên `news_sources` để hiển thị trong drawer (NW-15, NW-16, NW-36) mà không hủy kết quả của các nguồn còn lại.
+- **Retry với exponential backoff có trần:** Cả `news.collect` và `news.analyze` áp dụng chính sách retry hữu hạn theo hàm mũ có jitter trên lỗi mạng, HTTP `429`/`5xx` hoặc timeout của River AI. Khi vượt ngưỡng thử lại của một job phân tích, job chuyển sang trạng thái lỗi trong `BullMQ` và không chặn các job khác trong Worker.
+
+## Biên engine cho NewsSentimentStrategy
+
+`packages/engine` là package thuần túy không I/O, không gọi database, không gọi API ngoài và không đọc đồng hồ hệ thống [[2, Shared và Engine]](#ref-2). Để đáp ứng yêu cầu tích hợp strategy và tính tất định (NW-05, NW-06, NW-44):
+
+- **Không I/O trong engine:** `StrategyPlugin.generateSignals(candles, definition)` trong `packages/engine/src/strategies/types.ts` hiện chưa có tham số cho dữ liệu tin tức [[6]](#ref-6). Khi triển khai Phase 3, `apps/api` hoặc `apps/worker` tải trước dữ liệu bài viết kèm `news_sentiments` trong khoảng thời gian backtest rồi truyền qua ngữ cảnh đầu vào chỉ đọc mở rộng tương thích ngược trên `StrategyPlugin` / `runBacktest` cùng mảng nến OHLCV.
+- **Chặn look-ahead bias theo dấu thời gian:** Với mỗi nến tại chỉ số `t` có mốc `candle.time`, `NewsSentimentStrategy` chỉ lọc các bài viết thỏa điều kiện `publishedAt <= candle.time` (NW-06). Việc thay đổi hoặc bổ sung bài viết có `publishedAt > candle.time` không được làm thay đổi tín hiệu tại nến `t`.
+- **Tất định khi chạy lại:** Với cùng tập nến, tham số chiến lược và danh sách bài viết đầu vào, hàm sinh tín hiệu qua `StrategyPlugin` [[6]](#ref-6) luôn trả về cùng chuỗi `BUY`, `SELL`, `HOLD` (NW-44).
+- **Ngoài phạm vi:** Khối `Self-healing` tự động sửa selector trích xuất giữ nguyên trạng thái tham khảo trên UI và không tạo job hay thay đổi cấu hình crawler (NW-45).
+
+## Rủi ro và giới hạn
+
+- Quy đổi nhãn `Positive` / `Neutral` / `Negative` từ `score` và công thức tổng hợp sentiment 24 giờ cho `NewsSentimentStrategy` hiện còn phụ thuộc câu hỏi mở của sản phẩm ([OQ-036](../open-questions.md#oq-036), [OQ-037](../open-questions.md#oq-037)); các tham số cấu hình cần đọc qua schema tập trung để cập nhật khi chốt.
+- Hai nguồn MVP không dùng API key (`RssNewsProvider` và `JsonApiNewsProvider`) có thể đổi cấu trúc feed hoặc giới hạn tần suất từ phía bên ngoài; toàn bộ kiểm thử tự động sử dụng HTTP stub cục bộ và kiểm thử nguồn thật chỉ chạy khi bật cờ opt-in [[4, Decisions]](#ref-4).
+- Khi Redis không khả dụng, màn hình News không khởi chạy được crawl mới (NW-17) nhưng vẫn xem được bài viết và kết quả sentiment đã lưu trong PostgreSQL.
+
+## References
+
+1. <a id="ref-1"></a>[News](../UCs/news.md)
+2. <a id="ref-2"></a>[Project Structure](../conventions/project-structure.md)
+3. <a id="ref-3"></a>[Architectural Decisions](30-decisions.md)
+4. <a id="ref-4"></a>[News and Sentiment Implementation Plan](../build/feat/news/implementation/README.md)
+5. <a id="ref-5"></a>[River strategy extractor](../../apps/api/src/providers/strategy/river-strategy-extractor.ts)
+6. <a id="ref-6"></a>[StrategyPlugin interface](../../packages/engine/src/strategies/types.ts)

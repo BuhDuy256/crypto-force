@@ -72,15 +72,15 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 
 | Phase | Scope | Target tasks | Exit Gate | Status |
 | --- | --- | --- | --- | --- |
-| **Phase 1: Specs, Architecture, Contracts & Infra** | Write `docs/UCs/news.md` from `News.dc.html` and Project Brief. Add News architecture doc and ADRs (`BullMQ` + Redis, River AI sentiment v1, MVP sources). Add Zod contracts in `packages/shared`, Drizzle migration for news/sources/sentiments, and Redis service in Docker Compose. | `2–3` | `pnpm check:docs` adds 0 new errors. `packages/shared` typecheck and schema tests pass. DB migration and Redis container start cleanly. | Active |
-| **Phase 2: Ingestion, River AI Sentiment & REST API** | Build `NewsProvider`, `SentimentAnalyzer`, and `NewsQueue` ports with `RssNewsProvider`, `JsonApiNewsProvider`, `RiverSentimentAnalyzer`, and `BullMqNewsQueue` adapters. Enforce `Collect -> Store -> Analyze` separation, URL/content dedup, `(newsId, model, promptVersion)` cache reuse, and Express REST endpoints. | `4–5` | Worker and API integration tests pass against local HTTP stubs. Cache hit skips repeat River AI calls. Crawl never invokes `SentimentAnalyzer` directly. Provider and LLM errors retry without crashing worker or API. | Pending |
+| **Phase 1: Specs, Architecture, Contracts & Infra** | Write `docs/UCs/news.md` from `News.dc.html` and Project Brief. Add News architecture doc and ADRs (`BullMQ` + Redis, River AI sentiment v1, MVP sources). Add Zod contracts in `packages/shared`, Drizzle migration for news/sources/sentiments, and Redis service in Docker Compose. | `2–3` | `pnpm check:docs` adds 0 new errors. `packages/shared` typecheck and schema tests pass. DB migration and Redis container start cleanly. | Done |
+| **Phase 2: Ingestion, River AI Sentiment & REST API** | Build `NewsProvider`, `SentimentAnalyzer`, and `NewsQueue` ports with `RssNewsProvider`, `JsonApiNewsProvider`, `RiverSentimentAnalyzer`, and `BullMqNewsQueue` adapters. Enforce `Collect -> Store -> Analyze` separation, URL/content dedup, `(newsId, model, promptVersion)` cache reuse, and Express REST endpoints. | `4–5` | Worker and API integration tests pass against local HTTP stubs. Cache hit skips repeat River AI calls. Crawl never invokes `SentimentAnalyzer` directly. Provider and LLM errors retry without crashing worker or API. | Active |
 | **Phase 3: Prototype-Parity UI & `NewsSentimentStrategy`** | Port `News.dc.html` to `apps/web` wired to the real API (Crawl settings, feed, Sticky Sentiment 24h rail, Use in strategies, Sources panel, and drawers). Implement `NewsSentimentStrategy` in `packages/engine` with zero look-ahead bias and Strategy Engine handoff. | `3–4` | Visual Parity Gate passes against `News.dc.html` at `1440x900`, `1024x768`, and `390x844`. `review-change` passes against `docs/conventions/ui.md`. Engine golden and property tests pass. | Pending |
 | **Phase 4: E2E, Fault Isolation & CV Evidence** | Run Playwright E2E (News → Strategy Engine → Backtest). Run fault-isolation tests (News provider, River AI, and Redis failures during live Chart and Backtest). Prove adapter extensibility by adding one new `NewsProvider` adapter with zero core edits, measure cache hit rate, and record measured numbers in `../cv-goal.md`. | `2–3` | All E2E, extensibility, and fault-isolation gates pass. Reproducible JSON/report evidence exists for every metric added to `../cv-goal.md`. | Pending |
 
 ## Review Focus
 
 - **Look-ahead bias in `NewsSentimentStrategy`:** Changing any news item with `publishedAt > candle.time` must never change the signal at `candle.time`. Owned by Phase 3.
-- **Sentiment cache reuse and cost control:** Reprocessing the same `(newsId, model, promptVersion)` must reuse the stored sentiment row with zero repeat River AI requests. Owned by Phase 2.
+- **Sentiment cache reuse and cost control:** Reprocessing the same `(newsId, model, promptVersion)` must reuse the stored sentiment row with zero repeat River AI requests. Owned by [Task 5](plan/task-05-bullmq-news-queue-and-worker-pipeline.md).
 - **Fault isolation across services:** Failures in `NewsProvider`, River AI, or Redis must not return HTTP 5xx on Chart, Market Data WebSocket, or Backtest endpoints. Owned by Phase 4.
 - **Prototype visual parity and UI standards:** Every card, drawer, table, control height (`h-9`), and dark-mode contrast state on `/news` must match `News.dc.html` and `docs/conventions/ui.md`. Owned by Phase 3.
 - **Provider extensibility:** Adding a new `NewsProvider` adapter must require zero edits to storage, `RiverSentimentAnalyzer`, REST API, or Web UI. Owned by Phase 4.
@@ -91,8 +91,17 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 
 | Task | Status | File | Report |
 | --- | --- | --- | --- |
-| 1 | Pending | [News Use Cases, Architecture, and ADRs](plan/task-01-news-use-cases-and-architecture.md) | — |
-| 2 | Pending | [Shared News Contracts, Ports, and Env Schema](plan/task-02-shared-news-contracts-and-ports.md) | — |
-| 3 | Pending | [News Database Schema, Migration, and Redis Infra](plan/task-03-news-database-schema-and-redis-infra.md) | — |
+| 1 | Done | [News Use Cases, Architecture, and ADRs](plan/task-01-news-use-cases-and-architecture.md) | [Report](reports/task-01-news-use-cases-and-architecture.md) |
+| 2 | Done | [Shared News Contracts, Ports, and Env Schema](plan/task-02-shared-news-contracts-and-ports.md) | [Task 2 Report](reports/task-02-shared-news-contracts-and-ports.md) |
+| 3 | Done | [News Database Schema, Migration, and Redis Infra](plan/task-03-news-database-schema-and-redis-infra.md) | [Report](reports/task-03-news-database-schema-and-redis-infra.md) |
 
-Generate Phase 2 tasks after Phase 1 passes its exit gate.
+### Phase 2: Ingestion, River AI Sentiment & REST API
+
+| Task | Status | File | Report |
+| --- | --- | --- | --- |
+| 4 | Pending | [News Providers and River AI Sentiment Analyzer](plan/task-04-news-providers-and-river-sentiment-analyzer.md) | — |
+| 5 | Pending | [BullMQ News Queue and Worker Pipeline](plan/task-05-bullmq-news-queue-and-worker-pipeline.md) | — |
+| 6 | Pending | [News API Repository, BullMQ Producer, and Service](plan/task-06-news-api-repository-and-service.md) | — |
+| 7 | Pending | [News REST Routes and API Composition Root](plan/task-07-news-rest-routes-and-composition-root.md) | — |
+
+Generate Phase 3 tasks after Phase 2 passes its exit gate.
