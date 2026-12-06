@@ -3,13 +3,23 @@ import {
   CandlestickSeries,
   ColorType,
   createChart,
+  createSeriesMarkers,
   HistogramSeries,
   LineSeries,
+  LineStyle,
   type IChartApi,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
+  type SeriesMarker,
   type Time,
+  type UTCTimestamp,
 } from 'lightweight-charts';
-import { marketPairPriceDecimals, type CandleHistory } from '@crypto-force/shared';
+import {
+  marketPairPriceDecimals,
+  type CandleHistory,
+  type RealtimeOverlayTone,
+  type RealtimeSignalSnapshot,
+} from '@crypto-force/shared';
 import { formatDateTime, toChartSeries } from '~/utils/market-chart';
 
 /** Chart time values are UTC seconds (toChartSeries); labels use the device time zone (MK-43). */
@@ -19,17 +29,47 @@ function timeLabel(time: Time, options: Intl.DateTimeFormatOptions) {
     : '';
 }
 
+function overlayColor(style: CSSStyleDeclaration, tone: RealtimeOverlayTone): string {
+  switch (tone) {
+    case 'primary':
+      return style.getPropertyValue('--warning').trim() || '#f59e0b';
+    case 'secondary':
+      return style.getPropertyValue('--info').trim() || '#38bdf8';
+    case 'upper':
+      return style.getPropertyValue('--chart-2').trim() || '#38bdf8';
+    case 'lower':
+      return style.getPropertyValue('--chart-4').trim() || '#a78bfa';
+    case 'support':
+      return style.getPropertyValue('--success').trim() || '#22c55e';
+    case 'resistance':
+      return style.getPropertyValue('--destructive').trim() || '#ef4444';
+  }
+}
+
+function overlayLineStyle(tone: RealtimeOverlayTone): LineStyle {
+  if (tone === 'support' || tone === 'resistance') return LineStyle.Dashed;
+
+  return LineStyle.Solid;
+}
+
 /**
- * Draws the visible candles, volume and MA(20) of one history. Returns the open time of the candle
- * that the pointer or the keyboard selected, so the card can show its values (MK-41).
+ * Draws the visible candles, volume, dynamic strategy overlays (falling back to MA(20)), and
+ * BUY/SELL signal markers of one history. Returns the open time of the candle that the pointer or
+ * the keyboard selected, so the card can show its values (MK-41).
  */
-export function useCandlestickChart(history: CandleHistory) {
+export function useCandlestickChart(history: CandleHistory, signal?: RealtimeSignalSnapshot) {
   const containerRef = useRef<HTMLDivElement>(null);
   const instance = useRef<{
     chart: IChartApi;
     candles: ISeriesApi<'Candlestick'>;
     volume: ISeriesApi<'Histogram'>;
-    ma20: ISeriesApi<'Line'>;
+    markers: ISeriesMarkersPluginApi<Time>;
+    overlays: Map<string, ISeriesApi<'Line'>>;
+    colors: {
+      success: string;
+      destructive: string;
+      style: CSSStyleDeclaration;
+    };
   } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const selectedTime = useRef<number | null>(null);
@@ -42,6 +82,8 @@ export function useCandlestickChart(history: CandleHistory) {
     if (!container) return;
     selection.current = null;
     const style = getComputedStyle(container);
+    const success = style.getPropertyValue('--success').trim();
+    const destructive = style.getPropertyValue('--destructive').trim();
     const chart = createChart(container, {
       height: 280,
       layout: {
@@ -66,12 +108,12 @@ export function useCandlestickChart(history: CandleHistory) {
     // not depend on color alone (MK-49).
     const candles = chart.addSeries(CandlestickSeries, {
       upColor: 'rgba(0, 0, 0, 0)',
-      downColor: style.getPropertyValue('--destructive').trim(),
+      downColor: destructive,
       borderVisible: true,
-      borderUpColor: style.getPropertyValue('--success').trim(),
-      borderDownColor: style.getPropertyValue('--destructive').trim(),
-      wickUpColor: style.getPropertyValue('--success').trim(),
-      wickDownColor: style.getPropertyValue('--destructive').trim(),
+      borderUpColor: success,
+      borderDownColor: destructive,
+      wickUpColor: success,
+      wickDownColor: destructive,
     });
     const volume = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
@@ -81,16 +123,20 @@ export function useCandlestickChart(history: CandleHistory) {
 
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.25 } });
-    const ma20 = chart.addSeries(LineSeries, {
-      color: style.getPropertyValue('--warning').trim(),
-      lineWidth: 2,
-    });
+    const markers = createSeriesMarkers(candles, []);
 
     chart.subscribeCrosshairMove((param) => {
       selectedTime.current = typeof param.time === 'number' ? param.time * 1000 : null;
       setSelected(selectedTime.current);
     });
-    instance.current = { chart, candles, volume, ma20 };
+    instance.current = {
+      chart,
+      candles,
+      volume,
+      markers,
+      overlays: new Map(),
+      colors: { success, destructive, style },
+    };
     const observer = new ResizeObserver(() => {
       chart.applyOptions({ width: container.clientWidth });
     });
@@ -103,6 +149,7 @@ export function useCandlestickChart(history: CandleHistory) {
       instance.current = null;
     };
   }, []);
+
   useEffect(() => {
     if (!instance.current) return;
     const key = `${history.pair}:${history.timeframe}`;
@@ -120,10 +167,8 @@ export function useCandlestickChart(history: CandleHistory) {
 
     series.current = toChartSeries(history);
     instance.current.candles.applyOptions({ priceFormat });
-    instance.current.ma20.applyOptions({ priceFormat });
     instance.current.candles.setData(series.current.candles);
     instance.current.volume.setData(series.current.volume);
-    instance.current.ma20.setData(series.current.ma20);
     performance.mark('market-data:apply', {
       detail: { pair: history.pair, timeframe: history.timeframe, ...series.current },
     });
@@ -174,6 +219,75 @@ export function useCandlestickChart(history: CandleHistory) {
     }
     selection.current = key;
   }, [history]);
+
+  // Sync dynamic strategy overlays and BUY/SELL markers without resetting the visible range.
+  useEffect(() => {
+    const current = instance.current;
+
+    if (!current) return;
+    const digits = marketPairPriceDecimals[history.pair];
+    const priceFormat = { type: 'price', precision: digits, minMove: 10 ** -digits } as const;
+    const desiredOverlays =
+      signal && signal.overlays.length > 0
+        ? signal.overlays.map((overlay) => ({
+            id: overlay.id,
+            tone: overlay.tone,
+            points: overlay.points.map((point) => ({
+              time: (point.openTime / 1000) as UTCTimestamp,
+              value: point.value,
+            })),
+          }))
+        : [
+            {
+              id: 'fallback-ma-20',
+              tone: 'primary' as const,
+              points: toChartSeries(history).ma20,
+            },
+          ];
+
+    const desiredIds = new Set(desiredOverlays.map((overlay) => overlay.id));
+
+    for (const [id, lineSeries] of current.overlays) {
+      if (!desiredIds.has(id)) {
+        current.chart.removeSeries(lineSeries);
+        current.overlays.delete(id);
+      }
+    }
+
+    for (const overlay of desiredOverlays) {
+      let lineSeries = current.overlays.get(overlay.id);
+
+      if (!lineSeries) {
+        lineSeries = current.chart.addSeries(LineSeries, {
+          color: overlayColor(current.colors.style, overlay.tone),
+          lineWidth: 2,
+          lineStyle: overlayLineStyle(overlay.tone),
+        });
+        current.overlays.set(overlay.id, lineSeries);
+      }
+      lineSeries.applyOptions({
+        priceFormat,
+        color: overlayColor(current.colors.style, overlay.tone),
+        lineStyle: overlayLineStyle(overlay.tone),
+      });
+      lineSeries.setData(overlay.points);
+    }
+
+    const visibleTimes = new Set(
+      history.candles.slice(history.warmupCount).map((candle) => candle.openTime),
+    );
+    const chartMarkers: SeriesMarker<Time>[] = (signal?.markers ?? [])
+      .filter((marker) => visibleTimes.has(marker.openTime))
+      .map((marker) => ({
+        time: (marker.openTime / 1000) as UTCTimestamp,
+        position: marker.signal === 'BUY' ? 'belowBar' : 'aboveBar',
+        shape: marker.signal === 'BUY' ? 'arrowUp' : 'arrowDown',
+        color: marker.signal === 'BUY' ? current.colors.success : current.colors.destructive,
+        text: marker.signal,
+      }));
+
+    current.markers.setMarkers(chartMarkers);
+  }, [history, signal]);
 
   /**
    * Keyboard access to the chart functions (MK-46): Left/Right/Home/End select a candle, + and -

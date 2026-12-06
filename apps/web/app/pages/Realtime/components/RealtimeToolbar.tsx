@@ -107,7 +107,7 @@ export function RealtimeToolbar({
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 className="text-2xl font-semibold">Realtime</h1>
-        <p className="text-sm text-muted-foreground">Candlesticks, volume and MA(20)</p>
+        <p className="text-sm text-muted-foreground">Candlesticks, volume and strategy overlays</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <div
@@ -178,7 +178,11 @@ export function RealtimeToolbar({
             <SelectContent>
               <SelectGroup>
                 {marketPairSchema.options.map((option) => (
-                  <SelectItem key={option} value={option}>
+                  <SelectItem
+                    className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                    key={option}
+                    value={option}
+                  >
                     {option}
                   </SelectItem>
                 ))}

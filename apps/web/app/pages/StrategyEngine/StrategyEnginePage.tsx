@@ -606,6 +606,27 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
         </Link>
       </div>
 
+      <ol aria-label="Strategy workflow" className="flex flex-wrap gap-2 text-sm">
+        <li
+          aria-current={preview === null && !justSaved ? 'step' : undefined}
+          className="rounded-full border px-3 py-1.5 aria-[current=step]:border-primary aria-[current=step]:bg-primary/10 aria-[current=step]:font-semibold"
+        >
+          1. Describe
+        </li>
+        <li
+          aria-current={preview !== null && !justSaved ? 'step' : undefined}
+          className="rounded-full border px-3 py-1.5 aria-[current=step]:border-primary aria-[current=step]:bg-primary/10 aria-[current=step]:font-semibold"
+        >
+          2. Review rules
+        </li>
+        <li
+          aria-current={justSaved ? 'step' : undefined}
+          className="rounded-full border px-3 py-1.5 aria-[current=step]:border-primary aria-[current=step]:bg-primary/10 aria-[current=step]:font-semibold"
+        >
+          3. Save to library
+        </li>
+      </ol>
+
       {fromLanding && editItem === null ? (
         <div
           role="status"
@@ -665,9 +686,9 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
         </div>
       ) : null}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1120px]:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1120px]:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
         <StrategyInputCard
-          className="min-w-0"
+          className="min-w-0 min-[1120px]:sticky min-[1120px]:top-5"
           inputMode={form.inputMode}
           prompt={form.prompt}
           url={form.url}
@@ -691,42 +712,38 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
               patchForm({ hasShort: value });
             }}
           />
-          <StrategySaveCard
-            className="min-w-0"
-            statusLabel={
-              justSaved
-                ? 'Saved'
-                : preview === null
-                  ? 'Waiting for preview'
-                  : effectiveCanSave
-                    ? 'Ready to save'
-                    : 'Needs revision'
-            }
-            preview={preview}
-            canSave={effectiveCanSave}
-            checks={effectiveChecks}
-            versionLabel={
-              editItem === null ? '1.0.0 auto' : `${bumpPatchVersion(editItem.version)} on save`
-            }
-            name={form.saveName}
-            nameError={nameError}
-            tags={form.tags}
-            source={form.inputMode === 'url' ? 'Imported from a link' : 'Written by you'}
-            isEditing={editItem !== null}
-            isPending={isSaving}
-            onNameChange={(value) => {
-              patchForm({ saveName: value });
-            }}
-            onNameBlur={() => {
-              setNameTouched(true);
-            }}
-            onTagsChange={(tags) => {
-              patchForm({ tags });
-            }}
-            onSave={() => {
-              void handleSave();
-            }}
-          />
+          {preview !== null ? (
+            <StrategySaveCard
+              className="min-w-0"
+              statusLabel={
+                justSaved ? 'Saved' : effectiveCanSave ? 'Ready to save' : 'Needs revision'
+              }
+              preview={preview}
+              canSave={effectiveCanSave}
+              checks={effectiveChecks}
+              versionLabel={
+                editItem === null ? '1.0.0 auto' : `${bumpPatchVersion(editItem.version)} on save`
+              }
+              name={form.saveName}
+              nameError={nameError}
+              tags={form.tags}
+              source={form.inputMode === 'url' ? 'Imported from a link' : 'Written by you'}
+              isEditing={editItem !== null}
+              isPending={isSaving}
+              onNameChange={(value) => {
+                patchForm({ saveName: value });
+              }}
+              onNameBlur={() => {
+                setNameTouched(true);
+              }}
+              onTagsChange={(tags) => {
+                patchForm({ tags });
+              }}
+              onSave={() => {
+                void handleSave();
+              }}
+            />
+          ) : null}
         </div>
       </div>
 

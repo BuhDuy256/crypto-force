@@ -21,12 +21,15 @@ vi.mock('lightweight-charts', () => ({
   ColorType: { Solid: 'solid' },
   HistogramSeries: 'HistogramSeries',
   LineSeries: 'LineSeries',
+  LineStyle: { Solid: 0, Dotted: 1, Dashed: 2 },
+  createSeriesMarkers: () => ({ setMarkers: () => undefined }),
   createChart: () => ({
     addSeries: () => ({
       priceScale: () => ({ applyOptions: () => undefined }),
       applyOptions: () => undefined,
       setData: () => undefined,
     }),
+    removeSeries: () => undefined,
     timeScale: () => ({
       getVisibleRange: () => null,
       getVisibleLogicalRange: () => null,
@@ -64,7 +67,11 @@ function sampleHistory(): CandleHistory {
   };
 }
 
-const server = setupServer();
+const server = setupServer(
+  http.get('/api/market-data/signals', () =>
+    HttpResponse.json({ message: 'Signals unavailable.' }, { status: 503 }),
+  ),
+);
 let host: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
@@ -213,7 +220,7 @@ describe('RealtimeToolbar', () => {
 });
 
 describe('CandlestickChart', () => {
-  it('renders a single fixed-height OHLCV readout bar without middle dots and switches in-place on selection', () => {
+  it('renders OHLCV below the chart with details and switches values in-place on selection', () => {
     const history = sampleHistory();
 
     act(() => {
@@ -223,7 +230,10 @@ describe('CandlestickChart', () => {
     const readout = host.querySelector('#chart-1-values');
 
     expect(readout).toBeTruthy();
-    expect(readout?.className).toContain('h-7');
+    const canvas = host.querySelector('[role="group"]');
+
+    expect(canvas?.compareDocumentPosition(readout ?? host)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(readout?.querySelector('summary')?.textContent).toBe('Details');
     expect(readout?.className).toContain('tabular-nums');
     expect(readout?.getAttribute('aria-label')).toBe('Chart 1 values');
     expect(readout?.textContent).not.toContain('·');

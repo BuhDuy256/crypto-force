@@ -36,6 +36,7 @@ import {
   updateStrategy,
   getStrategyDetail,
   setSignalSource,
+  clearSignalSource,
 } from '~/api/strategies';
 
 type StrategyListFilters = { kind?: 'all' | 'strategy' | 'composite'; q?: string };
@@ -57,6 +58,12 @@ export function useSetSignalSource() {
   const invalidate = useInvalidateStrategyLibrary();
 
   return useMutation({ mutationFn: setSignalSource, onSuccess: invalidate });
+}
+
+export function useClearSignalSource() {
+  const invalidate = useInvalidateStrategyLibrary();
+
+  return useMutation({ mutationFn: clearSignalSource, onSuccess: invalidate });
 }
 
 export function useStrategyList(filters?: StrategyListFilters) {

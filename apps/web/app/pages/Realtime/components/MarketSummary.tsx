@@ -35,14 +35,18 @@ export function MarketSummary({ pair, live }: { pair: MarketPair; live: boolean 
         <h2 className="font-semibold">Market summary</h2>
         <Badge variant="secondary">{pair}</Badge>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 px-4">
-        <p role="status" aria-live="polite" className={status ? 'text-sm' : 'sr-only'}>
+      <CardContent className="relative flex min-h-[92px] flex-col gap-3 px-4">
+        <p
+          role="status"
+          aria-live="polite"
+          className={status ? 'absolute inset-x-4 bottom-0 text-xs' : 'sr-only'}
+        >
           {status}
         </p>
         {showRetry ? (
           <Button
             variant="outline"
-            className="self-start aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            className="absolute top-6 left-4 h-9 self-start aria-disabled:pointer-events-none aria-disabled:opacity-50"
             aria-disabled={summary.isFetching}
             onClick={(event) => {
               if (summary.isFetching) return;

@@ -190,6 +190,10 @@ export async function setSignalSource(id: string): Promise<StrategyLibraryItem> 
   );
 }
 
+export async function clearSignalSource(): Promise<void> {
+  await request('/api/strategies/signal-source', jsonRequest('DELETE'));
+}
+
 export async function deleteStrategy(id: string): Promise<DeleteStrategyResponse> {
   const result = await request(`/api/strategies/${encodeURIComponent(id)}`, jsonRequest('DELETE'));
   const parsed = deleteStrategyResponseSchema.safeParse(result.body);

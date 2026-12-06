@@ -140,9 +140,9 @@ export function StrategyInputCard({
                 onPromptChange(event.target.value);
               }}
             />
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
               <span>Mention entry, exit, stop loss and take profit if you have them.</span>
-              <span>
+              <span className="shrink-0 tabular-nums">
                 {promptCount}/{PROMPT_MAX_LENGTH}
               </span>
             </div>

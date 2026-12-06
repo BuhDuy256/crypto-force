@@ -6,8 +6,14 @@ import type {
   MarketPair,
   MarketSummary,
   MarketTimeframe,
+  RealtimeSignalSnapshot,
 } from '@crypto-force/shared';
-import { getCandleHistory, getMarketSummary, MarketDataRequestError } from '~/api/market-data';
+import {
+  getCandleHistory,
+  getMarketSummary,
+  getRealtimeSignals,
+  MarketDataRequestError,
+} from '~/api/market-data';
 
 const requestOptions = {
   retry: false,
@@ -62,6 +68,31 @@ export function useMarketSummary(pair: MarketPair, _live = true) {
     queryFn: async ({ signal }) => {
       const incoming = await getMarketSummary(pair, signal);
       const current = client.getQueryData<MarketSummary>(queryKey);
+
+      return current && incoming.dataTime < current.dataTime ? current : incoming;
+    },
+  });
+
+  useSessionGate(query.error);
+
+  return query;
+}
+
+export function useRealtimeSignals(
+  pair: MarketPair,
+  timeframe: MarketTimeframe,
+  strategyId: string | null,
+  _live = true,
+) {
+  const client = useQueryClient();
+  const queryKey = ['market-data', 'signals', pair, timeframe, strategyId ?? 'builtin'];
+  const query = useQuery<RealtimeSignalSnapshot>({
+    ...requestOptions,
+    staleTime: Infinity,
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const incoming = await getRealtimeSignals({ pair, timeframe, strategyId }, signal);
+      const current = client.getQueryData<RealtimeSignalSnapshot>(queryKey);
 
       return current && incoming.dataTime < current.dataTime ? current : incoming;
     },

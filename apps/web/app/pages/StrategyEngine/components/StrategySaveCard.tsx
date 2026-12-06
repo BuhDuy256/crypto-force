@@ -98,7 +98,7 @@ export function StrategySaveCard({
     <Card className={cn('min-w-0', className)}>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-lg font-semibold">Validation &amp; actions</h2>
+          <h2 className="text-lg font-semibold">Save to library</h2>
           <WorkspaceStatus label={statusLabel} />
         </div>
         <CardDescription>
@@ -195,7 +195,7 @@ export function StrategySaveCard({
               ) : null}
             </div>
 
-            <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_110px]">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="strategy-save-name">Name</Label>
                 <Input
@@ -223,49 +223,54 @@ export function StrategySaveCard({
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium">Tags</span>
-              <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-md border border-input px-2 py-1">
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="flex items-center gap-1 rounded bg-secondary py-0.5 pr-1 pl-2 text-xs"
-                  >
-                    {tag}
-                    <button
-                      type="button"
-                      aria-label={`Remove tag ${tag}`}
-                      className="flex size-6 items-center justify-center rounded hover:bg-accent"
-                      onClick={() => {
-                        removeTag(tag);
+            <details className="rounded-lg border p-3">
+              <summary className="cursor-pointer text-sm font-medium">Tags and source</summary>
+              <div className="mt-3 flex flex-col gap-3">
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-medium">Tags</span>
+                  <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-md border border-input px-2 py-1">
+                    {tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="flex items-center gap-1 rounded bg-secondary py-0.5 pr-1 pl-2 text-xs"
+                      >
+                        {tag}
+                        <button
+                          type="button"
+                          aria-label={`Remove tag ${tag}`}
+                          className="flex size-6 items-center justify-center rounded hover:bg-accent"
+                          onClick={() => {
+                            removeTag(tag);
+                          }}
+                        >
+                          <X className="size-3" aria-hidden="true" />
+                        </button>
+                      </span>
+                    ))}
+                    <input
+                      type="text"
+                      aria-label="Add tag"
+                      placeholder="Add tag"
+                      value={tagDraft}
+                      className="min-w-20 flex-1 bg-transparent text-xs outline-none"
+                      onChange={(event) => {
+                        setTagDraft(event.target.value);
                       }}
-                    >
-                      <X className="size-3" aria-hidden="true" />
-                    </button>
-                  </span>
-                ))}
-                <input
-                  type="text"
-                  aria-label="Add tag"
-                  placeholder="Add tag"
-                  value={tagDraft}
-                  className="min-w-20 flex-1 bg-transparent text-xs outline-none"
-                  onChange={(event) => {
-                    setTagDraft(event.target.value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    addTag();
-                  }}
-                />
-              </div>
-            </div>
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter') return;
+                        event.preventDefault();
+                        addTag();
+                      }}
+                    />
+                  </div>
+                </div>
 
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium">Source</span>
-              <span className="text-sm text-muted-foreground">{source}</span>
-            </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <span>Source:</span>
+                  <span>{source}</span>
+                </div>
+              </div>
+            </details>
 
             <Button
               type="button"

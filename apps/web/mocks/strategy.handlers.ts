@@ -318,6 +318,12 @@ export const strategyHandlers = [
     return HttpResponse.json(copy, { status: 201 });
   }),
 
+  http.delete('/api/strategies/signal-source', () => {
+    library = library.map((item) => ({ ...item, isSignalSource: false }));
+
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   http.post('/api/strategies/:id/signal-source', ({ params }) => {
     const id = paramId(params.id);
     const index = library.findIndex((item) => item.id === id);

@@ -109,12 +109,13 @@ export function StrategyPreviewCard({
         ) : preview === null ? (
           <div
             role="status"
-            className="flex flex-col gap-2 rounded-lg border border-dashed p-6 text-sm"
+            className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center text-sm"
           >
-            <strong className="text-base">No preview yet</strong>
-            <p className="text-muted-foreground">
+            <strong className="text-base">Your idea becomes a strategy here</strong>
+            <p className="max-w-sm text-muted-foreground">
               Use <strong>Analyze strategy</strong> or <strong>Extract from page</strong> to inspect
-              generated rules, assumptions, and the strategy definition.
+              entry rules, exit rules, and risk settings. Review the result before saving it to your
+              library.
             </p>
           </div>
         ) : (

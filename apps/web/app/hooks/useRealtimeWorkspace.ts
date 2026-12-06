@@ -7,10 +7,16 @@ import type {
   MarketPair,
   MarketSummary,
   MarketTimeframe,
+  RealtimeSignalSnapshot,
   WsServerMessage,
 } from '@crypto-force/shared';
 import { getSession } from '~/api/auth';
-import { getCandleHistory, getMarketSummary, MarketDataRequestError } from '~/api/market-data';
+import {
+  getCandleHistory,
+  getMarketSummary,
+  getRealtimeSignals,
+  MarketDataRequestError,
+} from '~/api/market-data';
 import { createMarketDataWsClient, type MarketDataWsClient } from '~/api/market-data-ws';
 import {
   mergeCandleEvent,
@@ -37,14 +43,19 @@ export type RealtimeConnectionState =
   | 'limit_exceeded';
 
 function channelKey(channel: MarketChannel): string {
-  return channel.kind === 'kline'
-    ? `kline:${channel.pair}:${channel.timeframe}`
-    : `summary:${channel.pair}`;
+  if (channel.kind === 'kline') return `kline:${channel.pair}:${channel.timeframe}`;
+
+  if (channel.kind === 'signal') {
+    return `signal:${channel.pair}:${channel.timeframe}:${channel.strategyId ?? 'builtin'}`;
+  }
+
+  return `summary:${channel.pair}`;
 }
 
 function buildDesiredChannels(
   pair: MarketPair,
   visibleSlots: { id: number; timeframe: MarketTimeframe }[],
+  strategyId: string | null,
 ): MarketChannel[] {
   const seen = new Set<string>();
   const channels: MarketChannel[] = [];
@@ -56,6 +67,7 @@ function buildDesiredChannels(
     if (!seen.has(key)) {
       seen.add(key);
       channels.push(channel);
+      channels.push({ kind: 'signal', pair, timeframe: slot.timeframe, strategyId });
     }
   }
   channels.push({ kind: 'summary', pair });
@@ -63,7 +75,7 @@ function buildDesiredChannels(
   return channels;
 }
 
-export function useRealtimeWorkspace() {
+export function useRealtimeWorkspace(strategyId: string | null = null) {
   const client = useQueryClient();
   const { revalidate } = useRevalidator();
   const [pausedAt, setPausedAt] = useState<number | null>(null);
@@ -84,15 +96,16 @@ export function useRealtimeWorkspace() {
   const live = pausedAt === null;
   const visibleSlots = useMemo(() => slots.slice(0, chartCount), [slots, chartCount]);
   const desiredChannels = useMemo(
-    () => buildDesiredChannels(pair, visibleSlots),
-    [pair, visibleSlots],
+    () => buildDesiredChannels(pair, visibleSlots, strategyId),
+    [pair, strategyId, visibleSlots],
   );
 
   const wsRef = useRef<MarketDataWsClient | null>(null);
   const subscribedChannelsRef = useRef<Map<string, MarketChannel>>(new Map());
   const desiredChannelsRef = useRef<MarketChannel[]>(desiredChannels);
   const pairRef = useRef<MarketPair>(pair);
-  const visibleSlotsRef = useRef(visibleSlots);
+  const strategyIdRef = useRef<string | null>(strategyId);
+  const visibleSlotsRef = useRef<typeof visibleSlots>(visibleSlots);
   const liveRef = useRef(live);
 
   const hasConnectedOnceRef = useRef(false);
@@ -120,9 +133,10 @@ export function useRealtimeWorkspace() {
   useEffect(() => {
     desiredChannelsRef.current = desiredChannels;
     pairRef.current = pair;
+    strategyIdRef.current = strategyId;
     visibleSlotsRef.current = visibleSlots;
     liveRef.current = live;
-  }, [desiredChannels, live, pair, visibleSlots]);
+  }, [desiredChannels, live, pair, strategyId, visibleSlots]);
 
   const clearSignalTimers = useCallback(() => {
     if (staleTimerRef.current !== null) {
@@ -326,6 +340,7 @@ export function useRealtimeWorkspace() {
     const isStaleRun = () => controller.signal.aborted || epoch !== backfillEpochRef.current;
 
     const targetPair = pairRef.current;
+    const targetStrategyId = strategyIdRef.current;
     const targetSlots = visibleSlotsRef.current;
     const uniqueTimeframes = [...new Set(targetSlots.map((slot) => slot.timeframe))];
 
@@ -423,6 +438,36 @@ export function useRealtimeWorkspace() {
       })(),
     );
 
+    for (const timeframe of uniqueTimeframes) {
+      tasks.push(
+        (async () => {
+          const queryKey = [
+            'market-data',
+            'signals',
+            targetPair,
+            timeframe,
+            targetStrategyId ?? 'builtin',
+          ];
+
+          try {
+            const incoming = await getRealtimeSignals(
+              { pair: targetPair, timeframe, strategyId: targetStrategyId },
+              controller.signal,
+            );
+
+            if (isStaleRun()) return;
+            const current = client.getQueryData<RealtimeSignalSnapshot>(queryKey);
+
+            if (!current || incoming.dataTime >= current.dataTime) {
+              client.setQueryData(queryKey, incoming);
+            }
+          } catch {
+            // Non-blocking: chart candles and summary stay authoritative for sync state.
+          }
+        })(),
+      );
+    }
+
     await Promise.all(tasks);
 
     if (isStaleRun()) return;
@@ -490,6 +535,23 @@ export function useRealtimeWorkspace() {
           if (message.summary.dataTime < current.dataTime) return;
           client.setQueryData(queryKey, message.summary);
           evaluateReadyState();
+
+          return;
+        }
+        case 'signal': {
+          if (message.signal.pair !== pairRef.current) return;
+          const keyStrategyId = message.signal.strategyId ?? 'builtin';
+          const queryKey = [
+            'market-data',
+            'signals',
+            message.signal.pair,
+            message.signal.timeframe,
+            keyStrategyId,
+          ];
+          const current = client.getQueryData<RealtimeSignalSnapshot>(queryKey);
+
+          if (current && message.signal.dataTime < current.dataTime) return;
+          client.setQueryData(queryKey, message.signal);
 
           return;
         }
@@ -824,7 +886,11 @@ export function useRealtimeWorkspace() {
       const next = current.map((slot) => (slot.id === id ? { ...slot, timeframe } : slot));
 
       visibleSlotsRef.current = next.slice(0, chartCount);
-      desiredChannelsRef.current = buildDesiredChannels(pairRef.current, visibleSlotsRef.current);
+      desiredChannelsRef.current = buildDesiredChannels(
+        pairRef.current,
+        visibleSlotsRef.current,
+        strategyIdRef.current,
+      );
 
       return next;
     });
@@ -838,13 +904,21 @@ export function useRealtimeWorkspace() {
     incompleteChannelsRef.current.clear();
     hasPartialSyncErrorRef.current = false;
     pairRef.current = nextPair;
-    desiredChannelsRef.current = buildDesiredChannels(nextPair, visibleSlotsRef.current);
+    desiredChannelsRef.current = buildDesiredChannels(
+      nextPair,
+      visibleSlotsRef.current,
+      strategyIdRef.current,
+    );
     setPairState(nextPair);
   }
 
   function setChartCount(nextCount: 1 | 2 | 4) {
     visibleSlotsRef.current = slots.slice(0, nextCount);
-    desiredChannelsRef.current = buildDesiredChannels(pairRef.current, visibleSlotsRef.current);
+    desiredChannelsRef.current = buildDesiredChannels(
+      pairRef.current,
+      visibleSlotsRef.current,
+      strategyIdRef.current,
+    );
     setChartCountState(nextCount);
   }
 
