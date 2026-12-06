@@ -36,6 +36,16 @@ function formatStamp(value: string): string {
   });
 }
 
+function formatLoadError(error: Error, fallback: string): string {
+  const message = error.message.trim();
+
+  if (message === '' || /^failed to fetch$/i.test(message) || /^networkerror/i.test(message)) {
+    return fallback;
+  }
+
+  return message;
+}
+
 function versionLabel(run: BacktestRun): string {
   if (run.strategyVersion === 'built-in') return 'built-in strategy';
 
@@ -54,7 +64,7 @@ export function RunsListView({ onOpenRun, onSetUp }: RunsListViewProps) {
 
   if (query.isPending) {
     return (
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-5" aria-busy="true">
+      <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-busy="true">
         {SKELETON_ROWS.map((row) => (
           <Skeleton key={row} className="h-16 w-full" />
         ))}
@@ -67,16 +77,17 @@ export function RunsListView({ onOpenRun, onSetUp }: RunsListViewProps) {
       <Alert variant="destructive">
         <AlertTitle>Could not load your backtest runs</AlertTitle>
         <AlertDescription>
-          <p>{query.error.message}</p>
+          <p>{formatLoadError(query.error, 'Could not load your backtest runs.')}</p>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            disabled={query.isFetching}
             onClick={() => {
               void query.refetch();
             }}
           >
-            Retry
+            {query.isFetching ? 'Retrying…' : 'Retry'}
           </Button>
         </AlertDescription>
       </Alert>
@@ -134,17 +145,23 @@ export function RunsListView({ onOpenRun, onSetUp }: RunsListViewProps) {
               >
                 {run.strategyName}
               </button>
-              <span className="text-sm [overflow-wrap:anywhere] text-foreground">
-                {run.pair} {run.timeframe} · {formatRunPeriod(run.from, run.to)}
-              </span>
-              <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                Run {run.id} · started {formatStamp(run.startedAt)} · {versionLabel(run)}
-              </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <Badge variant="secondary" className="tabular-nums">
+                  {run.pair} {run.timeframe}
+                </Badge>
+                <span className="[overflow-wrap:anywhere] text-foreground tabular-nums">
+                  {formatRunPeriod(run.from, run.to)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="tabular-nums">Started {formatStamp(run.startedAt)}</span>
+                <span>{versionLabel(run)}</span>
+              </div>
             </div>
             <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-end">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={STATUS_VARIANT[run.status]}>{STATUS_LABEL[run.status]}</Badge>
-                <span className="text-sm text-foreground">
+                <span className="text-sm text-foreground tabular-nums">
                   {run.status === 'running' ? `${run.progressPercent}%` : run.resultLabel}
                 </span>
               </div>

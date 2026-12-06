@@ -12,6 +12,7 @@ import {
 import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router';
 import type { clientLoader as workspaceLayoutLoader } from '~/routes/workspace-layout';
 import { toast } from 'sonner';
+import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -254,11 +255,9 @@ function previewFromItem(item: StrategyLibraryItem): StrategyPreviewResponse {
     longRules: longRules.length > 0 ? longRules : item.rules.slice(0, 1),
     hasShortExample: shortRule !== undefined,
     shortRuleText: shortRule ?? '',
-    exitSummary: exitRules.length > 0 ? exitRules.join(' · ') : null,
+    exitSummary: exitRules.length > 0 ? exitRules.join('; ') : null,
     riskSummary:
-      riskRules.length === 0
-        ? 'Risk settings come from the saved strategy.'
-        : riskRules.join(' · '),
+      riskRules.length === 0 ? 'Risk settings come from the saved strategy.' : riskRules.join('; '),
     assumedTimeframe: '1h',
     timeframeAssumed: true,
     assumedPairs: 'All USDT pairs, spot',
@@ -648,10 +647,18 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
           role="status"
           className="flex flex-wrap items-center gap-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm"
         >
-          <span className="flex-1">
-            <strong>Editing {editItem.name}</strong> · v{editItem.version}. Saving updates this
-            strategy in your library. Past backtest runs keep the configuration they ran with.
-          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="wrap-anywhere">Editing {editItem.name}</strong>
+              <Badge variant="info" className="tabular-nums">
+                v{editItem.version}
+              </Badge>
+            </div>
+            <span className="text-muted-foreground">
+              Saving updates this strategy in your library. Past backtest runs keep the
+              configuration they ran with.
+            </span>
+          </div>
           <Button type="button" variant="outline" size="sm" onClick={handleStopEditing}>
             Stop editing
           </Button>

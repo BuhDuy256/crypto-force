@@ -289,11 +289,19 @@ export function StrategyLibraryPage(): JSX.Element {
                         <Badge variant="success">Realtime signal source</Badge>
                       ) : null}
                     </div>
-                    <span className="text-sm text-muted-foreground">
-                      {item.source} · v{item.version} · Updated {item.updatedAt}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                      <span>{item.source}</span>
+                      <span className="tabular-nums">v{item.version}</span>
+                      <span>Updated {item.updatedAt}</span>
+                    </div>
                     {item.tags.length > 0 ? (
-                      <span className="text-sm text-muted-foreground">{item.tags.join(' · ')}</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {item.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
                     ) : null}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2">

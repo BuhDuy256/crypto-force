@@ -14,6 +14,13 @@ import {
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '~/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select';
 import { cn } from '~/utils/cn';
 
 const features = tableFeatures({
@@ -156,44 +163,56 @@ function MobileCard({ trade }: { trade: BacktestTrade }) {
   return (
     <li className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-semibold">#{trade.index}</span>
-        <span className="text-muted-foreground">{trade.openedAt}</span>
+        <span className="font-semibold whitespace-nowrap tabular-nums">#{trade.index}</span>
+        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+          {trade.openedAt}
+        </span>
       </div>
       <div className="flex items-center justify-between gap-2">
         <SideLabel side={trade.side} />
-        <span className={cn('font-semibold', pnlColor(trade.pnlUsd))}>
+        <span
+          className={cn('font-semibold whitespace-nowrap tabular-nums', pnlColor(trade.pnlUsd))}
+        >
           {formatUsd(trade.pnlUsd)}
         </span>
-        <span className={pnlColor(trade.pnlPercent)}>{formatPercent(trade.pnlPercent)}</span>
+        <span className={cn('whitespace-nowrap tabular-nums', pnlColor(trade.pnlPercent))}>
+          {formatPercent(trade.pnlPercent)}
+        </span>
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Entry</dt>
-          <dd>{formatPrice(trade.entryPrice)}</dd>
+          <dd className="whitespace-nowrap tabular-nums">{formatPrice(trade.entryPrice)}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Exit</dt>
-          <dd>{formatPrice(trade.exitPrice)}</dd>
+          <dd className="whitespace-nowrap tabular-nums">{formatPrice(trade.exitPrice)}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Stop loss</dt>
-          <dd>{formatPrice(trade.stopLoss)}</dd>
+          <dd className="whitespace-nowrap tabular-nums">{formatPrice(trade.stopLoss)}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Take profit</dt>
-          <dd>{formatPrice(trade.takeProfit)}</dd>
+          <dd className="whitespace-nowrap tabular-nums">{formatPrice(trade.takeProfit)}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Fee</dt>
-          <dd className="text-muted-foreground">{formatUsd(-trade.feeUsd)}</dd>
+          <dd className="whitespace-nowrap text-muted-foreground tabular-nums">
+            {formatUsd(-trade.feeUsd)}
+          </dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Slippage</dt>
-          <dd className="text-muted-foreground">{formatUsd(-trade.slippageUsd)}</dd>
+          <dd className="whitespace-nowrap text-muted-foreground tabular-nums">
+            {formatUsd(-trade.slippageUsd)}
+          </dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Held</dt>
-          <dd className="text-muted-foreground">{trade.heldDuration}</dd>
+          <dd className="whitespace-nowrap text-muted-foreground tabular-nums">
+            {trade.heldDuration}
+          </dd>
         </div>
       </dl>
     </li>
@@ -255,7 +274,7 @@ export function BacktestTradesTable({
         <h3 id="backtest-trades-heading" className="text-base font-semibold">
           Trades
         </h3>
-        <span className="ml-auto text-sm text-muted-foreground">
+        <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums">
           {total === 0 ? '0 of 0' : `${String(start)}–${String(end)} of ${String(total)}`}
         </span>
       </div>
@@ -268,6 +287,12 @@ export function BacktestTradesTable({
                 headerGroup.headers.map((header) => {
                   const sorted = header.column.getIsSorted();
                   const alignRight = !LEFT_ALIGNED_COLUMNS.has(header.column.id);
+                  const sortIcon =
+                    sorted === 'asc' ? (
+                      <ArrowUp aria-hidden="true" className="size-3 shrink-0" />
+                    ) : sorted === 'desc' ? (
+                      <ArrowDown aria-hidden="true" className="size-3 shrink-0" />
+                    ) : null;
 
                   return (
                     <th
@@ -277,7 +302,7 @@ export function BacktestTradesTable({
                         sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'
                       }
                       className={cn(
-                        'px-2 py-2 font-semibold first:pl-0 last:pr-0',
+                        'px-2 py-2 font-semibold whitespace-nowrap first:pl-0 last:pr-0',
                         alignRight ? 'text-right' : 'text-left',
                       )}
                     >
@@ -285,15 +310,12 @@ export function BacktestTradesTable({
                         <button
                           type="button"
                           title={serverPagination ? 'Sort this page' : undefined}
-                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          className="inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground"
                           onClick={header.column.getToggleSortingHandler()}
                         >
+                          {alignRight ? sortIcon : null}
                           {flexRender(header.column.columnDef.header, header.getContext())}
-                          {sorted === 'asc' ? (
-                            <ArrowUp aria-hidden="true" className="size-3" />
-                          ) : sorted === 'desc' ? (
-                            <ArrowDown aria-hidden="true" className="size-3" />
-                          ) : null}
+                          {alignRight ? null : sortIcon}
                         </button>
                       )}
                     </th>
@@ -316,7 +338,7 @@ export function BacktestTradesTable({
                     <td
                       key={cell.id}
                       className={cn(
-                        'px-2 py-2 first:pl-0 last:pr-0',
+                        'px-2 py-2 whitespace-nowrap tabular-nums first:pl-0 last:pr-0',
                         LEFT_ALIGNED_COLUMNS.has(cell.column.id) ? 'text-left' : 'text-right',
                       )}
                     >
@@ -344,30 +366,40 @@ export function BacktestTradesTable({
         aria-label="Trade pages"
         className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm"
       >
-        <label className="mr-auto flex items-center gap-2">
-          Rows
-          <select
-            aria-label="Rows per page"
+        <div className="mr-auto flex items-center gap-2">
+          <label htmlFor="backtest-trades-page-size">Rows</label>
+          <Select
             disabled={isLoading}
-            className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-            value={pagination.pageSize}
-            onChange={(event) => {
+            value={String(pagination.pageSize)}
+            onValueChange={(value) => {
+              const nextSize = Number(value);
+
               if (serverPagination) {
-                serverPagination.onChange(1, Number(event.target.value));
+                serverPagination.onChange(1, nextSize);
 
                 return;
               }
-              table.setPageSize(Number(event.target.value));
+              table.setPageSize(nextSize);
               table.setPageIndex(0);
             }}
           >
-            {PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger
+              id="backtest-trades-page-size"
+              size="sm"
+              aria-label="Rows per page"
+              className="h-8 w-[72px] tabular-nums"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZES.map((size) => (
+                <SelectItem key={size} value={String(size)} className="tabular-nums">
+                  {size}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <Button
           type="button"
           variant="ghost"

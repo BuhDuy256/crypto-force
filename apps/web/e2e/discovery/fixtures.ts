@@ -174,48 +174,37 @@ export async function previewAndStart(page: Page, candidates = 10): Promise<Sear
 
   await page.getByLabel('Search method', { exact: true }).selectOption('random');
   await page.getByLabel('Seed', { exact: true }).fill('7');
-  await page.getByLabel('Top-K', { exact: true }).fill('10');
+  await page.getByLabel('Top-K limit', { exact: true }).fill('10');
 
-  await page.getByText('Blocks and parameter grids', { exact: true }).click();
+  await page.getByText('Building blocks & parameter grids', { exact: true }).click();
 
-  for (const kind of ['ma_crossover', 'bollinger_bands', 'support_resistance']) {
-    const box = page.getByRole('checkbox', { name: kind, exact: true });
-
-    if (await box.isChecked()) await box.uncheck();
-  }
-  await page.getByRole('checkbox', { name: 'rsi', exact: true }).check();
-  await page.getByLabel('rsi period', { exact: true }).fill('14');
-  await page.getByLabel('rsi oversold', { exact: true }).fill('30');
-  await page.getByLabel('rsi overbought', { exact: true }).fill('70');
-
-  await page.getByText('Stop conditions', { exact: true }).click();
-
-  for (const key of ['timeMinutes', 'stagnantRounds']) {
-    const box = page.getByRole('checkbox', { name: key, exact: true });
+  for (const label of ['Moving Average (MA)', 'Bollinger Bands', 'Support / Resistance']) {
+    const box = page.getByRole('checkbox', { name: label, exact: true });
 
     if (await box.isChecked()) await box.uncheck();
   }
-  await page.getByRole('checkbox', { name: 'candidates', exact: true }).check();
-  await page.getByRole('spinbutton', { name: 'candidates', exact: true }).fill(String(candidates));
+  await page.getByRole('checkbox', { name: 'RSI', exact: true }).check();
+  await page.getByLabel('Period', { exact: true }).fill('14');
+  await page.getByLabel('Oversold threshold', { exact: true }).fill('30');
+  await page.getByLabel('Overbought threshold', { exact: true }).fill('70');
 
-  await page.getByLabel('pair', { exact: true }).fill('BTCUSDT');
-  await page.getByLabel('timeframe', { exact: true }).fill('5m');
-  await page.getByLabel('from', { exact: true }).fill('2025-05-01');
-  await page.getByLabel('to', { exact: true }).fill('2025-05-15');
-  await page.getByLabel('capitalUsd', { exact: true }).fill('100');
-  await page.getByLabel('feePercent', { exact: true }).fill('0.08');
-  await page.getByLabel('slippageBps', { exact: true }).fill('5');
+  for (const label of ['Search time', 'Rounds without improvement']) {
+    const box = page.getByRole('checkbox', { name: label, exact: true });
 
-  const previewButton = page.getByRole('button', { name: 'Preview search', exact: true });
+    if (await box.isChecked()) await box.uncheck();
+  }
+  await page.getByRole('checkbox', { name: 'Candidates evaluated', exact: true }).check();
+  await page
+    .getByRole('spinbutton', { name: 'Candidates evaluated', exact: true })
+    .fill(String(candidates));
 
-  await expect(previewButton).toBeEnabled({ timeout: 30_000 });
-  const previewResponse = page.waitForResponse(
-    (response) =>
-      response.url().endsWith('/api/search/preflight') && response.request().method() === 'POST',
-  );
-
-  await previewButton.click();
-  expect((await previewResponse).status()).toBe(200);
+  await page.getByLabel('Pair', { exact: true }).selectOption('BTCUSDT');
+  await page.getByLabel('Timeframe', { exact: true }).selectOption('5m');
+  await page.getByLabel('From', { exact: true }).fill('2025-05-01');
+  await page.getByLabel('To', { exact: true }).fill('2025-05-15');
+  await page.getByLabel('Capital (USD)', { exact: true }).fill('100');
+  await page.getByLabel('Fee (%)', { exact: true }).fill('0.08');
+  await page.getByLabel('Slippage (bps)', { exact: true }).fill('5');
 
   const startButton = page.getByRole('button', { name: 'Start search', exact: true });
 
@@ -236,7 +225,7 @@ export async function previewAndStart(page: Page, candidates = 10): Promise<Sear
 /** Opens the first ranked candidate from the Leaderboard. */
 export async function openFirstCandidate(page: Page): Promise<void> {
   await page
-    .getByRole('button', { name: /^Open / })
+    .getByRole('button', { name: /^Inspect / })
     .first()
     .click();
   await expect(page.getByRole('dialog')).toBeVisible();

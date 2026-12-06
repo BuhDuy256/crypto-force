@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 import { useRevalidator } from 'react-router';
 import { toast } from 'sonner';
@@ -34,6 +34,7 @@ export function useBacktestTrades(id: string, page: number, pageSize: number) {
   return useQuery({
     queryKey: backtestKeys.trades(id, page, pageSize),
     queryFn: ({ signal }) => listBacktestTrades(id, page, pageSize, signal),
+    placeholderData: keepPreviousData,
   });
 }
 

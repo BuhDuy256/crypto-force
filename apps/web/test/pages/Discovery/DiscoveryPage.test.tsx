@@ -63,7 +63,7 @@ async function setInput(label: string, value: string) {
 
 async function ready() {
   await vi.waitFor(() => {
-    expect(button('Preview search').disabled).toBe(false);
+    expect(button('Start search').disabled).toBe(false);
   });
 }
 
@@ -189,57 +189,71 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-it('renders one heading and preserves the embedded Composite Builder', () => {
+it('renders one heading and preserves the embedded Composite Builder tab', async () => {
   expect(host.querySelectorAll('h1')).toHaveLength(1);
-  expect(host.textContent).toContain('Save composite');
+  const builderTab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((node) =>
+    node.textContent.includes('Composite Builder'),
+  );
+
+  if (!builderTab) throw new Error('Missing Composite Builder tab.');
+  await act(async () => {
+    await Promise.resolve();
+    builderTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    builderTab.click();
+    await Promise.resolve();
+  });
+  await vi.waitFor(() => {
+    expect(host.textContent).toContain('Save composite');
+  });
   expect(host.querySelector('#discovery-composite-heading')?.textContent).toBe('Composite builder');
 });
-it('requires a matching preview and preserves seed after edits', async () => {
-  expect(button('Start search').disabled).toBe(true);
-  await click('Preview search');
+it('auto-preflights settings and preserves seed after edits', async () => {
   await vi.waitFor(() => {
-    expect(button('Start search').disabled).toBe(false);
+    expect(host.textContent).toContain('Valid domain: 1,000');
   });
-  expect(host.textContent).toContain('Valid domain 1000');
-  expect(host.textContent).toContain('Warm-up 30');
+  expect(host.textContent).toContain('Warm-up: 30 bars');
+  expect(host.textContent).toContain('Seed: 7');
+  const countBeforeEdit = previews.length;
+
   await setInput('search-top-k', '20');
-  expect(button('Start search').disabled).toBe(true);
+  await vi.waitFor(() => {
+    expect(previews.length).toBeGreaterThan(countBeforeEdit);
+  });
   expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('7');
   expect(starts).toBe(0);
 });
 it('requests a new seed only after an explicit New seed action', async () => {
-  await click('New seed');
-  await click('Preview search');
   await vi.waitFor(() => {
-    expect(button('Start search').disabled).toBe(false);
+    expect(button('New seed').disabled).toBe(false);
   });
-  expect(JSON.stringify(previews[0])).not.toContain('"seed"');
-  expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('123');
+  await click('New seed');
+  await vi.waitFor(() => {
+    expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('123');
+  });
+  expect(previews.some((item) => !JSON.stringify(item).includes('"seed"'))).toBe(true);
 });
 it('blocks invalid settings before creating a session', async () => {
-  await setInput('candidates', '9');
-  await click('Preview search');
+  await setInput('stop-candidates-value', '9');
+  await click('Start search');
   await vi.waitFor(() => {
     expect(host.textContent).toContain('Check the search settings');
   });
-  expect(previews).toEqual([]);
+  expect(host.querySelector('#stop-candidates-error')).not.toBeNull();
+  expect(document.activeElement).toBe(host.querySelector('#stop-candidates-value'));
   expect(starts).toBe(0);
 });
 it('keeps Pausing until the checked bundle reports Paused', async () => {
-  await click('Preview search');
-  await vi.waitFor(() => {
-    expect(button('Start search').disabled).toBe(false);
-  });
   await click('Start search');
   await vi.waitFor(() => {
     expect(host.textContent).toContain('Pause');
   });
+  await click('Search settings');
   expect(host.querySelector('fieldset')?.disabled).toBe(true);
   await click('Pause');
   await vi.waitFor(() => {
     expect(host.textContent).toContain('Pausing');
   });
-  expect(button('Pausing').disabled).toBe(true);
+  expect(button('Pausing…').disabled).toBe(true);
 
   if (!bundle) throw new Error('Missing session.');
   bundle.session.status = 'paused';
@@ -262,10 +276,6 @@ it('keeps Pausing until the checked bundle reports Paused', async () => {
   });
 });
 it('keeps the last bundle but disables controls after a failed refresh', async () => {
-  await click('Preview search');
-  await vi.waitFor(() => {
-    expect(button('Start search').disabled).toBe(false);
-  });
   await click('Start search');
   await vi.waitFor(() => {
     expect(button('Pause').disabled).toBe(false);
@@ -341,17 +351,29 @@ it('sorts Score ties by drawdown and return before the display limit', async () 
   await vi.waitFor(() => {
     expect(host.querySelectorAll('tbody tr')).toHaveLength(4);
   });
-  const keep = host.querySelector<HTMLSelectElement>('label select');
+  const keep = host.querySelector<HTMLButtonElement>('#leaderboard-show-top[role="combobox"]');
 
   if (!keep) throw new Error('Missing display limit.');
   await act(async () => {
     await Promise.resolve();
-    keep.value = '3';
-    keep.dispatchEvent(new Event('change', { bubbles: true }));
+    keep.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await Promise.resolve();
   });
-  expect(
-    [...host.querySelectorAll('tbody th')].map((node) => node.querySelector('span')?.textContent),
-  ).toEqual(['Higher score', 'Higher return', 'Lower return']);
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (node) => node.textContent === '3',
+  );
+
+  if (!option) throw new Error('Missing display limit option 3.');
+  await act(async () => {
+    await Promise.resolve();
+    option.click();
+    await Promise.resolve();
+  });
+  expect([...host.querySelectorAll('tbody th')].map((node) => node.textContent)).toEqual([
+    'Higher score',
+    'Higher return',
+    'Lower return',
+  ]);
   expect([...host.querySelectorAll('article h3')].map((node) => node.textContent)).toEqual([
     'Higher score',
     'Higher return',
@@ -360,36 +382,49 @@ it('sorts Score ties by drawdown and return before the display limit', async () 
 });
 it('discards a preview response after settings change during the request', async () => {
   let release: (() => void) | undefined;
+  let calls = 0;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
 
   server.use(
     http.post('/api/search/preflight', async ({ request }) => {
-      const raw: unknown = await request.json();
+      calls++;
+      const callNumber = calls;
+      const raw = (await request.json()) as {
+        configuration: Omit<SearchPreflightResponse['configuration'], 'seed'> & { seed?: number };
+        evaluation: SearchPreflightResponse['evaluation'];
+      };
 
-      await gate;
+      if (callNumber === 1) await gate;
 
       return HttpResponse.json({
-        ...(typeof raw === 'object' && raw !== null ? raw : {}),
-        domainSize: '1000',
+        ...raw,
+        configuration: {
+          ...raw.configuration,
+          seed: callNumber === 1 ? 999 : (raw.configuration.seed ?? 7),
+        },
+        domainSize: callNumber === 1 ? '9999' : '1000',
         excludedCount: '0',
         requiredWarmupBars: 30,
         versions: searchBundle('1').session.input.versions,
-        preflightDigest: 'old',
+        preflightDigest: callNumber === 1 ? 'old' : 'fresh',
       });
     }),
   );
-  await click('Preview search');
+  await vi.waitFor(() => {
+    expect(calls).toBe(1);
+  });
   await setInput('search-top-k', '20');
   await act(async () => {
     await Promise.resolve();
     release?.();
   });
   await vi.waitFor(() => {
-    expect(button('Preview search').disabled).toBe(false);
+    expect(calls).toBeGreaterThanOrEqual(2);
+    expect(host.textContent).toContain('Valid domain: 1,000');
   });
-  expect(button('Start search').disabled).toBe(true);
+  expect(host.textContent).not.toContain('Valid domain: 9,999');
   expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('7');
 });
 it('reuses the exact Start operation after a network failure', async () => {
@@ -409,10 +444,6 @@ it('reuses the exact Start operation after a network failure', async () => {
       });
     }),
   );
-  await click('Preview search');
-  await vi.waitFor(() => {
-    expect(button('Start search').disabled).toBe(false);
-  });
   await click('Start search');
   await vi.waitFor(() => {
     expect(button('Retry Start').disabled).toBe(false);
@@ -465,7 +496,7 @@ it('shows the selected session configuration and evaluation after a resync', asy
     expect(host.querySelector<HTMLInputElement>('#search-seed')?.value).toBe('123');
   });
   expect(host.querySelector<HTMLInputElement>('#search-top-k')?.value).toBe('20');
-  expect(host.querySelector<HTMLInputElement>('input[aria-label="timeframe"]')?.value).toBe('1h');
+  expect(host.querySelector('#search-eval-timeframe')?.textContent).toBe('1h');
 });
 it('selects history without stopping the active session and can return to it', async () => {
   const old = searchBundle('10');
@@ -504,7 +535,17 @@ it('selects history without stopping the active session and can return to it', a
       host.querySelector('[data-search-session="00000000-0000-4000-8000-000000000003"]'),
     ).not.toBeNull();
   });
-  await click('00000000-0000-4000-8000-000000000001 · completed');
+  const completedRow = [...host.querySelectorAll('li')].find((node) =>
+    node.textContent.includes('Completed'),
+  );
+  const viewButton = completedRow?.querySelector<HTMLButtonElement>('button');
+
+  if (!viewButton) throw new Error('Missing history View button.');
+  await act(async () => {
+    await Promise.resolve();
+    viewButton.click();
+    await Promise.resolve();
+  });
   await vi.waitFor(() => {
     expect(
       host.querySelector('[data-search-session="00000000-0000-4000-8000-000000000001"]'),
@@ -519,4 +560,59 @@ it('selects history without stopping the active session and can return to it', a
   });
   expect(active.session.status).toBe('running');
   expect(commands).toEqual([]);
+});
+it('keeps advanced settings collapsed with chip inputs and avoids sync banner flicker', async () => {
+  const advancedDetails = host.querySelector<HTMLDetailsElement>('details');
+
+  expect(advancedDetails).not.toBeNull();
+  expect(advancedDetails?.open).toBe(false);
+  expect(host.textContent).not.toContain('signalMode');
+  expect(host.textContent).toContain('Signal mode');
+  expect(host.textContent).not.toContain('Checking Search state');
+  expect(host.textContent).not.toContain('Refresh Search');
+
+  expect(
+    host.querySelector('button[aria-label="Remove 10 from Fast period (bars)"]'),
+  ).not.toBeNull();
+  await setInput('search-block-ma_crossover-fastPeriod', '30');
+  const addButton = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Add to Fast period (bars)"]',
+  );
+
+  if (!addButton) throw new Error('Missing Add chip button.');
+  await act(async () => {
+    await Promise.resolve();
+    addButton.click();
+    await Promise.resolve();
+  });
+  expect(
+    host.querySelector('button[aria-label="Remove 30 from Fast period (bars)"]'),
+  ).not.toBeNull();
+
+  await act(async () => {
+    await Promise.resolve();
+    window.dispatchEvent(new Event('focus'));
+  });
+  expect(host.textContent).not.toContain('Checking Search state');
+  expect(host.textContent).not.toContain('Refresh Search');
+
+  for (const value of [20, 50, 200]) {
+    const removeSlow = host.querySelector<HTMLButtonElement>(
+      `button[aria-label="Remove ${value} from Slow period (bars)"]`,
+    );
+
+    if (!removeSlow) throw new Error(`Missing slow period chip ${value}`);
+    await act(async () => {
+      await Promise.resolve();
+      removeSlow.click();
+      await Promise.resolve();
+    });
+  }
+  await vi.waitFor(() => {
+    expect(host.textContent).toContain('Add at least one value.');
+  });
+  expect(host.textContent).toContain('Add at least one fast period shorter than a slow period.');
+  expect(host.textContent).not.toContain('fastPeriod');
+  expect(host.textContent).not.toContain('slowPeriod');
+  expect(host.textContent).not.toContain('expected array');
 });

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { marketTimeframeSchema, type MarketPair, type MarketTimeframe } from '@crypto-force/shared';
+import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardHeader } from '~/components/ui/card';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -14,7 +15,7 @@ import {
 import { useCandleHistory } from '~/hooks/useMarketData';
 import { useRetryFocus } from '~/hooks/useRetryFocus';
 import { CandlestickChart } from './CandlestickChart';
-import { formatDateTime, formatPrice, formatVolume, toChartSeries } from '~/utils/market-chart';
+import { formatDateTime } from '~/utils/market-chart';
 
 export function MarketChartCard({
   chartId,
@@ -33,7 +34,6 @@ export function MarketChartCard({
   const valuesId = useId();
   const history = query.data;
   const last = history?.candles.at(-1);
-  const ma = history ? toChartSeries(history).ma20.at(-1) : undefined;
   const loading = query.isFetching && !history;
   // The status element stays in the DOM and only its text changes, so assistive technology
   // announces each change without a focus move (MK-48).
@@ -58,10 +58,10 @@ export function MarketChartCard({
       className="min-w-0 gap-3 py-4 outline-none"
     >
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-4">
-        <h2 className="font-semibold">
-          {pair}{' '}
-          <span className="text-sm font-normal text-muted-foreground">· Chart {chartId}</span>
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="font-semibold">{pair}</h2>
+          <Badge variant="secondary">Chart {chartId}</Badge>
+        </div>
         <Select
           value={timeframe}
           onValueChange={(value) => {
@@ -91,7 +91,7 @@ export function MarketChartCard({
           // aria-disabled keeps focus on the button while the retry loads (MK-38).
           <Button
             variant="outline"
-            className="self-start"
+            className="self-start aria-disabled:pointer-events-none aria-disabled:opacity-50"
             aria-disabled={query.isFetching}
             onClick={(event) => {
               if (query.isFetching) return;
@@ -99,29 +99,17 @@ export function MarketChartCard({
               void query.refetch();
             }}
           >
-            Retry chart {chartId}
+            {query.isFetching ? 'Retrying…' : `Retry chart ${chartId}`}
           </Button>
         ) : null}
         {history && last ? (
-          <>
-            {/* The chart description points to the inner span: a description taken from an
-                element with aria-label would read the label instead of the values (MK-47). */}
-            <p className="text-xs text-muted-foreground" aria-label={`Chart ${chartId} values`}>
-              <span id={valuesId}>
-                {last.isClosed ? '' : 'Open candle · '}Close {formatPrice(pair, last.close)} ·
-                Volume {formatVolume(last.volume)} · MA(20){' '}
-                {ma
-                  ? `${formatPrice(pair, ma.value)}${last.isClosed ? '' : ' (provisional)'}`
-                  : 'Not enough data'}
-              </span>
-            </p>
-            <CandlestickChart history={history} describedBy={valuesId} />
-          </>
+          <CandlestickChart history={history} chartId={chartId} describedBy={valuesId} />
         ) : null}
         {history ? (
-          <p className="text-xs text-muted-foreground">
-            Data time {formatDateTime(history.dataTime)} · {timeframe}
-          </p>
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="tabular-nums">Data time {formatDateTime(history.dataTime)}</span>
+            <span className="font-medium">{timeframe}</span>
+          </div>
         ) : null}
       </CardContent>
     </Card>

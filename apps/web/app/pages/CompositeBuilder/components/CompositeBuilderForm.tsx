@@ -328,9 +328,12 @@ export function CompositeBuilderForm({
         ) : null}
 
         <div className="flex flex-col gap-2.5 rounded-lg border bg-secondary p-3 sm:p-4">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-bold">Illustrative signal snapshot</h3>
-            <span className="text-sm text-muted-foreground">Example · BTCUSDT 15m</span>
+            <Badge variant="outline">Example</Badge>
+            <Badge variant="outline" className="font-mono text-[11px] tabular-nums">
+              BTCUSDT 15m
+            </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <span className="text-3xl font-bold">+0.62</span>

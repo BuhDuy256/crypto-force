@@ -14,6 +14,8 @@ import {
   clearStrategyDraft,
   formatBacktestPeriod,
   formatRunPeriod,
+  formatRunTitle,
+  formatUtcDate,
   isDateAfterToday,
   isStrategyDraftDirty,
   readStrategyDraft,
@@ -80,7 +82,7 @@ describe('strategy draft and backtest date helpers', () => {
 
   it('formats valid backtest periods and detects future end dates', () => {
     expect(formatBacktestPeriod('2025-05-01', '2025-05-15')).toBe(
-      '01 May 2025 → 15 May 2025 · 14 days',
+      '01 May 2025 → 15 May 2025 (14 days)',
     );
     expect(formatBacktestPeriod('2025-05-15', '2025-05-01')).toBeNull();
     expect(formatBacktestPeriod('2025-05-15', '2025-05-15')).toBeNull();
@@ -90,5 +92,15 @@ describe('strategy draft and backtest date helpers', () => {
 
   it('formats the date range of a run title with padded days and an en dash', () => {
     expect(formatRunPeriod('2025-05-01', '2025-05-15')).toBe('01 May 2025 – 15 May 2025');
+    expect(formatUtcDate(Date.UTC(2025, 4, 1) / 1000)).toBe('01 May 2025');
+    expect(
+      formatRunTitle({
+        strategyName: 'MA Crossover',
+        pair: 'BTCUSDT',
+        timeframe: '5m',
+        from: '2025-05-01',
+        to: '2025-05-15',
+      }),
+    ).toBe('MA Crossover — BTCUSDT 5m, 01 May 2025 – 15 May 2025');
   });
 });

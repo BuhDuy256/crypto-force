@@ -13,6 +13,13 @@ import { z } from 'zod';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select';
 import { InfoTip } from './InfoTip';
 import { formatBacktestPeriod, isDateAfterToday } from '~/utils/strategy-draft';
 
@@ -37,9 +44,6 @@ export interface UnsavedStrategy {
 }
 
 const MA_CROSSOVER = 'MA Crossover';
-
-const selectClass =
-  'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30';
 
 function localTodayIsoDate(): string {
   const now = new Date();
@@ -200,7 +204,7 @@ export function BacktestSetupForm({
       key: `library:${item.id}`,
       name: item.name,
       strategyId: item.id,
-      label: item.kind === 'composite' ? `${item.name} · composite` : item.name,
+      label: item.kind === 'composite' ? `${item.name} (composite)` : item.name,
       rules: undefined,
     })),
     ...(unsavedStrategy === null
@@ -221,8 +225,15 @@ export function BacktestSetupForm({
     strategyId === null &&
     strategyName !== MA_CROSSOVER &&
     strategyName === unsavedStrategy.name;
-  const selectedKey =
-    strategyId === null ? (isUnsavedSelected ? 'unsaved' : 'builtin') : `library:${strategyId}`;
+  const rawSelectedKey =
+    strategyId === null
+      ? isUnsavedSelected
+        ? 'unsaved'
+        : strategyName === ''
+          ? ''
+          : 'builtin'
+      : `library:${strategyId}`;
+  const selectedKey = options.some((option) => option.key === rawSelectedKey) ? rawSelectedKey : '';
 
   const fieldErrorCount = Object.keys(errors).filter((key) => key !== 'root').length;
   const period = formatBacktestPeriod(from, to);
@@ -266,41 +277,78 @@ export function BacktestSetupForm({
         void submit(event);
       }}
     >
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <Field label="Pair" htmlFor="backtest-pair" className="flex-[1.2_1_130px]">
-          <select
-            id="backtest-pair"
-            className={selectClass}
-            aria-invalid={errors.pair === undefined ? undefined : true}
-            {...form.register('pair')}
-          >
-            {marketPairSchema.options.map((pair) => (
-              <option key={pair} value={pair}>
-                {pair}
-              </option>
-            ))}
-          </select>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Pair" htmlFor="backtest-pair">
+          <Controller
+            control={form.control}
+            name="pair"
+            render={({ field }) => (
+              <Select
+                name={field.name}
+                value={field.value}
+                disabled={field.disabled ?? false}
+                onValueChange={field.onChange}
+              >
+                <SelectTrigger
+                  id="backtest-pair"
+                  ref={field.ref}
+                  className="h-9 w-full"
+                  aria-invalid={errors.pair === undefined ? undefined : true}
+                  aria-describedby={errors.pair === undefined ? undefined : 'backtest-pair-error'}
+                  onBlur={field.onBlur}
+                >
+                  <SelectValue placeholder="Select pair" />
+                </SelectTrigger>
+                <SelectContent>
+                  {marketPairSchema.options.map((pair) => (
+                    <SelectItem key={pair} value={pair}>
+                      {pair}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
           <FieldError id="backtest-pair-error" message={errors.pair?.message} />
         </Field>
 
-        <Field label="Timeframe" htmlFor="backtest-timeframe" className="flex-[0.7_1_90px]">
-          <select
-            id="backtest-timeframe"
-            className={selectClass}
-            aria-invalid={errors.timeframe === undefined ? undefined : true}
-            {...form.register('timeframe')}
-            value={form.watch('timeframe')}
-          >
-            {backtestTimeframeSchema.options.map((timeframe) => (
-              <option key={timeframe} value={timeframe}>
-                {timeframe}
-              </option>
-            ))}
-          </select>
+        <Field label="Timeframe" htmlFor="backtest-timeframe">
+          <Controller
+            control={form.control}
+            name="timeframe"
+            render={({ field }) => (
+              <Select
+                name={field.name}
+                value={field.value}
+                disabled={field.disabled ?? false}
+                onValueChange={field.onChange}
+              >
+                <SelectTrigger
+                  id="backtest-timeframe"
+                  ref={field.ref}
+                  className="h-9 w-full"
+                  aria-invalid={errors.timeframe === undefined ? undefined : true}
+                  aria-describedby={
+                    errors.timeframe === undefined ? undefined : 'backtest-timeframe-error'
+                  }
+                  onBlur={field.onBlur}
+                >
+                  <SelectValue placeholder="Select timeframe" />
+                </SelectTrigger>
+                <SelectContent>
+                  {backtestTimeframeSchema.options.map((timeframe) => (
+                    <SelectItem key={timeframe} value={timeframe}>
+                      {timeframe}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
           <FieldError id="backtest-timeframe-error" message={errors.timeframe?.message} />
         </Field>
 
-        <Field label="From" htmlFor="backtest-from" className="flex-[1_1_150px]">
+        <Field label="From" htmlFor="backtest-from">
           <Input
             id="backtest-from"
             type="date"
@@ -312,7 +360,7 @@ export function BacktestSetupForm({
           <FieldError id="backtest-from-error" message={errors.from?.message} />
         </Field>
 
-        <Field label="To" htmlFor="backtest-to" className="flex-[1_1_150px]">
+        <Field label="To" htmlFor="backtest-to">
           <Input
             id="backtest-to"
             type="date"
@@ -324,13 +372,14 @@ export function BacktestSetupForm({
           <FieldError id="backtest-to-error" message={errors.to?.message} />
         </Field>
 
-        <Field label="Capital (USD)" htmlFor="backtest-capital" className="flex-[0.9_1_110px]">
+        <Field label="Capital (USD)" htmlFor="backtest-capital">
           <Input
             id="backtest-capital"
             type="number"
             inputMode="decimal"
             min={1}
             step={1}
+            className="tabular-nums"
             aria-invalid={errors.capitalUsd === undefined ? undefined : true}
             aria-describedby={
               errors.capitalUsd === undefined ? undefined : 'backtest-capital-error'
@@ -340,31 +389,39 @@ export function BacktestSetupForm({
           <FieldError id="backtest-capital-error" message={errors.capitalUsd?.message} />
         </Field>
 
-        <Field label="Strategy" htmlFor="backtest-strategy" className="flex-[1.6_1_180px]">
+        <Field label="Strategy" htmlFor="backtest-strategy">
           <Controller
             control={form.control}
             name="strategyName"
             render={({ field }) => (
-              <select
-                id="backtest-strategy"
-                className={selectClass}
-                ref={field.ref}
+              <Select
+                name={field.name}
                 value={selectedKey}
-                aria-invalid={errors.strategyName === undefined ? undefined : true}
-                aria-describedby={
-                  errors.strategyName === undefined ? undefined : 'backtest-strategy-error'
-                }
-                onBlur={field.onBlur}
-                onChange={(event) => {
-                  chooseStrategy(event.target.value);
+                disabled={field.disabled ?? false}
+                onValueChange={(value) => {
+                  chooseStrategy(value);
                 }}
               >
-                {options.map((option) => (
-                  <option key={option.key} value={option.key}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  id="backtest-strategy"
+                  ref={field.ref}
+                  className="h-9 w-full"
+                  aria-invalid={errors.strategyName === undefined ? undefined : true}
+                  aria-describedby={
+                    errors.strategyName === undefined ? undefined : 'backtest-strategy-error'
+                  }
+                  onBlur={field.onBlur}
+                >
+                  <SelectValue placeholder="Select strategy" />
+                </SelectTrigger>
+                <SelectContent>
+                  {options.map((option) => (
+                    <SelectItem key={option.key} value={option.key}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
           />
           <FieldError id="backtest-strategy-error" message={errors.strategyName?.message} />
@@ -374,7 +431,6 @@ export function BacktestSetupForm({
           label="Fee (%)"
           explanation="Exchange trading fee charged on each entry and exit, as a percent of the trade size."
           htmlFor="backtest-fee"
-          className="flex-[0.8_1_110px]"
         >
           <Input
             id="backtest-fee"
@@ -383,6 +439,7 @@ export function BacktestSetupForm({
             min={0}
             max={1}
             step={0.01}
+            className="tabular-nums"
             aria-invalid={errors.feePercent === undefined ? undefined : true}
             aria-describedby={errors.feePercent === undefined ? undefined : 'backtest-fee-error'}
             {...form.register('feePercent', { valueAsNumber: true })}
@@ -395,7 +452,6 @@ export function BacktestSetupForm({
           explanation="Expected gap between the signal price and the price you actually get. 1 bps = 0.01%."
           htmlFor="backtest-slippage"
           tipAlign="end"
-          className="flex-[0.8_1_120px]"
         >
           <Input
             id="backtest-slippage"
@@ -404,6 +460,7 @@ export function BacktestSetupForm({
             min={0}
             max={100}
             step={1}
+            className="tabular-nums"
             aria-invalid={errors.slippageBps === undefined ? undefined : true}
             aria-describedby={
               errors.slippageBps === undefined ? undefined : 'backtest-slippage-error'
@@ -416,7 +473,7 @@ export function BacktestSetupForm({
 
       {showPeriod ? (
         <p className="text-sm text-muted-foreground">
-          Period: <span className="text-foreground">{period}</span>
+          Period: <span className="text-foreground tabular-nums">{period}</span>
         </p>
       ) : null}
 

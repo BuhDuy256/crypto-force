@@ -8,7 +8,7 @@ import {
   type CreateBacktestInput,
   type StrategyLibraryItem,
 } from '@crypto-force/shared';
-import { useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
@@ -104,6 +104,17 @@ function activeRunFromError(error: unknown): BacktestRun | null {
 
 function readRunId(value: string | null): string | null {
   return value === null || value === '' ? null : value;
+}
+
+function formatBacktestError(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  const message = error.message.trim();
+
+  if (message === '' || /^failed to fetch$/i.test(message) || /^networkerror/i.test(message)) {
+    return fallback;
+  }
+
+  return message;
 }
 
 function latestCompletedRunId(runs: BacktestRun[]): string | null {
@@ -371,7 +382,7 @@ function BacktestWorkspace({
 
       setWatchedRunId(run.id);
       setDismissedRunId(null);
-      toast(`Backtest ${run.id} started. You can keep working in other tabs.`);
+      toast(`Backtest started for ${run.strategyName}. You can keep working in other tabs.`);
     } catch (error) {
       const active = activeRunFromError(error);
 
@@ -380,7 +391,7 @@ function BacktestWorkspace({
 
         return;
       }
-      toast.error(error instanceof Error ? error.message : 'Could not start the backtest.');
+      toast.error(formatBacktestError(error, 'Could not start the backtest.'));
     }
   }
 
@@ -396,7 +407,7 @@ function BacktestWorkspace({
           toast.error(run.failureReason ?? 'The backtest failed before cancellation.', options);
       },
       onError: (error) => {
-        toast.error(error.message);
+        toast.error(formatBacktestError(error, 'Could not cancel the backtest.'));
       },
     });
   }
@@ -412,9 +423,9 @@ function BacktestWorkspace({
       setConflict(null);
       setWatchedRunId(run.id);
       setDismissedRunId(null);
-      toast(`Backtest ${run.id} started. You can keep working in other tabs.`);
+      toast(`Backtest started for ${run.strategyName}. You can keep working in other tabs.`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not start the backtest.');
+      toast.error(formatBacktestError(error, 'Could not start the backtest.'));
     } finally {
       setConflictBusy(false);
     }
@@ -461,8 +472,8 @@ function BacktestWorkspace({
     setUnsavedStrategy(unsaved);
     setNote(
       unsaved === null
-        ? `Loaded ${run.strategyName} from run ${run.id}.`
-        : `Loaded ${run.strategyName} from run ${run.id}. It isn't in your library, so this run's copy of its rules is used.`,
+        ? `Loaded ${run.strategyName} from the selected run.`
+        : `Loaded ${run.strategyName} from the selected run. It isn't in your library, so this run's copy of its rules is used.`,
     );
     setTab('setup');
     form.reset(values);
@@ -530,16 +541,12 @@ function BacktestWorkspace({
               <AlertTitle>Search range overlap</AlertTitle>
               <AlertDescription>
                 Validate this candidate on independent data.{' '}
-                <a
-                  href={
-                    '/discovery?session=' +
-                    searchRetest.sourceSessionId +
-                    '&candidate=' +
-                    searchRetest.sourceCandidateId
-                  }
+                <Link
+                  to={`/discovery?session=${encodeURIComponent(searchRetest.sourceSessionId)}&candidate=${encodeURIComponent(searchRetest.sourceCandidateId)}`}
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
                 >
                   Source session and candidate
-                </a>
+                </Link>
                 {handoffItem && handoffItem.version !== searchRetest.strategyVersion && (
                   <p>The Library item changed. This form keeps the source definition.</p>
                 )}

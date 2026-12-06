@@ -37,7 +37,9 @@ export function ActiveRunConflictDialog({
         <DialogHeader>
           <DialogTitle>A backtest is already running</DialogTitle>
           <DialogDescription className="[overflow-wrap:anywhere]">
-            {activeRun === null ? '' : `${activeRun.strategyName} (${activeRun.id}) is `}
+            {activeRun === null
+              ? ''
+              : `${activeRun.strategyName} (${activeRun.pair} ${activeRun.timeframe}) is `}
             {activeRun === null ? '' : `${activeRun.progressPercent}% done. `}
             Only one manual backtest can run at a time. The settings you just entered are kept.
           </DialogDescription>

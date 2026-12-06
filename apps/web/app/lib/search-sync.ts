@@ -16,13 +16,19 @@ export function createSearchSync(options: {
   let generation = 0;
   let revision: bigint | null = null;
   let hintVersion = 0;
+  let state: 'syncing' | 'ready' | 'stale' = 'syncing';
   let disposed = false;
   let controller: AbortController | null = null;
   let pending: Promise<void> | null = null;
   const hints = new Map<string, bigint>();
 
+  function setState(next: 'syncing' | 'ready' | 'stale') {
+    state = next;
+    options.onState(next);
+  }
+
   async function read(current: number) {
-    options.onState('syncing');
+    if (state !== 'ready') setState('syncing');
 
     try {
       let observedHint: number;
@@ -48,9 +54,9 @@ export function createSearchSync(options: {
         hintVersion > observedHint ||
         (displayedId !== null && (hints.get(displayedId) ?? 0n) > (revision ?? -1n))
       );
-      options.onState('ready');
+      setState('ready');
     } catch {
-      if (!disposed && current === generation) options.onState('stale');
+      if (!disposed && current === generation) setState('stale');
     }
   }
 
@@ -76,6 +82,7 @@ export function createSearchSync(options: {
       id = value;
       displayedId = null;
       revision = null;
+      state = 'syncing';
     },
     hint(sessionId, value) {
       const next = BigInt(value);

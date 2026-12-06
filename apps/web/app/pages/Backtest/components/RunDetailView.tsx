@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { BacktestRunDetail, BacktestRunStatus } from '@crypto-force/shared';
 import { ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -37,6 +38,16 @@ function formatStamp(value: string | null): string {
   });
 }
 
+function formatError(error: Error, fallback: string): string {
+  const message = error.message.trim();
+
+  if (message === '' || /^failed to fetch$/i.test(message) || /^networkerror/i.test(message)) {
+    return fallback;
+  }
+
+  return message;
+}
+
 function versionLabel(version: string): string {
   if (version === 'built-in') return 'built-in';
 
@@ -71,7 +82,7 @@ export function RunDetailView({
       </Button>
 
       {query.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border bg-card p-5" aria-busy="true">
+        <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-busy="true">
           <Skeleton className="h-8 w-2/3" />
           <Skeleton className="h-5 w-1/2" />
           <Skeleton className="h-24 w-full" />
@@ -80,16 +91,17 @@ export function RunDetailView({
         <Alert variant="destructive">
           <AlertTitle>Could not load this run</AlertTitle>
           <AlertDescription>
-            <p>{query.error.message}</p>
+            <p>{formatError(query.error, 'Could not load this run.')}</p>
             <Button
               type="button"
               variant="outline"
               size="sm"
+              disabled={query.isFetching}
               onClick={() => {
                 void query.refetch();
               }}
             >
-              Retry
+              {query.isFetching ? 'Retrying…' : 'Retry'}
             </Button>
           </AlertDescription>
         </Alert>
@@ -98,7 +110,24 @@ export function RunDetailView({
           detail={query.data}
           isCancelling={cancel.isPending}
           onCancel={() => {
-            cancel.mutate(query.data.id);
+            cancel.mutate(query.data.id, {
+              onSuccess: (run) => {
+                const options = { id: `backtest-terminal:${run.id}` };
+
+                if (run.status === 'cancelled')
+                  toast('Backtest cancelled. No result was saved.', options);
+                else if (run.status === 'completed')
+                  toast.info('The backtest completed before cancellation.', options);
+                else if (run.status === 'failed')
+                  toast.error(
+                    run.failureReason ?? 'The backtest failed before cancellation.',
+                    options,
+                  );
+              },
+              onError: (error) => {
+                toast.error(formatError(error, 'Could not cancel this backtest run.'));
+              },
+            });
           }}
           onRunAgain={onRunAgain}
           onCopySettings={onCopySettings}
@@ -144,21 +173,23 @@ function RunDetailContent({
         className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <h2
               id="backtest-run-heading"
-              className="flex min-w-0 flex-col gap-0.5 text-xl font-semibold"
+              className="text-xl font-semibold [overflow-wrap:anywhere]"
             >
-              <span className="[overflow-wrap:anywhere]">{detail.strategyName}</span>
-              <span className="sr-only"> · </span>
-              <span className="text-sm font-medium text-muted-foreground">
-                {detail.pair} {detail.timeframe} · {formatRunPeriod(detail.from, detail.to)}
-              </span>
+              {detail.strategyName}
             </h2>
-            <span className="text-sm text-muted-foreground">
-              Run {detail.id} · started {formatStamp(detail.startedAt)}
-              {detail.endedAt === null ? '' : ` · ended ${formatStamp(detail.endedAt)}`}
-            </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <Badge variant="secondary" className="tabular-nums">
+                {detail.pair} {detail.timeframe}
+              </Badge>
+              <span className="tabular-nums">{formatRunPeriod(detail.from, detail.to)}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+              <span>Started {formatStamp(detail.startedAt)}</span>
+              {detail.endedAt === null ? null : <span>Ended {formatStamp(detail.endedAt)}</span>}
+            </div>
           </div>
           <Badge variant={STATUS_VARIANT[detail.status]}>{STATUS_LABEL[detail.status]}</Badge>
         </div>
@@ -206,8 +237,8 @@ function RunDetailContent({
                 style={{ width: `${String(detail.progressPercent)}%` }}
               />
             </div>
-            <p className="text-sm text-muted-foreground">
-              Running · {detail.progressPercent}%. Results appear here when it finishes.
+            <p className="text-sm text-muted-foreground tabular-nums">
+              Running ({detail.progressPercent}%). Results appear here when it finishes.
             </p>
           </>
         ) : null}
@@ -234,8 +265,9 @@ function RunDetailContent({
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">Strategy</dt>
-            <dd className="text-sm [overflow-wrap:anywhere]">
-              {detail.strategyName} · {versionLabel(detail.strategyVersion)}
+            <dd className="flex flex-wrap items-center gap-1.5 text-sm [overflow-wrap:anywhere]">
+              <span>{detail.strategyName}</span>
+              <Badge variant="outline">{versionLabel(detail.strategyVersion)}</Badge>
             </dd>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -244,23 +276,25 @@ function RunDetailContent({
           </div>
           <div className="flex flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">Timeframe</dt>
-            <dd className="text-sm">{detail.timeframe}</dd>
+            <dd className="text-sm tabular-nums">{detail.timeframe}</dd>
           </div>
           <div className="flex flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">Period</dt>
-            <dd className="text-sm break-words">{formatRunPeriod(detail.from, detail.to)}</dd>
+            <dd className="text-sm break-words tabular-nums">
+              {formatRunPeriod(detail.from, detail.to)}
+            </dd>
           </div>
           <div className="flex flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">Capital</dt>
-            <dd className="text-sm">{detail.capitalUsd} USD</dd>
+            <dd className="text-sm tabular-nums">{detail.capitalUsd} USD</dd>
           </div>
           <div className="flex flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">Fee</dt>
-            <dd className="text-sm">{detail.feePercent}%</dd>
+            <dd className="text-sm tabular-nums">{detail.feePercent}%</dd>
           </div>
           <div className="flex flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">Slippage</dt>
-            <dd className="text-sm">{detail.slippageBps} bps</dd>
+            <dd className="text-sm tabular-nums">{detail.slippageBps} bps</dd>
           </div>
         </dl>
 

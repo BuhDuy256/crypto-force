@@ -32,13 +32,13 @@ export function useBacktestFinishNotice(activeRun: BacktestRun | null): void {
       };
 
       if (run.status === 'completed')
-        toast.success(`Backtest ${run.id} finished: ${run.resultLabel}.`, options);
+        toast.success(`Backtest finished for ${run.strategyName}: ${run.resultLabel}.`, options);
       else if (run.status === 'failed')
         toast.error(
-          run.failureReason ?? `Backtest ${run.id} failed. Open the run to see why.`,
+          run.failureReason ?? `Backtest failed for ${run.strategyName}. Open the run to see why.`,
           options,
         );
-      else toast.info(`Backtest ${run.id} was cancelled.`, options);
+      else toast.info(`Backtest cancelled for ${run.strategyName}.`, options);
     },
     [navigate],
   );

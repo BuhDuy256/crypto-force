@@ -93,6 +93,21 @@ beforeEach(async () => {
     http.get('/api/search/notifications', () =>
       HttpResponse.json({ items: [], nextCursor: null, asOf: bundle.asOf }),
     ),
+    http.post('/api/search/preflight', async ({ request }) => {
+      const raw = (await request.json()) as {
+        configuration: typeof bundle.session.configuration;
+        evaluation: typeof bundle.session.evaluation;
+      };
+
+      return HttpResponse.json({
+        ...raw,
+        domainSize: '1000',
+        excludedCount: '0',
+        requiredWarmupBars: 30,
+        versions: bundle.session.input.versions,
+        preflightDigest: 'checked',
+      });
+    }),
     http.get('/api/search/sessions/:id', ({ request }) =>
       HttpResponse.json({
         ...bundle,
@@ -190,9 +205,9 @@ afterEach(async () => {
 });
 it('opens a pinned source form without creating a manual Backtest', async () => {
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Open RSI 14');
+    expect(host.textContent).toContain('Inspect RSI 14');
   });
-  await click('Open RSI 14');
+  await click('Inspect RSI 14');
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain('Re-test');
   });
@@ -370,9 +385,9 @@ it('deduplicates terminal hints and keeps server notification read state after r
     ),
   ).toHaveLength(1);
   expect(notification.readAt).toBeNull();
-  await click('completed · 00000000-0000-4000-8000-000000000001 · Unread');
+  await click('Open');
   await vi.waitFor(() => {
-    expect(host.textContent).toContain(' · Read');
+    expect(host.textContent).not.toContain('Unread');
   });
   await act(async () => {
     await Promise.resolve();
@@ -397,9 +412,9 @@ it('deduplicates terminal hints and keeps server notification read state after r
     );
   });
   await vi.waitFor(() => {
-    expect(host.textContent).toContain(' · Read');
+    expect(host.textContent).toContain('Open');
   });
-  expect(host.textContent).not.toContain(' · Unread');
+  expect(host.textContent).not.toContain('Unread');
 });
 it('sends only a Library-valid name and refreshes the resulting Library item', async () => {
   const base = seedStrategyLibrary()[0];
@@ -429,9 +444,9 @@ it('sends only a Library-valid name and refreshes the resulting Library item', a
     }),
   );
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Open RSI 14');
+    expect(host.textContent).toContain('Inspect RSI 14');
   });
-  await click('Open RSI 14');
+  await click('Inspect RSI 14');
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain('Save to Library');
   });
@@ -475,10 +490,9 @@ it('opens the immutable candidate from a source deep link', async () => {
     );
   });
   await vi.waitFor(() => {
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-      '00000000-0000-4000-8000-000000000004',
-    );
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('RSI 14');
   });
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Period: 14');
 });
 it('keeps the source definition pinned when its matched Library item changed', async () => {
   const base = seedStrategyLibrary()[0];
@@ -515,9 +529,9 @@ it('keeps the source definition pinned when its matched Library item changed', a
     await client.invalidateQueries({ queryKey: ['strategies'] });
   });
   await vi.waitFor(() => {
-    expect(host.textContent).toContain('Open RSI 14');
+    expect(host.textContent).toContain('Inspect RSI 14');
   });
-  await click('Open RSI 14');
+  await click('Inspect RSI 14');
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain('Re-test');
   });

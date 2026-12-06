@@ -1,3 +1,4 @@
+import { Badge } from '~/components/ui/badge';
 import { cn } from '~/utils/cn';
 
 const trades = [
@@ -53,8 +54,12 @@ export function BacktestPreview() {
         <span className="ml-auto rounded-md border px-2 py-0.5 text-xs">Example</span>
       </div>
       <div className="flex flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
-        <div className="text-[15px] font-semibold">
-          MA Crossover · BTCUSDT 5m · 01 May – 15 May 2025
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <span className="text-[15px] font-semibold">MA Crossover</span>
+          <Badge variant="secondary" className="font-mono text-[11px] tabular-nums">
+            BTCUSDT 5m
+          </Badge>
+          <span className="text-xs text-muted-foreground tabular-nums">01 May – 15 May 2025</span>
         </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
           <div className={metricCard}>

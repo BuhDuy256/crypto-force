@@ -135,8 +135,13 @@ function formatIsoDate(date: Date): string {
   return `${day} ${MONTH_NAMES[date.getUTCMonth()] ?? ''} ${date.getUTCFullYear()}`;
 }
 
+/** Formats a UTC Unix timestamp in seconds as `01 May 2025`. */
+export function formatUtcDate(timeSec: number): string {
+  return formatIsoDate(new Date(timeSec * 1000));
+}
+
 /**
- * Formats a Backtest period, for example `01 May 2025 → 15 May 2025 · 14 days`.
+ * Formats a Backtest period, for example `01 May 2025 → 15 May 2025 (14 days)`.
  * Returns `null` when either date is invalid or the end date is not after the start date.
  */
 export function formatBacktestPeriod(from: string, to: string): string | null {
@@ -146,10 +151,10 @@ export function formatBacktestPeriod(from: string, to: string): string | null {
   if (fromDate === null || toDate === null || fromDate.getTime() >= toDate.getTime()) return null;
   const days = Math.round((toDate.getTime() - fromDate.getTime()) / DAY_MS);
 
-  return `${formatIsoDate(fromDate)} → ${formatIsoDate(toDate)} · ${days} days`;
+  return `${formatIsoDate(fromDate)} → ${formatIsoDate(toDate)} (${days} days)`;
 }
 
-/** Formats a run title, for example `MA Crossover · BTCUSDT 5m · 01 May 2025 – 15 May 2025`. */
+/** Formats a run title, for example `MA Crossover — BTCUSDT 5m, 01 May 2025 – 15 May 2025`. */
 export function formatRunTitle(run: {
   strategyName: string;
   pair: string;
@@ -157,7 +162,7 @@ export function formatRunTitle(run: {
   from: string;
   to: string;
 }): string {
-  return `${run.strategyName} · ${run.pair} ${run.timeframe} · ${formatRunPeriod(run.from, run.to)}`;
+  return `${run.strategyName} — ${run.pair} ${run.timeframe}, ${formatRunPeriod(run.from, run.to)}`;
 }
 
 /** Formats the date range in a run title, for example `01 May 2025 – 15 May 2025`. Keeps an invalid date as it is. */

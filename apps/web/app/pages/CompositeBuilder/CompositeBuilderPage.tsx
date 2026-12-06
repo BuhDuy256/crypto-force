@@ -4,8 +4,9 @@ import { toCompositeStrategyDefinition } from '@crypto-force/shared';
 import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
+import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { Card, CardContent } from '~/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -144,19 +145,39 @@ function toDraftContent(form: BuilderForm, editId: string | null): CompositeDraf
   };
 }
 
-export function CompositeBuilderPage({ embedded = false }: { embedded?: boolean }): JSX.Element {
+export function CompositeBuilderPage({
+  embedded = false,
+  onUseBlocksInSearch,
+  useBlocksDisabled = false,
+}: {
+  embedded?: boolean;
+  onUseBlocksInSearch?: (blocks: CompositeInput['blocks']) => void;
+  useBlocksDisabled?: boolean;
+}): JSX.Element {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
 
-  return <CompositeBuilderContent key={editId ?? 'new'} editId={editId} embedded={embedded} />;
+  return (
+    <CompositeBuilderContent
+      key={editId ?? 'new'}
+      editId={editId}
+      embedded={embedded}
+      onUseBlocksInSearch={onUseBlocksInSearch}
+      useBlocksDisabled={useBlocksDisabled}
+    />
+  );
 }
 
 function CompositeBuilderContent({
   editId,
   embedded,
+  onUseBlocksInSearch,
+  useBlocksDisabled,
 }: {
   editId: string | null;
   embedded: boolean;
+  onUseBlocksInSearch: ((blocks: CompositeInput['blocks']) => void) | undefined;
+  useBlocksDisabled: boolean;
 }): JSX.Element {
   const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
@@ -391,9 +412,9 @@ function CompositeBuilderContent({
           : 'mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-7'
       }
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="mr-auto flex flex-col gap-1">
-          {!embedded && (
+      {!embedded && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="mr-auto flex flex-col gap-1">
             <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
               <ol className="flex flex-wrap items-center gap-2">
                 <li>
@@ -405,25 +426,54 @@ function CompositeBuilderContent({
                 <li aria-current="page">Composite builder</li>
               </ol>
             </nav>
-          )}
-          {embedded ? (
-            <h2 id="discovery-composite-heading" className="text-xl font-semibold">
-              Composite builder
-            </h2>
-          ) : (
             <h1 className="text-3xl font-semibold tracking-tight">Composite builder</h1>
-          )}
-          <p className="text-sm text-muted-foreground">
-            Combine signal sources and adjust how they contribute to a candidate strategy.
-          </p>
+            <p className="text-sm text-muted-foreground">
+              Combine signal sources and adjust how they contribute to a candidate strategy.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/library" className="text-sm font-semibold">
+              Strategy library
+            </Link>
+          </div>
         </div>
-        <Link to="/library" className="text-sm font-semibold">
-          Strategy library
-        </Link>
-      </div>
+      )}
 
       {editLoading ? (
         <Card>
+          {embedded && (
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b pb-4">
+              <div className="flex flex-col gap-1">
+                <CardTitle>
+                  <h2 id="discovery-composite-heading" className="text-lg font-semibold">
+                    Composite builder
+                  </h2>
+                </CardTitle>
+                <CardDescription>
+                  Combine signal sources and adjust how they contribute to a candidate strategy.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {onUseBlocksInSearch && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="cursor-pointer"
+                    disabled={useBlocksDisabled || form.blocks.length === 0}
+                    onClick={() => {
+                      onUseBlocksInSearch([...form.blocks]);
+                    }}
+                  >
+                    Use blocks in Search
+                  </Button>
+                )}
+                <Link to="/library" className="text-sm font-semibold">
+                  Strategy library
+                </Link>
+              </div>
+            </CardHeader>
+          )}
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-col gap-2" aria-busy="true">
               <Skeleton className="h-5 w-40" />
@@ -435,6 +485,39 @@ function CompositeBuilderContent({
         </Card>
       ) : editError !== null ? (
         <Card>
+          {embedded && (
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b pb-4">
+              <div className="flex flex-col gap-1">
+                <CardTitle>
+                  <h2 id="discovery-composite-heading" className="text-lg font-semibold">
+                    Composite builder
+                  </h2>
+                </CardTitle>
+                <CardDescription>
+                  Combine signal sources and adjust how they contribute to a candidate strategy.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {onUseBlocksInSearch && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="cursor-pointer"
+                    disabled={useBlocksDisabled || form.blocks.length === 0}
+                    onClick={() => {
+                      onUseBlocksInSearch([...form.blocks]);
+                    }}
+                  >
+                    Use blocks in Search
+                  </Button>
+                )}
+                <Link to="/library" className="text-sm font-semibold">
+                  Strategy library
+                </Link>
+              </div>
+            </CardHeader>
+          )}
           <CardContent className="flex flex-col gap-4">
             <Alert variant="destructive">
               <AlertTitle>Could not open that composite</AlertTitle>
@@ -470,6 +553,39 @@ function CompositeBuilderContent({
         </Card>
       ) : (
         <Card>
+          {embedded && (
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b pb-4">
+              <div className="flex flex-col gap-1">
+                <CardTitle>
+                  <h2 id="discovery-composite-heading" className="text-lg font-semibold">
+                    Composite builder
+                  </h2>
+                </CardTitle>
+                <CardDescription>
+                  Combine signal sources and adjust how they contribute to a candidate strategy.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {onUseBlocksInSearch && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="cursor-pointer"
+                    disabled={useBlocksDisabled || form.blocks.length === 0}
+                    onClick={() => {
+                      onUseBlocksInSearch([...form.blocks]);
+                    }}
+                  >
+                    Use blocks in Search
+                  </Button>
+                )}
+                <Link to="/library" className="text-sm font-semibold">
+                  Strategy library
+                </Link>
+              </div>
+            </CardHeader>
+          )}
           <CardContent className="@container flex flex-col gap-6">
             {noticeVisible ? (
               <div
@@ -503,11 +619,18 @@ function CompositeBuilderContent({
                 role="status"
                 className="flex flex-wrap items-center gap-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm"
               >
-                <span className="flex-1">
-                  <strong>Editing {editItem.name}</strong> · v{editItem.version}. Saving updates
-                  this composite in your library. Past backtest runs keep the configuration they ran
-                  with.
-                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="wrap-anywhere">Editing {editItem.name}</strong>
+                    <Badge variant="info" className="tabular-nums">
+                      v{editItem.version}
+                    </Badge>
+                  </div>
+                  <span className="text-muted-foreground">
+                    Saving updates this composite in your library. Past backtest runs keep the
+                    configuration they ran with.
+                  </span>
+                </div>
                 {dirty ? (
                   <Button type="button" variant="outline" size="sm" onClick={handleStopEditing}>
                     Stop editing

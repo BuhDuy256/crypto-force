@@ -6,12 +6,13 @@ import type {
   BacktestTrade,
 } from '@crypto-force/shared';
 import { Check, Maximize2, Minimize2 } from 'lucide-react';
+import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { useEquityDrawdownChart, usePriceTradesChart } from '~/hooks/useBacktestCharts';
 import { useBacktestTrades } from '~/hooks/useBacktests';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { cn } from '~/utils/cn';
-import { formatRunPeriod } from '~/utils/strategy-draft';
+import { formatRunPeriod, formatUtcDate } from '~/utils/strategy-draft';
 import { BacktestTradesTable } from './BacktestTradesTable';
 import { InfoTip } from './InfoTip';
 
@@ -108,6 +109,7 @@ function Summary({
   const scaleMax = Math.max(10, Math.ceil(result.netReturnPercent));
   const span = scaleMax - scaleMin;
   const zero = ((0 - scaleMin) / span) * 100;
+  const showZeroLabel = zero >= 18 && zero <= 82;
   const returnWidth = (Math.max(0, result.netReturnPercent) / span) * 100;
   const drawdownWidth = (Math.abs(Math.min(0, result.maxDrawdownPercent)) / span) * 100;
   const ahead = result.vsBuyAndHoldPts >= 0;
@@ -122,44 +124,84 @@ function Summary({
           Results
         </h3>
       ) : (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <h2
             id="backtest-summary-heading"
-            className="flex min-w-0 flex-col gap-0.5 text-xl font-semibold"
+            className="text-xl font-semibold [overflow-wrap:anywhere]"
           >
-            <span className="[overflow-wrap:anywhere]">{run.strategyName}</span>
-            <span className="sr-only"> · </span>
-            <span className="text-sm font-medium text-muted-foreground">
-              {run.pair} {run.timeframe} · {formatRunPeriod(run.from, run.to)}
-            </span>
+            {run.strategyName}
           </h2>
-          <span className="text-sm text-muted-foreground">
-            {metaPrefix} {run.id} · Capital {run.capitalUsd} USD · fee {run.feePercent}% · slippage{' '}
-            {run.slippageBps} bps
-          </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <Badge variant="secondary" className="tabular-nums">
+              {run.pair} {run.timeframe}
+            </Badge>
+            <span className="tabular-nums">{formatRunPeriod(run.from, run.to)}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+            <span>{metaPrefix}</span>
+            <span>Capital {run.capitalUsd} USD</span>
+            <span>Fee {run.feePercent}%</span>
+            <span>Slippage {run.slippageBps} bps</span>
+          </div>
         </div>
       )}
       <dl className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="flex min-w-36 flex-col gap-0.5">
           <MetricLabel label="Net return" />
-          <dd className="flex flex-wrap items-baseline gap-x-2">
-            <span className={cn('text-3xl font-semibold', pnlColor(result.netReturnUsd))}>
+          <dd className="flex flex-wrap items-baseline gap-x-1.5">
+            <span
+              className={cn(
+                'text-2xl font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.netReturnUsd),
+              )}
+            >
               {formatUsd(result.netReturnUsd)}
             </span>
-            <span className={cn('text-sm font-semibold', pnlColor(result.netReturnUsd))}>
-              USD · {formatPercent(result.netReturnPercent)}
+            <span
+              className={cn(
+                'text-sm font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.netReturnUsd),
+              )}
+            >
+              USD
+            </span>
+            <span
+              className={cn(
+                'text-sm font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.netReturnUsd),
+              )}
+            >
+              ({formatPercent(result.netReturnPercent)})
             </span>
           </dd>
         </div>
 
         <div className="flex min-w-36 flex-col gap-0.5">
           <MetricLabel label="Max drawdown" explanation={MAX_DRAWDOWN_EXPLANATION} />
-          <dd className="flex flex-wrap items-baseline gap-x-2">
-            <span className={cn('text-3xl font-semibold', pnlColor(result.maxDrawdownUsd))}>
+          <dd className="flex flex-wrap items-baseline gap-x-1.5">
+            <span
+              className={cn(
+                'text-2xl font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.maxDrawdownUsd),
+              )}
+            >
               {formatUsd(result.maxDrawdownUsd)}
             </span>
-            <span className={cn('text-sm font-semibold', pnlColor(result.maxDrawdownUsd))}>
-              USD · {formatPercent(result.maxDrawdownPercent)}
+            <span
+              className={cn(
+                'text-sm font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.maxDrawdownUsd),
+              )}
+            >
+              USD
+            </span>
+            <span
+              className={cn(
+                'text-sm font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.maxDrawdownUsd),
+              )}
+            >
+              ({formatPercent(result.maxDrawdownPercent)})
             </span>
           </dd>
         </div>
@@ -167,8 +209,10 @@ function Summary({
         <div className="flex min-w-32 flex-col gap-0.5">
           <MetricLabel label="Win rate" explanation={WIN_RATE_EXPLANATION} />
           <dd>
-            <span className="text-3xl font-semibold">{percent.format(result.winRatePercent)}%</span>
-            <span className="block text-xs text-muted-foreground">
+            <span className="text-2xl font-semibold whitespace-nowrap tabular-nums">
+              {percent.format(result.winRatePercent)}%
+            </span>
+            <span className="block text-xs whitespace-nowrap text-muted-foreground tabular-nums">
               {result.winningTrades} of {result.totalTrades}
             </span>
           </dd>
@@ -176,20 +220,27 @@ function Summary({
 
         <div className="flex min-w-24 flex-col gap-0.5">
           <MetricLabel label="Trades" />
-          <dd className="text-2xl font-semibold">{result.totalTrades}</dd>
+          <dd className="text-2xl font-semibold whitespace-nowrap tabular-nums">
+            {result.totalTrades}
+          </dd>
         </div>
 
         <div className="flex min-w-40 flex-col gap-0.5">
           <MetricLabel label="Per trade" explanation={PER_TRADE_EXPLANATION} />
           <dd>
-            <span className={cn('text-xl font-semibold', pnlColor(result.avgNetPerTradeUsd))}>
+            <span
+              className={cn(
+                'text-2xl font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.avgNetPerTradeUsd),
+              )}
+            >
               {signed(
                 result.avgNetPerTradeUsd,
                 perTrade.format(Math.abs(result.avgNetPerTradeUsd)),
               )}
             </span>{' '}
             <span className="text-xs text-muted-foreground">net</span>
-            <span className="block text-xs text-warning">
+            <span className="block text-xs whitespace-nowrap text-warning tabular-nums">
               cost {perTrade.format(result.avgCostPerTradeUsd)} / trade
             </span>
           </dd>
@@ -202,8 +253,15 @@ function Summary({
             tipAlign="end"
           />
           <dd>
-            <span className="text-xl font-semibold">{formatPercent(result.buyAndHoldPercent)}</span>
-            <span className={cn('block text-xs', ahead ? 'text-success' : 'text-destructive')}>
+            <span className="text-2xl font-semibold whitespace-nowrap tabular-nums">
+              {formatPercent(result.buyAndHoldPercent)}
+            </span>
+            <span
+              className={cn(
+                'block text-xs whitespace-nowrap tabular-nums',
+                ahead ? 'text-success' : 'text-destructive',
+              )}
+            >
               strategy{' '}
               {signed(
                 result.vsBuyAndHoldPts,
@@ -236,12 +294,17 @@ function Summary({
                 style={{ left: `${zero}%` }}
               />
             </div>
-            <div className="relative mt-1 h-4 text-xs text-muted-foreground">
-              <span className="absolute left-0">{formatPercent(scaleMin)}</span>
-              <span className="absolute -translate-x-1/2" style={{ left: `${zero}%` }}>
-                0
-              </span>
-              <span className="absolute right-0">{formatPercent(scaleMax)}</span>
+            <div className="relative mt-1 h-4 text-xs text-muted-foreground tabular-nums">
+              <span className="absolute left-0 whitespace-nowrap">{formatPercent(scaleMin)}</span>
+              {showZeroLabel ? (
+                <span
+                  className="absolute -translate-x-1/2 whitespace-nowrap"
+                  style={{ left: `${zero}%` }}
+                >
+                  0
+                </span>
+              ) : null}
+              <span className="absolute right-0 whitespace-nowrap">{formatPercent(scaleMax)}</span>
             </div>
           </dd>
         </div>
@@ -261,13 +324,21 @@ function tradeAxisLabels(trades: BacktestTrade[]): string[] {
 
   if (first === undefined || last === undefined) return [];
   const middle = trades[Math.floor((trades.length - 1) / 2)];
-  const labels = [`Trade ${String(first.index)} · ${tradeDay(first)}`];
+  const firstDay = tradeDay(first);
+  const lastDay = tradeDay(last);
+  const labels = [
+    firstDay === '' ? `Trade ${String(first.index)}` : `Trade ${String(first.index)} (${firstDay})`,
+  ];
 
   if (middle !== undefined && middle !== first && middle !== last) {
     labels.push(`Trade ${String(middle.index)}`);
   }
 
-  if (last !== first) labels.push(`Trade ${String(last.index)} · ${tradeDay(last)}`);
+  if (last !== first) {
+    labels.push(
+      lastDay === '' ? `Trade ${String(last.index)}` : `Trade ${String(last.index)} (${lastDay})`,
+    );
+  }
 
   return labels;
 }
@@ -363,27 +434,31 @@ function PriceCard({ run, result }: { run: BacktestRunDetail; result: BacktestRe
         fullScreen && 'fixed inset-0 z-50 overflow-auto rounded-none',
       )}
     >
-      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        <h3 id="backtest-price-heading" className="text-base font-semibold">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <h3 id="backtest-price-heading" className="mr-auto text-base font-semibold">
           Price and trades
         </h3>
         <span className="text-xs text-muted-foreground">
           MA(20){' '}
-          <span className="font-semibold text-info">{ma20 === null ? '—' : formatPrice(ma20)}</span>
+          <span className="font-semibold whitespace-nowrap text-info tabular-nums">
+            {ma20 === null ? '—' : formatPrice(ma20)}
+          </span>
         </span>
         <span className="text-xs text-muted-foreground">
           MA(50){' '}
-          <span className="font-semibold text-warning">
+          <span className="font-semibold whitespace-nowrap text-warning tabular-nums">
             {ma50 === null ? '—' : formatPrice(ma50)}
           </span>
         </span>
         <span className="text-xs text-muted-foreground">
           Support{' '}
-          <span className="font-semibold text-success">{formatPrice(result.supportLevel)}</span>
+          <span className="font-semibold whitespace-nowrap text-success tabular-nums">
+            {formatPrice(result.supportLevel)}
+          </span>
         </span>
         <span className="text-xs text-muted-foreground">
           Resistance{' '}
-          <span className="font-semibold text-destructive">
+          <span className="font-semibold whitespace-nowrap text-destructive tabular-nums">
             {formatPrice(result.resistanceLevel)}
           </span>
         </span>
@@ -394,7 +469,6 @@ function PriceCard({ run, result }: { run: BacktestRunDetail; result: BacktestRe
           aria-pressed={fullScreen}
           aria-label={toggleLabel}
           title={toggleLabel}
-          className="ml-auto"
           onClick={() => {
             setFullScreen((current) => !current);
           }}
@@ -426,7 +500,7 @@ function CostsCard({ run, result }: { run: BacktestRunDetail; result: BacktestRe
   return (
     <section
       aria-labelledby="backtest-costs-heading"
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
+      className="flex h-full flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
     >
       <h3 id="backtest-costs-heading" className="text-base font-semibold">
         Effect of trading costs
@@ -435,35 +509,45 @@ function CostsCard({ run, result }: { run: BacktestRunDetail; result: BacktestRe
         <tbody>
           <tr className="border-b">
             <td className="py-2">Gross P/L before costs</td>
-            <td className={cn('py-2 text-right font-semibold', pnlColor(result.grossPnlUsd))}>
+            <td
+              className={cn(
+                'py-2 text-right font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.grossPnlUsd),
+              )}
+            >
               {formatUsd(result.grossPnlUsd)} USD
             </td>
           </tr>
           <tr className="border-b">
             <td className="py-2">
               Fees{' '}
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground tabular-nums">
                 {result.totalTrades} trades × {usd.format(perTradeFee)} ({run.feePercent}%)
               </span>
             </td>
-            <td className="py-2 text-right font-semibold text-destructive">
+            <td className="py-2 text-right font-semibold whitespace-nowrap text-destructive tabular-nums">
               {formatUsd(-result.totalFeeUsd)} USD
             </td>
           </tr>
           <tr className="border-b">
             <td className="py-2">
               Slippage{' '}
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground tabular-nums">
                 {result.totalTrades} trades × {usd.format(perTradeSlippage)} ({run.slippageBps} bps)
               </span>
             </td>
-            <td className="py-2 text-right font-semibold text-destructive">
+            <td className="py-2 text-right font-semibold whitespace-nowrap text-destructive tabular-nums">
               {formatUsd(-result.totalSlippageUsd)} USD
             </td>
           </tr>
           <tr>
             <td className="py-2 font-semibold">Net P/L</td>
-            <td className={cn('py-2 text-right font-semibold', pnlColor(result.netPnlUsd))}>
+            <td
+              className={cn(
+                'py-2 text-right font-semibold whitespace-nowrap tabular-nums',
+                pnlColor(result.netPnlUsd),
+              )}
+            >
               {formatUsd(result.netPnlUsd)} USD
             </td>
           </tr>
@@ -471,11 +555,11 @@ function CostsCard({ run, result }: { run: BacktestRunDetail; result: BacktestRe
       </table>
       <p
         role="note"
-        className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm leading-relaxed"
+        className="mt-auto rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm leading-relaxed"
       >
         In this run, costs accounted for{' '}
-        <strong>{percent.format(result.costShareOfGrossPercent)}%</strong> of gross P/L. Review the
-        fee and slippage assumptions before comparing strategies.
+        <strong className="tabular-nums">{percent.format(result.costShareOfGrossPercent)}%</strong>{' '}
+        of gross P/L. Review the fee and slippage assumptions before comparing strategies.
       </p>
     </section>
   );
@@ -485,7 +569,7 @@ function AssumptionsCard({ assumptions }: { assumptions: string[] }) {
   return (
     <section
       aria-labelledby="backtest-assumptions-heading"
-      className="flex flex-col gap-2 rounded-xl border bg-card p-4 sm:p-5"
+      className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4 sm:p-5"
     >
       <h3 id="backtest-assumptions-heading" className="text-base font-semibold">
         Assumptions
@@ -535,8 +619,8 @@ function BacktestResultsContent({
           className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"
         >
           <span className="flex-1 basis-64">
-            <strong className="font-semibold">Inputs changed since this run.</strong> These results
-            are for the settings shown above them. Run the backtest again to update.
+            <strong className="font-semibold">Inputs changed since this run.</strong> The results
+            below are from the previous settings.
           </span>
           <Button
             type="button"
@@ -555,41 +639,63 @@ function BacktestResultsContent({
 
       <div className={cn('flex flex-col gap-4', isStale && 'opacity-60')}>
         <Summary run={run} result={result} metaPrefix={metaPrefix} />
-        <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border p-4 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Score</dt>
-            <dd>{result.score?.toFixed(1) ?? 'Unavailable'}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Profit factor</dt>
-            <dd>{result.profitFactor?.toFixed(2) ?? 'Unavailable'}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Sharpe ratio</dt>
-            <dd>{result.sharpeRatio?.toFixed(2) ?? 'Unavailable'}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Engine version</dt>
-            <dd>{run.engineVersion ?? 'Unavailable'}</dd>
-          </div>
-          {run.candleRange ? (
-            <div>
-              <dt className="text-muted-foreground">Candle range</dt>
-              <dd>
-                {new Date(run.candleRange.firstTimeSec * 1000).toISOString()} →{' '}
-                {new Date(run.candleRange.lastTimeSec * 1000).toISOString()} ·{' '}
-                {run.candleRange.candleCount} candles · {run.candleRange.missingCandleCount} missing
+        <section
+          aria-label="Run metrics and data coverage"
+          className="rounded-xl border bg-card p-4 sm:p-5"
+        >
+          <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-muted-foreground">Score</dt>
+              <dd className="font-semibold whitespace-nowrap tabular-nums">
+                {result.score?.toFixed(1) ?? 'Unavailable'}
               </dd>
             </div>
-          ) : null}
-        </dl>
-        <div className="flex flex-wrap gap-4">
-          <div className="min-w-0 flex-[1.3] basis-80">
-            <CostsCard run={run} result={result} />
-          </div>
-          <div className="min-w-0 flex-1 basis-72">
-            <AssumptionsCard assumptions={result.assumptions} />
-          </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-muted-foreground">Profit factor</dt>
+              <dd className="font-semibold whitespace-nowrap tabular-nums">
+                {result.profitFactor?.toFixed(2) ?? 'Unavailable'}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-muted-foreground">Sharpe ratio</dt>
+              <dd className="font-semibold whitespace-nowrap tabular-nums">
+                {result.sharpeRatio?.toFixed(2) ?? 'Unavailable'}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-xs font-medium text-muted-foreground">Engine</dt>
+              <dd className="font-semibold whitespace-nowrap tabular-nums">
+                {run.engineVersion ?? 'Unavailable'}
+              </dd>
+            </div>
+            {run.candleRange ? (
+              <>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs font-medium text-muted-foreground">Candles</dt>
+                  <dd className="font-semibold whitespace-nowrap tabular-nums">
+                    {run.candleRange.candleCount.toLocaleString('en-US')}
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs font-medium text-muted-foreground">Missing</dt>
+                  <dd className="font-semibold whitespace-nowrap tabular-nums">
+                    {run.candleRange.missingCandleCount.toLocaleString('en-US')}
+                  </dd>
+                </div>
+                <div className="col-span-2 flex flex-col gap-0.5 sm:col-span-3 lg:col-span-6">
+                  <dt className="text-xs font-medium text-muted-foreground">Date range</dt>
+                  <dd className="font-semibold whitespace-nowrap tabular-nums">
+                    {formatUtcDate(run.candleRange.firstTimeSec)} →{' '}
+                    {formatUtcDate(run.candleRange.lastTimeSec)}
+                  </dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+        </section>
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+          <CostsCard run={run} result={result} />
+          <AssumptionsCard assumptions={result.assumptions} />
         </div>
         <EquityCard result={result} />
         <PriceCard run={run} result={result} />
@@ -610,7 +716,7 @@ function BacktestResultsContent({
         ) : null}
         <BacktestTradesTable
           trades={tradesQuery.data?.items ?? []}
-          isLoading={tradesQuery.isFetching}
+          isLoading={tradesQuery.isPending}
           serverPagination={{
             ...pagination,
             total: tradesQuery.data?.total ?? result.totalTrades,

@@ -310,9 +310,12 @@ export function StrategyDetailDrawer({
 
             {item.kind === 'composite' ? (
               <section aria-labelledby="drawer-blocks" className="flex flex-col gap-2">
-                <h3 id="drawer-blocks" className="text-[15px] font-semibold">
-                  Building blocks · {voteLabel(item)}
-                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 id="drawer-blocks" className="text-[15px] font-semibold">
+                    Building blocks
+                  </h3>
+                  <Badge variant="secondary">{voteLabel(item)}</Badge>
+                </div>
                 <ul className="divide-y border-t text-sm">
                   {(item.blocks ?? []).map((block, index) => (
                     <li key={`${block}-${index}`} className="flex items-center gap-3 py-2">
@@ -368,15 +371,17 @@ export function StrategyDetailDrawer({
               ) : (
                 <ul className="divide-y border-t text-sm">
                   {recentRuns.map((run) => (
-                    <li
-                      key={run.id}
-                      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5"
-                    >
+                    <li key={run.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                       <Link
                         to={`/backtest?run=${encodeURIComponent(run.id)}`}
-                        className="min-w-0 flex-1 break-words underline underline-offset-4"
+                        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"
                       >
-                        {run.strategyName} · {run.id}
+                        <span className="break-words underline underline-offset-4">
+                          {run.strategyName}
+                        </span>
+                        <Badge variant="outline" className="font-mono text-[11px]">
+                          {run.id}
+                        </Badge>
                       </Link>
                       <span
                         className={cn(

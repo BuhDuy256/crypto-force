@@ -121,3 +121,29 @@ it('keeps active reads unpinned and accepts the next active session revision', a
   expect(apply).toHaveBeenLastCalledWith(next);
   sync.dispose();
 });
+it('stays ready during background refreshes once initially synced', async () => {
+  const states: string[] = [];
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(searchBundle('1'))
+    .mockResolvedValueOnce(searchBundle('2'))
+    .mockRejectedValueOnce(new Error('Offline.'))
+    .mockResolvedValueOnce(searchBundle('3'));
+  const sync = createSearchSync({
+    read,
+    apply: vi.fn(),
+    onState: (state) => {
+      states.push(state);
+    },
+  });
+
+  sync.select(searchBundle('1').session.id);
+  await sync.refresh();
+  await sync.refresh();
+  expect(states).toEqual(['syncing', 'ready', 'ready']);
+  await sync.refresh();
+  expect(states.at(-1)).toBe('stale');
+  await sync.refresh();
+  expect(states.slice(-2)).toEqual(['syncing', 'ready']);
+  sync.dispose();
+});

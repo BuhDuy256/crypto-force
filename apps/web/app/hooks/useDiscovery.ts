@@ -1,4 +1,6 @@
-﻿import { useEffect, useRef } from 'react';
+﻿import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useForm, type UseFormReturn } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -19,13 +21,18 @@ import {
 } from '~/api/discovery';
 import { createSearchSync, type SearchSync } from '~/lib/search-sync';
 import { createSearchWs } from '~/lib/search-ws';
+import {
+  createSearchFormDefaults,
+  searchFormSchema,
+  type SearchFormValues,
+} from '~/utils/discovery';
 import type {
   SearchDetailResponse,
   SearchPreflightResponse,
   SearchRetryRequest,
+  SearchSession,
   SearchStartRequest,
 } from '@crypto-force/shared';
-import { useState } from 'react';
 
 export function useSearchDiscovery(
   initialId: string | null,
@@ -389,11 +396,6 @@ export function useSearchDiscovery(
         : null,
   };
 }
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { createSearchFormDefaults, searchFormSchema } from '~/utils/discovery';
-import type { SearchSession } from '@crypto-force/shared';
-
 export function useDiscoverySettings(session: SearchSession | null) {
   const form = useForm({
     resolver: zodResolver(searchFormSchema),
@@ -418,4 +420,96 @@ export function useDiscoverySettings(session: SearchSession | null) {
   }, [form, session]);
 
   return form;
+}
+
+export function useAutoSearchPreflight({
+  form,
+  checked,
+  locked,
+  currentFingerprint,
+  matchesPreview,
+  lastPreflightFingerprintRef,
+  onPreflight,
+  onSuccess,
+  onError,
+}: {
+  form: UseFormReturn<SearchFormValues>;
+  checked: boolean;
+  locked: boolean;
+  currentFingerprint: string | null;
+  matchesPreview: boolean;
+  lastPreflightFingerprintRef: RefObject<string | null>;
+  onPreflight: (
+    input: SearchFormValues,
+    callbacks: {
+      onSuccess: (response: SearchPreflightResponse) => void;
+      onError: (error: unknown) => void;
+    },
+  ) => void;
+  onSuccess: (response: SearchPreflightResponse) => void;
+  onError: (error: unknown) => void;
+}) {
+  const callbacksRef = useRef({ onPreflight, onSuccess, onError });
+
+  useEffect(() => {
+    callbacksRef.current = { onPreflight, onSuccess, onError };
+  });
+
+  useEffect(() => {
+    if (!checked || locked || currentFingerprint === null || matchesPreview) return;
+
+    if (lastPreflightFingerprintRef.current === currentFingerprint) return;
+
+    const targetFingerprint = currentFingerprint;
+    const timer = window.setTimeout(() => {
+      const parsed = searchFormSchema.safeParse(form.getValues());
+
+      if (!parsed.success || JSON.stringify(parsed.data) !== targetFingerprint) return;
+
+      lastPreflightFingerprintRef.current = targetFingerprint;
+      callbacksRef.current.onPreflight(parsed.data, {
+        onSuccess: (response) => {
+          const latest = searchFormSchema.safeParse(form.getValues());
+
+          if (!latest.success || JSON.stringify(latest.data) !== targetFingerprint) return;
+
+          if (response.configuration.seed !== latest.data.configuration.seed) {
+            form.setValue('configuration.seed', response.configuration.seed);
+          }
+          lastPreflightFingerprintRef.current = JSON.stringify({
+            configuration: response.configuration,
+            evaluation: response.evaluation,
+          });
+          callbacksRef.current.onSuccess(response);
+        },
+        onError: (err) => {
+          const latest = searchFormSchema.safeParse(form.getValues());
+
+          if (!latest.success || JSON.stringify(latest.data) !== targetFingerprint) return;
+          callbacksRef.current.onError(err);
+        },
+      });
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [checked, locked, currentFingerprint, matchesPreview, form, lastPreflightFingerprintRef]);
+}
+
+export function useFocusFirstInvalidControl(
+  containerId: string,
+  triggerCount: number,
+  isOpen: boolean,
+) {
+  useEffect(() => {
+    if (triggerCount === 0 || !isOpen) return;
+
+    const container = document.getElementById(containerId);
+    const invalidControl = container?.querySelector<HTMLElement>(
+      'input[aria-invalid="true"]:not(:disabled), select[aria-invalid="true"]:not(:disabled), textarea[aria-invalid="true"]:not(:disabled), [aria-invalid="true"]',
+    );
+
+    invalidControl?.focus();
+  }, [containerId, triggerCount, isOpen]);
 }

@@ -53,17 +53,15 @@ export function RunStatusCard({
       className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="flex min-w-0 flex-col gap-0.5 text-base font-semibold">
-            <span className="[overflow-wrap:anywhere]">{run.strategyName}</span>
-            <span className="sr-only"> · </span>
-            <span className="text-sm font-normal text-muted-foreground">
-              {run.pair} {run.timeframe} · {formatRunPeriod(run.from, run.to)}
-            </span>
-          </h2>
-          <span className="text-sm text-muted-foreground">
-            Run {run.id} · started {formatStamp(run.startedAt)}
-          </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h2 className="text-base font-semibold [overflow-wrap:anywhere]">{run.strategyName}</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <Badge variant="secondary" className="tabular-nums">
+              {run.pair} {run.timeframe}
+            </Badge>
+            <span className="tabular-nums">{formatRunPeriod(run.from, run.to)}</span>
+            <span className="tabular-nums">Started {formatStamp(run.startedAt)}</span>
+          </div>
         </div>
         <Badge variant={STATUS_VARIANT[run.status]}>{STATUS_LABEL[run.status]}</Badge>
       </div>
@@ -83,8 +81,8 @@ export function RunStatusCard({
               style={{ width: `${String(run.progressPercent)}%` }}
             />
           </div>
-          <p className="text-sm text-muted-foreground">
-            Simulating {run.pair} {run.timeframe} candles · {run.progressPercent}%. You can switch
+          <p className="text-sm text-muted-foreground tabular-nums">
+            Simulating {run.pair} {run.timeframe} candles ({run.progressPercent}%). You can switch
             to other tabs.
           </p>
         </>

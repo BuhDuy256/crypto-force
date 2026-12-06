@@ -1,3 +1,4 @@
+import { Badge } from '~/components/ui/badge';
 import { useRealtimeWorkspace } from '~/hooks/useRealtimeWorkspace';
 import { cn } from '~/utils/cn';
 import { MarketChartCard } from './components/MarketChartCard';
@@ -10,7 +11,10 @@ export function RealtimePage() {
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-7">
       {import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true' ? (
-        <p className="text-sm text-muted-foreground">Development preview · Mock market data</p>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Badge variant="outline">Development preview</Badge>
+          <span>Mock market data</span>
+        </div>
       ) : null}
       <RealtimeToolbar
         pair={workspace.pair}
