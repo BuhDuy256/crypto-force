@@ -1,3 +1,4 @@
+import { NewsSourceHttpError } from './news/news-source-error';
 import { hostname } from 'node:os';
 import { Worker } from 'bullmq';
 import { PgBoss } from 'pg-boss';
@@ -286,7 +287,14 @@ try {
     });
     worker.on('failed', (job, error: Error) => {
       logger.warn(
-        { jobId: job?.id, queue: worker.name, errorType: error.name },
+        {
+          jobId: job?.id,
+          queue: worker.name,
+          errorType: error.name,
+          ...(error instanceof NewsSourceHttpError
+            ? { errorCode: error.code, httpStatus: error.httpStatus }
+            : {}),
+        },
         'The News job failed.',
       );
     });

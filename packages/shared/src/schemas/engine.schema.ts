@@ -183,12 +183,22 @@ const supportResistanceConditionSchema = z.strictObject({
   ]),
 });
 
+const newsSentimentConditionSchema = z.strictObject({
+  kind: z.literal('news_sentiment'),
+  lookbackHours: z.number().int().min(1).max(168),
+  operator: z.enum(['gt', 'lt']),
+  threshold: z.number().min(-1).max(1),
+  minConfidence: z.number().min(0).max(1),
+  minArticles: z.number().int().min(1).max(100),
+});
+
 export const ruleConditionLeafSchema = z.discriminatedUnion('kind', [
   maCompareConditionSchema,
   priceMaConditionSchema,
   rsiThresholdConditionSchema,
   bollingerBandConditionSchema,
   supportResistanceConditionSchema,
+  newsSentimentConditionSchema,
 ]);
 
 const ruleInnerGroupSchema = z.strictObject({

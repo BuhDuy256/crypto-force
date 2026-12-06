@@ -12,7 +12,8 @@ import { calculateEma, calculateSma } from '../indicators/moving-average';
 import { calculateRsi } from '../indicators/rsi';
 import { calculateSupportResistance } from '../indicators/support-resistance';
 import type { SupportResistancePoint } from '../indicators/support-resistance';
-import type { StrategyPlugin } from './types';
+import { calculateNewsSentiment } from '../indicators/news-sentiment';
+import type { StrategyExecutionContext, StrategyPlugin } from './types';
 
 type BarPredicate = (index: number) => boolean;
 
@@ -33,6 +34,8 @@ function isLeafNode(node: RuleGroup['conditions'][number]): node is RuleConditio
 
 function getLeafWarmupBars(leaf: RuleConditionLeaf): number {
   switch (leaf.kind) {
+    case 'news_sentiment':
+      return 0;
     case 'ma_compare':
       return leaf.slowPeriod - 1 + (isCrossOperator(leaf.operator) ? 1 : 0);
     case 'price_ma':
@@ -184,8 +187,20 @@ function compileLeaf(
   candles: readonly EngineCandle[],
   closes: readonly number[],
   cache: IndicatorCache,
+  context?: StrategyExecutionContext,
 ): BarPredicate {
   switch (leaf.kind) {
+    case 'news_sentiment': {
+      const scores = calculateNewsSentiment(candles, context?.newsItems ?? [], leaf);
+
+      return (index) => {
+        const score = scores[index];
+
+        if (score === null || score === undefined) return false;
+
+        return leaf.operator === 'gt' ? score > leaf.threshold : score < leaf.threshold;
+      };
+    }
     case 'ma_compare': {
       const fast = getMaSeries(cache, closes, leaf.maType, leaf.fastPeriod);
       const slow = getMaSeries(cache, closes, leaf.maType, leaf.slowPeriod);
@@ -343,16 +358,17 @@ function compileGroup(
   candles: readonly EngineCandle[],
   closes: readonly number[],
   cache: IndicatorCache,
+  context?: StrategyExecutionContext,
 ): BarPredicate | null {
   if (!group) {
     return null;
   }
   const childPredicates: BarPredicate[] = group.conditions.map((child) => {
     if (isLeafNode(child)) {
-      return compileLeaf(child, candles, closes, cache);
+      return compileLeaf(child, candles, closes, cache, context);
     }
     const innerPredicates = child.conditions.map((leaf) =>
-      compileLeaf(leaf, candles, closes, cache),
+      compileLeaf(leaf, candles, closes, cache, context),
     );
 
     return child.op === 'and'
@@ -377,7 +393,7 @@ export const ruleSetStrategy: StrategyPlugin<RuleSetStrategyDefinition> = {
     );
   },
 
-  generateSignals(candles, definition) {
+  generateSignals(candles, definition, context) {
     const signals: EngineSignal[] = new Array<EngineSignal>(candles.length).fill('HOLD');
 
     if (candles.length === 0) {
@@ -386,8 +402,8 @@ export const ruleSetStrategy: StrategyPlugin<RuleSetStrategyDefinition> = {
 
     const closes = candles.map((candle) => candle.close);
     const cache = createIndicatorCache();
-    const evalEntryLong = compileGroup(definition.entryLong, candles, closes, cache);
-    const evalEntryShort = compileGroup(definition.entryShort, candles, closes, cache);
+    const evalEntryLong = compileGroup(definition.entryLong, candles, closes, cache, context);
+    const evalEntryShort = compileGroup(definition.entryShort, candles, closes, cache, context);
 
     for (let i = 0; i < candles.length; i += 1) {
       const longHit = evalEntryLong ? evalEntryLong(i) : false;
@@ -403,7 +419,7 @@ export const ruleSetStrategy: StrategyPlugin<RuleSetStrategyDefinition> = {
     return signals;
   },
 
-  generateExitSignals(candles, definition) {
+  generateExitSignals(candles, definition, context) {
     const exitSignals: EngineExitSignal[] = new Array<EngineExitSignal>(candles.length).fill(
       'NONE',
     );
@@ -414,8 +430,8 @@ export const ruleSetStrategy: StrategyPlugin<RuleSetStrategyDefinition> = {
 
     const closes = candles.map((candle) => candle.close);
     const cache = createIndicatorCache();
-    const evalExitLong = compileGroup(definition.exitLong, candles, closes, cache);
-    const evalExitShort = compileGroup(definition.exitShort, candles, closes, cache);
+    const evalExitLong = compileGroup(definition.exitLong, candles, closes, cache, context);
+    const evalExitShort = compileGroup(definition.exitShort, candles, closes, cache, context);
 
     for (let i = 0; i < candles.length; i += 1) {
       const longExit = evalExitLong ? evalExitLong(i) : false;

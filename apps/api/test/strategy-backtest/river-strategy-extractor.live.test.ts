@@ -139,7 +139,7 @@ describe.skipIf(!isLiveEnabled)('river strategy extractor (live River AI)', () =
       }),
     );
 
-    expect(output.promptVersion).toBe('strategy-extract-v1');
+    expect(output.promptVersion).toBe('strategy-extract-v2');
     const definition = output.result.definition;
 
     expect(definition).not.toBeNull();

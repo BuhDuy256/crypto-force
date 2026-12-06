@@ -1,3 +1,4 @@
+import { NewsSourceHttpError } from './news-source-error';
 import { rawNewsItemSchema, type NewsProvider, type RawNewsItem } from '@crypto-force/shared';
 import { z } from 'zod';
 import { canonicalizeNewsUrl, computeNewsContentHash, detectNewsAsset } from './news-normalizer';
@@ -44,7 +45,7 @@ export function createJsonApiNewsProvider(options: JsonApiNewsProviderOptions): 
       try {
         const response = await fetch(options.feedUrl, { signal: controller.signal });
 
-        if (!response.ok) throw new Error('The news source returned an HTTP error.');
+        if (!response.ok) throw new NewsSourceHttpError(response.status);
         const parsed = feedSchema.parse(await response.json());
         const articles = Array.isArray(parsed)
           ? parsed

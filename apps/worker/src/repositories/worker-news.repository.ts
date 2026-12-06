@@ -50,6 +50,11 @@ export function createWorkerNewsRepository(pool: Pool) {
 
       return result.rows.map((row) => row.id);
     },
+    async markAnalysisPending(newsId: string) {
+      await pool.query('UPDATE news_articles SET analysis_enqueued_at = null WHERE id = $1', [
+        newsId,
+      ]);
+    },
     async markAnalysisEnqueued(newsId: string) {
       await pool.query('UPDATE news_articles SET analysis_enqueued_at = now() WHERE id = $1', [
         newsId,

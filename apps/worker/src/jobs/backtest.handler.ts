@@ -299,16 +299,24 @@ export function createBacktestJobHandler({
         'The historical candles loaded.',
       );
       controller.signal.throwIfAborted();
-      const newsBlocks = blocks.filter((block) => block.kind === 'news_sentiment');
+      const newsLookbacks = blocks.flatMap((block) => {
+        if (block.kind === 'news_sentiment') return [block.lookbackHours];
+
+        if (block.kind !== 'rule_set') return [];
+
+        return [block.entryLong, block.entryShort, block.exitLong, block.exitShort]
+          .flatMap((group) => group?.conditions ?? [])
+          .flatMap((node) => ('kind' in node ? [node] : node.conditions))
+          .filter((leaf) => leaf.kind === 'news_sentiment')
+          .map((leaf) => leaf.lookbackHours);
+      });
       const firstCandle = loaded.candles[0];
       const lastCandle = loaded.candles.at(-1);
       const newsItems =
-        newsBlocks.length > 0 && newsSentimentSource && firstCandle && lastCandle
+        newsLookbacks.length > 0 && newsSentimentSource && firstCandle && lastCandle
           ? await newsSentimentSource.listSentimentForBacktest({
               asset: newsAssetSchema.parse(run.pair.replace(/USDT$/, '')),
-              fromMs:
-                firstCandle.openTime -
-                Math.max(...newsBlocks.map((block) => block.lookbackHours)) * 3_600_000,
+              fromMs: firstCandle.openTime - Math.max(...newsLookbacks) * 3_600_000,
               toMs: lastCandle.openTime,
             })
           : undefined;

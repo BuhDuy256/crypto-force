@@ -196,7 +196,7 @@ describe('river strategy extractor', () => {
     expect(wrappedMatch?.[1]?.length).toBe(12_006);
 
     expect(output.model).toBe(TEST_MODEL);
-    expect(output.promptVersion).toBe('strategy-extract-v1');
+    expect(output.promptVersion).toBe('strategy-extract-v2');
     expect(output.durationMs).toBe(275);
     expect(output.retried).toBe(false);
     expect(output.tokenUsage).toEqual({

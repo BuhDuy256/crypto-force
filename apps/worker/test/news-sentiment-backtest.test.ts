@@ -1,3 +1,4 @@
+// Fault check: excluding rule_set news loading failed the nonzero-trade assertion.
 // Tests sentiment backtests through PostgreSQL, the job handler, and real worker threads.
 // Uses an isolated `_worker_news_bt_test` database and a synthetic candle source.
 // Run: pnpm --filter @crypto-force/worker exec vitest run test/news-sentiment-backtest.test.ts
@@ -296,3 +297,45 @@ it('sentiment history selects the latest analysis and filters asset and time bou
     { publishedAtMs: end, score: -0.9, confidence: 0.9 },
   ]);
 });
+
+it('rule_set loads sentiment for the News sample entry and exit leaves', async () => {
+  await seedNews();
+  const result = await run({
+    kind: 'rule_set',
+    entryLong: {
+      op: 'and',
+      conditions: [
+        {
+          kind: 'news_sentiment',
+          lookbackHours: 24,
+          operator: 'gt',
+          threshold: 0,
+          minConfidence: 0.5,
+          minArticles: 1,
+        },
+        { kind: 'price_ma', maType: 'sma', period: 50, operator: 'above' },
+      ],
+    },
+    entryShort: null,
+    exitLong: {
+      op: 'and',
+      conditions: [
+        {
+          kind: 'news_sentiment',
+          lookbackHours: 24,
+          operator: 'lt',
+          threshold: 0,
+          minConfidence: 0.5,
+          minArticles: 1,
+        },
+      ],
+    },
+    exitShort: null,
+    allowShort: false,
+    stopLossPercent: 2,
+    takeProfitPercent: null,
+  });
+
+  expect(result.row).toMatchObject({ status: 'completed', progress_percent: 100 });
+  expect(result.row?.total_trades).toBeGreaterThan(0);
+}, 30_000);

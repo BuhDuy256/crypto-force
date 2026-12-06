@@ -1,3 +1,4 @@
+// Fault check: absent retry kept the job failed. Absent pending reset lost the collect handoff.
 // Tests the News pipeline on PostgreSQL migrations and Redis database 14.
 // The process test builds Engine and Worker before it starts the worker.
 // Provider, analyzer, and queue doubles control external failures.
@@ -9,10 +10,10 @@ import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createServer } from 'node:net';
 import { readdirSync, readFileSync } from 'node:fs';
-import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import pg from 'pg';
 import pino from 'pino';
-import { Queue } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import type { NewsProvider, NewsQueue, RawNewsItem, SentimentAnalyzer } from '@crypto-force/shared';
 import { createWorkerNewsRepository } from '../src/repositories/worker-news.repository';
 import { createNewsCollectHandler } from '../src/jobs/news-collect.handler';
@@ -52,6 +53,10 @@ beforeAll(async () => {
     await pool.query(readFileSync(new URL(file, folder), 'utf8'));
   }
 }, 60_000);
+beforeEach(async () => {
+  await pool.query('DELETE FROM news_articles');
+});
+
 afterAll(async () => {
   await pool.end();
 });
@@ -460,5 +465,70 @@ test.each([
     password: 'p:ss',
     tls: {},
     ...expected,
+  });
+});
+
+test('a failed analysis can run again after the provider recovers', async () => {
+  const url = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+
+  url.pathname = '/14';
+  const redisUrl = url.toString();
+  const queue = createWorkerBullMqNewsQueue({ redisUrl, logger: pino({ level: 'silent' }) });
+  const analyzeQueue = new Queue('news.analyze', {
+    connection: parseRedisConnectionOptions(redisUrl, 'producer'),
+  });
+  let unavailable = true;
+  const worker = new Worker(
+    'news.analyze',
+    () =>
+      unavailable
+        ? Promise.reject(new Error('The provider is unavailable.'))
+        : Promise.resolve({ status: 'analyzed' }),
+    { connection: parseRedisConnectionOptions(redisUrl, 'worker') },
+  );
+
+  try {
+    await queue.start();
+    const payload = { newsId: randomUUID(), model: 'test-model', promptVersion: 'v1', requestedAt };
+    const first = await queue.enqueueAnalyze(payload);
+
+    await expect
+      .poll(async () => (await analyzeQueue.getJob(first.jobId))?.getState(), { timeout: 30_000 })
+      .toBe('failed');
+    unavailable = false;
+    await queue.enqueueAnalyze(payload);
+
+    expect(await analyzeQueue.getJobs(['waiting', 'active', 'completed', 'failed'])).toHaveLength(
+      1,
+    );
+    await expect
+      .poll(async () => (await analyzeQueue.getJob(first.jobId))?.getState(), { timeout: 30_000 })
+      .toBe('completed');
+    expect((await analyzeQueue.getJob(first.jobId))?.returnvalue).toEqual({ status: 'analyzed' });
+  } finally {
+    await worker.close();
+    await analyzeQueue.obliterate({ force: true });
+    await Promise.all([queue.stop(), analyzeQueue.close()]);
+  }
+}, 60_000);
+
+test('analysis failure returns the stored article to the collect handoff', async () => {
+  const f = await fixture();
+  const article = item();
+
+  f.fetchLatest.mockResolvedValue([article]);
+  await f.collect(payload);
+  const job = f.enqueueAnalyze.mock.calls[0]?.[0];
+
+  if (!job) throw new Error('The analysis job is absent.');
+  f.analyze.mockRejectedValueOnce(new Error('The provider is unavailable.'));
+  await expect(f.handleAnalyze(job)).rejects.toThrow('The provider is unavailable.');
+  f.fetchLatest.mockResolvedValue([]);
+  await f.collect(payload);
+  expect(f.enqueueAnalyze).toHaveBeenCalledTimes(2);
+  expect(f.enqueueAnalyze.mock.calls[1]?.[0].newsId).toBe(job.newsId);
+  await f.handleAnalyze(job);
+  expect(await f.repository.findCachedSentiment(job.newsId, 'test-model', 'v1')).toMatchObject({
+    sentiment: 'positive',
   });
 });

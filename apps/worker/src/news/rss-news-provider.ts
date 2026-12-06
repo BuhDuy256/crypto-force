@@ -1,3 +1,4 @@
+import { NewsSourceHttpError } from './news-source-error';
 import { rawNewsItemSchema, type NewsProvider, type RawNewsItem } from '@crypto-force/shared';
 import { XMLParser } from 'fast-xml-parser';
 import { SyntaxValidator } from 'fast-xml-validator';
@@ -36,7 +37,7 @@ export function createRssNewsProvider(options: RssNewsProviderOptions): NewsProv
       try {
         const response = await fetch(options.feedUrl, { signal: controller.signal });
 
-        if (!response.ok) throw new Error('The news source returned an HTTP error.');
+        if (!response.ok) throw new NewsSourceHttpError(response.status);
         const xml = await response.text();
 
         SyntaxValidator.validate(xml);

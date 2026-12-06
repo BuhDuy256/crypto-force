@@ -36,22 +36,28 @@ export function createNewsAnalyzeHandler(deps: NewsAnalyzeHandlerDeps) {
       payload.promptVersion !== deps.sentimentAnalyzer.promptVersion
     )
       throw new Error('The sentiment job configuration does not match the analyzer.');
-    const result = newsSentimentResultSchema.parse(
-      await deps.sentimentAnalyzer.analyze({
-        newsId: article.id,
-        title: article.title,
-        summary: article.summary,
-        content: article.content,
-        asset: article.asset,
-        signal,
-      }),
-    );
 
-    if (result.model !== payload.model || result.promptVersion !== payload.promptVersion)
-      throw new Error('The sentiment result configuration does not match the job.');
-    signal?.throwIfAborted();
-    await deps.repository.saveSentiment(article.id, result);
+    try {
+      const result = newsSentimentResultSchema.parse(
+        await deps.sentimentAnalyzer.analyze({
+          newsId: article.id,
+          title: article.title,
+          summary: article.summary,
+          content: article.content,
+          asset: article.asset,
+          signal,
+        }),
+      );
 
-    return { status: 'analyzed' };
+      if (result.model !== payload.model || result.promptVersion !== payload.promptVersion)
+        throw new Error('The sentiment result configuration does not match the job.');
+      signal?.throwIfAborted();
+      await deps.repository.saveSentiment(article.id, result);
+
+      return { status: 'analyzed' };
+    } catch (error) {
+      await deps.repository.markAnalysisPending(article.id);
+      throw error;
+    }
   };
 }

@@ -58,6 +58,16 @@ export function createWorkerBullMqNewsQueue(options: {
           .digest('hex')}`,
       });
 
+      if ((await job.getState()) === 'failed') {
+        try {
+          await job.retry('failed', { resetAttemptsMade: true, resetAttemptsStarted: true });
+        } catch (error) {
+          const state = await job.getState();
+
+          if (state === 'failed' || state === 'unknown') throw error;
+        }
+      }
+
       if (!job.id) throw new Error('The analyze job has no ID.');
 
       return { jobId: job.id };

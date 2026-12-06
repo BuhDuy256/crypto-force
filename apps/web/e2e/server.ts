@@ -281,6 +281,59 @@ function readLastUserMessage(body: unknown): string {
 }
 
 function buildRuleSetPayload(userText: string): Record<string, unknown> {
+  if (/24-hour news sentiment/i.test(userText)) {
+    return {
+      ...buildRuleSetPayload(''),
+      definition: {
+        kind: 'rule_set',
+        entryLong: {
+          op: 'and',
+          conditions: [
+            {
+              kind: 'news_sentiment',
+              lookbackHours: 24,
+              operator: 'gt',
+              threshold: 0,
+              minConfidence: 0.5,
+              minArticles: 1,
+            },
+            { kind: 'price_ma', maType: 'sma', period: 50, operator: 'above' },
+          ],
+        },
+        entryShort: null,
+        exitLong: {
+          op: 'and',
+          conditions: [
+            {
+              kind: 'news_sentiment',
+              lookbackHours: 24,
+              operator: 'lt',
+              threshold: 0,
+              minConfidence: 0.5,
+              minArticles: 1,
+            },
+          ],
+        },
+        exitShort: null,
+        allowShort: false,
+        stopLossPercent: 2,
+        takeProfitPercent: null,
+      },
+      longRules: ['LONG when 24-hour BTC sentiment is positive AND price closes above SMA(50)'],
+      shortRules: [],
+      exitRules: ['Exit LONG when 24-hour BTC sentiment is negative'],
+      riskSummary: 'Stop loss 2%',
+      timeframe: '1h',
+      timeframeAssumed: true,
+      pairs: 'BTCUSDT',
+      pairsAssumed: false,
+      assumptions: ['Use confidence 0.5 and at least one article.'],
+      notConverted: [],
+      suggestedName: 'NewsSentiment_BTC_LONG',
+      suggestedTags: ['News', 'Sentiment'],
+    };
+  }
+
   if (/MA\(20\)[\s\S]*MA\(50\)/i.test(userText)) {
     return {
       hasStrategy: true,
