@@ -26,6 +26,7 @@ Read this file for the Discovery plan, constraints, task order, and phase gates.
 | Phase 5 design | [Execution design](plan/phase-5-design.md). [Wave 2 decisions](plan/phase-5-wave-2-design.md). |
 | Phase 5 orchestration | One new sub-agent executes each task. The orchestrator reviews each report. The orchestrator accepted Wave 1, Wave 2, Task 39, and Task 40. |
 | Phase 5 gate decisions | Keep `strategyId: null` on Re-test (DI-104). Keep the dispatcher permit-limit hold and document it in `docs/architecture/20-state-machine.md` (approved 2026-12-06). |
+| Phase 6 execution decisions | Prove generator extensibility with `StratifiedGenerator` (`QA-02`, `QA-20`) without changing `SearchMethod` UI enum values. Benchmark the compiled Search artifact (`QA-18`, `QA-22` 3-block vs. 4-block split) and 4-tier scaling (`1, 2, 4, 8` concurrent evaluations, `64` candidates per tier) before deciding `pg-boss` vs. Redis (`ADR-030`). Keep `pg-boss` when `QA-21` passes, integrity stays at `0` violations, and queue/DB coordination overhead stays below `20%`. |
 
 ## Global Constraints
 
@@ -154,10 +155,15 @@ Phases 1 through 5 are complete. Phase 6 is Active. The orchestrator accepted Wa
 | 38 | 5 | Done | [Playwright E2E and Architecture](plan/task-38-playwright-and-architecture.md) | [Report](reports/task-38-playwright-and-architecture.md) |
 | 39 | 5 | Done | [Independent Phase Review](plan/task-39-independent-phase-review.md) | [Report](reports/task-39-independent-phase-review.md) |
 | 40 | 5 | Done | [Phase 5 Gate Corrections](plan/task-40-phase-5-gate-corrections.md) | [Report](reports/task-40-phase-5-gate-corrections.md) |
+| 41 | 6 | Pending | [Generator Extensibility Proof](plan/task-41-generator-extensibility-proof.md) | — |
+| 42 | 6 | Pending | [Search Artifact Throughput Benchmark](plan/task-42-artifact-throughput-benchmark.md) | — |
+| 43 | 6 | Pending | [Multi-Account Scaling and API Isolation Benchmark Harness](plan/task-43-scaling-and-isolation-harness.md) | — |
+| 44 | 6 | Pending | [Run Scaling Benchmark and Record pg-boss vs. Redis Decision](plan/task-44-run-scaling-benchmark-and-queue-decision.md) | — |
+| 45 | 6 | Pending | [Verified CV Evidence, Demo Guide, and Phase 6 Exit](plan/task-45-cv-evidence-demo-guide-and-exit.md) | — |
 
 ## Next revision
 
-Phase 5 closed and Phase 6 is Active. Phase 6 covers generator extensibility proof with zero core edits and throughput benchmarks (QA-03, QA-18, QA-21, QA-22). Phase 6 also covers the measured `pg-boss` vs. Redis bottleneck decision and verified CV evidence in `cv-goal.md`. Create Phase 6 task files in the next revision.
+Phase 6 is Active with Tasks 41 through 45 ready for execution. Execute Tasks 41 through 45 in order. If Task 44 reports a `QA-21` failure or triggers `migrate_redis_bullmq`, stop for a scoping decision before Task 45.
 
 ## Cross-Feature Dependencies
 
