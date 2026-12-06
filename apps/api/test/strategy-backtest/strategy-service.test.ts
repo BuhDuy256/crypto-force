@@ -667,17 +667,38 @@ describe('Strategy service', () => {
     ).rejects.toMatchObject({ statusCode: 422, code: 'PREVIEW_UNREADABLE_PAGE' });
 
     const extractorCases = [
-      { code: 'PREVIEW_NO_STRATEGY', statusCode: 422 },
-      { code: 'PREVIEW_INVALID_RESPONSE', statusCode: 502 },
-      { code: 'PREVIEW_PROVIDER_UNAVAILABLE', statusCode: 503 },
-      { code: 'PREVIEW_TIMEOUT', statusCode: 504 },
+      { code: 'PREVIEW_NO_STRATEGY', statusCode: 422, upstreamStatus: null, providerReason: null },
+      {
+        code: 'PREVIEW_INVALID_RESPONSE',
+        statusCode: 502,
+        upstreamStatus: null,
+        providerReason: null,
+      },
+      {
+        code: 'PREVIEW_PROVIDER_UNAVAILABLE',
+        statusCode: 503,
+        upstreamStatus: 401,
+        providerReason: 'http_error',
+      },
+      { code: 'PREVIEW_TIMEOUT', statusCode: 504, upstreamStatus: null, providerReason: null },
     ] as const;
 
     for (const testCase of extractorCases) {
       const { logger, records } = createCapturingLogger();
       const failing = createService({
         strategyAiExtractor: createStrategyAiExtractorStub(() =>
-          Promise.reject(new RiverExtractorError(testCase.code)),
+          Promise.reject(
+            new RiverExtractorError(
+              testCase.code,
+              undefined,
+              testCase.upstreamStatus !== null
+                ? {
+                    upstreamStatus: testCase.upstreamStatus,
+                    providerReason: testCase.providerReason,
+                  }
+                : undefined,
+            ),
+          ),
         ),
         logger,
       });
@@ -692,6 +713,8 @@ describe('Strategy service', () => {
         event: 'strategy.preview_ai',
         inputMode: 'prompt',
         outcome: testCase.code,
+        upstreamStatus: testCase.upstreamStatus,
+        providerReason: testCase.providerReason,
       });
     }
   });

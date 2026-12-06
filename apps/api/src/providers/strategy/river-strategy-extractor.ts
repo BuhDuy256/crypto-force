@@ -30,13 +30,37 @@ const ERROR_MESSAGES: Record<RiverExtractorErrorCode, string> = {
   PREVIEW_NO_STRATEGY: 'The input does not contain a supported trading strategy.',
 };
 
+type RiverProviderFailureReason = 'missing_api_key' | 'http_error' | 'network_error';
+
+interface RiverExtractorErrorOptions extends ErrorOptions {
+  upstreamStatus?: number;
+  providerReason?: RiverProviderFailureReason;
+}
+
 export class RiverExtractorError extends Error {
   readonly code: RiverExtractorErrorCode;
+  readonly upstreamStatus?: number;
+  readonly providerReason?: RiverProviderFailureReason;
 
-  constructor(code: RiverExtractorErrorCode, message?: string, options?: ErrorOptions) {
-    super(message ?? ERROR_MESSAGES[code], options);
+  constructor(
+    code: RiverExtractorErrorCode,
+    message?: string,
+    options?: RiverExtractorErrorOptions,
+  ) {
+    super(
+      message ?? ERROR_MESSAGES[code],
+      options?.cause === undefined ? undefined : { cause: options.cause },
+    );
     this.name = 'RiverExtractorError';
     this.code = code;
+
+    if (options?.upstreamStatus !== undefined) {
+      this.upstreamStatus = options.upstreamStatus;
+    }
+
+    if (options?.providerReason !== undefined) {
+      this.providerReason = options.providerReason;
+    }
   }
 }
 
@@ -348,7 +372,9 @@ export function createRiverStrategyExtractor({
       const trimmedKey = apiKey?.trim() ?? '';
 
       if (trimmedKey === '') {
-        throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE');
+        throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE', undefined, {
+          providerReason: 'missing_api_key',
+        });
       }
 
       const startedAt = now();
@@ -422,11 +448,16 @@ export function createRiverStrategyExtractor({
             if (timedOut || controller.signal.aborted || options?.signal?.aborted) {
               throw new RiverExtractorError('PREVIEW_TIMEOUT');
             }
-            throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE');
+            throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE', undefined, {
+              providerReason: 'network_error',
+            });
           }
 
           if (!response.ok) {
-            throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE');
+            throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE', undefined, {
+              upstreamStatus: response.status,
+              providerReason: 'http_error',
+            });
           }
 
           let rawBody: string;
@@ -437,7 +468,10 @@ export function createRiverStrategyExtractor({
             if (timedOut || controller.signal.aborted || options?.signal?.aborted) {
               throw new RiverExtractorError('PREVIEW_TIMEOUT');
             }
-            throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE');
+            throw new RiverExtractorError('PREVIEW_PROVIDER_UNAVAILABLE', undefined, {
+              upstreamStatus: response.status,
+              providerReason: 'network_error',
+            });
           }
 
           let envelopeJson: unknown;

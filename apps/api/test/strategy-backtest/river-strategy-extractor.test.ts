@@ -142,11 +142,13 @@ describe('river strategy extractor', () => {
       missingExtractor.extract({ inputMode: 'prompt', text: 'Buy when RSI < 30' }),
     ).rejects.toMatchObject({
       code: 'PREVIEW_PROVIDER_UNAVAILABLE',
+      providerReason: 'missing_api_key',
     });
     await expect(
       blankExtractor.extract({ inputMode: 'prompt', text: 'Buy when RSI < 30' }),
     ).rejects.toMatchObject({
       code: 'PREVIEW_PROVIDER_UNAVAILABLE',
+      providerReason: 'missing_api_key',
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -339,6 +341,8 @@ describe('river strategy extractor', () => {
 
       if (caught instanceof RiverExtractorError) {
         expect(caught.code).toBe('PREVIEW_PROVIDER_UNAVAILABLE');
+        expect(caught.upstreamStatus).toBe(status);
+        expect(caught.providerReason).toBe('http_error');
         expect(caught.cause).toBeUndefined();
         expect(caught.message).not.toContain(TEST_API_KEY);
         expect(caught.message).not.toContain(SENSITIVE_SOURCE);
@@ -365,6 +369,8 @@ describe('river strategy extractor', () => {
 
     if (caught instanceof RiverExtractorError) {
       expect(caught.code).toBe('PREVIEW_PROVIDER_UNAVAILABLE');
+      expect(caught.upstreamStatus).toBeUndefined();
+      expect(caught.providerReason).toBe('network_error');
       expect(caught.cause).toBeUndefined();
       expect(caught.message).not.toContain(TEST_API_KEY);
       expect(caught.message).not.toContain(SENSITIVE_SOURCE);

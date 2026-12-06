@@ -168,6 +168,22 @@ function errorCodeOf(error: unknown): string | null {
   return typeof code === 'string' ? code : null;
 }
 
+function upstreamStatusOf(error: unknown): number | null {
+  if (typeof error !== 'object' || error === null || !('upstreamStatus' in error)) return null;
+  const { upstreamStatus } = error as { upstreamStatus?: unknown };
+
+  return typeof upstreamStatus === 'number' && Number.isInteger(upstreamStatus)
+    ? upstreamStatus
+    : null;
+}
+
+function providerReasonOf(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('providerReason' in error)) return null;
+  const { providerReason } = error as { providerReason?: unknown };
+
+  return typeof providerReason === 'string' ? providerReason : null;
+}
+
 function mapFetchError(error: unknown): unknown {
   switch (errorCodeOf(error)) {
     case 'URL_NOT_PUBLIC':
@@ -512,6 +528,8 @@ export function createStrategyService({
       } catch (error) {
         const mapped = mapExtractorError(error);
         const outcome = errorCodeOf(mapped) ?? errorCodeOf(error) ?? 'INTERNAL_ERROR';
+        const upstreamStatus = upstreamStatusOf(error);
+        const providerReason = providerReasonOf(error);
 
         logger.info(
           {
@@ -525,6 +543,8 @@ export function createStrategyService({
             strategyKind: null,
             notConvertedCount: 0,
             outcome,
+            upstreamStatus,
+            providerReason,
           },
           'AI strategy preview failed.',
         );
