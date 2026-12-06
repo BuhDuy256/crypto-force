@@ -73,16 +73,16 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 | Phase | Scope | Target tasks | Exit Gate | Status |
 | --- | --- | --- | --- | --- |
 | **Phase 1: Specs, Architecture, Contracts & Infra** | Write `docs/UCs/news.md` from `News.dc.html` and Project Brief. Add News architecture doc and ADRs (`BullMQ` + Redis, River AI sentiment v1, MVP sources). Add Zod contracts in `packages/shared`, Drizzle migration for news/sources/sentiments, and Redis service in Docker Compose. | `2–3` | `pnpm check:docs` adds 0 new errors. `packages/shared` typecheck and schema tests pass. DB migration and Redis container start cleanly. | Done |
-| **Phase 2: Ingestion, River AI Sentiment & REST API** | Build `NewsProvider`, `SentimentAnalyzer`, and `NewsQueue` ports with `RssNewsProvider`, `JsonApiNewsProvider`, `RiverSentimentAnalyzer`, and `BullMqNewsQueue` adapters. Enforce `Collect -> Store -> Analyze` separation, URL/content dedup, `(newsId, model, promptVersion)` cache reuse, and Express REST endpoints. | `4–5` | Worker and API integration tests pass against local HTTP stubs. Cache hit skips repeat River AI calls. Crawl never invokes `SentimentAnalyzer` directly. Provider and LLM errors retry without crashing worker or API. | Active |
-| **Phase 3: Prototype-Parity UI & `NewsSentimentStrategy`** | Port `News.dc.html` to `apps/web` wired to the real API (Crawl settings, feed, Sticky Sentiment 24h rail, Use in strategies, Sources panel, and drawers). Implement `NewsSentimentStrategy` in `packages/engine` with zero look-ahead bias and Strategy Engine handoff. | `3–4` | Visual Parity Gate passes against `News.dc.html` at `1440x900`, `1024x768`, and `390x844`. `review-change` passes against `docs/conventions/ui.md`. Engine golden and property tests pass. | Pending |
+| **Phase 2: Ingestion, River AI Sentiment & REST API** | Build `NewsProvider`, `SentimentAnalyzer`, and `NewsQueue` ports with `RssNewsProvider`, `JsonApiNewsProvider`, `RiverSentimentAnalyzer`, and `BullMqNewsQueue` adapters. Enforce `Collect -> Store -> Analyze` separation, URL/content dedup, `(newsId, model, promptVersion)` cache reuse, and Express REST endpoints. | `4–5` | Worker and API integration tests pass against local HTTP stubs. Cache hit skips repeat River AI calls. Crawl never invokes `SentimentAnalyzer` directly. Provider and LLM errors retry without crashing worker or API. | In review |
+| **Phase 3: Prototype-Parity UI & `NewsSentimentStrategy`** | Port `News.dc.html` to `apps/web` wired to the real API (Crawl settings, feed, Sticky Sentiment 24h rail, Use in strategies, Sources panel, and drawers). Implement `NewsSentimentStrategy` in `packages/engine` with zero look-ahead bias and Strategy Engine handoff. | `3–4` | Visual Parity Gate passes against `News.dc.html` at `1440x900`, `1024x768`, and `390x844`. `review-change` passes against `docs/conventions/ui.md`. Engine golden and property tests pass. | Active |
 | **Phase 4: E2E, Fault Isolation & CV Evidence** | Run Playwright E2E (News → Strategy Engine → Backtest). Run fault-isolation tests (News provider, River AI, and Redis failures during live Chart and Backtest). Prove adapter extensibility by adding one new `NewsProvider` adapter with zero core edits, measure cache hit rate, and record measured numbers in `../cv-goal.md`. | `2–3` | All E2E, extensibility, and fault-isolation gates pass. Reproducible JSON/report evidence exists for every metric added to `../cv-goal.md`. | Pending |
 
 ## Review Focus
 
-- **Look-ahead bias in `NewsSentimentStrategy`:** Changing any news item with `publishedAt > candle.time` must never change the signal at `candle.time`. Owned by Phase 3.
+- **Look-ahead bias in `NewsSentimentStrategy`:** Changing any news item with `publishedAt > candle.time` must never change the signal at `candle.time`. Owned by [Task 8](plan/task-08-news-sentiment-strategy-engine.md).
 - **Sentiment cache reuse and cost control:** Reprocessing the same `(newsId, model, promptVersion)` must reuse the stored sentiment row with zero repeat River AI requests. Owned by [Task 5](plan/task-05-bullmq-news-queue-and-worker-pipeline.md).
 - **Fault isolation across services:** Failures in `NewsProvider`, River AI, or Redis must not return HTTP 5xx on Chart, Market Data WebSocket, or Backtest endpoints. Owned by Phase 4.
-- **Prototype visual parity and UI standards:** Every card, drawer, table, control height (`h-9`), and dark-mode contrast state on `/news` must match `News.dc.html` and `docs/conventions/ui.md`. Owned by Phase 3.
+- **Prototype visual parity and UI standards:** Every card, drawer, table, control height (`h-9`), and dark-mode contrast state on `/news` must match `News.dc.html` and `docs/conventions/ui.md`. Owned by [Task 11](plan/task-11-news-visual-parity-gate-and-polish.md).
 - **Provider extensibility:** Adding a new `NewsProvider` adapter must require zero edits to storage, `RiverSentimentAnalyzer`, REST API, or Web UI. Owned by Phase 4.
 
 ## Tasks
@@ -104,4 +104,15 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 | 6 | Done | [News API Repository, BullMQ Producer, and Service](plan/task-06-news-api-repository-and-service.md) | [Report](reports/task-06-news-api-repository-and-service.md) |
 | 7 | Done | [News REST Routes and API Composition Root](plan/task-07-news-rest-routes-and-composition-root.md) | [Report](reports/task-07-news-rest-routes-and-composition-root.md) |
 
-Generate Phase 3 tasks after Phase 2 passes its exit gate.
+### Phase 3: Prototype-Parity UI & `NewsSentimentStrategy`
+
+Track A (Engine: Task 8) can run in parallel with Track B (Web UI: Tasks 9, 10, and 11 in order).
+
+| Task | Status | File | Report |
+| --- | --- | --- | --- |
+| 8 | Pending | [NewsSentimentStrategy Engine and Shared Schema](plan/task-08-news-sentiment-strategy-engine.md) | — |
+| 9 | Pending | [News API Client, Feed, Sentiment 24h Rail, and Article Drawer](plan/task-09-news-api-client-feed-and-sentiment-rail.md) | — |
+| 10 | Pending | [Crawl Controls, Sources Drawer, Extraction Panel, and Strategy Handoff](plan/task-10-news-crawl-sources-and-strategy-handoff.md) | — |
+| 11 | Pending | [News Visual Parity Gate, Accessibility Audit, and Phase 3 Polish](plan/task-11-news-visual-parity-gate-and-polish.md) | — |
+
+Generate Phase 4 tasks after Phase 3 passes its exit gate.
