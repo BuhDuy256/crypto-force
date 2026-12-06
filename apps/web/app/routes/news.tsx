@@ -1,4 +1,4 @@
-import { ScreenPlaceholder } from '~/layouts/workspace/ScreenPlaceholder';
+import { NewsPage } from '~/pages/News/NewsPage';
 import type { Route } from './+types/news';
 
 export function meta(): Route.MetaDescriptors {
@@ -6,5 +6,5 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export default function NewsRoute() {
-  return <ScreenPlaceholder title="News" />;
+  return <NewsPage />;
 }

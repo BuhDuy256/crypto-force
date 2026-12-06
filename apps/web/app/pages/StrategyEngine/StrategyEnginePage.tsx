@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from '~/components/ui/dialog';
 import {
+  useClearNewsConditionHandoff,
   useCreateStrategy,
   usePreviewStrategy,
   useStrategyDraftSync,
@@ -30,6 +31,7 @@ import {
   useUpdateStrategy,
 } from '~/hooks/useStrategies';
 import { clearLandingIdea, readLandingIdea } from '~/utils/landing-idea';
+import { readNewsConditionHandoff, type NewsConditionHandoff } from '~/utils/news-strategy-handoff';
 import {
   bumpPatchVersion,
   clearStrategyDraft,
@@ -83,6 +85,26 @@ function formFromDraft(draft: StrategyDraftSnapshot): EngineForm {
     tags: [...draft.tags],
     saveName: draft.saveName,
     hasShort: draft.hasShort,
+  };
+}
+
+function applyNewsHandoff(baseForm: EngineForm, handoff: NewsConditionHandoff): EngineForm {
+  if (handoff.mode === 'new') {
+    return {
+      ...emptyForm(),
+      inputMode: 'prompt',
+      prompt: handoff.text,
+      saveName: 'NewsSentiment_BTC_LONG',
+      tags: ['News', 'Sentiment', 'Long'],
+    };
+  }
+
+  const trimmedBase = baseForm.prompt.trimEnd();
+
+  return {
+    ...baseForm,
+    inputMode: 'prompt',
+    prompt: trimmedBase === '' ? handoff.text : `${trimmedBase} ${handoff.text}`,
   };
 }
 
@@ -310,19 +332,29 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   if (editSnapshot === null && currentItem !== null) setEditSnapshot(currentItem);
   const editItem = editSnapshot ?? currentItem;
 
+  const [initialNewsHandoff] = useState<NewsConditionHandoff | null>(() =>
+    editId === null ? readNewsConditionHandoff(window.localStorage) : null,
+  );
+  const [newsHandoffActive, setNewsHandoffActive] = useState(initialNewsHandoff !== null);
+  const [newsHandoffNoteVisible, setNewsHandoffNoteVisible] = useState(initialNewsHandoff !== null);
+
+  useClearNewsConditionHandoff(initialNewsHandoff !== null);
+
   const [initialLandingIdea] = useState<string | null>(() =>
-    editId === null ? readLandingIdea(window.localStorage) : null,
+    editId === null && initialNewsHandoff === null ? readLandingIdea(window.localStorage) : null,
   );
   const [fromLanding, setFromLanding] = useState(initialLandingIdea !== null);
 
   const [initialDraft] = useState<StrategyDraftSnapshot | null>(() => {
-    if (initialLandingIdea !== null) return null;
+    if (initialLandingIdea !== null || initialNewsHandoff?.mode === 'new') return null;
     const draft = readStrategyDraft(window.localStorage, ownerId);
 
     return draft !== null && draft.editId === editId ? draft : null;
   });
   const [draftActive, setDraftActive] = useState(initialDraft !== null);
-  const [draftBannerVisible, setDraftBannerVisible] = useState(initialDraft !== null);
+  const [draftBannerVisible, setDraftBannerVisible] = useState(
+    initialDraft !== null && initialNewsHandoff === null,
+  );
   const [formOverride, setFormOverride] = useState<EngineForm | null>(null);
   const [savedBaseline, setSavedBaseline] = useState<EngineForm | null>(null);
   const [nameTouched, setNameTouched] = useState(false);
@@ -343,8 +375,12 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
   const draftForm = initialDraft === null ? null : formFromDraft(initialDraft);
   const landingForm =
     initialLandingIdea === null ? null : { ...emptyForm(), prompt: initialLandingIdea };
-  const form =
-    formOverride ?? (draftActive && draftForm !== null ? draftForm : (landingForm ?? baseline));
+  const baseInitialForm = draftActive && draftForm !== null ? draftForm : (landingForm ?? baseline);
+  const initialForm =
+    newsHandoffActive && initialNewsHandoff !== null
+      ? applyNewsHandoff(baseInitialForm, initialNewsHandoff)
+      : baseInitialForm;
+  const form = formOverride ?? initialForm;
   const derivedPreview = editItem === null ? null : previewFromItem(editItem);
   const preview = previewState === undefined ? derivedPreview : previewState;
   const saveValidation = preview === null ? null : parseDefinitionForSave(preview, form.hasShort);
@@ -409,6 +445,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
       clearLandingIdea(window.localStorage);
       setFromLanding(false);
     }
+    setNewsHandoffNoteVisible(false);
     patchForm({ prompt: '' });
     resetPreview();
     toast('Description cleared.', {
@@ -455,6 +492,7 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
           clearLandingIdea(window.localStorage);
           setFromLanding(false);
         }
+        setNewsHandoffNoteVisible(false);
         setPreviewState(data);
         setJustSaved(false);
         setFormOverride((current) => {
@@ -482,6 +520,8 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
     clearStrategyDraft(window.localStorage, ownerId);
     setDraftActive(false);
     setDraftBannerVisible(false);
+    setNewsHandoffActive(false);
+    setNewsHandoffNoteVisible(false);
     setFormOverride(null);
     setNameTouched(false);
     previewRequestId.current += 1;
@@ -563,6 +603,8 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
       clearStrategyDraft(window.localStorage, ownerId);
       clearLandingIdea(window.localStorage);
       setFromLanding(false);
+      setNewsHandoffActive(false);
+      setNewsHandoffNoteVisible(false);
       setDraftActive(false);
       setDraftBannerVisible(false);
       setSavedBaseline(formFromItem(saved));
@@ -635,6 +677,19 @@ function StrategyEngineContent({ editId, ownerId }: { editId: string | null; own
           <span className="flex-1">
             We kept the idea you wrote on the home page. Select <strong>Analyze strategy</strong> to
             review the generated rules before backtesting.
+          </span>
+        </div>
+      ) : null}
+
+      {newsHandoffNoteVisible && initialNewsHandoff !== null && editItem === null ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm"
+        >
+          <span className="flex-1">
+            {initialNewsHandoff.mode === 'new'
+              ? 'Started from the News sentiment sample. Select Analyze strategy to review the rules before saving.'
+              : 'Added a News sentiment condition to the end of the description. Select Analyze strategy to include it.'}
           </span>
         </div>
       ) : null}

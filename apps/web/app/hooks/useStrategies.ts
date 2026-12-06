@@ -17,6 +17,7 @@ import {
   writeCompositeDraft,
   type CompositeDraftContent,
 } from '~/utils/composite-draft';
+import { clearNewsConditionHandoff } from '~/utils/news-strategy-handoff';
 import {
   clearStrategyDraft,
   isStrategyDraftDirty,
@@ -262,4 +263,12 @@ export function useCompositeDraftSync({
       // The draft is a convenience. A blocked or full storage must not stop the page.
     }
   }, [ownerId, currentKey, baselineKey, enabled]);
+}
+
+/** Clears the one-shot News sentiment handoff from browser storage after mount consumes it. */
+export function useClearNewsConditionHandoff(consumed: boolean): void {
+  useEffect(() => {
+    if (!consumed) return;
+    clearNewsConditionHandoff(window.localStorage);
+  }, [consumed]);
 }

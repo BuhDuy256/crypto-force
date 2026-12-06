@@ -35,12 +35,12 @@ Read this file to learn the steps of Task 11, which runs Playwright visual parit
 - Commit screenshots or temporary parity artifacts into the repository. Save screenshots only in `apps/web/test-results/` or the conversation scratch folder.
 - Weaken contrast, overflow, or accessibility assertions to make the parity test pass.
 
-- [ ] **Step 1: Check that infrastructure is up and E2E ports are free**
+- [x] **Step 1: Check that infrastructure is up and E2E ports are free**
 
 Run: `pnpm infra:up`
 Expected: PASS. Exit code 0. PostgreSQL and Redis containers are healthy.
 
-- [ ] **Step 2: Create `apps/web/e2e/news-visual-parity.spec.ts`**
+- [x] **Step 2: Create `apps/web/e2e/news-visual-parity.spec.ts`**
 
 Add these concrete Playwright checks across three viewports (`1440x900`, `1024x768`, `390x844`):
 
@@ -56,7 +56,7 @@ Add these concrete Playwright checks across three viewports (`1440x900`, `1024x7
   - No raw ISO timestamps (`\d{4}-\d{2}-\d{2}T`) or UUIDs appear in visible page text (`NW-08`).
 - `runs @axe-core/playwright WCAG 2.2 A and AA check on /news`: assert zero `serious` or `critical` violations on default view, `ArticleDetailDrawer`, and `NewsSourcesDrawer`.
 
-- [ ] **Step 3: Run the visual parity spec and inspect every screenshot pair**
+- [x] **Step 3: Run the visual parity spec and inspect every screenshot pair**
 
 Run: `pnpm --filter @crypto-force/web exec playwright test e2e/news-visual-parity.spec.ts --workers=1`
 Expected: Record every visual or assertion discrepancy between `News.dc.html`, `docs/conventions/ui.md`, and `/news`.
@@ -69,7 +69,7 @@ Inspect every captured screenshot pair (`News.dc.html` versus `/news`) across `1
 | Control height, card framing, dark-mode active contrast, spacing, alignment, sticky rail, mobile order, or typography differs from `News.dc.html` or `ui.md` | Fix the component in `apps/web/app/pages/News/**` and re-capture screenshots. |
 | No row matches | Add the item to the report. Do not change it. |
 
-- [ ] **Step 4: Re-run parity, unit tests, static checks, and independent `review-change`**
+- [x] **Step 4: Re-run parity, unit tests, static checks, and independent `review-change`**
 
 Run: `pnpm --filter @crypto-force/web exec playwright test e2e/news-visual-parity.spec.ts --workers=1`
 Expected: PASS. Exit code 0.
@@ -97,6 +97,6 @@ Invoke a `review-change` subagent on the Phase 3 diff against `docs/conventions/
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol. Include the parity comparison table (`1440x900`, `1024x768`, `390x844`), screenshot paths, axe-core summary, and `review-change` outcome in `reports/task-11-news-visual-parity-gate-and-polish.md`.

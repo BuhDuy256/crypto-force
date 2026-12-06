@@ -70,7 +70,7 @@ Read this file to learn the steps of Task 9, which builds the `/news` data layer
 - Add `<div>` or `<span>` click handlers in place of `<button>` or `<a>`.
 - Join dynamic values with `·` in a single flowing string where wrapping causes layout shift.
 
-- [ ] **Step 1: Write the failing unit test `apps/web/test/pages/News/news-display.test.ts`**
+- [x] **Step 1: Write the failing unit test `apps/web/test/pages/News/news-display.test.ts`**
 
 Add these concrete test cases:
 
@@ -79,7 +79,7 @@ Add these concrete test cases:
 - `maps all 8 NewsEventType values to readable labels`: input `'etf_fund_flow'`, `'protocol_upgrade'`, `'security_incident'`, expect `'ETF / fund flow'`, `'Protocol upgrade'`, `'Security incident'`.
 - `sanitizes internal errors without leaking stack or technical text (NW-08)`: input `new Error('ECONNREFUSED 127.0.0.1:6379')`, expect fallback string without `ECONNREFUSED` or `6379`. Input `new NewsApiError('NEWS_QUEUE_UNAVAILABLE', 'Queue down', 503)`, expect user-safe unavailability message.
 
-- [ ] **Step 2: Write the failing component test `apps/web/test/pages/News/NewsPage.feed.test.tsx`**
+- [x] **Step 2: Write the failing component test `apps/web/test/pages/News/NewsPage.feed.test.tsx`**
 
 Use Vitest and `happy-dom` with MSW or mocked `fetch` for `/api/news/*`. Add these concrete test cases:
 
@@ -90,7 +90,7 @@ Use Vitest and `happy-dom` with MSW or mocked `fetch` for `/api/news/*`. Add the
 - `renders Sentiment, last 24h without NaN when articlesAnalysed is 0 (NW-28, NW-31, NW-48)`: input `articlesAnalysed: 0`, `averageConfidence: null`, all distribution percents `0`. Expect no `NaN` in text and `—` for `Average confidence`.
 - `opens ArticleDetailDrawer on headline click, shows safe external link, and returns focus on Escape (NW-32, NW-33, NW-39)`: click article headline button, expect dialog with `Extracted summary`, `Sentiment score`, external link with `target="_blank"` and `rel="noopener noreferrer"`, and `Add BTC sentiment as a condition` action. Press `Escape`, expect dialog closed and focus returned to the headline button.
 
-- [ ] **Step 3: Run both tests and confirm that they fail**
+- [x] **Step 3: Run both tests and confirm that they fail**
 
 Run: `pnpm --filter @crypto-force/web exec vitest run test/pages/News/news-display.test.ts`
 Expected: FAIL. Exit code non-zero.
@@ -98,11 +98,11 @@ Expected: FAIL. Exit code non-zero.
 Run: `pnpm --filter @crypto-force/web exec vitest run test/pages/News/NewsPage.feed.test.tsx`
 Expected: FAIL. Exit code non-zero.
 
-- [ ] **Step 4: Implement `apps/web/app/api/news.ts`, `apps/web/app/hooks/useNews.ts`, and `apps/web/app/pages/News/news-display.ts`**
+- [x] **Step 4: Implement `apps/web/app/api/news.ts`, `apps/web/app/hooks/useNews.ts`, and `apps/web/app/pages/News/news-display.ts`**
 
 Follow `apps/web/app/api/strategies.ts` for `NewsApiError` and Zod response validation. In `useNewsFeed`, use `placeholderData: keepPreviousData` so switching filters or background refresh never collapses the table height (`ui.md` CLS rule).
 
-- [ ] **Step 5: Implement `NewsFeedCard.tsx`, `SentimentSummaryCard.tsx`, `ArticleDetailDrawer.tsx`, `NewsPage.tsx`, and wire `apps/web/app/routes/news.tsx`**
+- [x] **Step 5: Implement `NewsFeedCard.tsx`, `SentimentSummaryCard.tsx`, `ArticleDetailDrawer.tsx`, `NewsPage.tsx`, and wire `apps/web/app/routes/news.tsx`**
 
 Match `docs/design/prototype/screens/News.dc.html` and `docs/conventions/ui.md`:
 
@@ -114,7 +114,7 @@ Match `docs/design/prototype/screens/News.dc.html` and `docs/conventions/ui.md`:
 - `ArticleDetailDrawer` uses `shadcn/ui` `Sheet` (`side="right"`), traps focus, closes on `Esc`/backdrop/`Close`/`X`, and returns focus to the triggering headline button.
 - Render clean placeholder slots in `NewsPage.tsx` for Crawl settings, Sources drawer trigger, Use in strategies card, and Sources extraction panel. Task 10 plugs them in without rewriting `NewsFeedCard` or `SentimentSummaryCard`.
 
-- [ ] **Step 6: Run scoped verification**
+- [x] **Step 6: Run scoped verification**
 
 Run: `pnpm --filter @crypto-force/web exec vitest run test/pages/News/news-display.test.ts`
 Expected: PASS. Exit code 0.
@@ -134,6 +134,6 @@ Expected: PASS. Exit code 0.
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 7: Write the report file and stop**
+- [x] **Step 7: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol.

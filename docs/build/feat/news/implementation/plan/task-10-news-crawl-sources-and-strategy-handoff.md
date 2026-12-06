@@ -53,7 +53,7 @@ Read this file to learn the steps of Task 10, which completes the interactive co
 - Steal keyboard focus when showing crawl status or toast notifications (`NW-49`).
 - Use heights other than `h-9` for single-row controls in `CrawlSettingsBar` (`ui.md`).
 
-- [ ] **Step 1: Write the failing test `apps/web/test/pages/News/NewsPage.controls.test.tsx`**
+- [x] **Step 1: Write the failing test `apps/web/test/pages/News/NewsPage.controls.test.tsx`**
 
 Add these concrete test cases:
 
@@ -64,16 +64,16 @@ Add these concrete test cases:
 - `expands SourcesExtractionPanel, supports 8-second Undo on Restore, and keeps Self-healing disabled (NW-45, NW-46)`: click `Show details`, click `Restore` on `v1.4.1`, expect active version updates and toast offers `Undo` action that reverts version. Expect `Self-healing` badge `'Under review · not in current scope'`, disabled `View diff (not available yet)` button, and zero network requests from `Self-healing`.
 - `hands off sentiment condition and sample strategy to StrategyEnginePage (NW-41, NW-42, NW-43)`: test `writeNewsConditionHandoff` + `StrategyEnginePage` initialization for `mode: 'append'` (appends to existing draft prompt) and `mode: 'new'` (populates `SAMPLE_SENTIMENT_STRATEGY_TEXT` and clears stored handoff after reading).
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `pnpm --filter @crypto-force/web exec vitest run test/pages/News/NewsPage.controls.test.tsx`
 Expected: FAIL. Exit code non-zero.
 
-- [ ] **Step 3: Implement `news-strategy-handoff.ts` and update `StrategyEnginePage.tsx`**
+- [x] **Step 3: Implement `news-strategy-handoff.ts` and update `StrategyEnginePage.tsx`**
 
 Store `NewsConditionHandoff` under key `'cf.condition'` with safe `try/catch` guards matching `apps/web/app/utils/landing-idea.ts`. In `StrategyEnginePage.tsx`, read `readNewsConditionHandoff(window.localStorage)` once during state initialization. Append to the active prompt on `append`, or start a fresh prompt with `SAMPLE_SENTIMENT_STRATEGY_TEXT` on `new`, then clear `'cf.condition'` without an extra `useEffect` loop.
 
-- [ ] **Step 4: Implement `CrawlSettingsBar.tsx`, `NewsSourcesDrawer.tsx`, `UseInStrategiesCard.tsx`, and `SourcesExtractionPanel.tsx`**
+- [x] **Step 4: Implement `CrawlSettingsBar.tsx`, `NewsSourcesDrawer.tsx`, `UseInStrategiesCard.tsx`, and `SourcesExtractionPanel.tsx`**
 
 Match `News.dc.html` and `docs/conventions/ui.md`:
 
@@ -84,7 +84,7 @@ Match `News.dc.html` and `docs/conventions/ui.md`:
 
 Wire all four components into `NewsPage.tsx` and wire the drawer CTA in `ArticleDetailDrawer.tsx`.
 
-- [ ] **Step 5: Run scoped verification**
+- [x] **Step 5: Run scoped verification**
 
 Run: `pnpm --filter @crypto-force/web exec vitest run test/pages/News/NewsPage.controls.test.tsx`
 Expected: PASS. Exit code 0.
@@ -107,6 +107,6 @@ Expected: PASS. Exit code 0.
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol.
