@@ -24,7 +24,8 @@ Read this file for the Discovery plan, constraints, task order, and phase gates.
 | Queue and scaling boundary | Start on the existing `pg-boss` and PostgreSQL infrastructure behind queue/bus ports. Switch to Redis/BullMQ only when benchmark measurements show PostgreSQL/pg-boss is the bottleneck. |
 | Evidence integrity | Record only measured benchmark numbers from reproducible runs in `cv-goal.md`. Never fabricate baselines or estimate metrics. |
 | Phase 5 design | [Execution design](plan/phase-5-design.md). [Wave 2 decisions](plan/phase-5-wave-2-design.md). |
-| Phase 5 orchestration | One new sub-agent executes each task. The orchestrator reviews each report. Wave 1 is accepted. Wave 2 is Pending. |
+| Phase 5 orchestration | One new sub-agent executes each task. The orchestrator reviews each report. The orchestrator accepted Wave 1, Wave 2, Task 39, and Task 40. |
+| Phase 5 gate decisions | Keep `strategyId: null` on Re-test (DI-104). Keep the dispatcher permit-limit hold and document it in `docs/architecture/20-state-machine.md` (approved 2026-12-06). |
 
 ## Global Constraints
 
@@ -104,12 +105,12 @@ Create task files only for the Active phase.
 | 2 | Requirements and Domain Rules | Done | Resolve open Discovery questions (search space, parameter grids, Top-K cap, concurrency limits, failure/retry semantics, and retention). Complete `docs/UCs/discovery.md` and update `docs/UCs/quality-attributes.md`. |
 | 3 | Pure Search Generator Design and Core | Done | Complete `docs/architecture/15-search.md` and ADRs in `30-decisions.md`. Define shared search contracts in `packages/shared`. Implement zero-I/O `StrategyGenerator` interface, `RandomGenerator`, and `DomainGuidedGenerator` in `packages/engine` with deterministic seeded tests. |
 | 4 | Persistence, API, and Continuous Loop Design | Done | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md` for search sessions, candidate results, Top-K Leaderboard queries, WebSocket events, and loop recovery. |
-| 5 | Backend, Worker Loop, and End-to-End Integration | Active | Implement Drizzle migrations, Search session and Leaderboard APIs, worker loop orchestration, and WebSocket progress push. Wire the real UI and add Playwright E2E tests including Re-test handoff. |
-| 6 | Extensibility Proof, Benchmarks, and CV Evidence | Pending | Prove generator extensibility with zero core edits, benchmark candidate throughput and Leaderboard latency, evaluate `pg-boss` vs. Redis scaling thresholds, and record verified metrics in `cv-goal.md`. |
+| 5 | Backend, Worker Loop, and End-to-End Integration | Done | Implement Drizzle migrations, Search session and Leaderboard APIs, worker loop orchestration, and WebSocket progress push. Wire the real UI and add Playwright E2E tests including Re-test handoff. |
+| 6 | Extensibility Proof, Benchmarks, and CV Evidence | Active | Prove generator extensibility with zero core edits, benchmark candidate throughput and Leaderboard latency, evaluate `pg-boss` vs. Redis scaling thresholds, and record verified metrics in `cv-goal.md`. |
 
 ## Tasks
 
-Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 19) is accepted. Wave 2 (Tasks 20 through 39) is Pending. Designs: [Phase 5](plan/phase-5-design.md), [Wave 2](plan/phase-5-wave-2-design.md), [Phase 4](plan/phase-4-design.md), and [Phase 3](plan/README.md). [Reports](reports/README.md) hold results.
+Phases 1 through 5 are complete. Phase 6 is Active. The orchestrator accepted Wave 1 (Tasks 14 through 19), Wave 2 (Tasks 20 through 38), Task 39, and Task 40. Designs: [Phase 5](plan/phase-5-design.md), [Wave 2](plan/phase-5-wave-2-design.md), [Phase 4](plan/phase-4-design.md), and [Phase 3](plan/README.md). [Reports](reports/README.md) hold results.
 
 | Task | Phase | Status | File | Report |
 | --- | --- | --- | --- | --- |
@@ -151,11 +152,12 @@ Phases 1 through 4 are complete. Phase 5 stays Active. Wave 1 (Tasks 14 through 
 | 36 | 5 | Done | [Web Actions, History, and Notifications](plan/task-36-web-actions-and-history.md) | [Report](reports/task-36-web-actions-and-history.md) |
 | 37 | 5 | Done | [Crash, Race, and Convergence Tests](plan/task-37-crash-race-and-convergence-tests.md) | [Report](reports/task-37-crash-race-and-convergence-tests.md) |
 | 38 | 5 | Done | [Playwright E2E and Architecture](plan/task-38-playwright-and-architecture.md) | [Report](reports/task-38-playwright-and-architecture.md) |
-| 39 | 5 | Pending | [Independent Phase Review](plan/task-39-independent-phase-review.md) | ? |
+| 39 | 5 | Done | [Independent Phase Review](plan/task-39-independent-phase-review.md) | [Report](reports/task-39-independent-phase-review.md) |
+| 40 | 5 | Done | [Phase 5 Gate Corrections](plan/task-40-phase-5-gate-corrections.md) | [Report](reports/task-40-phase-5-gate-corrections.md) |
 
 ## Next revision
 
-Execute Wave 2 in task order after review of the [Wave 2 design](plan/phase-5-wave-2-design.md). Keep Phase 5 Active until Task 39 passes the full exit gate. Phase 6 task files wait for that gate.
+Phase 5 closed and Phase 6 is Active. Phase 6 covers generator extensibility proof with zero core edits and throughput benchmarks (QA-03, QA-18, QA-21, QA-22). Phase 6 also covers the measured `pg-boss` vs. Redis bottleneck decision and verified CV evidence in `cv-goal.md`. Create Phase 6 task files in the next revision.
 
 ## Cross-Feature Dependencies
 

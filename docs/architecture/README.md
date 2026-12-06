@@ -32,7 +32,7 @@ Các file `11`–`14` mô tả Strategy Engine, Composite Combiner, Backtest Sim
 Test integration kiểm candidate qua backtest hiện có, gồm composite Majority và Weighted.
 Persistence, API, vòng đời và security Search đã triển khai trong `20`–`23` (ADR-024 đến ADR-029).
 Playwright kiểm luồng Discovery tới manual Backtest và owner/expiry.
-Report hội tụ Phase 5 hiện `passed: false` ([summary](../testing/evidence/discovery/phase-5-convergence/summary.json)), nên Phase 5 vẫn Active và chưa chứng minh target QA-23, QA-24 hoặc QA-25.
+Report hội tụ Phase 5 đạt `passed: true` ([summary](../testing/evidence/discovery/phase-5-convergence/summary.json)) trên một host Windows với candle stub cục bộ (`QA-23 p95 1.661,43 ms`, `QA-25 p95 1.048,95 ms`, `QA-24 24.511 ms`). Phase 5 đã đóng; benchmark throughput `QA-21`/`QA-22` thuộc Phase 6.
 `16-news-sentiment.md` hiện mới định nghĩa phạm vi module.
 
 `10-market-data.md` có thiết kế và hiện trạng ba vòng: REST lịch sử, cập nhật định kỳ và cập nhật trực tiếp bằng WebSocket.

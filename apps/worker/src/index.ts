@@ -145,7 +145,10 @@ const searchBus = createWorkerSearchBus({ connectionString: env.DATABASE_URL, lo
 const searchQueue = createPgBossSearchJobQueue({ boss });
 
 await searchQueue.start();
-const snapshotCandles = createSnapshotCandleCache({ pool });
+const snapshotCandles = createSnapshotCandleCache({
+  pool,
+  capacity: env.SEARCH_WORKER_CONCURRENCY,
+});
 const coordinator = createSearchSessionCoordinator({
   repository: searchRepository,
   recovery,

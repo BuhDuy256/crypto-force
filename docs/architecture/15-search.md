@@ -21,7 +21,7 @@ Shared contracts, SearchSpace và hai generator đã triển khai trong các pac
 Các test integration truyền candidate tới backtest hiện có [[8]](#ref-8).
 Runtime Search, storage, HTTP/WS và benchmark đã có trong Phase 5: API giữ phiên và ledger, Worker chạy coordinator và đánh giá candidate, Web đọc snapshot qua REST và nhận hint qua WebSocket [[9]](#ref-9) [[10]](#ref-10).
 Engine Search chạy trong Worker từ artifact ESM đã pin, không đọc source package trực tiếp [[11]](#ref-11).
-Report hội tụ Phase 5 hiện `passed: false`; tài liệu này không tuyên bố target QA-23, QA-24 hoặc QA-25 đã đạt [[12]](#ref-12).
+Report hội tụ Phase 5 đạt `passed: true` trên một host Windows với candle stub cục bộ (`QA-23 p95 1.661,43 ms`, `QA-25 p95 1.048,95 ms`, `QA-24 24.511 ms`) [[12]](#ref-12).
 
 ```mermaid
 flowchart LR
@@ -269,7 +269,7 @@ Web không dựng state từ thứ tự event WebSocket. Event chỉ là hint đ
 
 State machine, database, API và security giữ tài liệu sở hữu riêng [[6]](#ref-6).
 Phase 5 triển khai các contract đó trên PostgreSQL, API, Worker và Web.
-Report hội tụ hiện `passed: false`, nên Phase 5 chưa chứng minh freshness, hội tụ lệnh nhiều tab hoặc recovery theo target QA [[12]](#ref-12).
+Report hội tụ Phase 5 đạt `passed: true` cho freshness, hội tụ lệnh nhiều tab và recovery trên một host Windows với candle stub cục bộ [[12]](#ref-12).
 Throughput và so sánh `pg-boss` với Redis thuộc Phase 6.
 Pure core không sở hữu endpoint, bảng lưu Search hoặc vòng đời Worker.
 

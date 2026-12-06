@@ -464,7 +464,20 @@ export function createSearchWriteRepository(db: Database): SearchWriteRepository
         return success(s.id);
       });
     },
-    expirePausedSessions(userId) {
+    async expirePausedSessions(userId) {
+      const due = await db
+        .select({ id: searchSessions.id })
+        .from(searchSessions)
+        .where(
+          and(
+            eq(searchSessions.userId, userId),
+            sql`${searchSessions.status} = 'paused' AND ${searchSessions.pausedExpiresAt} <= statement_timestamp()`,
+          ),
+        )
+        .limit(1);
+
+      if (due.length === 0) return 0;
+
       return db.transaction(async (tx) => ((await lockUser(tx, userId)) ? expire(tx, userId) : 0));
     },
   };

@@ -245,7 +245,7 @@ Phần này mô tả schema ledger và coordination đã triển khai cho Search
 Sáu bảng ledger và bảy bảng điều phối nằm trong schema Drizzle; migration `0003`–`0008` trong `apps/api/drizzle` là migration đã sinh cho các bảng đó [[22]](#ref-22) [[23]](#ref-23) [[24]](#ref-24).
 Transaction repository của API và Worker đã đọc/ghi các bảng này.
 Việc schema và migration tồn tại trong source không chứng minh một database ngoài môi trường test đã áp dụng chúng.
-Report hội tụ Phase 5 hiện `passed: false`, nên chưa có bằng chứng đạt target QA-23, QA-24 hoặc QA-25 [[25]](#ref-25).
+Report hội tụ Phase 5 đạt `passed: true` trên một host Windows với candle stub cục bộ cho QA-23, QA-24 và QA-25 [[25]](#ref-25).
 Agent chốt schema theo ủy quyền của product owner, ngày 2026-12-03, trong ADR-025 [[8]](#ref-8).
 Snapshot tái lập, ranking và audit đáp ứng các quy tắc kết quả (DI-91–DI-108) [[13]](#ref-13).
 

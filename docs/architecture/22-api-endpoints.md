@@ -18,8 +18,8 @@
 | Xem trước từ mô tả hoặc link, lưu/sửa/đổi tên/nhân bản/xóa có Undo, giới hạn số item, khóa lạc quan và chọn signal source (SE-01 đến SE-09, SE-19, SE-32, SE-37 đến SE-42, SE-45 đến SE-53, SE-57, SE-67 đến SE-71, SE-82 đến SE-94, SE-99 đến SE-101, SL-01 đến SL-28) | [Endpoint Strategy Library và Composite Builder](#endpoint-strategy-library-và-composite-builder-thiết-kế-phase-4) (ADR-015, ADR-016, ADR-021) [[11]](#ref-11) [[13]](#ref-13)                                                                                                         |
 | Chạy backtest thủ công, chặn chạy song song, hủy hợp tác, xem danh sách/chi tiết/trades, đồng bộ tiến độ giữa các tab và lưu phiên bản engine (BT-01 đến BT-35, BT-47, BT-77 đến BT-92, BT-97, BT-101 đến BT-104, BT-112, QA-04, QA-07, QA-19)                          | [Endpoint Backtest](#endpoint-backtest-thiết-kế-phase-4), [Kênh WebSocket tiến độ Backtest](#kênh-websocket-tiến-độ-backtest-thiết-kế-phase-4) và [Cổng hàng đợi và bus tiến độ](#cổng-hàng-đợi-và-bus-tiến-độ-thiết-kế-phase-4) (ADR-017 đến ADR-019) [[12]](#ref-12) [[13]](#ref-13) |
 | Seed, số miền, điều khiển bền, audit và owner (DI-62, DI-64, DI-81, DI-82, DI-90, DI-106, DI-116)                                                                                                                                                                       | [Search HTTP và WebSocket](#search-http-và-websocket-phase-5), preflight, revision và REST resync [[15]](#ref-15)                                                                                                                                                   |
-| Latency đọc và control dưới tải Search (QA-21) [[20]](#ref-20)                                                                                                                                                                                                          | Trang có giới hạn và transaction control ngắn, engine chạy ngoài API. Phase 5 chưa đo throughput; report hội tụ failed nên chưa có bằng chứng đạt target [[21]](#ref-21)                                                                                           |
-| Freshness cùng revision và hội tụ control nhiều tab (QA-23, QA-25) [[20]](#ref-20)                                                                                                                                                                                      | WS invalidation, REST bundle nguyên tử và loại revision cũ. Harness Phase 5 hiện `passed: false`; chưa có bằng chứng đạt target [[21]](#ref-21)                                                                                                                    |
+| Latency đọc và control dưới tải Search (QA-21) [[20]](#ref-20)                                                                                                                                                                                                          | Trang có giới hạn và transaction control ngắn, engine chạy ngoài API. Benchmark throughput thuộc Phase 6; harness hội tụ Phase 5 đạt `passed: true` cho freshness và control [[21]](#ref-21)                                                                          |
+| Freshness cùng revision và hội tụ control nhiều tab (QA-23, QA-25) [[20]](#ref-20)                                                                                                                                                                                      | WS invalidation, REST bundle nguyên tử và loại revision cũ. Harness Phase 5 đạt `passed: true` (`QA-23 p95 1.661,43 ms`, `QA-25 p95 1.048,95 ms`) trên một host Windows [[21]](#ref-21)                                                                             |
 
 ## Thành phần
 
@@ -268,7 +268,7 @@ Trạng thái: đã triển khai ở Phase 5 trong `search.route.ts`, `search.co
 Agent chốt contract theo ủy quyền của product owner, với trade-off trong ADR-026 [[13]](#ref-13).
 Lifecycle và persistence sở hữu chuyển trạng thái, snapshot và retention [[16]](#ref-16) [[17]](#ref-17).
 Wire schemas là Zod strict trong `packages/shared`, không phải kiểu TypeScript thuần [[18]](#ref-18).
-Report hội tụ Phase 5 hiện `passed: false`; contract này không kèm bằng chứng đạt latency hoặc convergence target [[21]](#ref-21).
+Report hội tụ Phase 5 đạt `passed: true` trên một host Windows với candle stub cục bộ (`QA-23 p95 1.661,43 ms`, `QA-25 p95 1.048,95 ms`) [[21]](#ref-21).
 
 ### Kiểu dữ liệu và snapshot đọc
 
@@ -517,7 +517,7 @@ Một lượt đọc đang chạy giữ hint mới để đọc tiếp, không b
 Response control cũng đưa session đã commit vào đường đồng bộ bundle.
 Terminal fencing bảo vệ kết quả dù tab nhận event trễ hoặc gửi control đồng thời.
 Các cơ chế này phục vụ freshness và hội tụ lệnh (QA-23, QA-25) [[20]](#ref-20).
-Report hội tụ Phase 5 hiện `passed: false`, nên chưa có bằng chứng đạt freshness hoặc hội tụ lệnh [[21]](#ref-21).
+Report hội tụ Phase 5 đạt `passed: true` (`QA-23 p95 1.661,43 ms`, `QA-25 p95 1.048,95 ms`, 0 rollback) trên một host Windows với candle stub cục bộ [[21]](#ref-21).
 Không lấy latency riêng của endpoint làm bằng chứng toàn bộ đường UI [[21]](#ref-21).
 
 ### Queue, dispatcher và bus Search

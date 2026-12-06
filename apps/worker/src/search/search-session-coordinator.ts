@@ -171,26 +171,36 @@ export function createSearchSessionCoordinator(
           }
 
           for (let i = 0; i < view.emitted - 1; i += 1) stream.next();
-          cached = { epoch: input.coordinatorEpoch, stream, pending: null };
-          streams.set(input.sessionId, cached);
 
           if (view.emitted > 0) {
             const replay = stream.next();
 
-            if (
-              !replay ||
-              (
-                await d.repository.admitCandidate({
-                  ...input,
-                  candidate: {
-                    ...replay,
-                    definition: executableStrategyDefinitionSchema.parse(replay.definition),
-                  },
-                })
-              ).kind !== 'replayed'
-            )
+            if (!replay) {
+              const failed = await d.repository.failSession({
+                ...input,
+                failureCode: 'REPLAY_MISMATCH',
+              });
+
+              changed ||= failed === 'failed';
+
               return 'ended';
+            }
+            const replayed = await d.repository.admitCandidate({
+              ...input,
+              candidate: {
+                ...replay,
+                definition: executableStrategyDefinitionSchema.parse(replay.definition),
+              },
+            });
+
+            if (replayed.kind !== 'replayed') {
+              changed ||= replayed.kind === 'mismatch';
+
+              return 'ended';
+            }
           }
+          cached = { epoch: input.coordinatorEpoch, stream, pending: null };
+          streams.set(input.sessionId, cached);
         }
 
         for (;;) {

@@ -231,3 +231,48 @@ it('completes at the time limit before it admits a candidate', async () => {
     emitted_count: '0',
   });
 }, 60_000);
+it('fails the session when the replayed stream is shorter than the emitted count', async () => {
+  const s = await leased();
+
+  await coordinator().c.step({ sessionId: s.sessionId, coordinatorEpoch: s.epoch });
+  await pool.query(
+    "UPDATE search_sessions SET lease_until = statement_timestamp() - interval '1 second' WHERE id = $1",
+    [s.sessionId],
+  );
+  const lease = await repository().acquireLease({ sessionId: s.sessionId, coordinatorId: 'c2' });
+
+  if (lease.kind !== 'acquired') throw new Error(lease.kind);
+  const shortLoader = {
+    async load(buildDigest: string) {
+      const artifact = await loader.load(buildDigest);
+
+      return {
+        ...artifact,
+        module: {
+          ...artifact.module,
+          openSearchStream(input: { configuration: unknown }) {
+            const stream = artifact.module.openSearchStream(input);
+
+            return { ...stream, next: () => null };
+          },
+        },
+      };
+    },
+  };
+  const c = createSearchSessionCoordinator({
+    repository: repository(),
+    recovery: createWorkerSearchRecoveryRepository(pool),
+    artifactLoader: shortLoader,
+    loadCandles: vi.fn(),
+    publishChanged: vi.fn(() => Promise.resolve()),
+    logger: pino({ level: 'silent' }),
+  });
+
+  expect(await c.step({ sessionId: s.sessionId, coordinatorEpoch: lease.coordinatorEpoch })).toBe(
+    'ended',
+  );
+  expect(await session(s.sessionId)).toMatchObject({
+    status: 'failed',
+    failure_code: 'REPLAY_MISMATCH',
+  });
+}, 60_000);

@@ -1233,12 +1233,21 @@ export async function createSearchSystemHarness(): Promise<SearchSystemHarness> 
           const winner = responses.find((response) => response.status === 200);
           const conflicts = responses.filter((response) => response.status === 409).length;
 
-          if (staleStop.status !== 409) {
+          // A stale Stop that arrives after the valid Stop meets a terminal session.
+          // docs/architecture/22-api-endpoints.md: Stop on a terminal session always answers 200.
+          const lateStopOnTerminal =
+            action === 'stop' &&
+            staleStop.status === 200 &&
+            isControlSessionBody(staleStop.body) &&
+            ['stopped', 'completed', 'failed'].includes(staleStop.body.session.status);
+
+          if (staleStop.status !== 409 && !lateStopOnTerminal) {
             throw new HarnessError(
               `The stale Stop command answered ${String(staleStop.status)}, not 409.`,
             );
           }
-          stopConflicts += 1;
+
+          if (staleStop.status === 409) stopConflicts += 1;
 
           if (winner === undefined) {
             return { winner: { status: 0, body: null }, conflicts, staleStop: false };

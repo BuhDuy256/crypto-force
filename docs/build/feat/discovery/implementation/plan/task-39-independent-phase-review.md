@@ -29,14 +29,14 @@ Read this file to learn the steps of Task 39, which checks the Phase 5 exit gate
 
 **Forbidden:** Convert absent evidence to a pass. Change a test expectation to close the gate. Start Phase 6 benchmarks here.
 
-- [ ] **Step 1: Inventory the accepted work**
+- [x] **Step 1: Inventory the accepted work**
 
 Run `git status --short` and `git log -n 30 --oneline`.
 Expected: exit code 0. Record the source HEAD and dirty paths. a dirty tree is not itself a failure.
 Read reports 14 to 38 in task order. Build `Task | Artifact | Scoped checks | Red or mutation evidence | Independent review | Open finding`.
 For each task, check its artifact exists and matches the final exported names. An execution report alone does not prove the current source.
 
-- [ ] **Step 2: Check the requirement coverage**
+- [x] **Step 2: Check the requirement coverage**
 
 Build `Behavior | Requirement source | Production entry | Test | Retained evidence | Result`.
 Cover generation, preflight, replay, lifecycle, and both retry kinds. Cover ranking, detail, Re-test, Save, history, notifications, audit, attempts, and candles. Cover owner/expiry, deletion, artifact replay, self-fence, fairness, and cleanup.
@@ -50,7 +50,7 @@ Use this decision table:
 | A claimed measurement has no raw samples or clock bounds | Mark Unverified |
 | No row matches | Add the item to the report. Do not change it. |
 
-- [ ] **Step 3: Run the phase gate**
+- [x] **Step 3: Run the phase gate**
 
 Run `pnpm check:docs` and `pnpm check:exports`.
 Expected: only the accepted unchanged baselines. No unused Wave 2 export is accepted at the final gate.
@@ -75,13 +75,13 @@ Run each of the two Discovery Playwright specs separately with `--config playwri
 Expected: exit code 0. This task does not rerun throughput benchmarks.
 Run Prettier and the STE linter on the changed plan/report files. Expected: exit code 0. Retain command exit codes. do not paste full logs.
 
-- [ ] **Step 4: Request the independent review**
+- [x] **Step 4: Request the independent review**
 
 Use a new reviewer with only the final diff, applicable conventions, lesson scopes, and the evidence from Step 3. Apply the `review-change` checklist. Include untracked artifacts in the review input.
 Ask it to inspect fencing, terminal immutability, operation-before-preflight, retained snapshot cleanup, permit proof, revision merging, same-snapshot reads, source-pinned Re-test, and measurement scope. The reviewer does not implement fixes.
 If it finds a product problem, stop this task and record a follow-up task under the owning module. Do not widen this diagnosis task into an unreviewed fix.
 
-- [ ] **Step 5: Decide the phase state**
+- [x] **Step 5: Decide the phase state**
 
 Build `Gate | Required evidence | Result | Limitation` with these rows:
 
@@ -99,6 +99,6 @@ Build `Gate | Required evidence | Result | Limitation` with these rows:
 Only when every row passes, mark Phase 5 Done and Phase 6 Active. Set Next revision to the Phase 6 scope: generator extensibility proof, throughput/latency benchmarks, measured queue bottleneck decision, and CV evidence. Do not create Phase 6 task files in this task.
 If any row fails or is unverified, keep Phase 5 Active and Task 39 Pending. Write the report with its blockers. Do not execute the successful-completion status updates of the default Task protocol.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Use `reports/task-39-independent-phase-review.md`. Include the coverage and gate tables, exact blockers, review result, source revision, and limits of the evidence. A successful report marks Task 39 Done. a blocked report leaves it Pending. Send the phase decision to the user.

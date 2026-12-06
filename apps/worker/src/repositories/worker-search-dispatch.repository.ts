@@ -29,14 +29,27 @@ export function createWorkerSearchDispatchRepository(pool: Pool) {
       try {
         await client.query('BEGIN');
         const rows = await client.query<DispatchRow>(
+          // Evaluate dispatches go out in candidate sequence order, so acceptance can apply the prefix.
+          // An account at its permit limit gets no evaluate job until a permit is released.
           `WITH due AS (
-          SELECT id FROM search_dispatch WHERE
-          (state = 'pending' AND available_at <= statement_timestamp()) OR
-          (state = 'claimed' AND claim_until < statement_timestamp())
-          ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
-        ) UPDATE search_dispatch d SET state = 'claimed', claim_token = gen_random_uuid(),
+          SELECT d.id FROM search_dispatch d
+          LEFT JOIN search_candidates c ON c.id = d.candidate_id
+          WHERE ((d.state = 'pending' AND d.available_at <= statement_timestamp()) OR
+            (d.state = 'claimed' AND d.claim_until < statement_timestamp()))
+          AND (d.kind <> 'evaluate' OR NOT EXISTS (
+            SELECT 1 FROM search_sessions s
+            LEFT JOIN search_account_schedule sch ON sch.user_id = s.user_id
+            WHERE s.id = d.session_id
+            AND (SELECT count(*) FROM search_permits p
+              WHERE p.owner_account_digest = encode(sha256(convert_to(s.user_id, 'UTF8')), 'hex')
+              AND p.state IN ('held', 'quarantined')) >= COALESCE(sch.limit_count, 2)))
+          ORDER BY c.sequence NULLS FIRST, d.available_at, d.id LIMIT $1 FOR UPDATE OF d SKIP LOCKED
+        ), claimed AS (
+          UPDATE search_dispatch d SET state = 'claimed', claim_token = gen_random_uuid(),
           claim_until = statement_timestamp() + interval '30 seconds', send_count = send_count + 1
-          FROM due WHERE d.id = due.id RETURNING d.*`,
+          FROM due WHERE d.id = due.id RETURNING d.*
+        ) SELECT claimed.* FROM claimed LEFT JOIN search_candidates c ON c.id = claimed.candidate_id
+          ORDER BY c.sequence NULLS FIRST, claimed.available_at, claimed.id`,
           [limit],
         );
 

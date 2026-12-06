@@ -76,6 +76,8 @@ export function createSearchEvaluateHandler(
 
       if (permit.kind === 'fenced') return 'fenced';
       let proof: SearchThreadStopProof = 'thread_idle';
+      let run: ReturnType<SearchThreadPool['run']> | undefined;
+      let stopped = false;
       const input = { attemptToken: p.attemptToken, coordinatorEpoch: BigInt(p.coordinatorEpoch) };
 
       try {
@@ -123,7 +125,8 @@ export function createSearchEvaluateHandler(
 
         if (d.liveness.isFenced()) return 'fenced';
         const { pair, timeframe, capitalUsd, feePercent, slippageBps } = started.evaluation;
-        const run = d.threadPool.run({
+
+        run = d.threadPool.run({
           artifactPath: artifact.path,
           definition: started.definition,
           config: {
@@ -141,11 +144,21 @@ export function createSearchEvaluateHandler(
         });
         const result = await run.result;
 
+        stopped = true;
         proof = result.stopProof;
 
         if (result.outcome.kind === 'cancelled') return 'fenced';
-        await d.repository.recordCompletion({ ...input, outcome: completion(result.outcome) });
+        const recorded = await d.repository.recordCompletion({
+          ...input,
+          outcome: completion(result.outcome),
+        });
+
+        if (recorded !== 'recorded') return 'fenced';
       } finally {
+        if (run && !stopped) {
+          run.cancel();
+          proof = (await run.result).stopProof;
+        }
         await d.permits.releasePermit({
           attemptToken: p.attemptToken,
           processIncarnation: d.liveness.processIncarnation,

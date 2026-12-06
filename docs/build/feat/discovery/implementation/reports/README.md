@@ -42,3 +42,5 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 36 | 5 | Done | [Web Actions and History](task-36-web-actions-and-history.md) |
 | 37 | 5 | Done | [Crash, Race, and Convergence Tests](task-37-crash-race-and-convergence-tests.md) |
 | 38 | 5 | Done | [Playwright E2E and Architecture](task-38-playwright-and-architecture.md) |
+| 39 | 5 | Done | [Independent Phase Review](task-39-independent-phase-review.md) |
+| 40 | 5 | Done | [Phase 5 Gate Corrections](task-40-phase-5-gate-corrections.md) |

@@ -2,6 +2,7 @@
 // Tests Search search-dispatcher with PostgreSQL and injected boundary drivers.
 // Run: pnpm --filter @crypto-force/worker exec vitest run test/search/search-dispatcher.test.ts
 // Expected results come from the Discovery task contract and literal fixture data.
+import { randomUUID } from 'node:crypto';
 import {
   searchJobPayloadSchema,
   type SearchBusEvent,
@@ -11,6 +12,7 @@ import type pg from 'pg';
 import { PgBoss } from 'pg-boss';
 import { pino } from 'pino';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { createWorkerSearchPermitRepository } from '../../src/repositories/worker-search-permit.repository';
 import { createWorkerSearchRepository } from '../../src/repositories/worker-search.repository';
 import { createPgBossSearchJobQueue } from '../../src/search/pg-boss-search-queue';
 import { createSearchDispatcher } from '../../src/search/search-dispatcher';
@@ -203,4 +205,93 @@ it('creates both queues without pg-boss retries and sends a strict payload', asy
   } finally {
     await boss.stop({ graceful: false });
   }
+}, 60_000);
+
+async function admittedRound(count: number) {
+  const repo = createWorkerSearchRepository(pool);
+  const s = await insertSearchSession(pool);
+  const lease = await repo.acquireLease({ sessionId: s.sessionId, coordinatorId: 'c1' });
+
+  if (lease.kind !== 'acquired') throw new Error(lease.kind);
+  const rows: Array<{ dispatchId: string; attemptToken: string }> = [];
+
+  for (let sequence = 1; sequence <= count; sequence += 1) {
+    const a = await repo.admitCandidate({
+      sessionId: s.sessionId,
+      coordinatorEpoch: lease.coordinatorEpoch,
+      candidate: {
+        sequence,
+        identity: `id-${String(sequence)}`,
+        definition: {
+          kind: 'rsi',
+          period: 13 + sequence,
+          oversold: 30,
+          overbought: 70,
+          allowShort: true,
+          stopLossPercent: null,
+          takeProfitPercent: null,
+        },
+      },
+    });
+
+    if (a.kind !== 'admitted') throw new Error(a.kind);
+    rows.push({ dispatchId: a.dispatchId, attemptToken: a.attemptToken });
+  }
+
+  return { ...s, rows };
+}
+
+it('sends the due evaluate dispatches of a session in sequence order after a deferral', async () => {
+  await clearDue();
+  const s = await admittedRound(3);
+  const [first, second, third] = s.rows.map((r) => r.dispatchId);
+  const h = harness();
+
+  await pool.query(
+    "UPDATE search_dispatch SET available_at = statement_timestamp() - CASE id WHEN $1 THEN interval '1 second' WHEN $2 THEN interval '3 seconds' ELSE interval '2 seconds' END WHERE id IN ($1, $2, $3)",
+    [first, second, third],
+  );
+  expect(await h.dispatcher.dispatchOnce()).toBe(3);
+  expect(h.enqueue.mock.calls.map(([payload]) => payload.dispatchId)).toEqual([
+    first,
+    second,
+    third,
+  ]);
+}, 60_000);
+it('holds the evaluate dispatches of an account at its permit limit', async () => {
+  await clearDue();
+  const s = await admittedRound(3);
+  const processIncarnation = randomUUID();
+  const permits = createWorkerSearchPermitRepository(pool);
+
+  await pool.query(
+    "INSERT INTO search_worker_processes (process_incarnation, host_id) VALUES ($1, 'host-a')",
+    [processIncarnation],
+  );
+  await pool.query(
+    "UPDATE search_permits SET state = 'released', released_at = statement_timestamp(), release_proof = 'thread_idle' WHERE state <> 'released'",
+  );
+
+  for (const row of s.rows.slice(0, 2)) {
+    expect(
+      (
+        await permits.acquirePermit({
+          attemptToken: row.attemptToken,
+          processIncarnation,
+          hostId: 'host-a',
+        })
+      ).kind,
+    ).toBe('granted');
+    await pool.query("UPDATE search_dispatch SET state = 'sent' WHERE id = $1", [row.dispatchId]);
+  }
+  const h = harness();
+
+  expect(await h.dispatcher.dispatchOnce()).toBe(0);
+  expect((await dispatch(required(s.rows[2]).dispatchId)).state).toBe('pending');
+  await permits.releasePermit({
+    attemptToken: required(s.rows[0]).attemptToken,
+    processIncarnation,
+    proof: 'thread_idle',
+  });
+  expect(await h.dispatcher.dispatchOnce()).toBe(1);
 }, 60_000);

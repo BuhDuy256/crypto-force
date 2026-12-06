@@ -159,6 +159,28 @@ it('downloads bytes and isolates audit', async () => {
     expect(r.status).toBe(404);
   }
 });
+it('ends an expired paused session as Failed before an action and keeps its retention', async () => {
+  const a = await h.account();
+  const s = await h.start(a.cookie);
+  const c = await h.seedAccepted(s.id);
+
+  await h.pool.query(
+    "UPDATE search_sessions SET status='paused',activity=NULL,active_since=NULL,paused_at=statement_timestamp()-interval '8 days',paused_expires_at=statement_timestamp()-interval '1 day' WHERE id=$1",
+    [s.id],
+  );
+  const retest = await h.request(`/sessions/${s.id}/candidates/${c.candidateId}/retest`, {
+    cookie: a.cookie,
+    method: 'POST',
+    body: {},
+  });
+  const { rows } = await h.pool.query<{ status: string; failure_code: string; retained: boolean }>(
+    "SELECT status,failure_code,expires_at - ended_at = interval '30 days' AS retained FROM search_sessions WHERE id=$1",
+    [s.id],
+  );
+
+  expect(rows).toEqual([{ status: 'failed', failure_code: 'PAUSED_EXPIRED', retained: true }]);
+  expect(retest.status).toBe(200);
+});
 it('marks read once and isolates events', async () => {
   const a = await h.account();
   const b = await h.account();

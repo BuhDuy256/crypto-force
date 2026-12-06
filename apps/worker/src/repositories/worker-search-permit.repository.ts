@@ -113,6 +113,9 @@ export function createWorkerSearchPermitRepository(pool: Pool): WorkerSearchPerm
             `SELECT b.user_id FROM search_account_schedule b CROSS JOIN search_account_schedule a
              WHERE a.user_id = $1 AND b.user_id <> a.user_id
              AND b.ready_since >= statement_timestamp() - interval '5 seconds'
+             AND (SELECT count(*) FROM search_permits p
+               WHERE p.owner_account_digest = encode(sha256(convert_to(b.user_id, 'UTF8')), 'hex')
+               AND p.state IN ('held', 'quarantined')) < b.limit_count
              AND (b.last_granted_at IS NOT NULL OR a.last_granted_at IS NOT NULL OR b.user_id < a.user_id)
              AND (a.last_granted_at IS NOT NULL AND b.last_granted_at IS NULL
                OR b.last_granted_at < a.last_granted_at

@@ -126,6 +126,23 @@ it('selects a waiting account with an older grant first', async () => {
   );
   expect((await acquire(tokenAt(a.tokens, 1))).kind).toBe('granted');
 });
+it('does not let a waiting account at its own limit block another account', async () => {
+  const a = await attempts(1);
+  const b = await attempts(3);
+
+  expect((await acquire(tokenAt(b.tokens, 0))).kind).toBe('granted');
+  expect((await acquire(tokenAt(b.tokens, 1))).kind).toBe('granted');
+  expect(await acquire(tokenAt(b.tokens, 2))).toEqual({ kind: 'wait' });
+  await pool.query(
+    "UPDATE search_account_schedule SET last_granted_at = statement_timestamp() - interval '10 seconds' WHERE user_id = $1",
+    [b.userId],
+  );
+  await pool.query(
+    'INSERT INTO search_account_schedule (user_id, last_granted_at) VALUES ($1, statement_timestamp())',
+    [a.userId],
+  );
+  expect((await acquire(tokenAt(a.tokens, 0))).kind).toBe('granted');
+});
 it('releases a permit only with the matching process and token, one time', async () => {
   const token = tokenAt((await attempts(1)).tokens, 0);
 

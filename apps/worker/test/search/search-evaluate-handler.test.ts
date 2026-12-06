@@ -74,7 +74,7 @@ function handler(
       load: load ?? (() => Promise.resolve({ path: '/artifact.mjs', module: {} as never })),
     },
     threadPool: { run },
-    snapshotCandles: createSnapshotCandleCache({ pool }),
+    snapshotCandles: createSnapshotCandleCache({ pool, capacity: 2 }),
     liveness: { processIncarnation, hostId: 'host-a', isFenced },
     wake,
     logger: pino({ level: 'silent' }),
@@ -338,5 +338,42 @@ it('keeps the permit held until the running thread stops when the attempt arrive
     threadStopped.release();
     await Promise.all([first, duplicate]);
   }
+  expect(await permit(p)).toMatchObject({ state: 'released', release_proof: 'thread_idle' });
+}, 60_000);
+it('keeps the permit held when the started thread gives no stop proof', async () => {
+  const [payload] = await job();
+  const p = required(payload);
+  const h = handler({ kind: 'success', metrics });
+  const cancel = vi.fn();
+
+  h.run.mockImplementation(() => ({
+    result: Promise.reject(new Error('The thread pool lost the run.')),
+    cancel,
+  }));
+
+  await expect(h.handle(p)).rejects.toThrow('The thread pool lost the run.');
+  expect(await permit(p)).toMatchObject({ state: 'held', release_proof: null });
+  expect(cancel).toHaveBeenCalledTimes(1);
+}, 60_000);
+it('reports a fenced completion as fenced and does not wake the coordinator', async () => {
+  const [payload] = await job();
+  const p = required(payload);
+  const h = handler({ kind: 'success', metrics });
+
+  h.run.mockImplementation(() => ({
+    result: pool
+      .query('UPDATE search_sessions SET coordinator_epoch = coordinator_epoch + 1 WHERE id = $1', [
+        p.sessionId,
+      ])
+      .then(() => ({
+        outcome: { kind: 'success' as const, metrics },
+        stopProof: 'thread_idle' as const,
+      })),
+    cancel: () => undefined,
+  }));
+
+  expect(await h.handle(p)).toBe('fenced');
+  expect(h.wake).not.toHaveBeenCalled();
+  expect(await attempt(p)).toMatchObject({ state: 'running' });
   expect(await permit(p)).toMatchObject({ state: 'released', release_proof: 'thread_idle' });
 }, 60_000);

@@ -293,6 +293,8 @@ Nếu process không gia hạn thành công trong 15 giây theo đồng hồ mon
 Backtest thread độc lập không bị dừng trong bước fence đầu tiên.
 
 Dispatcher claim `search_dispatch` theo lô 50 với nhịp 250 mili giây [[16]](#ref-16).
+Dispatcher sắp xếp dòng `evaluate` theo `sequence` tăng dần (`coordinate` và `notify` đi trước) để coordinator áp dụng prefix liên tục.
+Dispatcher giữ lại dòng `evaluate` của tài khoản đang chạm giới hạn permit (`held` và `quarantined`) để tránh vòng lặp hoãn 1 giây vô ích. Quyền cấp permit cuối cùng vẫn nằm ở scheduler trong transaction.
 Một dòng `coordinate` hoặc `evaluate` được gửi vào `SearchJobQueue`; dòng `notify` được phát qua `SearchEventBus`.
 Bootstrap Worker gọi `boss.work` trực tiếp cho hai queue `search.coordinate` và `search.evaluate`, với local concurrency lần lượt 1 và `SEARCH_WORKER_CONCURRENCY`.
 Evaluate handler riêng nhận job, xin permit, kiểm fence, nạp artifact và snapshot, chạy thread, ghi completion rồi trả permit.
@@ -431,12 +433,12 @@ Nếu retry thực thi vẫn lỗi, giữ nguyên lịch, bộ đếm và điề
 
 Khóa phiên chọn một thứ tự commit cho lệnh và acceptance cạnh tranh.
 Terminal transition fence mọi acceptance muộn, không chờ tab khác hội tụ.
-Harness hội tụ Phase 5 đã chạy nhưng report hiện `passed: false`; vì vậy chưa có bằng chứng đạt hội tụ UI sau lệnh cuối hoặc ledger không đổi sau terminal (QA-25) [[2]](#ref-2) [[14]](#ref-14).
+Harness hội tụ Phase 5 đạt `passed: true` với hội tụ lệnh nhiều tab `p95 1.048,95 ms` và 0 thay đổi ledger sau terminal (QA-25) trên một host Windows với candle stub cục bộ [[2]](#ref-2) [[14]](#ref-14).
 Phase 6 đo tải đồng thời và bậc song song theo workload QA (QA-21, QA-22) [[2]](#ref-2).
 Không áp ngưỡng engine ba block cho candidate bốn block.
 Recovery test phải ghi lúc hạ tầng sẵn sàng, proof hợp lệ, takeover và admission đầu tiên.
 Điểm bắt đầu phép đo không phải lúc process mới nhận job.
-Report hiện failed ở bước đo control và recovery, nên target 60 giây của QA-24 chưa được chứng minh [[14]](#ref-14).
+Report hội tụ Phase 5 đạt `passed: true` với thời gian phục hồi `24.511 ms` (dưới ngưỡng 60 giây của QA-24) trên process incarnation mới và cùng snapshot [[14]](#ref-14).
 
 #### Các điểm crash và trạng thái cuối
 

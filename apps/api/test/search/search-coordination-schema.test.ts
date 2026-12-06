@@ -280,7 +280,7 @@ describe('Search coordination schema', () => {
       '23514',
     );
   });
-  it('releases a permit only with a time and a proof, and keeps it when its session or account goes', async () => {
+  it('releases a permit only with a time and a proof, and quarantines a held permit when its account goes', async () => {
     const { userId, session, candidate, attempt } = await fixture();
 
     await expectCode(insert('search_permits', permit({ state: 'released' })), '23514');
@@ -304,11 +304,19 @@ describe('Search coordination schema', () => {
     );
     await pool.query('DELETE FROM "user" WHERE id = $1', [userId]);
     const { rows } = await pool.query(
-      'SELECT session_id, candidate_id, state FROM search_permits WHERE id = $1',
+      'SELECT session_id, candidate_id, owner_account_digest, state, quarantined_at IS NOT NULL AS quarantined FROM search_permits WHERE id = $1',
       [held.id],
     );
 
-    expect(rows).toEqual([{ session_id: null, candidate_id: null, state: 'held' }]);
+    expect(rows).toEqual([
+      {
+        session_id: null,
+        candidate_id: null,
+        owner_account_digest: null,
+        state: 'quarantined',
+        quarantined: true,
+      },
+    ]);
     await pool.query('DELETE FROM search_permits WHERE id = $1', [held.id]);
   });
   it('creates the named indexes', async () => {

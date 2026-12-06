@@ -362,3 +362,22 @@ it('replays Retry before source revision and active-session checks', async () =>
     changed: false,
   });
 });
+it('reads the paused expiry without a session lock when no paused session is due', async () => {
+  const userId = await user();
+  const id = await started(userId);
+  const url = new URL(getTestDatabaseUrl().testUrl);
+
+  url.searchParams.set('options', '-c lock_timeout=500');
+  const guarded = createDatabase(url.toString(), { max: 1 });
+  const holder = await pool.connect();
+
+  try {
+    await holder.query('BEGIN');
+    await holder.query('SELECT id FROM search_sessions WHERE id = $1 FOR UPDATE', [id]);
+    expect(await createSearchWriteRepository(guarded.db).expirePausedSessions(userId)).toBe(0);
+  } finally {
+    await holder.query('ROLLBACK');
+    holder.release();
+    await guarded.pool.end();
+  }
+});
