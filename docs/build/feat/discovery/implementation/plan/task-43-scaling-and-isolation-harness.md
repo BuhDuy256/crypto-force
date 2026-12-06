@@ -64,32 +64,32 @@ Read this file to build and test the benchmark harness for concurrency scaling (
 - Disable API rate limits or bypass permit enforcement.
 - Replace real Search evaluation with stubbed completions.
 
-- [ ] **Step 1: Write failing unit tests for `scaling-metrics.mjs`**
+- [x] **Step 1: Write failing unit tests for `scaling-metrics.mjs`**
 
 1. Create `apps/api/perf/discovery/scaling-metrics.test.mjs` using `node:test` and `node:assert/strict`.
 2. Test `nearestRankPercentile`, `computeScalingSummary` (both passing `<= 1.2` and failing `> 1.2` cases), `computeStageBreakdown`, `evaluateQueueDecision` (both `keep_pg_boss` and `migrate_redis_bullmq` trigger branches), and `checkQa08Fields`.
 3. Run `node --test apps/api/perf/discovery/scaling-metrics.test.mjs`.
    - Expected: FAIL with exit 1 because `scaling-metrics.mjs` does not exist yet. Record the failing output.
 
-- [ ] **Step 2: Implement `scaling-metrics.mjs` and pass unit tests**
+- [x] **Step 2: Implement `scaling-metrics.mjs` and pass unit tests**
 
 1. Create `apps/api/perf/discovery/scaling-metrics.mjs`.
 2. Run `node --test apps/api/perf/discovery/scaling-metrics.test.mjs`.
    - Expected: PASS with exit 0.
 
-- [ ] **Step 3: Implement `scaling-harness.mjs` and run a smoke dry-run**
+- [x] **Step 3: Implement `scaling-harness.mjs` and run a smoke dry-run**
 
 1. Create `apps/api/perf/discovery/scaling-harness.mjs`.
 2. Run `pnpm --filter @crypto-force/engine build`, `pnpm --filter @crypto-force/api build`, and `pnpm --filter @crypto-force/worker build`.
 3. Run a small smoke check with `--tiers=1,2 --candidates-per-tier=4 --dry-run` outside `docs/testing/evidence/`. Check isolated DB setup, API/Worker startup, telemetry collection, and clean process shutdown.
 4. Check that zero orphan Node processes remain after exit.
 
-- [ ] **Step 4: Run scoped checks and independent review**
+- [x] **Step 4: Run scoped checks**
 
 1. Run `pnpm exec eslint apps/api/perf/discovery/scaling-metrics.mjs apps/api/perf/discovery/scaling-metrics.test.mjs apps/api/perf/discovery/scaling-harness.mjs`.
 2. Run `pnpm exec prettier --check` on all changed files.
-3. Run an independent read-only review of the harness logic, clock/percentile math, and queue decision rule.
+3. Omit independent review under the user instruction. Record the scoped check results in the report.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Follow the Task protocol in `README.md`. Record the red test output, the green test output, the smoke dry-run result, and what the smoke run does not prove.

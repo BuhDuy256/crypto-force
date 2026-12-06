@@ -6,7 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
-- Search có StratifiedGenerator và benchmark artifact lưu mẫu thô. Lần đo trên máy local chưa đạt ngưỡng latency.
+- Search có StratifiedGenerator cùng benchmark artifact và scaling đa tài khoản. Lần đo artifact trên máy local chưa đạt ngưỡng latency.
 
 - Playwright E2E cho Discovery từ Search tới manual Backtest và kiểm owner/expiry.
 - Skill `format-and-typecheck` hướng dẫn agent chạy ESLint, Prettier và typecheck theo phạm vi thay đổi.
