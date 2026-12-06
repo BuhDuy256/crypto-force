@@ -19,8 +19,10 @@ afterAll(async () => {
 
 it('returns all five QA-08 loop observability metrics and read-time asOf for active and stopped sessions', async () => {
   const account = await h.account();
+  const sessionStartedAt = Date.now();
   const started = await h.start(account.cookie);
   const seeded = await h.seedAccepted(started.id);
+  const updateAt = Date.now();
 
   await h.pool.query(
     'UPDATE search_sessions SET emitted_count=3, accepted_sequence=3, failed_count=2, active_ms=4200, event_revision=event_revision+1 WHERE id=$1',
@@ -28,6 +30,7 @@ it('returns all five QA-08 loop observability metrics and read-time asOf for act
   );
 
   const activeResponse = await h.request('/sessions/active', { cookie: account.cookie });
+  const activeResponseAt = Date.now();
 
   expect(activeResponse.status).toBe(200);
   const active = searchActiveResponseSchema.parse(await activeResponse.json());
@@ -46,12 +49,12 @@ it('returns all five QA-08 loop observability metrics and read-time asOf for act
     name: 'RSI 14',
     score: 1,
   });
-  expect(Date.parse(active.asOf)).toBeGreaterThanOrEqual(
-    Date.parse(runningSession.progress.asOf),
-  );
-  expect(Date.parse(runningSession.progress.asOf)).toBeGreaterThanOrEqual(
-    Date.parse(runningSession.createdAt),
-  );
+  expect(Date.parse(runningSession.createdAt)).toBeGreaterThanOrEqual(sessionStartedAt);
+  expect(Date.parse(runningSession.createdAt)).toBeLessThanOrEqual(updateAt);
+  expect(Date.parse(runningSession.progress.asOf)).toBeGreaterThanOrEqual(updateAt);
+  expect(Date.parse(runningSession.progress.asOf)).toBeLessThanOrEqual(activeResponseAt);
+  expect(Date.parse(active.asOf)).toBeGreaterThanOrEqual(updateAt);
+  expect(Date.parse(active.asOf)).toBeLessThanOrEqual(Date.now());
 
   const stopResponse = await h.request(`/sessions/${started.id}/stop`, {
     cookie: account.cookie,
@@ -74,7 +77,6 @@ it('returns all five QA-08 loop observability metrics and read-time asOf for act
   expect(BigInt(detail.session.progress.activeMs)).toBeGreaterThanOrEqual(4200n);
   expect(detail.session.best?.id).toBe(seeded.candidateId);
   expect(detail.leaderboard.items[0]?.id).toBe(seeded.candidateId);
-  expect(Date.parse(detail.session.progress.asOf)).toBeGreaterThanOrEqual(
-    Date.parse(runningSession.progress.asOf),
-  );
+  expect(Date.parse(detail.session.progress.asOf)).toBeGreaterThanOrEqual(updateAt);
+  expect(Date.parse(detail.session.progress.asOf)).toBeLessThanOrEqual(Date.now());
 });
