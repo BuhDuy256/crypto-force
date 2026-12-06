@@ -66,6 +66,7 @@ Một quy tắc kiểm được bằng máy thì được chặn theo thứ tự
 | File | Output |
 | --- | --- |
 | [code.md](code.md) | Code production: naming, TypeScript, validation, error handling, trách nhiệm từng layer |
+| [ui.md](ui.md) | Giao diện ở `apps/web`: gom nhóm component và 8 tiêu chuẩn chất lượng hiển thị |
 | [project-structure.md](project-structure.md) | Folder, layer và dependency boundaries của source code |
 | [testware.md](testware.md) | Test code |
 | [docs.md](docs.md) | Mọi tài liệu trong `docs/`: cấu trúc, ngôn ngữ, trích dẫn, ID |

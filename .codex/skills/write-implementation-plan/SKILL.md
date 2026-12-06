@@ -1,13 +1,13 @@
 ---
 name: write-implementation-plan
-description: Use when a spec or a set of approved decisions must become a task-by-task implementation plan, before any code changes. Writes the plan so that a small model (for example DeepSeek V4.1 Flash) can execute each task alone, without decisions of its own.
+description: Use when a spec or a set of approved decisions must become a task-by-task implementation plan, before any code changes. Writes self-contained, cohesive tasks with clear decisions, contracts, and verification criteria.
 ---
 
 # Write Implementation Plan
 
 ## Overview
 
-The executor of the plan is a small model. It reads one task and the Global Constraints. It does not read the other tasks. It does not load skills by itself. It does not make good decisions where the plan leaves a choice. So the plan makes every design decision: names, files, interfaces, order, values and the rules that sort items.
+The executor reads one task and the Global Constraints. It does not read the other tasks, and it does not load skills by itself. So the plan makes every design decision: names, files, interfaces, order, values and the rules that sort items. Group each task around one cohesive unit or vertical slice instead of artificial micro-tasks. Examples are one module, one API slice, or one UI screen with its sibling cards.
 
 The executor can find facts. It can read code, run commands, count results and fill tables. So the plan does not contain facts that the executor can find. Examples are line numbers, line counts, grep output and the list of call sites. To write such facts, you must do the work of the task yourself. That costs tokens two times, and the facts become wrong when an earlier task changes the files.
 
@@ -91,7 +91,7 @@ Every task must obey all eleven rules.
 2. **Read first.** Each task starts with a `Read first` block. The block lists the files to read, as paths from the repository root. For a long file, name the symbol or the heading to read (for example "the function `createRuntimeLayer`"). Do not give line ranges. Include each skill that the task needs (see [Skill map](#skill-map)).
 3. **Exact files and interfaces.** Give the exact path of each file to create or change. For a change, name the symbol or the section that changes. Give the exact signature of each function and the exact name of each export that the task produces or uses.
 4. **No open choices.** A task does not contain "choose", "decide", "appropriate", "as needed" or "handle edge cases". A task does not contain a condition that selects between two designs. If a step needs a decision, make the decision in the plan, or move the decision to an investigation task that ends with STOP.
-5. **Tests as code.** A test step contains the complete test code with the exact values. A code step contains the signature and the values. Write a function body only for an algorithm that the signature and the tests do not determine.
+5. **Concrete test cases.** A test step lists each test case, its concrete inputs, and its expected assertions. Write complete test code only when the setup or assertion still leaves a choice. A code step gives the signature and the values. Write a function body only for an algorithm that the signature and the test cases do not determine.
 6. **Exact commands, criteria as Expected.** Each verification step gives the exact command for Git Bash on Windows, from the repository root. `Expected` is a criterion that you can write without running the command. Use one of these criteria:
    - an exit code, or a fixed marker such as `# fail 0`.
    - "no line", for a search that must find nothing.
@@ -103,12 +103,12 @@ Every task must obey all eleven rules.
 8. **Forbidden list.** The default forbidden actions are in the Task protocol. A task lists only the forbidden actions that are special to the task.
 9. **Decision tables for judgment.** When a task needs judgment (for example, to sort comments or to rename symbols), give a decision table: `Signal | Action`. Each row has one signal that the executor can see in the file, and one action. The last row is always: `No row matches | Add the item to the report. Do not change it.`
 10. **Fixed report file.** Each task ends with the step `Write the report file and stop`. The Task protocol gives the contents of that step. The task is complete only when each command in the report has the expected output and the report file exists.
-11. **Size.** The executor reads the plan README, the task file and each file in `Read first` before it starts. All of this text uses the context of the executor. So obey these limits:
-    - A task file has a maximum of 15,000 bytes and approximately 150 lines.
+11. **Size and cohesion.** The executor reads the plan README, the task file and each file in `Read first` before it starts. Keep one cohesive module or sibling UI card group in one task. Do not split a single screen or cohesive component group into artificial micro-tasks only to cut line count. Obey these limits:
+    - A task file has a maximum of 25,000 bytes and approximately 250 lines.
     - The plan README has a maximum of 15,000 bytes.
     - In `Read first`, for a file or a skill longer than 10,000 bytes, name the heading or the symbol to read.
 
-    When a task file is longer, first remove the facts that the executor can find. If the task file is still longer, divide it into two tasks. When the plan README is longer, see [Size of the plan README](#size-of-the-plan-readme).
+    When a task file is longer, first remove facts that the executor can find and replace full test code with concrete test cases. Divide the task only at a real responsibility boundary. When the plan README is longer, see [Size of the plan README](#size-of-the-plan-readme).
 
 ## Task types
 
@@ -116,7 +116,7 @@ Each task has one type. The type tells what the plan gives and what the executor
 
 | Type | The plan gives | The plan does not give |
 | --- | --- | --- |
-| Code | Signatures, the complete test code, the commands | Function bodies, except for an algorithm that the signature and the tests do not determine |
+| Code | Signatures, concrete test cases and expected assertions, the commands | Function bodies, except for an algorithm that the signature and the test cases do not determine |
 | Move or rename | The mapping from the old path or name to the new one, and the checks that no old path or name stays | The list of each import site or each use |
 | Diagnosis | The questions, the columns of each report table, the places to search, the commands, and decision tables to sort the items | The answers, line numbers, line counts and search results |
 | Investigation | The measurement, the pass criteria and STOP | The result of the measurement |
@@ -130,6 +130,8 @@ Add a skill to `Read first` when the task matches the condition.
 | Condition | Skill file |
 | --- | --- |
 | The task writes or changes code | `.agents/skills/tdd/SKILL.md` |
+| The task writes or ports UI in `apps/web` | `docs/conventions/ui.md` |
+| The task ports or reads a UI prototype | `docs/design/prototype/screens/<Screen>.dc.html` (read prototype code before `docs/design/prototype/docs/requirements/*.md`) |
 | The task changes a module boundary or a public interface | `.agents/skills/codebase-design/SKILL.md` |
 | The task writes English text that an agent or a tool reads (skill, lint message, error message) | `.agents/skills/asd-ste100/SKILL.md` |
 | The task writes Vietnamese text that an agent reads (`docs/conventions/`, `AGENTS.md`) | `.agents/skills/ste-vi/SKILL.md` |
@@ -255,9 +257,8 @@ Read this file to learn the steps of Task N, which <one verb phrase>.
 
 - [ ] **Step 1: Write the failing test**
 
-```js
-<complete test code>
-```
+Test cases:
+- <case name>: input `<exact input>`, expect `<exact assertion>`
 
 - [ ] **Step 2: Run the test and make sure that it fails**
 
@@ -311,7 +312,7 @@ After you write the complete plan, do these checks:
    wc -c <plan-folder>/*.md
    ```
 
-   Expected: each value is 15000 or less. Each task file also has a maximum of approximately 150 lines (rule 11).
+   Expected: each value is 25000 or less for task files and 15000 or less for `README.md`. Each task file also stays within approximately 250 lines (rule 11).
 8. **Language.** The linter command in [Overview](#overview) exits with code 0.
 9. **Location.** The plan is in `docs/build/<workstream>/<topic>/plan/`. The Tasks table links each task file. `docs/build/README.md` links the plan README.
 10. **Task protocol.** The plan README has the section `Task protocol`. Each task has a `Type` line and ends with the step `Write the report file and stop`.

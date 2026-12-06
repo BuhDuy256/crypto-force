@@ -48,6 +48,7 @@ Mỗi loại quy tắc có một nơi sở hữu; mô hình các tầng nằm tr
 | Khi | Đọc / dùng |
 | --- | --- |
 | Viết hoặc sửa code production | [Code](docs/conventions/code.md), [Project Structure](docs/conventions/project-structure.md). Ưu tiên convention của framework hoặc tool đang dùng; áp dụng convention của project khi framework không quy định |
+| Viết hoặc port giao diện ở `apps/web` | [UI Conventions](docs/conventions/ui.md), [Code](docs/conventions/code.md), [Project Structure](docs/conventions/project-structure.md) |
 | Viết hoặc sửa test | [Testware](docs/conventions/testware.md), [Test Strategy](docs/testing/test-strategy.md) |
 | Viết hoặc sửa tài liệu trong `docs/` | [Documentation Conventions](docs/conventions/docs.md) và file convention của loại tài liệu đó |
 | Viết hoặc sửa use case (`docs/UCs/`) | Skill `write-use-case`, [Use Case Documentation](docs/conventions/use-cases.md) |
