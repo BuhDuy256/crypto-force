@@ -29,10 +29,11 @@ Các chỉ số dưới đây là mục tiêu thiết kế (`Proposed`) cho th�
 | **Cô lập lỗi khi nguồn tin hoặc LLM API gián đoạn** | Cao | Tiêm lỗi timeout/HTTP 500 vào `NewsProvider` và `SentimentAnalyzer`, kiểm tra tỷ lệ lỗi của API Chart, Market Data WebSocket và Backtest. | Năng lực cô lập sự cố phụ thuộc bên ngoài |
 | **Khả năng phối hợp `NewsSentimentStrategy` trong Backtest** | Cao | Chạy backtest tổ hợp strategy kỹ thuật kèm `NewsSentimentStrategy` trên cùng tập dữ liệu nến và tin tức lịch sử có seed, kiểm tra tính tất định và không có look-ahead bias theo mốc `publishedAt`. | Khả năng mở rộng kiến trúc engine sang tín hiệu phi kỹ thuật |
 
-## Lựa chọn hạ tầng Queue (`pg-boss` hay `BullMQ` + Redis)
+## Lựa chọn hạ tầng Queue và AI đã chốt
 
-- **Hướng mặc định của repo (`pg-boss` trên PostgreSQL):** Phù hợp với tải thực tế của News (crawl định kỳ mỗi vài phút, vài chục đến vài trăm tin mỗi đợt). Dùng chung PostgreSQL cho phép gói thao tác lưu tin mới và enqueue job phân tích sentiment trong cùng một transaction, giữ nguyên một điểm vận hành hạ tầng duy nhất.
-- **Hướng thay thế có chủ đích (`BullMQ` + Redis):** Chỉ cân nhắc nếu cần thêm kinh nghiệm thực chiến với Redis trên CV, hoặc muốn tách riêng hạ tầng queue/rate-limit/cache của News khỏi database chính. Việc chạy song song hai hệ queue trong cùng repo làm tăng chi phí vận hành nên chỉ chọn khi có mục tiêu rõ ràng.
+- **Queue cho News (`BullMQ` + Redis):** Product owner chốt dùng `BullMQ` + Redis riêng cho pipeline News (bọc sau port `NewsQueue`), tách biệt khỏi `pg-boss` đang phục vụ Backtest và Search. Quyết định này bổ sung kinh nghiệm vận hành Redis/BullMQ và cô lập tải/lỗi của News khỏi cơ sở dữ liệu chính.
+- **Phân tích sentiment (`River AI`):** Dùng River AI (`POST /v1/chat/completions`) sau port `SentimentAnalyzer`, tái sử dụng pattern validate Zod, chống prompt injection và đánh phiên bản prompt từ `river-strategy-extractor.ts`.
+- **Nguồn tin MVP (`NewsProvider`):** Cài đặt hai adapter không cần API key là `RssNewsProvider` (CoinDesk, Cointelegraph, Decrypt) và `JsonApiNewsProvider` (`https://cryptocurrency.cv/api/news`), kiểm thử tự động qua local HTTP stub.
 
 ## Giá trị ngoài chỉ số (Câu chuyện kiến trúc khi phỏng vấn)
 
