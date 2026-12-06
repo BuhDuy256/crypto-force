@@ -81,12 +81,29 @@ const macdStrategySchema = z
     message: 'fastPeriod must be smaller than slowPeriod.',
   });
 
+export const engineNewsSentimentItemSchema = z.strictObject({
+  publishedAtMs: z.number().int().nonnegative(),
+  score: z.number().min(-1).max(1),
+  confidence: z.number().min(0).max(1),
+});
+
+export const newsSentimentStrategySchema = z.strictObject({
+  kind: z.literal('news_sentiment'),
+  lookbackHours: z.number().int().min(1).max(168).default(24),
+  buyThreshold: z.number().gt(0).max(1).default(0.2),
+  sellThreshold: z.number().min(-1).lt(0).default(-0.2),
+  minConfidence: z.number().min(0).max(1).default(0.5),
+  minArticles: z.number().int().min(1).max(100).default(1),
+  ...riskParamsShape,
+});
+
 export const singleStrategyDefinitionSchema = z.discriminatedUnion('kind', [
   maCrossoverStrategySchema,
   rsiStrategySchema,
   bollingerBandsStrategySchema,
   supportResistanceStrategySchema,
   macdStrategySchema,
+  newsSentimentStrategySchema,
 ]);
 
 export const compositeStrategyDefinitionSchema = z
@@ -246,6 +263,7 @@ export const executableStrategyDefinitionSchema = z.discriminatedUnion('kind', [
   bollingerBandsStrategySchema,
   supportResistanceStrategySchema,
   macdStrategySchema,
+  newsSentimentStrategySchema,
   compositeStrategyDefinitionSchema,
   ruleSetStrategySchema,
 ]);
@@ -356,3 +374,6 @@ export type EngineTrade = z.infer<typeof engineTradeSchema>;
 export type EngineEquityPoint = z.infer<typeof engineEquityPointSchema>;
 export type EngineEvaluationSummary = z.infer<typeof engineEvaluationSummarySchema>;
 export type EngineBacktestOutput = z.infer<typeof engineBacktestOutputSchema>;
+
+export type EngineNewsSentimentItem = z.infer<typeof engineNewsSentimentItemSchema>;
+export type NewsSentimentStrategyDefinition = z.infer<typeof newsSentimentStrategySchema>;

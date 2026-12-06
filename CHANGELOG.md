@@ -6,9 +6,9 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
-- News có feed 24 giờ, sentiment và điều khiển crawl qua REST có xác thực, cùng pipeline BullMQ và cache sentiment.
+- News có feed 24 giờ, REST có xác thực, pipeline BullMQ, cache sentiment và strategy backtest chặn tin tương lai.
 - Realtime Strategy Signals tính tín hiệu phía backend và hiển thị BUY/SELL/HOLD, marker nến đã đóng cùng overlay theo strategy qua REST và WebSocket.
-- Discovery có generator proof và throughput artifact v2 đạt latency gate; scaling v2 tách queue delivery khỏi admitted backlog và giữ queue decision mở.
+- Discovery có generator proof và throughput artifact v2 đạt latency gate. Scaling v2 tách queue delivery khỏi admitted backlog và giữ queue decision mở.
 - Discovery có demo guide và CV evidence. Bộ kiểm chứng gồm 330 cases pass, bao gồm Search tới Backtest và owner/expiry.
 - Discovery kết nối Search API thật, đồng bộ revision và hỗ trợ history, Retry, Save, Re-test cùng thông báo bền.
 - Search dọn phiên hết hạn, giữ artifact cần replay và chuyển permit sang quarantine khi xóa account.
@@ -24,7 +24,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Changed
 
-- Giao diện `apps/web` có tiêu chuẩn chung trong `docs/conventions/ui.md`; review và lập kế hoạch dùng cùng tiêu chuẩn đó.
+- Giao diện `apps/web` có tiêu chuẩn chung trong `docs/conventions/ui.md`. Review và lập kế hoạch dùng cùng tiêu chuẩn đó.
 - Kiến trúc Discovery cập nhật runtime Search, artifact replay, liveness và giới hạn registry một API instance.
 - Hook sau khi agent sửa file tự chạy eslint --fix và prettier --write. ESLint thêm quy tắc dòng trống giữa function, class, type và khai báo.
 - Leaderboard bổ sung điều khiển chiều sort trên mobile, định nghĩa chỉ số và nhãn giới hạn hiển thị.

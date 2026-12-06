@@ -5,8 +5,13 @@ export type { BollingerBandPoint } from './indicators/bollinger-bands';
 export { calculateSupportResistance } from './indicators/support-resistance';
 export type { SupportResistancePoint } from './indicators/support-resistance';
 
-export type { StrategyDefinitionLike, StrategyPlugin } from './strategies/types';
+export type {
+  StrategyDefinitionLike,
+  StrategyPlugin,
+  StrategyExecutionContext,
+} from './strategies/types';
 export { maCrossoverStrategy } from './strategies/ma-crossover.strategy';
+export { newsSentimentStrategy } from './strategies/news-sentiment.strategy';
 export { rsiStrategy } from './strategies/rsi.strategy';
 export { bollingerBandsStrategy } from './strategies/bollinger-bands.strategy';
 export { supportResistanceStrategy } from './strategies/support-resistance.strategy';

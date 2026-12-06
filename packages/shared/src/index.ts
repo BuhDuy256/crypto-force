@@ -133,6 +133,8 @@ export type {
 export { BACKTEST_QUEUE_NAME, BACKTEST_EVENTS_CHANNEL } from './types/backtest-ports';
 export type { BacktestJobQueue, BacktestProgressBus } from './types/backtest-ports';
 export {
+  engineNewsSentimentItemSchema,
+  newsSentimentStrategySchema,
   engineCandleSchema,
   engineExitSignalSchema,
   ruleConditionLeafSchema,
@@ -147,6 +149,8 @@ export {
 export type {
   EngineSignal,
   EngineExitSignal,
+  EngineNewsSentimentItem,
+  NewsSentimentStrategyDefinition,
   EngineCandle,
   RuleConditionLeaf,
   RuleGroup,

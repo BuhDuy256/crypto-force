@@ -59,12 +59,12 @@ Read this file to learn the steps of Task 8, which adds `NewsSentimentStrategy` 
 - Read any news item with `publishedAtMs > candle.openTime` when computing the signal for `candle`.
 - Mutate the caller `newsItems` array in place.
 
-- [ ] **Step 1: Inspect affected callers of `singleStrategyDefinitionSchema` and `executableStrategyDefinitionSchema`**
+- [x] **Step 1: Inspect affected callers of `singleStrategyDefinitionSchema` and `executableStrategyDefinitionSchema`**
 
 Run: `graphify affected "singleStrategyDefinitionSchema"`
 Expected: PASS. Exit code 0. Record any exhaustive switch statements that require a `news_sentiment` branch. If a caller outside `packages/shared` and `packages/engine` fails typecheck, stop and report it.
 
-- [ ] **Step 2: Write the failing test file `packages/engine/test/news-sentiment.strategy.test.ts`**
+- [x] **Step 2: Write the failing test file `packages/engine/test/news-sentiment.strategy.test.ts`**
 
 Add these concrete test cases:
 
@@ -75,16 +75,16 @@ Add these concrete test cases:
 - `works inside composite strategies and leaves non-news strategies unchanged (NW-05)`: run `runBacktest` with a `composite` strategy combining `ma_crossover` and `news_sentiment` plus `newsItems`, expect valid trades/output. Run `ma_crossover` alone with and without `newsItems`, expect identical `EngineBacktestOutput`.
 - `rejects invalid news_sentiment schema values`: input `buyThreshold: 0`, `sellThreshold: 0.1`, or `lookbackHours: 0` into `executableStrategyDefinitionSchema.safeParse`, expect `success: false`.
 
-- [ ] **Step 3: Run the test and make sure that it fails**
+- [x] **Step 3: Run the test and make sure that it fails**
 
 Run: `pnpm --filter @crypto-force/engine exec vitest run test/news-sentiment.strategy.test.ts`
 Expected: FAIL. Exit code non-zero because `newsSentimentStrategy` does not exist yet.
 
-- [ ] **Step 4: Add shared schemas and exports**
+- [x] **Step 4: Add shared schemas and exports**
 
 Update `packages/shared/src/schemas/engine.schema.ts` and `packages/shared/src/index.ts` with `engineNewsSentimentItemSchema`, `newsSentimentStrategySchema`, and types. Add `newsSentimentStrategySchema` to `singleStrategyDefinitionSchema` and `executableStrategyDefinitionSchema`.
 
-- [ ] **Step 5: Implement `newsSentimentStrategy` and wire engine context**
+- [x] **Step 5: Implement `newsSentimentStrategy` and wire engine context**
 
 Implement `packages/engine/src/strategies/news-sentiment.strategy.ts`:
 
@@ -97,7 +97,7 @@ Implement `packages/engine/src/strategies/news-sentiment.strategy.ts`:
 
 Wire `StrategyExecutionContext` into `types.ts`, `registry.ts`, `combine-signals.ts`, `run-backtest.ts`, and `index.ts`. In `run-backtest.ts`, include `'macd'` and `'news_sentiment'` in the built-in kinds list so `executableStrategyDefinitionSchema` validates `news_sentiment` definitions.
 
-- [ ] **Step 6: Run scoped verification**
+- [x] **Step 6: Run scoped verification**
 
 Run: `pnpm --filter @crypto-force/engine exec vitest run test/news-sentiment.strategy.test.ts`
 Expected: PASS. Exit code 0.
@@ -123,6 +123,6 @@ Expected: PASS. Exit code 0, or only pre-existing unused exports outside News an
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 7: Write the report file and stop**
+- [x] **Step 7: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol.

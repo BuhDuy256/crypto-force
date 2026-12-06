@@ -94,6 +94,17 @@ function describeSingleBlock(block: SingleStrategyDefinition): {
           `Mode: ${block.mode}`,
         ],
       };
+    case 'news_sentiment':
+      return {
+        title: 'News Sentiment',
+        params: [
+          `Lookback: ${block.lookbackHours}h`,
+          `Buy threshold: ${block.buyThreshold}`,
+          `Sell threshold: ${block.sellThreshold}`,
+          `Minimum confidence: ${block.minConfidence}`,
+          `Minimum articles: ${block.minArticles}`,
+        ],
+      };
     case 'macd':
       return {
         title: 'MACD',

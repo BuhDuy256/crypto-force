@@ -29,6 +29,7 @@ export function searchLibraryInput(
     bollinger_bands: 'Bollinger Bands',
     support_resistance: 'Support / Resistance',
     macd: 'MACD',
+    news_sentiment: 'News Sentiment',
   };
 
   return {

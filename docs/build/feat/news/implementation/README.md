@@ -110,7 +110,7 @@ Track A (Engine: Task 8) can run in parallel with Track B (Web UI: Tasks 9, 10, 
 
 | Task | Status | File | Report |
 | --- | --- | --- | --- |
-| 8 | Pending | [NewsSentimentStrategy Engine and Shared Schema](plan/task-08-news-sentiment-strategy-engine.md) | — |
+| 8 | Done | [NewsSentimentStrategy Engine and Shared Schema](plan/task-08-news-sentiment-strategy-engine.md) | [Report](reports/task-08-news-sentiment-strategy-engine.md) |
 | 9 | Pending | [News API Client, Feed, Sentiment 24h Rail, and Article Drawer](plan/task-09-news-api-client-feed-and-sentiment-rail.md) | — |
 | 10 | Pending | [Crawl Controls, Sources Drawer, Extraction Panel, and Strategy Handoff](plan/task-10-news-crawl-sources-and-strategy-handoff.md) | — |
 | 11 | Pending | [News Visual Parity Gate, Accessibility Audit, and Phase 3 Polish](plan/task-11-news-visual-parity-gate-and-polish.md) | — |

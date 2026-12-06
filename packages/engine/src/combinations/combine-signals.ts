@@ -1,6 +1,8 @@
 import type { CompositeStrategyDefinition, EngineCandle, EngineSignal } from '@crypto-force/shared';
 import type { StrategyRegistry } from '../strategies/registry';
 
+import type { StrategyExecutionContext } from '../strategies/types';
+
 const WEIGHTED_SIGNAL_THRESHOLD = 0.3;
 
 export function normalizeCompositeWeights(weights: readonly number[]): number[] {
@@ -104,6 +106,7 @@ export function evaluateCompositeSignals(
   candles: readonly EngineCandle[],
   composite: CompositeStrategyDefinition,
   registry: StrategyRegistry,
+  context?: StrategyExecutionContext,
 ): CompositeEvaluationResult {
   if (composite.blocks.length < 2) {
     throw new RangeError('Composite strategy requires at least two building blocks.');
@@ -126,7 +129,7 @@ export function evaluateCompositeSignals(
     if (warmup > requiredWarmup) {
       requiredWarmup = warmup;
     }
-    childSeries.push(plugin.generateSignals(candles, block));
+    childSeries.push(plugin.generateSignals(candles, block, context));
   }
 
   const signals: EngineSignal[] = new Array<EngineSignal>(candles.length).fill('HOLD');

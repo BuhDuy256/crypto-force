@@ -8,6 +8,7 @@ import type {
   EngineBacktestConfig,
   EngineBacktestOutput,
   EngineCandle,
+  EngineNewsSentimentItem,
   EngineExitSignal,
   EngineEvaluationSummary,
   EngineSignal,
@@ -17,7 +18,7 @@ import { evaluateCompositeSignals } from '../combinations/combine-signals';
 import { evaluateBacktest } from '../evaluation/evaluate-backtest';
 import { defaultStrategyRegistry } from '../strategies/registry';
 import type { StrategyRegistry } from '../strategies/registry';
-import type { StrategyDefinitionLike } from '../strategies/types';
+import type { StrategyDefinitionLike, StrategyExecutionContext } from '../strategies/types';
 import { simulateTrades } from './simulate-trades';
 import { BacktestEngineError, validateCandles } from './validate-candles';
 
@@ -27,6 +28,7 @@ export interface RunBacktestInput {
   candles: readonly EngineCandle[];
   strategy: ExecutableStrategyDefinition | StrategyDefinitionLike;
   config: EngineBacktestConfig;
+  newsItems?: readonly EngineNewsSentimentItem[] | undefined;
 }
 
 export interface RunBacktestOptions {
@@ -61,9 +63,15 @@ function computeBacktest(
   const isCustomPlugin =
     !isCompositeDefinition(input.strategy) &&
     registry.get(input.strategy.kind) !== undefined &&
-    !['ma_crossover', 'rsi', 'bollinger_bands', 'support_resistance', 'rule_set'].includes(
-      input.strategy.kind,
-    );
+    ![
+      'ma_crossover',
+      'rsi',
+      'bollinger_bands',
+      'support_resistance',
+      'rule_set',
+      'macd',
+      'news_sentiment',
+    ].includes(input.strategy.kind);
 
   let strategy: ExecutableStrategyDefinition | StrategyDefinitionLike = input.strategy;
 
@@ -88,8 +96,10 @@ function computeBacktest(
   let stopLossPercent: number | null;
   let takeProfitPercent: number | null;
 
+  const context: StrategyExecutionContext = { newsItems: input.newsItems };
+
   if (isCompositeDefinition(strategy)) {
-    const compositeResult = evaluateCompositeSignals(input.candles, strategy, registry);
+    const compositeResult = evaluateCompositeSignals(input.candles, strategy, registry, context);
 
     signals = compositeResult.signals;
     requiredWarmup = compositeResult.requiredWarmup;
@@ -101,8 +111,8 @@ function computeBacktest(
     const plugin = registry.require(strategy.kind);
 
     requiredWarmup = plugin.getWarmupBars(strategy);
-    signals = plugin.generateSignals(input.candles, strategy);
-    exitSignals = plugin.generateExitSignals?.(input.candles, strategy);
+    signals = plugin.generateSignals(input.candles, strategy, context);
+    exitSignals = plugin.generateExitSignals?.(input.candles, strategy, context);
     allowShort = strategy.allowShort ?? false;
     stopLossPercent = strategy.stopLossPercent ?? null;
     takeProfitPercent = strategy.takeProfitPercent ?? null;
