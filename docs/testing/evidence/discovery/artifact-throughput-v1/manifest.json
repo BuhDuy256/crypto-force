@@ -1,0 +1,612 @@
+{
+  "benchmark": "discovery-artifact-throughput-v1",
+  "recordedUtc": "2026-12-06T09:21:12.969Z",
+  "gitHead": "001685b5f21fc1e92436287751afa20ca7d168ce",
+  "dirtyPaths": [
+    "M apps/api/src/api/controllers/market-data.controller.ts",
+    " M apps/api/src/api/controllers/strategy.controller.ts",
+    " M apps/api/src/api/routes/index.ts",
+    " M apps/api/src/api/routes/market-data.route.ts",
+    " M apps/api/src/api/routes/strategy.route.ts",
+    " M apps/api/src/api/ws/market-data.ws.ts",
+    " M apps/api/src/app.ts",
+    " M apps/api/src/index.ts",
+    " M apps/api/src/providers/market-data/market-data-provider.ts",
+    " M apps/api/src/repositories/strategy.repository.ts",
+    " M apps/api/src/services/market-data-stream.service.ts",
+    " M apps/api/src/services/strategy.service.ts",
+    " M apps/api/test/strategy-backtest/backtest-service.test.ts",
+    " M apps/api/test/strategy-backtest/strategy-service.test.ts",
+    " M apps/web/app/api/market-data.ts",
+    " M apps/web/app/api/strategies.ts",
+    " M apps/web/app/hooks/useCandlestickChart.ts",
+    " M apps/web/app/hooks/useMarketData.ts",
+    " M apps/web/app/hooks/useRealtimeWorkspace.ts",
+    " M apps/web/app/hooks/useStrategies.ts",
+    " M apps/web/app/pages/Realtime/RealtimePage.tsx",
+    " M apps/web/app/pages/Realtime/components/CandlestickChart.tsx",
+    " M apps/web/app/pages/Realtime/components/MarketChartCard.tsx",
+    " M apps/web/mocks/market-data.handlers.ts",
+    " M apps/web/mocks/strategy.handlers.ts",
+    " M docs/architecture/20-state-machine.md",
+    " M docs/build/feat/proposed-build-order.md",
+    " M packages/shared/src/index.ts",
+    " M packages/shared/src/schemas/market-data.schema.ts",
+    "?? apps/api/perf/discovery/",
+    "?? apps/api/src/services/realtime-signal.service.ts",
+    "?? apps/api/test/search/search-observability.test.ts",
+    "?? apps/web/app/pages/Realtime/components/SignalSourcePanel.tsx"
+  ],
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "arch": "x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "totalRamBytes": 16857645056,
+    "nodeVersion": "v22.23.5",
+    "pnpmVersion": "12.25.1"
+  },
+  "artifact": {
+    "digest": "fd02cbc7fba0c25495ec827fca49e89a9ef4a9fb07dc6707e133b43f1405cda6",
+    "abiVersion": 1,
+    "engineVersion": "1.1.0",
+    "byteSize": 811022,
+    "path": "packages/engine/dist/search-engine-artifact.mjs",
+    "immutableCopy": "node_modules/.cache/discovery-artifact-benchmark/fd02cbc7fba0c25495ec827fca49e89a9ef4a9fb07dc6707e133b43f1405cda6.mjs"
+  },
+  "sourceDiffSha256": "30244691a5189b961952efa46c1f26503591c57fa15782d8a4aa39de0068fdde",
+  "fixture": {
+    "seed": 20261206,
+    "candleCount": 100000,
+    "pair": "BTCUSDT",
+    "timeframe": "1m",
+    "closed": true,
+    "startTimeMs": 1735689600000,
+    "encoding": ["openTime", "open", "high", "low", "close", "volume"]
+  },
+  "iterations": {
+    "warmup": 5,
+    "measured": 20
+  },
+  "measurement": "One persistent thread. Timing surrounds artifact evaluation after import. Message transport and startup are excluded.",
+  "profiles": [
+    {
+      "name": "ma_crossover",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 1,
+      "identity": "{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":2,\"takeProfitPercent\":4}",
+      "definition": {
+        "kind": "ma_crossover",
+        "maType": "sma",
+        "fastPeriod": 20,
+        "slowPeriod": 50,
+        "signalMode": "crossover",
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "rsi",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 1,
+      "identity": "{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":2,\"takeProfitPercent\":4}",
+      "definition": {
+        "kind": "rsi",
+        "period": 14,
+        "oversold": 30,
+        "overbought": 70,
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 14
+    },
+    {
+      "name": "bollinger_bands",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 1,
+      "identity": "{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":2,\"takeProfitPercent\":4}",
+      "definition": {
+        "kind": "bollinger_bands",
+        "period": 20,
+        "stdDevMultiplier": 2,
+        "mode": "reversion",
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 19
+    },
+    {
+      "name": "support_resistance",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 1,
+      "identity": "{\"allowShort\":true,\"kind\":\"support_resistance\",\"lookback\":20,\"mode\":\"reversion\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"tolerancePercent\":0.5}",
+      "definition": {
+        "kind": "support_resistance",
+        "lookback": 20,
+        "tolerancePercent": 0.5,
+        "mode": "reversion",
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 20
+    },
+    {
+      "name": "random_2_majority",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 2,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"majority\",\"weights\":[1,1]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "random_2_weighted",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 2,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"weighted\",\"weights\":[0.7,0.3]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.7, 0.3],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "random_3_majority",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 3,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"majority\",\"weights\":[1,1,1]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "random_3_weighted",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 3,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"weighted\",\"weights\":[0.3,0.4,0.3]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.3, 0.4, 0.3],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "domain_guided_3_majority",
+      "generatorId": "domain_guided",
+      "generatorVersion": "1.0.0",
+      "blockCount": 3,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"majority\",\"weights\":[1,1,1]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "domain_guided_3_weighted",
+      "generatorId": "domain_guided",
+      "generatorVersion": "1.0.0",
+      "blockCount": 3,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"weighted\",\"weights\":[0.4,0.4,0.2]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.4, 0.4, 0.2],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "random_4_majority",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 4,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"support_resistance\",\"lookback\":20,\"mode\":\"reversion\",\"stopLossPercent\":null,\"takeProfitPercent\":null,\"tolerancePercent\":0.5}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"majority\",\"weights\":[1,1,1,1]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "random_4_weighted",
+      "generatorId": "random",
+      "generatorVersion": "1.0.0",
+      "blockCount": 4,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"support_resistance\",\"lookback\":20,\"mode\":\"reversion\",\"stopLossPercent\":null,\"takeProfitPercent\":null,\"tolerancePercent\":0.5}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"weighted\",\"weights\":[0.5,0.2,0.2,0.1]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.5, 0.2, 0.2, 0.1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "domain_guided_4_majority",
+      "generatorId": "domain_guided",
+      "generatorVersion": "1.0.0",
+      "blockCount": 4,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"support_resistance\",\"lookback\":20,\"mode\":\"reversion\",\"stopLossPercent\":null,\"takeProfitPercent\":null,\"tolerancePercent\":0.5}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"majority\",\"weights\":[1,1,1,1]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    },
+    {
+      "name": "domain_guided_4_weighted",
+      "generatorId": "domain_guided",
+      "generatorVersion": "1.0.0",
+      "blockCount": 4,
+      "identity": "{\"blocks\":[{\"allowShort\":true,\"kind\":\"bollinger_bands\",\"mode\":\"reversion\",\"period\":20,\"stdDevMultiplier\":2,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"fastPeriod\":20,\"kind\":\"ma_crossover\",\"maType\":\"sma\",\"signalMode\":\"crossover\",\"slowPeriod\":50,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"rsi\",\"overbought\":70,\"oversold\":30,\"period\":14,\"stopLossPercent\":null,\"takeProfitPercent\":null},{\"allowShort\":true,\"kind\":\"support_resistance\",\"lookback\":20,\"mode\":\"reversion\",\"stopLossPercent\":null,\"takeProfitPercent\":null,\"tolerancePercent\":0.5}],\"kind\":\"composite\",\"stopLossPercent\":2,\"takeProfitPercent\":4,\"voteMethod\":\"weighted\",\"weights\":[0.6,0.1,0.2,0.1]}",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.6, 0.1, 0.2, 0.1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "requiredWarmupBars": 50
+    }
+  ]
+}
