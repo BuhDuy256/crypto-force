@@ -52,21 +52,25 @@ export interface E2eServer {
   candleStub: boolean;
   /** Starts the deterministic River AI stub on `apiPort + 101` and points the API at it. */
   riverStub: boolean;
+  redisUrl?: string;
 }
 
 const consoleLog = (name: string) =>
   fileURLToPath(new URL(`../.e2e-output/${name}`, import.meta.url));
 
+const newsBacktest = process.env.NEWS_BACKTEST_E2E === 'true';
+
 export const E2E_SERVERS = {
   main: {
-    webPort: 5173,
-    apiPort: 3000,
+    webPort: newsBacktest ? 5182 : 5173,
+    apiPort: newsBacktest ? 3006 : 3000,
     google: true,
-    databaseSuffix: '_e2e',
-    consoleLog: consoleLog('e2e-console.log'),
+    databaseSuffix: newsBacktest ? '_e2e_news_backtest' : '_e2e',
+    consoleLog: consoleLog(newsBacktest ? 'news-backtest-console.log' : 'e2e-console.log'),
     worker: true,
     candleStub: true,
     riverStub: true,
+    ...(newsBacktest ? { redisUrl: 'redis://127.0.0.1:6379/14' } : {}),
   },
   withoutGoogle: {
     webPort: 5174,

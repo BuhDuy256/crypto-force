@@ -3,6 +3,7 @@ import type {
   EngineBacktestConfig,
   EngineBacktestOutput,
   EngineCandle,
+  EngineNewsSentimentItem,
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
 
@@ -16,6 +17,7 @@ export interface StartBacktestThreadParams {
   definition: ExecutableStrategyDefinition;
   config: EngineBacktestConfig;
   candles: EngineCandle[];
+  newsItems?: readonly EngineNewsSentimentItem[];
   onProgress: (percent: number) => void;
   timeoutMs?: number;
   forceTerminateMs?: number;
@@ -41,6 +43,7 @@ interface BacktestWorkerData {
   definition: ExecutableStrategyDefinition;
   config: EngineBacktestConfig;
   candles?: EngineCandle[];
+  newsItems?: readonly EngineNewsSentimentItem[];
   packedCandles?: Float64Array;
   cancelBuffer: SharedArrayBuffer;
 }
@@ -135,6 +138,7 @@ export function startBacktestThread(params: StartBacktestThreadParams): Backtest
     definition: params.definition,
     config: params.config,
     candles: params.candles,
+    ...(params.newsItems ? { newsItems: params.newsItems } : {}),
     cancelBuffer,
   };
 
@@ -494,6 +498,7 @@ export function createBacktestThreadPool({
       definition: params.definition,
       config: params.config,
       packedCandles: packCandlesShared(params.candles),
+      ...(params.newsItems ? { newsItems: params.newsItems } : {}),
       cancelBuffer,
     };
 

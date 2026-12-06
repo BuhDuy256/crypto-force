@@ -11,8 +11,10 @@ import {
   type BacktestJobPayload,
   type BacktestPriceCandle,
   type BacktestProgressBus,
+  newsAssetSchema,
 } from '@crypto-force/shared';
 import type { Logger } from 'pino';
+import type { WorkerNewsRepository } from '../repositories/worker-news.repository';
 import type { WorkerBacktestRepository } from '../repositories/worker-backtest.repository';
 import type {
   BacktestThreadHandle,
@@ -25,12 +27,14 @@ import { downsampleSeries } from '../services/chart-series';
 export function createBacktestJobHandler({
   repository,
   candleSource,
+  newsSentimentSource,
   progressBus,
   threadRunner,
   logger,
   now,
 }: {
   repository: WorkerBacktestRepository;
+  newsSentimentSource?: Pick<WorkerNewsRepository, 'listSentimentForBacktest'>;
   candleSource: CandleBatchSource;
   progressBus: BacktestProgressBus;
   threadRunner: (params: StartBacktestThreadParams) => BacktestThreadHandle;
@@ -295,7 +299,23 @@ export function createBacktestJobHandler({
         'The historical candles loaded.',
       );
       controller.signal.throwIfAborted();
+      const newsBlocks = blocks.filter((block) => block.kind === 'news_sentiment');
+      const firstCandle = loaded.candles[0];
+      const lastCandle = loaded.candles.at(-1);
+      const newsItems =
+        newsBlocks.length > 0 && newsSentimentSource && firstCandle && lastCandle
+          ? await newsSentimentSource.listSentimentForBacktest({
+              asset: newsAssetSchema.parse(run.pair.replace(/USDT$/, '')),
+              fromMs:
+                firstCandle.openTime -
+                Math.max(...newsBlocks.map((block) => block.lookbackHours)) * 3_600_000,
+              toMs: lastCandle.openTime,
+            })
+          : undefined;
+
+      controller.signal.throwIfAborted();
       thread = threadRunner({
+        ...(newsItems ? { newsItems } : {}),
         definition,
         config,
         candles: loaded.candles,

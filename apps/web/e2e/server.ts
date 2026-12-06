@@ -650,6 +650,7 @@ export async function startE2eServer(name: string): Promise<StartedE2eServer> {
     NODE_ENV: 'development',
     LOG_LEVEL: 'info',
     DATABASE_URL: databaseUrl,
+    ...(server.redisUrl ? { REDIS_URL: server.redisUrl } : {}),
     WEB_PORT: String(server.webPort),
     VITE_API_MOCKING: 'false',
     VITE_CACHE_DIR: `node_modules/.vite-e2e-${name}`,

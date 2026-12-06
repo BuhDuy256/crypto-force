@@ -2,9 +2,9 @@
 // an inbox, and because every test needs its own session without tripping the sign-in rate limit.
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-import { query } from './environment';
+import { APP_ORIGIN, query } from './environment';
 
-const origin = 'http://localhost:5173';
+const origin = APP_ORIGIN;
 
 export function markEmailVerified(email: string) {
   return query('UPDATE "user" SET email_verified = true WHERE email = $1', [email]);

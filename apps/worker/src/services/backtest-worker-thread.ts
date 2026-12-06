@@ -3,6 +3,7 @@ import { BacktestEngineError, runBacktest } from '@crypto-force/engine';
 import type {
   EngineBacktestConfig,
   EngineCandle,
+  EngineNewsSentimentItem,
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
 import { downsampleSeries } from './chart-series';
@@ -11,6 +12,7 @@ interface BacktestWorkerData {
   definition: ExecutableStrategyDefinition;
   config: EngineBacktestConfig;
   candles?: EngineCandle[];
+  newsItems?: readonly EngineNewsSentimentItem[];
   packedCandles?: Float64Array;
   cancelBuffer: SharedArrayBuffer;
 }
@@ -52,7 +54,12 @@ function executeBacktest(data: BacktestWorkerData): void {
 
   try {
     const output = runBacktest(
-      { candles, strategy: definition, config },
+      {
+        candles,
+        strategy: definition,
+        config,
+        ...(data.newsItems ? { newsItems: data.newsItems } : {}),
+      },
       {
         shouldCancel: () => Atomics.load(cancelFlag, 0) === 1,
         onProgress: (progressPercent) => {

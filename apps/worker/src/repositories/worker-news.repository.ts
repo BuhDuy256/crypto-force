@@ -3,6 +3,8 @@ import {
   rawNewsItemSchema,
   newsSentimentResultSchema,
   type RawNewsItem,
+  type EngineNewsSentimentItem,
+  type NewsAsset,
   type NewsSentimentResult,
 } from '@crypto-force/shared';
 import type { Pool } from 'pg';
@@ -19,6 +21,27 @@ const articleSchema = z.object({
 
 export function createWorkerNewsRepository(pool: Pool) {
   return {
+    async listSentimentForBacktest(input: {
+      asset: NewsAsset;
+      fromMs: number;
+      toMs: number;
+    }): Promise<EngineNewsSentimentItem[]> {
+      const result = await pool.query<EngineNewsSentimentItem>(
+        `SELECT "publishedAtMs", score, confidence FROM (
+          SELECT DISTINCT ON (a.id) a.id, a.published_at,
+            (extract(epoch FROM a.published_at) * 1000)::float8 AS "publishedAtMs",
+            s.score::float8 AS score, s.confidence::float8 AS confidence
+          FROM news_articles a JOIN news_sentiments s ON s.news_id = a.id
+          WHERE a.asset = $1
+            AND a.published_at >= to_timestamp($2 / 1000.0)
+            AND a.published_at <= to_timestamp($3 / 1000.0)
+          ORDER BY a.id, s.analyzed_at DESC, s.id DESC
+        ) latest ORDER BY published_at ASC, id ASC`,
+        [input.asset, input.fromMs, input.toMs],
+      );
+
+      return result.rows;
+    },
     async findPendingAnalysis(sourceId: string): Promise<string[]> {
       const result = await pool.query<{ id: string }>(
         'SELECT id FROM news_articles WHERE source_id = $1 AND analysis_enqueued_at IS NULL ORDER BY created_at, id LIMIT 100',

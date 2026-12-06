@@ -75,7 +75,7 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 | **Phase 1: Specs, Architecture, Contracts & Infra** | Write `docs/UCs/news.md` from `News.dc.html` and Project Brief. Add News architecture doc and ADRs (`BullMQ` + Redis, River AI sentiment v1, MVP sources). Add Zod contracts in `packages/shared`, Drizzle migration for news/sources/sentiments, and Redis service in Docker Compose. | `2–3` | `pnpm check:docs` adds 0 new errors. `packages/shared` typecheck and schema tests pass. DB migration and Redis container start cleanly. | Done |
 | **Phase 2: Ingestion, River AI Sentiment & REST API** | Build `NewsProvider`, `SentimentAnalyzer`, and `NewsQueue` ports with `RssNewsProvider`, `JsonApiNewsProvider`, `RiverSentimentAnalyzer`, and `BullMqNewsQueue` adapters. Enforce `Collect -> Store -> Analyze` separation, URL/content dedup, `(newsId, model, promptVersion)` cache reuse, and Express REST endpoints. | `4–5` | Worker and API integration tests pass against local HTTP stubs. Cache hit skips repeat River AI calls. Crawl never invokes `SentimentAnalyzer` directly. Provider and LLM errors retry without crashing worker or API. | In review |
 | **Phase 3: Prototype-Parity UI & `NewsSentimentStrategy`** | Port `News.dc.html` to `apps/web` wired to the real API (Crawl settings, feed, Sticky Sentiment 24h rail, Use in strategies, Sources panel, and drawers). Implement `NewsSentimentStrategy` in `packages/engine` with zero look-ahead bias and Strategy Engine handoff. | `3–4` | Visual Parity Gate passes against `News.dc.html` at `1440x900`, `1024x768`, and `390x844`. `review-change` passes against `docs/conventions/ui.md`. Engine golden and property tests pass. | Done |
-| **Phase 4: E2E, Fault Isolation & CV Evidence** | Run Playwright E2E (News → Strategy Engine → Backtest). Run fault-isolation tests (News provider, River AI, and Redis failures during live Chart and Backtest). Prove adapter extensibility by adding one new `NewsProvider` adapter with zero core edits, measure cache hit rate, and record measured numbers in `../cv-goal.md`. | `2–3` | All E2E, extensibility, and fault-isolation gates pass. Reproducible JSON/report evidence exists for every metric added to `../cv-goal.md`. | Pending |
+| **Phase 4: E2E, Fault Isolation & CV Evidence** | Wire `newsItems` into the Backtest worker and run Playwright E2E (News → Strategy Engine → Backtest). Run fault-isolation tests (News provider, River AI, and Redis failures during live Chart and Backtest). Prove adapter extensibility by adding one new `NewsProvider` adapter with zero core edits, measure cache hit rate, and record measured numbers in `../cv-goal.md`. | `2–3` | All E2E, extensibility, and fault-isolation gates pass. Reproducible JSON/report evidence exists for every metric added to `../cv-goal.md`. | Active |
 
 ## Review Focus
 
@@ -115,4 +115,10 @@ Track A (Engine: Task 8) can run in parallel with Track B (Web UI: Tasks 9, 10, 
 | 10 | Done | [Crawl Controls, Sources Drawer, Extraction Panel, and Strategy Handoff](plan/task-10-news-crawl-sources-and-strategy-handoff.md) | [Report](reports/task-10-news-crawl-sources-and-strategy-handoff.md) |
 | 11 | Done | [News Visual Parity Gate, Accessibility Audit, and Phase 3 Polish](plan/task-11-news-visual-parity-gate-and-polish.md) | [Report](reports/task-11-news-visual-parity-gate-and-polish.md) |
 
-Generate Phase 4 tasks after Phase 3 passes its exit gate.
+### Phase 4: E2E, Fault Isolation & CV Evidence
+
+Task 12 and Task 13 can run in parallel.
+
+| Task | Status | File | Report |
+| --- | --- | --- | --- |
+| 12 | Done | [News Sentiment Backtest Worker Wiring and Full-Stack E2E](plan/task-12-news-backtest-worker-wiring-and-e2e.md) | [Report](reports/task-12-news-backtest-worker-wiring-and-e2e.md) |

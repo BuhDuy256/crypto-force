@@ -74,6 +74,7 @@ const candleSource = createCachedCandleBatchSource({
     logger,
   }),
 });
+const newsRepository = createWorkerNewsRepository(pool);
 const handlerForJob = (jobId: string) =>
   createBacktestJobHandler({
     repository,
@@ -82,6 +83,7 @@ const handlerForJob = (jobId: string) =>
     now: () => new Date(),
     candleSource,
     threadRunner: threadPool.run,
+    newsSentimentSource: newsRepository,
   });
 const sweeper = createOrphanRunSweeper({
   repository,
@@ -224,7 +226,6 @@ dispatcher.start();
 manager.start();
 logger.info({ processIncarnation: liveness.processIncarnation }, 'The Search worker started.');
 
-const newsRepository = createWorkerNewsRepository(pool);
 const newsQueue = createWorkerBullMqNewsQueue({ redisUrl: env.REDIS_URL, logger });
 const newsAbort = new AbortController();
 const newsWorkers: Worker[] = [];
