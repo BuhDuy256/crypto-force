@@ -1,51 +1,138 @@
 # Mục tiêu Kiến thức và CV cho Discovery, Leaderboard và Continuous Loop
 
-Đọc file này để biết mục tiêu kiến thức kỹ thuật, câu chuyện giá trị cho CV, các chỉ số cần đo và phạm vi bằng chứng dự kiến cho Discovery, Leaderboard và Continuous Strategy Loop.
+Đọc file này để biết kết quả kiểm chứng, giới hạn bằng chứng và mẫu dòng CV cho Discovery, Leaderboard và Continuous Loop.
 
-## Định hướng câu chuyện giá trị
+## Kết quả đo kiểm chứng
 
-Market Data chứng minh năng lực xử lý luồng I/O thời gian thực, còn Strategy và Backtest chứng minh lõi tính toán thuần (`packages/engine`) và cô lập CPU ở quy mô backtest thủ công [[1, §24 và §25]](#ref-1). Discovery, Leaderboard và Continuous Loop khép kín vòng lặp kiến trúc của Project Brief với **3 khía cạnh cốt lõi**:
+Phase 6 còn mở. Generator proof đã đạt, nhưng latency artifact chưa đạt và scaling/isolation chưa đủ gate [[1]](#ref-1).
+Các phép đo dùng một host Windows, nến synthetic tất định và local kline stub.
+Batch có giới hạn, không phải production traffic hoặc phiên đủ 10.000 candidates [[2]](#ref-2) [[3]](#ref-3).
 
-- **Pluggable Search & Maintainability:** Tách `StrategyGenerator` (Random Search, Domain-guided Search, hướng mở rộng Genetic Search) khỏi Backtester, Evaluator và Leaderboard để thay thuật toán tìm kiếm mà không sửa lõi thực thi [[1, §9, §17 và §26]](#ref-1).
-- **Bounded Continuous Loop & Operational Control:** Vận hành vòng lặp `Generate → Backtest → Evaluate → Rank → Leaderboard` có **Stop Condition** rõ ràng (số candidate, thời gian chạy, số vòng không cải thiện), hỗ trợ Pause/Resume giữ nguyên tiến độ, Stop giữ kết quả đã tìm được và phục hồi khi worker lỗi [[1, §12]](#ref-1) [[2, Vòng đời một phiên Search]](#ref-2).
-- **High-Throughput Queue, Ranking & Observability:** Điều phối hàng trăm tới hàng nghìn candidate qua hàng đợi job, xếp hạng Top-K Leaderboard theo thời gian thực qua WebSocket, và chỉ chuyển hạ tầng hàng đợi hoặc cache (ví dụ Redis/BullMQ) khi có số liệu đo chứng minh `pg-boss` là bottleneck [[1, §11 và §17]](#ref-1).
+| Môi trường | Giá trị ghi trong manifest |
+| --- | --- |
+| OS | Windows `10.0.26300`, x64 |
+| CPU | `13th Gen Intel(R) Core(TM) i7-1355U`, 12 logical cores |
+| RAM | `16857645056` bytes |
+| Runtime | Node `v22.23.5`, pnpm `12.25.1` |
+| PostgreSQL của scaling | `17.10` |
+| Dataset artifact | `100000` nến đóng, `BTCUSDT`, `1m`, seed `20261206` |
+| Iterations artifact | 5 warm-up và 20 measured iterations mỗi profile |
+| Batch scaling | 64 candidates mỗi tier, concurrency 1/2/4/8, tối đa 4 accounts |
 
-## Đóng góp cho kiến thức kỹ thuật
+Nguồn môi trường và cấu hình nằm trong manifests [[2]](#ref-2) [[3]](#ref-3).
+Máy có công việc chạy đồng thời. Benchmark không tách được ảnh hưởng của scheduler hoặc thermal throttling.
 
-| Trụ cột kiến thức | Bản chất kỹ thuật cần nắm vững | Cách hiện thực hóa dự kiến trong Discovery | Bằng chứng mục tiêu trong repo |
+### Mở rộng generator
+
+`StratifiedGenerator` chạy qua backtest, compiled artifact, Worker ledger và API Top-K hiện có.
+Thay đổi production của proof chỉ có generator mới và public export.
+Không sửa backtesting, combinations, evaluation, Worker evaluate handler, API ranking hoặc Web (QA-02, QA-20) [[4]](#ref-4).
+Proof không thêm generator thứ ba vào UI hoặc runtime `SearchMethod`.
+Nó truyền candidates vào consumer hiện có, không chứng minh runtime replay của method mới [[4]](#ref-4).
+
+### Throughput Search artifact
+
+Benchmark giữ 280 measured samples trên 14 profiles. Mỗi profile có kết quả tất định và không có evaluation failure.
+Artifact digest không đổi trong lần đo [[5]](#ref-5).
+
+| Profile | Blocks | p50 ms | p95 ms |
 | --- | --- | --- | --- |
-| **Tách biệt Search Algorithm (Strategy/Generator Pattern)** | Tách logic sinh candidate khỏi thực thi backtest và chấm điểm để thêm hoặc thay thuật toán tìm kiếm mà không ảnh hưởng các lớp sau [[1, §26]](#ref-1). | Interface `StrategyGenerator` trong `packages/engine` với `RandomGenerator` và `DomainGuidedGenerator` (kết hợp theo nhóm Trend, Momentum, Volatility, Structure), tái sử dụng nguyên khối `runBacktest` và `calculateBacktestScore`. | `docs/architecture/15-search.md`, `packages/engine/src/search/` và diff chứng minh thêm generator không sửa Backtester hoặc Evaluator. |
-| **Vòng đời phiên Search và Stop Conditions** | Tránh vòng lặp vô hạn (`while(true)`), xử lý race condition giữa Pause, Resume, Stop và điều kiện dừng tự động [[1, §12]](#ref-1). | State machine chặt (`NotStarted → Running ↔ Paused → Completed | Stopped | Failed`), kiểm tra 3 điều kiện dừng độc lập (chạm điều kiện đầu tiên thì dừng) và lưu bền vững trạng thái phiên trong PostgreSQL [[2, Cấu hình Search]](#ref-2). | `docs/architecture/20-state-machine.md`, integration tests cho Pause/Resume/Stop và recovery khi worker dừng giữa chừng. |
-| **Xếp hạng Top-K và cập nhật Leaderboard thời gian thực** | Duy trì bảng xếp hạng chính xác, tránh ghi đè lẫn nhau khi nhiều worker cùng trả kết quả, và đẩy cập nhật mượt tới UI [[1, §11 và §18]](#ref-1). | Tái sử dụng `calculateBacktestScore` (`BT-64`), lưu kết quả thí nghiệm kèm snapshot cấu hình để Re-test sang Backtest, phát sự kiện `LeaderboardUpdated` qua progress bus và WebSocket. | `docs/architecture/14-evaluation.md`, `21-database.md`, API/WS tests và Playwright E2E luồng Discovery → Re-test. |
-| **Mở rộng quy mô có bằng chứng (Evidence-Driven Scaling)** | Đo giới hạn thật của `pg-boss` + PostgreSQL trên tải nhiều candidate trước khi thêm Redis/BullMQ [[1, §17 và §23]](#ref-1). | Tái sử dụng port `BacktestJobQueue` và `BacktestProgressBus`; benchmark thông lượng candidate/phút, độ trễ cập nhật Leaderboard và tỷ lệ lỗi job ở nhiều mức concurrency. | Script benchmark và bằng chứng JSON trong `docs/testing/evidence/discovery/` (sẽ tạo ở pha kiểm chứng). |
+| ma_crossover | 1 | 667.5688000000009 | 791.0437000000002 |
+| rsi | 1 | 563.9939999999988 | 718.6396999999997 |
+| bollinger_bands | 1 | 804.8560999999972 | 1080.256899999993 |
+| support_resistance | 1 | 799.9244000000035 | 1055.5194000000047 |
+| random_2_majority | 2 | 739.0405000000028 | 918.1916000000056 |
+| random_2_weighted | 2 | 1054.24010000001 | 1591.9997999999905 |
+| random_3_majority | 3 | 1131.3569000000134 | 1652.416499999992 |
+| random_3_weighted | 3 | 1010.7061000000103 | 1357.7900999999838 |
+| domain_guided_3_majority | 3 | 996.9869999999937 | 1327.9335999999894 |
+| domain_guided_3_weighted | 3 | 1099.4670000000042 | 1395.388100000011 |
+| random_4_majority | 4 | 1145.8054999999877 | 1492.2168999999994 |
+| random_4_weighted | 4 | 1024.4025000000256 | 1338.4939000000013 |
+| domain_guided_4_majority | 4 | 1079.356700000004 | 1413.7568999999785 |
+| domain_guided_4_weighted | 4 | 1676.367099999974 | 3276.203200000047 |
 
-## Các chỉ số, cách đo và giá trị cho CV
+Các giá trị giữ nguyên precision trong summary [[5]](#ref-5).
+Bảy trong mười profiles tối đa ba blocks vượt ngưỡng latency (QA-18).
+Bốn-block được báo riêng, không áp ngưỡng ba-block (QA-22).
+Timer bao quanh evaluation trong một persistent thread, loại startup, import và message transport [[2]](#ref-2).
 
-> Mức độ giá trị là đánh giá đề xuất cho CV Developer. Các con số thực tế chỉ được ghi sau khi có lượt đo tái lập được, không ước lượng hoặc điền trước.
+### Scaling, API isolation và queue
 
-| Chỉ số | Mức độ giá trị cho CV | Cách đo dự kiến | Giá trị thể hiện trong CV |
-| --- | --- | --- | --- |
-| **Thông lượng đánh giá candidate (candidates/phút)** | Rất cao | Chạy phiên Search cố định seed với bộ nến chuẩn (ví dụ 100–500 candidate) trên nhiều mức concurrency worker; đo tổng thời gian, p95 mỗi candidate và tỷ lệ hoàn tất. | Năng lực điều phối bài toán compute-intensive song song qua job queue |
-| **Chi phí thay đổi khi thêm Search Algorithm** | Cao | Thêm `DomainGuidedGenerator` sau `RandomGenerator` và thống kê số file lõi bị sửa ở Backtester, Evaluator, Ranking và UI. | Kiến trúc tách lớp thực chất cho phép hoán đổi thuật toán tìm kiếm |
-| **Độ tin cậy vòng đời phiên (Pause/Resume/Stop/Recovery)** | Cao | Kiểm thử tự động chuyển trạng thái, bảo toàn tiến độ khi Pause/Resume, giữ Leaderboard khi Stop, và phục hồi phiên khi worker dừng đột ngột. | Độ bền vận hành của hệ thống xử lý nền dài hạn |
-| **Độ trễ cập nhật tiến trình và Leaderboard** | Bổ trợ | Đo độ trễ từ lúc worker hoàn tất đánh giá một candidate tới lúc UI nhận cập nhật `SearchProgress` và `LeaderboardUpdated` qua WebSocket. | Khả năng quan sát (observability) và trải nghiệm realtime cho tác vụ nền |
+| Tier | Attempt | Candidates | Wall ms | Candidates/phút | Speedup | Scaling factor |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | attempt-2 | 64 | 99574 | 38.56428384919758 | 1 | 1 |
+| 2 | attempt-2 | 64 | 52283 | 73.44643574393206 | 1.9045196335328882 | 1.0501335690039568 |
+| 4 | attempt-2 | Incomplete | Không đủ batch | Chưa đo | Chưa đo | Chưa đo |
+| 8 | attempt-5 | 64 | 221622 | 17.326799685951755 | Không so khác attempt | Không so khác attempt |
 
-## Trạng thái kết quả đo kiểm chứng
+Tier 2 đạt scaling factor của batch đã đo (QA-03). Không có kết luận đạt toàn bộ bốn tiers.
+Tier 4 ngừng heartbeat và kẹt tiến độ. Tier 8 đủ candidate prefix nhưng Pause drain timeout [[6]](#ref-6).
 
-**Chưa đo (Planned).** Tính năng Discovery, Leaderboard và Continuous Loop chưa bắt đầu triển khai. Bảng số liệu thực tế, môi trường đo, phạm vi kiểm thử tự động và mẫu dòng CV đã xác thực sẽ được bổ sung tại đây sau khi hoàn tất pha benchmark và kiểm chứng.
+- 348 detail reads hợp lệ có p95 `249.0451999999932 ms`, không lỗi.
+- 348 Leaderboard responses HTTP `400` do fixture thiếu query parameters được giữ riêng.
+- Năm trong tám control acknowledgements có p95 `587.7073999999993 ms`.
+- Control sequence chưa hoàn tất. Không tuyên bố API isolation pass (QA-21).
+- Ledger cuối có zero duplicate sequences và zero candidate ownership violations.
+- Cross-account HTTP denial checks chưa hoàn tất. Integrity và observability toàn workload chưa được chứng minh (QA-08, QA-22).
 
-## Giá trị ngoài chỉ số (Câu chuyện kiến trúc khi phỏng vấn)
+Các số liệu partial và từng attempt nằm trong summary [[6]](#ref-6).
+`queueDecision: null`. Coordination ratio chứa backlog, snapshot loading, scheduling và acceptance delay.
+Ratio này không xác định chi phí riêng của pg-boss.
+Quyết định queue giữ hạ tầng hiện tại trong khi chờ evidence hợp lệ, không phải policy pass (ADR-030) [[7]](#ref-7).
+Không có phép đo Redis để so sánh.
 
-| Chủ đề phỏng vấn | Lập luận kỹ thuật và trade-off cần chuẩn bị | Bằng chứng dự kiến |
-| --- | --- | --- |
-| **Tách Search Generator khỏi Backtester và Evaluator** | Mọi generator chỉ xuất `CandidateStrategy` hợp lệ theo Zod schema; Backtester và Evaluator không cần biết candidate đến từ Random, Domain-guided hay Genetic Search [[1, §26]](#ref-1). | Interface `StrategyGenerator`, `docs/architecture/15-search.md` và test thay generator. |
-| **Vì sao tách kết quả Search khỏi lịch sử Backtest thủ công** | Một phiên Search tạo hàng trăm tới hàng nghìn candidate; tách bảng thí nghiệm Search khỏi `backtest_runs` thủ công giúp danh sách Runs không bị nhiễu và chỉ tạo run chính thức khi người dùng bấm **Re-test** [[2, Tổng quan]](#ref-2). | Schema `docs/architecture/21-database.md` và luồng Re-test sang Backtest. |
-| **Khi nào giữ `pg-boss` và khi nào chuyển sang Redis/BullMQ** | Dựa trên số đo thông lượng candidate và lock contention trên PostgreSQL thay vì thêm hạ tầng theo cảm tính; port `BacktestJobQueue` và `BacktestProgressBus` đã cô lập sẵn chi tiết hạ tầng. | ADR trong `docs/architecture/30-decisions.md` và báo cáo benchmark Discovery. |
+### Hội tụ và recovery Phase 5
+
+Retained summary ghi `passed: true` với 100 acceptance samples và 40 control samples [[8]](#ref-8).
+
+| Kết quả | Giá trị |
+| --- | --- |
+| Acceptance freshness p95 upper bound (QA-23) | `1661.42919921875 ms` |
+| Control convergence p95 upper bound (QA-25) | `1048.945068359375 ms` |
+| Recovery sau Worker kill (QA-24) | `24511 ms` |
+| Rollbacks | `0` |
+| Terminal ledger changes | `0` |
+| Recovery duplicate count | `0` |
+| Snapshot trước/sau recovery | Giữ cùng ID |
+
+Đây là phép đo Phase 5 được giữ lại, không phải convergence rerun trong Task 45.
+Nó không thay thế benchmark tải nhiều accounts của Phase 6.
+
+## Phạm vi kiểm thử tự động
+
+| Phạm vi Discovery | Files | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| Shared schemas | 2 | 28 | 0 | 0 |
+| Engine Search | 7 | 52 | 0 | 0 |
+| API Search | 13 | 89 | 0 | 0 |
+| Worker Search | 15 | 114 | 0 | 0 |
+| Web Discovery | 5 | 34 | 0 | 0 |
+| Benchmark helpers | 2 | 11 | 0 | 0 |
+| Browser flow/access | 2 | 2 | 0 | 0 |
+
+Tổng: `28 + 52 + 89 + 114 + 34 + 11 + 2 = 330` unique cases pass. Không fail hoặc skip trong lượt cuối.
+API count gồm một test observability có sẵn chưa commit khi chạy.
+Không cộng Auth, Realtime, Strategy, Market Data hoặc các test engine ngoài Search.
+
+Phạm vi, command, retries và phần chưa kiểm nằm trong report Task 45 [[1]](#ref-1).
+Không cộng test ngoài Discovery hoặc số lần retry thành test cases mới.
+
+## Mẫu dòng trong CV
+
+- Added a deterministic strategy generator without edits to backtesting, evaluation, Worker execution, API ranking, or Web consumers.
+- Built reproducible Search benchmarks with 280 retained artifact samples and documented failed latency and incomplete scaling gates.
+
+Hai mẫu chỉ nêu kết quả có evidence [[4]](#ref-4) [[5]](#ref-5) [[6]](#ref-6).
+Không dùng câu chữ tuyên bố production throughput, đầy đủ API isolation hoặc Redis nhanh hơn.
 
 ## References
 
-1. <a id="ref-1"></a>[Project Brief](../../../../UCs/sources/project-brief.md)
-2. <a id="ref-2"></a>[Discovery Requirements](../../../../design/prototype/docs/requirements/discovery.md)
-3. <a id="ref-3"></a>[Quality Attributes](../../../../UCs/quality-attributes.md)
-4. <a id="ref-4"></a>[Evaluation, Ranking & Leaderboard](../../../../architecture/14-evaluation.md)
-5. <a id="ref-5"></a>[Strategy Search & Continuous Loop](../../../../architecture/15-search.md)
+1. <a id="ref-1"></a>[Task 45: CV Evidence, Demo Guide, and Exit Status](reports/task-45-cv-evidence-demo-guide-and-exit.md)
+2. <a id="ref-2"></a>[Search artifact throughput manifest](../../../../testing/evidence/discovery/artifact-throughput-v1/manifest.json)
+3. <a id="ref-3"></a>[Scaling and isolation manifest](../../../../testing/evidence/discovery/scaling-and-isolation-v1/manifest.json)
+4. <a id="ref-4"></a>[Generator extensibility evidence](../../../../testing/evidence/discovery/extensibility-generator.json)
+5. <a id="ref-5"></a>[Search artifact throughput summary](../../../../testing/evidence/discovery/artifact-throughput-v1/summary.json)
+6. <a id="ref-6"></a>[Scaling and isolation summary](../../../../testing/evidence/discovery/scaling-and-isolation-v1/summary.json)
+7. <a id="ref-7"></a>[Architecture Decisions](../../../../architecture/30-decisions.md#adr-030-giữ-pg-boss-khi-bằng-chứng-search-chưa-đủ-để-chọn-queue-thay-thế)
+8. <a id="ref-8"></a>[Phase 5 convergence summary](../../../../testing/evidence/discovery/phase-5-convergence/summary.json)

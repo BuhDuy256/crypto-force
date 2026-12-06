@@ -1,6 +1,6 @@
 # Task 45: Verified CV Evidence, Demo Guide, and Phase 6 Exit
 
-Read this file to record verified Phase 6 metrics in `cv-goal.md`, write `demo-guide.md`, reconcile architecture docs, and close Phase 6.
+Read this file to record verified Phase 6 metrics in `cv-goal.md`, write `demo-guide.md`, reconcile architecture docs, and record the Phase 6 exit status.
 
 **Type:** Doc
 
@@ -23,7 +23,7 @@ Read this file to record verified Phase 6 metrics in `cv-goal.md`, write `demo-g
 - Change: `docs/build/feat/discovery/implementation/cv-goal.md`
 - Create: `docs/build/feat/discovery/implementation/demo-guide.md`
 - Change: `docs/architecture/15-search.md` (update Phase 6 throughput and `pg-boss` vs. Redis status from future to measured with links to `ADR-030` and evidence)
-- Change: `docs/build/feat/discovery/implementation/README.md` (link `demo-guide.md`, mark Task 45 and Phase 6 `Done`, and update `Next revision`)
+- Change: `docs/build/feat/discovery/implementation/README.md` (link `demo-guide.md`, mark Task 45 documentation `Done` and keep Phase 6 `Active` while gates remain open, and update `Next revision`)
 
 **Interfaces:**
 
@@ -45,6 +45,8 @@ Read this file to record verified Phase 6 metrics in `cv-goal.md`, write `demo-g
 - `docs/architecture/15-search.md`:
   - Update only stale Phase 6 future-tense sentences so they reference the measured throughput evidence and `ADR-030` (`LL-007`).
 
+**Execution correction:** The user authorized scope corrections. Record failed gates without claiming a Phase 6 pass. Correct stale Discovery test fixtures when necessary.
+
 **STOP when:**
 
 - Any required evidence JSON file (`phase-5-convergence/summary.json`, `extensibility-generator.json`, `artifact-throughput-v1/summary.json`, or `scaling-and-isolation-v1/summary.json`) is missing.
@@ -57,33 +59,33 @@ Read this file to record verified Phase 6 metrics in `cv-goal.md`, write `demo-g
 - Edit any production source file under `apps/` or `packages/`.
 - Leave stale future-tense Phase 6 claims in updated docs (`LL-007`).
 
-- [ ] **Step 1: Collect fresh scoped Discovery test counts and read all four evidence summaries**
+- [x] **Step 1: Collect fresh scoped Discovery test counts and read all four evidence summaries**
 
 1. Run `pnpm db:up`.
 2. Run scoped Discovery test suites one workspace at a time:
-   - `pnpm --filter @crypto-force/shared exec vitest run src/schemas/search.schema.test.ts`
+   - `pnpm --filter @crypto-force/shared exec vitest run test/search.schema.test.ts test/search-wire.schema.test.ts`
    - `pnpm --filter @crypto-force/engine exec vitest run test/search-space.test.ts test/search-generators.test.ts test/search-integration.test.ts test/search-artifact.test.ts test/search-lifecycle-rules.test.ts test/candidate-labels.test.ts test/generator-extensibility.test.ts`
    - `pnpm --filter @crypto-force/api exec vitest run test/search/` (run one file at a time per Global Constraints)
    - `pnpm --filter @crypto-force/worker exec vitest run test/search/` (run one file at a time per Global Constraints)
    - `pnpm --filter @crypto-force/web exec vitest run test/utils/search-measurement.test.ts` and the Web Discovery component tests
-   - `pnpm --filter @crypto-force/web exec playwright test e2e/discovery/search-flow.spec.ts --workers=1` and `e2e/discovery/search-access.spec.ts --workers=1`
+   - `pnpm --filter @crypto-force/web exec playwright test --config playwright.discovery.config.ts e2e/discovery/search-flow.spec.ts --workers=1` and `e2e/discovery/search-access.spec.ts --workers=1`
    - `node --test apps/api/perf/discovery/artifact-benchmark.test.mjs apps/api/perf/discovery/scaling-metrics.test.mjs`
 3. Record exact passed and skipped counts with explicit exclusions (`LL-007`).
 4. Read all four evidence JSON files under `docs/testing/evidence/discovery/`.
 
-- [ ] **Step 2: Update `cv-goal.md`, `15-search.md`, `README.md`, and create `demo-guide.md`**
+- [x] **Step 2: Update `cv-goal.md`, `15-search.md`, `README.md`, and create `demo-guide.md`**
 
 1. Update `docs/build/feat/discovery/implementation/cv-goal.md` with verified metrics, test counts, and CV bullets.
 2. Create `docs/build/feat/discovery/implementation/demo-guide.md`.
 3. Update stale Phase 6 sentences in `docs/architecture/15-search.md`.
-4. Update `docs/build/feat/discovery/implementation/README.md` to link `demo-guide.md` and mark Task 45 and Phase 6 `Done`.
+4. Update `docs/build/feat/discovery/implementation/README.md` to link `demo-guide.md` and mark Task 45 documentation `Done` and keep Phase 6 `Active` while gates remain open.
 
-- [ ] **Step 3: Check formatting, documentation rules, and independent review**
+- [x] **Step 3: Check formatting, documentation rules, and independent review**
 
 1. Run `pnpm exec prettier --check docs/build/feat/discovery/implementation/cv-goal.md docs/build/feat/discovery/implementation/demo-guide.md docs/build/feat/discovery/implementation/README.md docs/architecture/15-search.md`.
 2. Run `pnpm check:docs` and check that only the accepted 28 baseline problems appear.
-3. Run an independent read-only review checking that every claim and number in `cv-goal.md`, `demo-guide.md`, and `15-search.md` matches the evidence files verbatim.
+3. Omit independent review under the user instruction. Check each claim against retained evidence.
 
-- [ ] **Step 4: Write the report file and stop**
+- [x] **Step 4: Write the report file and stop**
 
 Follow the Task protocol in `README.md`. Record exact test counts, evidence paths verified, review outcome, and Phase 6 exit status.

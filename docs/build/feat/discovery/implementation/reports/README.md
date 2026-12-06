@@ -48,3 +48,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 42 | 6 | Done (QA-18 failed) | [Search Artifact Throughput Benchmark](task-42-artifact-throughput-benchmark.md) |
 | 43 | 6 | Done | [Scaling and API Isolation Harness](task-43-scaling-and-isolation-harness.md) |
 | 44 | 6 | Executed (gate open) | [Scaling Benchmark and Queue Decision](task-44-run-scaling-benchmark-and-queue-decision.md) |
+| 45 | 6 | Done (exit open) | [CV Evidence, Demo Guide, and Exit Status](task-45-cv-evidence-demo-guide-and-exit.md) |

@@ -53,8 +53,10 @@ test('evaluates, saves, and hands the pinned candidate to manual Backtest', asyn
 
   await expect(page).toHaveURL(/\/backtest/);
   await expect(page.getByText('Search range overlap').first()).toBeVisible();
-  await expect(page.getByLabel('Pair', { exact: true })).toHaveValue(source.evaluation.pair);
-  await expect(page.getByLabel('Timeframe', { exact: true })).toHaveValue(
+  await expect(page.getByRole('combobox', { name: 'Pair', exact: true })).toHaveText(
+    source.evaluation.pair,
+  );
+  await expect(page.getByRole('combobox', { name: 'Timeframe', exact: true })).toHaveText(
     source.evaluation.timeframe,
   );
   await expect(page.getByLabel('From', { exact: true })).toHaveValue(source.evaluation.from);

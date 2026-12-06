@@ -17,8 +17,9 @@
 
 ## Thành phần và ranh giới
 
-Shared contracts, SearchSpace và hai generator đã triển khai trong các package thuần.
+Shared contracts, SearchSpace và hai generator phục vụ UI đã triển khai trong các package thuần.
 Các test integration truyền candidate tới backtest hiện có [[8]](#ref-8).
+Proof `StratifiedGenerator` đi qua artifact và ranking hiện có mà không thêm UI method [[20]](#ref-20).
 Runtime Search, storage, HTTP/WS và benchmark đã có trong Phase 5: API giữ phiên và ledger, Worker chạy coordinator và đánh giá candidate, Web đọc snapshot qua REST và nhận hint qua WebSocket [[9]](#ref-9) [[10]](#ref-10).
 Engine Search chạy trong Worker từ artifact ESM đã pin, không đọc source package trực tiếp [[11]](#ref-11).
 Report hội tụ Phase 5 đạt `passed: true` trên một host Windows với candle stub cục bộ (`QA-23 p95 1.661,43 ms`, `QA-25 p95 1.048,95 ms`, `QA-24 24.511 ms`) [[12]](#ref-12).
@@ -96,7 +97,7 @@ Các điểm sau đã đối chiếu trực tiếp trên source:
 | [`search-space.ts`](../../packages/engine/src/search/search-space.ts)                                                                                                                 | Engine dựng segment, tra rank, tính số loại và warm-up qua registry                                 |
 | [`types.ts`](../../packages/engine/src/search/types.ts), [`seeded-generator.ts`](../../packages/engine/src/search/seeded-generator.ts)                                                | Contract generator và phép hoán vị có seed dùng chung cho Random và Domain-guided                   |
 | [`canonical-identity.ts`](../../packages/engine/src/search/canonical-identity.ts)                                                                                                     | Identity giữ cặp block-weight và chuẩn hóa tỷ lệ Weighted                                           |
-| [`entry.ts`](../../packages/engine/src/artifact/entry.ts)                                                                                                                             | ABI 1 export bốn entry point; evaluate dùng `runBacktest` hiện có và cờ hủy `Atomics`               |
+| [`entry.ts`](../../packages/engine/src/artifact/entry.ts)                                                                                                                             | ABI 1 export bốn entry point. Evaluate dùng `runBacktest` hiện có và cờ hủy `Atomics`               |
 | [`build-search-artifact.mjs`](../../packages/engine/scripts/build-search-artifact.mjs)                                                                                                | esbuild bundle một file ESM, từ chối external import, ghi digest SHA-256 và metadata                |
 | [`lifecycle-rules.ts`](../../packages/engine/src/search/lifecycle-rules.ts)                                                                                                           | Stop, admission, vòng, failure streak, retry và active time là hàm thuần chạy từ code hiện tại      |
 | [`search-integration.test.ts`](../../packages/engine/test/search-integration.test.ts)                                                                                                 | Golden order, replay, generator bổ sung và composite Majority/Weighted chạy qua public backtest     |
@@ -104,10 +105,10 @@ Các điểm sau đã đối chiếu trực tiếp trên source:
 ### Artifact replay và phiên bản thực thi
 
 Mỗi lần Reserve Start ghi `buildDigest`, `buildManifestJson` với Node major và danh sách version vào snapshot [[13]](#ref-13).
-API và Worker đăng ký artifact hiện tại vào `search_engine_artifacts` khi khởi động; snapshot tham chiếu artifact bằng foreign key [[16]](#ref-16).
+API và Worker đăng ký artifact hiện tại vào `search_engine_artifacts` khi khởi động. Snapshot tham chiếu artifact bằng foreign key [[16]](#ref-16).
 Worker nạp byte theo digest, kiểm SHA-256 và ABI, rồi import file tạm. Loader cache một promise cho mỗi digest.
-Manifest ghi Node major của process tạo phiên. API từ chối Retry trên Node major khác với `REPLAY_UNAVAILABLE`; coordinator và loader cũng kiểm Node major trước khi mở stream [[17]](#ref-17).
-ABI 1 phải tiếp tục gọi được khi thêm ABI mới; artifact cũ không còn chạy được thì snapshot cũ trả `REPLAY_UNAVAILABLE`.
+Manifest ghi Node major của process tạo phiên. API từ chối Retry trên Node major khác với `REPLAY_UNAVAILABLE`. Coordinator và loader cũng kiểm Node major trước khi mở stream [[17]](#ref-17).
+ABI 1 phải tiếp tục gọi được khi thêm ABI mới. Artifact cũ không còn chạy được thì snapshot cũ trả `REPLAY_UNAVAILABLE`.
 Đây là điều kiện replay, không phải cam kết mọi artifact cũ chạy được trên mọi Node major.
 
 Lifecycle rules không nằm trong artifact. Lý do là stop, budget, round và retry là rule sản phẩm đã duyệt, phải sửa được mà không đổi artifact của phiên đang chạy.
@@ -258,7 +259,7 @@ sequenceDiagram
     W->>A: Đọc lại detail và Leaderboard cùng revision (QA-23)
 ```
 
-Web không dựng state từ thứ tự event WebSocket. Event chỉ là hint để đọc lại snapshot REST. API trả bundle của một revision; Web bỏ response thấp hơn revision đã áp dụng.
+Web không dựng state từ thứ tự event WebSocket. Event chỉ là hint để đọc lại snapshot REST. API trả bundle của một revision. Web bỏ response thấp hơn revision đã áp dụng.
 
 | Handoff Phase 5            | Phần pure core cung cấp          | Thiết kế Phase 4 đã có                                                                                                                                                    |
 | -------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -270,11 +271,13 @@ Web không dựng state từ thứ tự event WebSocket. Event chỉ là hint đ
 State machine, database, API và security giữ tài liệu sở hữu riêng [[6]](#ref-6).
 Phase 5 triển khai các contract đó trên PostgreSQL, API, Worker và Web.
 Report hội tụ Phase 5 đạt `passed: true` cho freshness, hội tụ lệnh nhiều tab và recovery trên một host Windows với candle stub cục bộ [[12]](#ref-12).
-Throughput và so sánh `pg-boss` với Redis thuộc Phase 6.
+Benchmark artifact đã đo và giữ raw samples, nhưng latency gate chưa đạt [[21]](#ref-21).
+Scaling còn tier incomplete và control timeout. Evidence chưa đủ chọn queue thay thế (ADR-030) [[7]](#ref-7).
+Hệ thống giữ pg-boss hiện tại trong khi chờ phép đo hợp lệ, không tuyên bố policy pass.
 Pure core không sở hữu endpoint, bảng lưu Search hoặc vòng đời Worker.
 
 Các ADR về bộ nhớ miền và ranh giới generator nằm ở quyết định indexed space (ADR-022) và pure generators (ADR-023) [[7]](#ref-7).
-Artifact replay, ABI và Node major nằm ở ADR-028; heartbeat process và permit quarantine nằm ở ADR-029.
+Artifact replay, ABI và Node major nằm ở ADR-028. Heartbeat process và permit quarantine nằm ở ADR-029.
 Queue, dispatcher và evaluate handler dùng `SearchJobQueue` và `boss.work` trong bootstrap Worker [[14]](#ref-14) [[15]](#ref-15).
 
 Test integration dùng nến đóng, warm-up chung và plugin thật.
@@ -303,3 +306,5 @@ Các test này chứng minh luồng được kiểm, không chứng minh target 
 17. <a id="ref-17"></a>[Worker artifact loader](../../apps/worker/src/search/artifact-loader.ts)
 18. <a id="ref-18"></a>[Search lifecycle rules](../../packages/engine/src/search/lifecycle-rules.ts)
 19. <a id="ref-19"></a>[Discovery Playwright flow](../../apps/web/e2e/discovery/search-flow.spec.ts) và [access spec](../../apps/web/e2e/discovery/search-access.spec.ts)
+20. <a id="ref-20"></a>[Generator extensibility evidence](../testing/evidence/discovery/extensibility-generator.json)
+21. <a id="ref-21"></a>[Search artifact throughput summary](../testing/evidence/discovery/artifact-throughput-v1/summary.json)

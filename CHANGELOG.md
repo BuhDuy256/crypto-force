@@ -8,7 +8,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 - Search có StratifiedGenerator và benchmark lưu mẫu thô. Latency chưa đạt ngưỡng. Scaling còn gate mở và chưa đủ bằng chứng đổi queue.
 
-- Playwright E2E cho Discovery từ Search tới manual Backtest và kiểm owner/expiry.
+- Discovery có demo guide và CV evidence. Bộ kiểm chứng gồm 330 cases pass, bao gồm Search tới Backtest và owner/expiry.
 - Skill `format-and-typecheck` hướng dẫn agent chạy ESLint, Prettier và typecheck theo phạm vi thay đổi.
 - Discovery kết nối Search API thật, đồng bộ revision và hỗ trợ history, Retry, Save, Re-test cùng thông báo bền.
 
