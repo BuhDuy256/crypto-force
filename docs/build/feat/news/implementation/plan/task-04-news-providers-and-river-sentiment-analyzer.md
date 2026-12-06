@@ -53,12 +53,12 @@ Read this file to learn the steps of Task 4, which adds default news source meta
 - Access PostgreSQL or Redis inside any provider or analyzer file.
 - Import from `apps/api/src/**` inside `apps/worker`.
 
-- [ ] **Step 1: Add `fast-xml-parser` to `apps/worker`**
+- [x] **Step 1: Add `fast-xml-parser` to `apps/worker`**
 
 Run: `pnpm --filter @crypto-force/worker add fast-xml-parser`
 Expected: PASS. Exit code 0 and `fast-xml-parser` appears in `apps/worker/package.json`.
 
-- [ ] **Step 2: Export `DEFAULT_NEWS_SOURCES` in `packages/shared`**
+- [x] **Step 2: Export `DEFAULT_NEWS_SOURCES` in `packages/shared`**
 
 Create `packages/shared/src/constants/news.ts` with `DefaultNewsSourceSeed` and `DEFAULT_NEWS_SOURCES` containing these four MVP entries:
 
@@ -71,7 +71,7 @@ Create `packages/shared/src/constants/news.ts` with `DefaultNewsSourceSeed` and 
 
 Re-export `DEFAULT_NEWS_SOURCES` and `type DefaultNewsSourceSeed` from `packages/shared/src/index.ts`.
 
-- [ ] **Step 3: Write failing tests for providers and normalizer**
+- [x] **Step 3: Write failing tests for providers and normalizer**
 
 Create `apps/worker/test/news-providers.test.ts` using a local `node:http` server. Include these concrete test cases:
 
@@ -84,7 +84,7 @@ Create `apps/worker/test/news-providers.test.ts` using a local `node:http` serve
 - `JsonApiNewsProvider` parses valid JSON array or `{ articles: [...] }` payload into `RawNewsItem[]` matching `rawNewsItemSchema`.
 - `JsonApiNewsProvider` rejects HTTP 500, invalid JSON, and request timeout (`timeoutMs: 50`).
 
-- [ ] **Step 4: Write failing tests for `RiverSentimentAnalyzer`**
+- [x] **Step 4: Write failing tests for `RiverSentimentAnalyzer`**
 
 Create `apps/worker/test/river-sentiment-analyzer.test.ts` using an injected `fetch` stub. Include these concrete test cases:
 
@@ -96,12 +96,12 @@ Create `apps/worker/test/river-sentiment-analyzer.test.ts` using an injected `fe
 - Timeout error: slow `fetch` beyond `timeoutMs` throws `NewsSentimentError` with code `'SENTIMENT_TIMEOUT'`.
 - Secret safety: thrown `NewsSentimentError.message` never contains the configured API key or raw article content.
 
-- [ ] **Step 5: Run tests and check that they fail**
+- [x] **Step 5: Run tests and check that they fail**
 
 Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-providers.test.ts test/river-sentiment-analyzer.test.ts`
 Expected: FAIL. Vitest reports missing modules for the new news files.
 
-- [ ] **Step 6: Implement normalizer, `RssNewsProvider`, `JsonApiNewsProvider`, and `RiverSentimentAnalyzer`**
+- [x] **Step 6: Implement normalizer, `RssNewsProvider`, `JsonApiNewsProvider`, and `RiverSentimentAnalyzer`**
 
 Implement all four files with these explicit rules:
 
@@ -110,7 +110,7 @@ Implement all four files with these explicit rules:
 3. `apps/worker/src/news/json-api-news-provider.ts`: accept either a top-level array or `{ articles | data | news: [...] }` parsed with Zod. Default `timeoutMs` is `10_000`.
 4. `apps/worker/src/news/river-sentiment-analyzer.ts`: mirror `createRiverStrategyExtractor` in `apps/api/src/providers/strategy/river-strategy-extractor.ts`. Default `timeoutMs` is `30_000`, `maxInputChars` is `4_000`, and `max_tokens` is `512`. Parse model JSON with `newsSentimentResultSchema` (merging `model`, `promptVersion`, and `tokenUsage`).
 
-- [ ] **Step 7: Run tests, lint, typecheck, and format checks**
+- [x] **Step 7: Run tests, lint, typecheck, and format checks**
 
 Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-providers.test.ts test/river-sentiment-analyzer.test.ts`
 Expected: PASS. All test cases pass with exit code 0.
@@ -130,6 +130,6 @@ Expected: PASS. Exit code 0.
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 8: Write the report file and stop**
+- [x] **Step 8: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol.

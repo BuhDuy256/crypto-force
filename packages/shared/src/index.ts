@@ -332,3 +332,5 @@ export type {
 } from './schemas/news.schema';
 export { NEWS_COLLECT_QUEUE_NAME, NEWS_ANALYZE_QUEUE_NAME } from './types/news-ports';
 export type { NewsProvider, SentimentAnalyzer, NewsQueue } from './types/news-ports';
+export { DEFAULT_NEWS_SOURCES } from './constants/news';
+export type { DefaultNewsSourceSeed } from './constants/news';

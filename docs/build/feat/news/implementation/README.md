@@ -99,7 +99,7 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 
 | Task | Status | File | Report |
 | --- | --- | --- | --- |
-| 4 | Pending | [News Providers and River AI Sentiment Analyzer](plan/task-04-news-providers-and-river-sentiment-analyzer.md) | — |
+| 4 | Done | [News Providers and River AI Sentiment Analyzer](plan/task-04-news-providers-and-river-sentiment-analyzer.md) | [Report](reports/task-04-news-providers-and-river-sentiment-analyzer.md) |
 | 5 | Pending | [BullMQ News Queue and Worker Pipeline](plan/task-05-bullmq-news-queue-and-worker-pipeline.md) | — |
 | 6 | Pending | [News API Repository, BullMQ Producer, and Service](plan/task-06-news-api-repository-and-service.md) | — |
 | 7 | Pending | [News REST Routes and API Composition Root](plan/task-07-news-rest-routes-and-composition-root.md) | — |
