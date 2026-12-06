@@ -64,6 +64,17 @@ it('sends the JSON request and returns trace metadata', async () => {
     max_tokens: 512,
   });
 });
+it('stores the configured prompt version in analysis metadata', async () => {
+  const analyzer = createRiverSentimentAnalyzer({
+    apiKey: 'key',
+    baseUrl: 'https://river.invalid/v1',
+    model: 'model',
+    promptVersion: 'v2',
+    fetch: vi.fn<typeof globalThis.fetch>().mockResolvedValue(response(result)),
+  });
+
+  expect(await analyzer.analyze(input)).toMatchObject({ promptVersion: 'v2', score: 0.5 });
+});
 it('escapes delimiters and limits untrusted text', async () => {
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response(result));
 

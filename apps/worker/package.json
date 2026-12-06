@@ -13,6 +13,7 @@
   "dependencies": {
     "@crypto-force/engine": "workspace:^",
     "@crypto-force/shared": "workspace:^",
+    "bullmq": "^5.81.6",
     "fast-xml-parser": "^5.12.1",
     "fast-xml-validator": "^1.4.4",
     "pg": "^8.23.1",

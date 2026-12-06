@@ -51,12 +51,12 @@ Read this file to learn the steps of Task 5, which implements `BullMqNewsQueue`,
 - Import from `apps/api/src/**` inside `apps/worker`.
 - Store fake or zeroed sentiment rows when `SentimentAnalyzer` throws an error.
 
-- [ ] **Step 1: Add `bullmq` to `apps/worker`**
+- [x] **Step 1: Add `bullmq` to `apps/worker`**
 
 Run: `pnpm --filter @crypto-force/worker add bullmq`
 Expected: PASS. Exit code 0 and `bullmq` appears in `apps/worker/package.json`.
 
-- [ ] **Step 2: Write failing integration tests for the worker News pipeline**
+- [x] **Step 2: Write failing integration tests for the worker News pipeline**
 
 Create `apps/worker/test/news-pipeline.test.ts` backed by PostgreSQL (`DATABASE_URL` test database) and local stub `NewsProvider`, stub `SentimentAnalyzer`, and stub `NewsQueue`. Include a dedicated Redis queue test using `REDIS_URL`. Include these concrete test cases:
 
@@ -69,12 +69,12 @@ Create `apps/worker/test/news-pipeline.test.ts` backed by PostgreSQL (`DATABASE_
 - Analyzer failure isolation: when `SentimentAnalyzer` throws `SENTIMENT_INVALID_RESPONSE`, handler rethrows for BullMQ retry, writes `0` rows to `news_sentiments`, and keeps the article row intact in `news_articles`.
 - `BullMqNewsQueue` against local Redis: `enqueueCollect`, `enqueueAnalyze`, `scheduleRecurringCollect`, `removeRecurringCollect`, and `stop` succeed with non-empty job IDs and clean up test jobs.
 
-- [ ] **Step 3: Run the test and check that it fails**
+- [x] **Step 3: Run the test and check that it fails**
 
 Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-pipeline.test.ts`
 Expected: FAIL. Vitest reports missing modules for the new pipeline files.
 
-- [ ] **Step 4: Implement BullMQ connection, queue adapter, worker repository, and handlers**
+- [x] **Step 4: Implement BullMQ connection, queue adapter, worker repository, and handlers**
 
 Implement the five files with these fixed rules:
 
@@ -84,11 +84,11 @@ Implement the five files with these fixed rules:
 4. `apps/worker/src/jobs/news-collect.handler.ts`: parse payload with `newsCollectJobPayloadSchema`. Store each new article before calling `newsQueue.enqueueAnalyze(...)`.
 5. `apps/worker/src/jobs/news-analyze.handler.ts`: parse payload with `newsAnalyzeJobPayloadSchema`. Check `findCachedSentiment(newsId, model, promptVersion)` before calling `sentimentAnalyzer.analyze(...)`.
 
-- [ ] **Step 5: Wire News workers in `apps/worker/src/index.ts`**
+- [x] **Step 5: Wire News workers in `apps/worker/src/index.ts`**
 
 Register the four MVP `NewsProvider` adapters from `DEFAULT_NEWS_SOURCES` (`RssNewsProvider` for `rss`, `JsonApiNewsProvider` for `json_api`), `RiverSentimentAnalyzer`, `WorkerNewsRepository`, and two BullMQ `Worker` instances (`NEWS_COLLECT_QUEUE_NAME` with `concurrency: env.NEWS_CRAWL_CONCURRENCY` and `NEWS_ANALYZE_QUEUE_NAME` with `concurrency: env.NEWS_SENTIMENT_CONCURRENCY`). Attach `.on('error', ...)` listeners on both workers and `newsQueue` so Redis outages only log errors and never exit the process. Close both BullMQ workers and `newsQueue.stop()` inside `shutdown`.
 
-- [ ] **Step 6: Run tests, typecheck, lint, and format checks**
+- [x] **Step 6: Run tests, typecheck, lint, and format checks**
 
 Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-pipeline.test.ts`
 Expected: PASS. All test cases pass with exit code 0.
@@ -105,6 +105,6 @@ Expected: PASS. Exit code 0.
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 7: Write the report file and stop**
+- [x] **Step 7: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol.

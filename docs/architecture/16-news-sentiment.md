@@ -34,9 +34,9 @@ Hiện trạng đối chiếu trực tiếp tại source trước khi triển kh
 
 | Nguồn kiểm chứng | Hiện trạng thực tế |
 | --- | --- |
-| [`package.json`](../../apps/api/package.json), [`worker/package.json`](../../apps/worker/package.json) | `apps/api` và `apps/worker` hiện dùng `pg-boss` và `pg`, chưa cài `bullmq` hoặc `ioredis`; gói hàng đợi sẽ được bổ sung ở Phase 2 để giữ sạch kiểm tra export |
-| [`docker-compose.yml`](../../docker-compose.yml) | Hiện chỉ khai báo service `postgres`; service `redis` được bổ sung ở Task 3 |
-| [`env.schema.ts`](../../packages/shared/src/schemas/env.schema.ts) | `RIVER_API_KEY`, `RIVER_BASE_URL`, `RIVER_MODEL` hiện mới có trong `apiEnvSchema`; biến Redis và News cho `workerEnvSchema` được thêm ở Task 2 |
+| [`package.json`](../../apps/api/package.json), [`worker/package.json`](../../apps/worker/package.json) | `apps/api` dùng `pg-boss` và `pg`. Worker có thêm `bullmq` cho News |
+| [`docker-compose.yml`](../../docker-compose.yml) | Local có service `postgres` và `redis` |
+| [`env.schema.ts`](../../packages/shared/src/schemas/env.schema.ts) | API và Worker có cấu hình Redis và River AI. Worker có concurrency News và phiên bản prompt |
 | [`river-strategy-extractor.ts`](../../apps/api/src/providers/strategy/river-strategy-extractor.ts) | Pattern gọi River AI (`POST /v1/chat/completions`), bọc thẻ phân tách, kiểm Zod và tối đa một lần retry sửa lỗi đã tồn tại trong `apps/api` [[3, ADR-021]](#ref-3) |
 | [`types.ts`](../../packages/engine/src/strategies/types.ts) | `StrategyPlugin.generateSignals(candles, definition)` hiện chỉ nhận mảng nến và định nghĩa strategy, chưa nhận tham số ngữ cảnh bài viết/sentiment [[6]](#ref-6) |
 
@@ -90,6 +90,8 @@ sequenceDiagram
 2. **Chống trùng bài viết (`news_articles`):** Áp dụng hai chỉ mục duy nhất trên `canonical_url` (`uq_news_articles_canonical_url`) và `content_hash` (`uq_news_articles_content_hash`) để loại bỏ bài trùng giữa các nguồn hoặc qua nhiều lượt thu thập (NW-22).
 3. **Cache và truy vết sentiment (`news_sentiments`):** Lưu kết quả kèm `model`, `prompt_version` và `token_usage_json` với ràng buộc duy nhất `(news_id, model, prompt_version)`. Khi pipeline xử lý lại cùng bài viết với cùng model và phiên bản prompt, Worker đọc bản ghi đã lưu và bỏ qua lời gọi River AI [[4, Decisions]](#ref-4).
 4. **Tính tổng hợp 24 giờ:** Truy vấn `Sentiment, last 24h` nối `news_articles` với `news_sentiments` theo `published_at` trong cửa sổ 24 giờ gần nhất và chỉ tính các bài đã có kết quả trong `news_sentiments` để tránh làm sai lệch `Average confidence` khi còn bài chờ phân tích (NW-48) [[1]](#ref-1).
+
+Để giữ bài chờ phân tích khi Redis lỗi (NW-23), `news_articles.analysis_enqueued_at` chỉ có giá trị sau khi enqueue thành công [[1]](#ref-1). Collect khôi phục các bài chưa bàn giao của nguồn trước khi tải feed. Mỗi lượt khôi phục tối đa 100 bài để giới hạn công việc trong một job. Giới hạn này do agent chọn theo ủy quyền của product owner. Các bài còn lại chờ lượt collect sau. Worker dùng hash của tuple `(newsId, model, promptVersion)` làm job ID để các lần gửi lại dùng cùng một job. Cơ chế này cần một lượt collect tiếp theo và không bảo đảm gọi LLM đúng một lần khi nhiều job chạy đồng thời.
 
 ## Phòng thủ prompt injection và kiểm tra đầu ra
 

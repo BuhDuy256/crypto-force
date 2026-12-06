@@ -21,6 +21,7 @@ interface RiverSentimentAnalyzerOptions {
   apiKey: string | undefined;
   baseUrl: string;
   model: string;
+  promptVersion?: string;
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
   maxInputChars?: number;
@@ -46,7 +47,7 @@ const systemPrompt = [
 export function createRiverSentimentAnalyzer(
   options: RiverSentimentAnalyzerOptions,
 ): SentimentAnalyzer {
-  const promptVersion = 'news-sentiment-v1';
+  const promptVersion = options.promptVersion ?? 'news-sentiment-v1';
 
   return {
     model: options.model,

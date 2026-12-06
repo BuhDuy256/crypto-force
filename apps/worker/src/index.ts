@@ -1,4 +1,5 @@
 import { hostname } from 'node:os';
+import { Worker } from 'bullmq';
 import { PgBoss } from 'pg-boss';
 import pg from 'pg';
 import {
@@ -8,7 +9,19 @@ import {
   searchJobPayloadSchema,
   backtestJobPayloadSchema,
   type BacktestJobPayload,
+  DEFAULT_NEWS_SOURCES,
+  NEWS_COLLECT_QUEUE_NAME,
+  NEWS_ANALYZE_QUEUE_NAME,
+  type NewsProvider,
 } from '@crypto-force/shared';
+import { createWorkerNewsRepository } from './repositories/worker-news.repository';
+import { createWorkerBullMqNewsQueue } from './news/bullmq-news-queue';
+import { parseRedisConnectionOptions } from './news/bullmq-connection';
+import { createRssNewsProvider } from './news/rss-news-provider';
+import { createJsonApiNewsProvider } from './news/json-api-news-provider';
+import { createRiverSentimentAnalyzer } from './news/river-sentiment-analyzer';
+import { createNewsCollectHandler } from './jobs/news-collect.handler';
+import { createNewsAnalyzeHandler } from './jobs/news-analyze.handler';
 import { createWorkerSearchRepository } from './repositories/worker-search.repository';
 import { createWorkerSearchRecoveryRepository } from './repositories/worker-search-recovery.repository';
 import { createWorkerSearchPermitRepository } from './repositories/worker-search-permit.repository';
@@ -211,15 +224,92 @@ dispatcher.start();
 manager.start();
 logger.info({ processIncarnation: liveness.processIncarnation }, 'The Search worker started.');
 
+const newsRepository = createWorkerNewsRepository(pool);
+const newsQueue = createWorkerBullMqNewsQueue({ redisUrl: env.REDIS_URL, logger });
+const newsAbort = new AbortController();
+const newsWorkers: Worker[] = [];
+const newsInFlight = new Set<Promise<unknown>>();
+
+async function runNewsJob<T>(run: () => Promise<T>): Promise<T> {
+  const task = run();
+
+  newsInFlight.add(task);
+
+  try {
+    return await task;
+  } finally {
+    newsInFlight.delete(task);
+  }
+}
+
+try {
+  await newsRepository.ensureDefaultSources();
+  const providers = new Map<string, NewsProvider>();
+
+  for (const source of DEFAULT_NEWS_SOURCES) {
+    if (source.sourceType === 'rss') providers.set(source.sourceKey, createRssNewsProvider(source));
+    else if (source.sourceType === 'json_api')
+      providers.set(source.sourceKey, createJsonApiNewsProvider(source));
+  }
+  const sentimentAnalyzer = createRiverSentimentAnalyzer({
+    apiKey: env.RIVER_API_KEY,
+    baseUrl: env.RIVER_BASE_URL,
+    model: env.RIVER_MODEL,
+    promptVersion: env.NEWS_SENTIMENT_PROMPT_VERSION,
+  });
+  const collectNews = createNewsCollectHandler({
+    repository: newsRepository,
+    providers,
+    newsQueue,
+    model: sentimentAnalyzer.model,
+    promptVersion: sentimentAnalyzer.promptVersion,
+  });
+  const analyzeNews = createNewsAnalyzeHandler({ repository: newsRepository, sentimentAnalyzer });
+  const connection = parseRedisConnectionOptions(env.REDIS_URL, 'worker');
+  const collectWorker = new Worker(
+    NEWS_COLLECT_QUEUE_NAME,
+    (job) => runNewsJob(() => collectNews(job.data, newsAbort.signal)),
+    { connection, concurrency: env.NEWS_CRAWL_CONCURRENCY, autorun: false },
+  );
+  const analyzeWorker = new Worker(
+    NEWS_ANALYZE_QUEUE_NAME,
+    (job) => runNewsJob(() => analyzeNews(job.data, newsAbort.signal)),
+    { connection, concurrency: env.NEWS_SENTIMENT_CONCURRENCY, autorun: false },
+  );
+
+  newsWorkers.push(collectWorker, analyzeWorker);
+
+  for (const worker of newsWorkers) {
+    worker.on('error', (error: Error) => {
+      logger.error({ err: error, queue: worker.name }, 'The News worker connection failed.');
+    });
+    worker.on('failed', (job, error: Error) => {
+      logger.warn(
+        { jobId: job?.id, queue: worker.name, errorType: error.name },
+        'The News job failed.',
+      );
+    });
+    void worker.run().catch((error: unknown) => {
+      logger.error({ err: error, queue: worker.name }, 'The News worker stopped.');
+    });
+  }
+} catch (error) {
+  logger.error({ err: error }, 'The News workers could not start.');
+}
+
 let shuttingDown = false;
 
 async function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'Shutting down worker');
+  newsAbort.abort();
   let failed = false;
 
   for (const close of [
+    ...newsWorkers.map((worker) => () => worker.close(true)),
+    () => Promise.allSettled([...newsInFlight]),
+    () => newsQueue.stop(),
     () => searchCleanup.stop(),
     () => manager.stop(),
     () => dispatcher.stop(),

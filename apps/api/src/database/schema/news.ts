@@ -69,6 +69,7 @@ export const newsArticles = pgTable(
     content: text().notNull(),
     publishedAt: timestamp({ withTimezone: true }).notNull(),
     fetchedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    analysisEnqueuedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
