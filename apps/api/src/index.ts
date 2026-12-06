@@ -19,6 +19,9 @@ import { attachSearchWs } from './api/ws/search.ws';
 import { searchEngineArtifacts } from './database/schema/search';
 import { lookup } from 'node:dns/promises';
 import { createApp } from './app';
+import { createNewsRepository } from './repositories/news.repository';
+import { createBullMqNewsQueue } from './providers/news/bullmq-news-queue';
+import { createNewsService } from './services/news.service';
 import { attachBacktestWs } from './api/ws/backtest.ws';
 import { attachMarketDataWs } from './api/ws/market-data.ws';
 import { createAuth, isGoogleEnabled } from './configs/auth';
@@ -208,7 +211,19 @@ const searchService = createSearchService({
   },
 });
 
+const newsRepository = createNewsRepository(db);
+
+await newsRepository.ensureDefaultSources();
+const newsQueue = createBullMqNewsQueue({ redisUrl: env.REDIS_URL, logger });
+const newsService = createNewsService({
+  repository: newsRepository,
+  newsQueue,
+  logger,
+  now: () => new Date(),
+});
+
 const app = createApp({
+  newsService,
   logger,
   auth,
   authConfig: { google: isGoogleEnabled(env) },
@@ -302,6 +317,9 @@ function shutdown(signal: NodeJS.Signals) {
 
     await jobQueue.stop().catch((queueError: unknown) => {
       logger.error({ err: queueError }, 'Failed to close backtest job queue');
+    });
+    await newsQueue.stop().catch(() => {
+      logger.error({ event: 'news.queue_close_failed' }, 'The News queue did not close.');
     });
     await progressBus.close().catch((busError: unknown) => {
       logger.error({ err: busError }, 'Failed to close backtest progress bus');

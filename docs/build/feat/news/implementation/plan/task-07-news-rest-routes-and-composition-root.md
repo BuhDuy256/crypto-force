@@ -52,7 +52,7 @@ Read this file to learn the steps of Task 7, which adds `/api/news/*` routes and
 - Make `newsService` required in `AppDependencies` or `ApiRouterDependencies`.
 - Log raw article UUIDs or source UUIDs in `RESOURCE_PATH_PATTERNS`.
 
-- [ ] **Step 1: Write failing HTTP integration tests for `/api/news/*`**
+- [x] **Step 1: Write failing HTTP integration tests for `/api/news/*`**
 
 Create `apps/api/test/news.routes.test.ts` mounting `createApp` with real PostgreSQL, real `createNewsRepository`, real `createNewsService`, and an injectable stub `NewsQueue`. Include these concrete test cases:
 
@@ -63,12 +63,12 @@ Create `apps/api/test/news.routes.test.ts` mounting `createApp` with real Postgr
 - Crawl config and lifecycle: `GET /api/news/crawl-config` returns defaults. `PUT /api/news/crawl-config` with `{ sourceType: 'rss', assets: ['BTC', 'ETH'], refreshIntervalMinutes: 2 }` returns `200` matching `newsCrawlConfigSchema`. Invalid payload (`refreshIntervalMinutes: 10`) returns `400 INVALID_BODY`. `POST /api/news/crawl/start` returns `200` matching `startCrawlResponseSchema`, and `POST /api/news/crawl/stop` returns `200` with `isCrawling: false`.
 - Fault isolation (`NW-07`, `NW-08`, `NW-17`): when stub `NewsQueue` fails, `POST /api/news/crawl/start` returns `503` with `error.code === 'NEWS_QUEUE_UNAVAILABLE'` and safe message, while `GET /api/health` and `GET /api/news/feed` still return `200`.
 
-- [ ] **Step 2: Run the test and check that it fails**
+- [x] **Step 2: Run the test and check that it fails**
 
 Run: `pnpm --filter @crypto-force/api exec vitest run test/news.routes.test.ts`
 Expected: FAIL. Routes return `404 NOT_FOUND` or fail on missing controller/route modules.
 
-- [ ] **Step 3: Implement `news.controller.ts`, `news.route.ts`, and wire `routes/index.ts`, `app.ts`, and `index.ts`**
+- [x] **Step 3: Implement `news.controller.ts`, `news.route.ts`, and wire `routes/index.ts`, `app.ts`, and `index.ts`**
 
 1. `apps/api/src/api/controllers/news.controller.ts`: parse query, body, and UUID params with Zod schemas from `@crypto-force/shared`. Throw `AppError(400, 'INVALID_QUERY', ...)` or `AppError(400, 'INVALID_BODY', ...)` on invalid input.
 2. `apps/api/src/api/routes/news.route.ts`: set `Cache-Control: no-store`, mount `requireSession(auth)`, `sessionUser`, and `express.json()` in that order, then register the nine endpoints.
@@ -76,7 +76,10 @@ Expected: FAIL. Routes return `404 NOT_FOUND` or fail on missing controller/rout
 4. `apps/api/src/app.ts`: accept optional `newsService?: NewsService`, pass it to `createApiRouter`, and add `/api/news/feed`, `/api/news/sentiment-summary`, `/api/news/articles/:id`, `/api/news/sources`, `/api/news/sources/:id`, `/api/news/crawl-config`, `/api/news/crawl/start`, and `/api/news/crawl/stop` to `RESOURCE_PATH_PATTERNS`.
 5. `apps/api/src/index.ts`: create `newsRepository`, run `await newsRepository.ensureDefaultSources()`, create `newsQueue = createBullMqNewsQueue({ redisUrl: env.REDIS_URL, logger })`, create `newsService`, pass `newsService` to `createApp`, and close `newsQueue.stop()` inside `shutdown` with `.catch(...)`.
 
-- [ ] **Step 4: Run tests, typecheck, lint, exports, and format checks**
+- [x] **Step 4: Run tests, typecheck, lint, exports, and format checks**
+
+Result: Scoped checks passed. Exports and documentation checks reported existing findings in unchanged files.
+See the [execution report](../reports/task-07-news-rest-routes-and-composition-root.md) for command results and limits.
 
 Run: `pnpm --filter @crypto-force/api exec vitest run test/news.routes.test.ts`
 Expected: PASS. All test cases pass with exit code 0.
@@ -96,6 +99,6 @@ Expected: PASS. Zero new unused exports or unused dependencies introduced by Pha
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol.

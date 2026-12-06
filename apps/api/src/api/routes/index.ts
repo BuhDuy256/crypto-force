@@ -1,4 +1,6 @@
 import { createSearchRouter } from './search.route';
+import { createNewsRouter } from './news.route';
+import type { NewsService } from '../../services/news.service';
 import type { SearchService } from '../../services/search.service';
 import type { createSearchRateLimitService } from '../../services/search-rate-limit.service';
 import type { createSearchActionService } from '../../services/search-action.service';
@@ -35,6 +37,7 @@ interface ApiRouterDependencies {
   searchActions?: ReturnType<typeof createSearchActionService>;
   searchCandles?: SearchCandleStreamService;
   searchOrigin?: string;
+  newsService?: NewsService;
 }
 
 /**
@@ -69,8 +72,15 @@ export function createApiRouter({
   searchActions,
   searchCandles,
   searchOrigin,
+  newsService,
 }: ApiRouterDependencies) {
   const apiRouter = Router();
+
+  if (newsService !== undefined)
+    apiRouter.use(
+      '/news',
+      createNewsRouter({ auth, newsService, sessionUser: attachSessionUser(auth) }),
+    );
 
   if (searchService && searchRateLimit && searchOrigin)
     apiRouter.use(

@@ -1,4 +1,5 @@
 import type { SearchService } from './services/search.service';
+import type { NewsService } from './services/news.service';
 import type { createSearchRateLimitService } from './services/search-rate-limit.service';
 import type { createSearchActionService } from './services/search-action.service';
 import type { SearchCandleStreamService } from './services/search-candle-stream.service';
@@ -38,10 +39,19 @@ interface AppDependencies {
   searchActions?: ReturnType<typeof createSearchActionService>;
   searchCandles?: SearchCandleStreamService;
   searchOrigin?: string;
+  newsService?: NewsService;
 }
 
 /** Path templates of the library routes, so the log never holds a raw id. */
 const RESOURCE_PATH_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/api\/news\/feed$/, '/api/news/feed'],
+  [/^\/api\/news\/sentiment-summary$/, '/api/news/sentiment-summary'],
+  [/^\/api\/news\/articles\/[^/]+$/, '/api/news/articles/:id'],
+  [/^\/api\/news\/sources$/, '/api/news/sources'],
+  [/^\/api\/news\/sources\/[^/]+$/, '/api/news/sources/:id'],
+  [/^\/api\/news\/crawl-config$/, '/api/news/crawl-config'],
+  [/^\/api\/news\/crawl\/start$/, '/api/news/crawl/start'],
+  [/^\/api\/news\/crawl\/stop$/, '/api/news/crawl/stop'],
   [/^\/api\/search\/preflight$/, '/api/search/preflight'],
   [/^\/api\/search\/sessions$/, '/api/search/sessions'],
   [/^\/api\/search\/sessions\/active$/, '/api/search/sessions/active'],
@@ -127,6 +137,7 @@ export function createApp({
   searchActions,
   searchCandles,
   searchOrigin,
+  newsService,
 }: AppDependencies) {
   const app = express();
 
@@ -173,6 +184,7 @@ export function createApp({
     createApiRouter({
       authConfig,
       auth,
+      ...(newsService === undefined ? {} : { newsService }),
       ...(searchService && searchRateLimit && searchOrigin
         ? {
             searchService,
