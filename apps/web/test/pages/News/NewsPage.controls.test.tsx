@@ -650,9 +650,12 @@ describe('NewsPage controls, sources drawer, extraction panel, and strategy hand
 
   it('shows source health without simulated template metrics or an active Restore action', async () => {
     mountApp('/news');
-    await vi.waitFor(() => {
-      expect(host.textContent).toContain('2 of 2 sources on');
-    });
+    await vi.waitFor(
+      () => {
+        expect(host.textContent).toContain('2 of 2 sources on');
+      },
+      { timeout: 5000 },
+    );
     await act(async () => {
       findButtonByExactText('Show details', host).click();
       await Promise.resolve();

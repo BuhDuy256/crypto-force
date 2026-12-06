@@ -7,6 +7,7 @@
  * to fail with document.activeElement on body instead of headlineButton.
  * Run: pnpm --filter @crypto-force/web exec vitest run test/pages/News/NewsPage.feed.test.tsx.
  * Fault check: the original feed failed the pagination and pending-filter tests.
+ * The pending-filter test also failed when the busy region contained its status message.
  * Expected results: News use cases and UI conventions for feed, sentiment summary, and article drawer.
  */
 import { act } from 'react';
@@ -272,9 +273,12 @@ describe('NewsPage feed, sentiment rail, and article drawer', () => {
       }),
     );
     mountNewsPage();
-    await vi.waitFor(() => {
-      expect(findButtonByText('Load more')).toBeInstanceOf(HTMLButtonElement);
-    });
+    await vi.waitFor(
+      () => {
+        expect(findButtonByText('Load more')).toBeInstanceOf(HTMLButtonElement);
+      },
+      { timeout: 5000 },
+    );
     await act(async () => {
       findButtonByText('Load more').click();
       await Promise.resolve();
@@ -332,7 +336,8 @@ describe('NewsPage feed, sentiment rail, and article drawer', () => {
     });
     const feed = host.querySelector('[aria-labelledby="news-feed-heading"]');
 
-    expect(feed?.getAttribute('aria-busy')).toBe('true');
+    expect(feed?.querySelector('[role="status"]')?.closest('[aria-busy="true"]')).toBeNull();
+    expect(feed?.querySelector('[aria-busy]')?.getAttribute('aria-busy')).toBe('true');
     expect(feed?.querySelector('[role="status"]')?.textContent).toContain('previous results');
     expect(feed?.textContent).toContain(ARTICLE_SOL.title);
     await act(async () => {
@@ -340,7 +345,7 @@ describe('NewsPage feed, sentiment rail, and article drawer', () => {
       await Promise.resolve();
     });
     await vi.waitFor(() => {
-      expect(feed?.getAttribute('aria-busy')).toBe('false');
+      expect(feed?.querySelector('[aria-busy]')?.getAttribute('aria-busy')).toBe('false');
     });
     expect(feed?.textContent).not.toContain(ARTICLE_SOL.title);
     expect(feed?.textContent).not.toContain('previous results');

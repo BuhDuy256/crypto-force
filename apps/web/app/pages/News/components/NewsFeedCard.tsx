@@ -99,11 +99,7 @@ export function NewsFeedCard({
   const hiddenCount = feed?.hiddenByDisabledSources ?? 0;
 
   return (
-    <section
-      aria-labelledby="news-feed-heading"
-      aria-busy={isPending || isUpdating || isLoadingMore}
-      className="min-w-0"
-    >
+    <section aria-labelledby="news-feed-heading" className="min-w-0">
       <Card className="gap-3 rounded-xl bg-card py-4 sm:py-5">
         <CardHeader className="items-baseline px-4 sm:px-5">
           <CardTitle>
@@ -150,10 +146,14 @@ export function NewsFeedCard({
             })}
           </div>
 
-          <p role="status" aria-atomic="true" className="min-h-5 text-[13px] text-muted-foreground">
+          <p
+            role="status"
+            aria-atomic="true"
+            className="min-h-10 text-[13px] text-muted-foreground sm:min-h-5"
+          >
             {feed !== undefined && isUpdating
               ? isShowingPreviousResults
-                ? 'Updating results. Showing previous results until the update finishes.'
+                ? 'Updating results. Showing previous results.'
                 : 'Updating news.'
               : null}
           </p>
@@ -202,7 +202,7 @@ export function NewsFeedCard({
 
           {feed !== undefined ? (
             <>
-              <div className="overflow-x-auto">
+              <div aria-busy={isUpdating || isLoadingMore} className="overflow-x-auto">
                 <table className="w-full border-collapse min-[721px]:min-w-[620px]">
                   <thead className="max-[720px]:hidden">
                     <tr className="border-b text-left text-[13px] text-muted-foreground">

@@ -78,7 +78,7 @@ export function SourcesExtractionPanel({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="px-4 text-sm leading-relaxed text-muted-foreground sm:px-5">
-                    <ol className="list-decimal space-y-2 pl-5">
+                    <ol className="flex list-decimal flex-col gap-2 pl-5">
                       <li>Articles are collected from the sources you turn on.</li>
                       <li>The headline, summary, source, publication time, and asset are saved.</li>
                       <li>
