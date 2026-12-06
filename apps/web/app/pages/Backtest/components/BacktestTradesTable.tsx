@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '~/components/ui/button';
+import { Card, CardAction, CardContent, CardHeader } from '~/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -223,6 +224,7 @@ export function BacktestTradesTable({
   trades,
   serverPagination,
   isLoading = false,
+  isUpdating = false,
 }: {
   trades: BacktestTrade[];
   serverPagination?: {
@@ -232,6 +234,7 @@ export function BacktestTradesTable({
     onChange: (page: number, pageSize: number) => void;
   };
   isLoading?: boolean;
+  isUpdating?: boolean;
 }): JSX.Element {
   const controlled =
     serverPagination === undefined
@@ -265,194 +268,207 @@ export function BacktestTradesTable({
   const rows = table.getRowModel().rows;
 
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby="backtest-trades-heading"
-      aria-busy={isLoading}
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5"
+      aria-busy={isLoading || isUpdating}
+      className="gap-3 py-4 sm:py-5"
     >
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <CardHeader className="items-baseline px-4 sm:px-5">
         <h3 id="backtest-trades-heading" className="text-base font-semibold">
           Trades
         </h3>
-        <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-          {total === 0 ? '0 of 0' : `${String(start)}–${String(end)} of ${String(total)}`}
-        </span>
-      </div>
+        <CardAction>
+          <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+            {total === 0 ? '0 of 0' : `${String(start)}–${String(end)} of ${String(total)}`}
+          </span>
+        </CardAction>
+      </CardHeader>
 
-      <div className="overflow-x-auto">
-        <table className="hidden w-full min-w-[900px] border-collapse text-sm sm:table">
-          <thead>
-            <tr className="border-b text-muted-foreground">
-              {table.getHeaderGroups().map((headerGroup) =>
-                headerGroup.headers.map((header) => {
-                  const sorted = header.column.getIsSorted();
-                  const alignRight = !LEFT_ALIGNED_COLUMNS.has(header.column.id);
-                  const sortIcon =
-                    sorted === 'asc' ? (
-                      <ArrowUp aria-hidden="true" className="size-3 shrink-0" />
-                    ) : sorted === 'desc' ? (
-                      <ArrowDown aria-hidden="true" className="size-3 shrink-0" />
-                    ) : null;
+      <CardContent className="flex flex-col gap-3 px-4 sm:px-5">
+        <div className="overflow-x-auto">
+          <table className="hidden w-full min-w-[900px] border-collapse text-sm sm:table">
+            <thead>
+              <tr className="border-b text-muted-foreground">
+                {table.getHeaderGroups().map((headerGroup) =>
+                  headerGroup.headers.map((header) => {
+                    const sorted = header.column.getIsSorted();
+                    const alignRight = !LEFT_ALIGNED_COLUMNS.has(header.column.id);
+                    const sortIcon =
+                      sorted === 'asc' ? (
+                        <ArrowUp aria-hidden="true" className="size-3 shrink-0" />
+                      ) : sorted === 'desc' ? (
+                        <ArrowDown aria-hidden="true" className="size-3 shrink-0" />
+                      ) : null;
 
-                  return (
-                    <th
-                      key={header.id}
-                      scope="col"
-                      aria-sort={
-                        sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'
-                      }
-                      className={cn(
-                        'px-2 py-2 font-semibold whitespace-nowrap first:pl-0 last:pr-0',
-                        alignRight ? 'text-right' : 'text-left',
-                      )}
-                    >
-                      {header.isPlaceholder ? null : (
-                        <button
-                          type="button"
-                          title={serverPagination ? 'Sort this page' : undefined}
-                          className="inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground"
-                          onClick={header.column.getToggleSortingHandler()}
-                        >
-                          {alignRight ? sortIcon : null}
-                          {flexRender(header.column.columnDef.header, header.getContext())}
-                          {alignRight ? null : sortIcon}
-                        </button>
-                      )}
-                    </th>
-                  );
-                }),
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className="py-6 text-center text-muted-foreground">
-                  {isLoading ? 'Loading trades…' : 'No trades in this run.'}
-                </td>
+                    return (
+                      <th
+                        key={header.id}
+                        scope="col"
+                        aria-sort={
+                          sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'
+                        }
+                        className={cn(
+                          'px-2 py-2 font-semibold whitespace-nowrap first:pl-0 last:pr-0',
+                          alignRight ? 'text-right' : 'text-left',
+                        )}
+                      >
+                        {header.isPlaceholder ? null : (
+                          <button
+                            type="button"
+                            title={serverPagination ? 'Sort this page' : undefined}
+                            className="inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground"
+                            onClick={header.column.getToggleSortingHandler()}
+                          >
+                            {alignRight ? sortIcon : null}
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            {alignRight ? null : sortIcon}
+                          </button>
+                        )}
+                      </th>
+                    );
+                  }),
+                )}
               </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="border-b last:border-b-0">
-                  {row.getAllCells().map((cell) => (
-                    <td
-                      key={cell.id}
-                      className={cn(
-                        'px-2 py-2 whitespace-nowrap tabular-nums first:pl-0 last:pr-0',
-                        LEFT_ALIGNED_COLUMNS.has(cell.column.id) ? 'text-left' : 'text-right',
-                      )}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
+            </thead>
+            <tbody className={cn('transition-opacity', isUpdating && 'opacity-60')}>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={columns.length} className="py-6 text-center text-muted-foreground">
+                    {isLoading ? 'Loading trades…' : 'No trades in this run.'}
+                  </td>
                 </tr>
-              ))
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id} className="border-b last:border-b-0">
+                    {row.getAllCells().map((cell) => (
+                      <td
+                        key={cell.id}
+                        className={cn(
+                          'px-2 py-2 whitespace-nowrap tabular-nums first:pl-0 last:pr-0',
+                          LEFT_ALIGNED_COLUMNS.has(cell.column.id) ? 'text-left' : 'text-right',
+                        )}
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+
+          <ul
+            className={cn(
+              'flex flex-col gap-2 transition-opacity sm:hidden',
+              isUpdating && 'opacity-60',
             )}
-          </tbody>
-        </table>
+          >
+            {rows.length === 0 ? (
+              <li className="py-4 text-center text-sm text-muted-foreground">
+                {isLoading ? 'Loading trades…' : 'No trades in this run.'}
+              </li>
+            ) : (
+              rows.map((row) => <MobileCard key={row.id} trade={row.original} />)
+            )}
+          </ul>
+        </div>
 
-        <ul className="flex flex-col gap-2 sm:hidden">
-          {rows.length === 0 ? (
-            <li className="py-4 text-center text-sm text-muted-foreground">
-              {isLoading ? 'Loading trades…' : 'No trades in this run.'}
-            </li>
-          ) : (
-            rows.map((row) => <MobileCard key={row.id} trade={row.original} />)
-          )}
-        </ul>
-      </div>
+        <nav
+          aria-label="Trade pages"
+          className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm"
+        >
+          <div className="mr-auto flex items-center gap-2">
+            <label htmlFor="backtest-trades-page-size">Rows</label>
+            <Select
+              disabled={isLoading}
+              value={String(pagination.pageSize)}
+              onValueChange={(value) => {
+                const nextSize = Number(value);
 
-      <nav
-        aria-label="Trade pages"
-        className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm"
-      >
-        <div className="mr-auto flex items-center gap-2">
-          <label htmlFor="backtest-trades-page-size">Rows</label>
-          <Select
-            disabled={isLoading}
-            value={String(pagination.pageSize)}
-            onValueChange={(value) => {
-              const nextSize = Number(value);
+                if (serverPagination) {
+                  serverPagination.onChange(1, nextSize);
 
-              if (serverPagination) {
-                serverPagination.onChange(1, nextSize);
-
-                return;
-              }
-              table.setPageSize(nextSize);
-              table.setPageIndex(0);
+                  return;
+                }
+                table.setPageSize(nextSize);
+                table.setPageIndex(0);
+              }}
+            >
+              <SelectTrigger
+                id="backtest-trades-page-size"
+                aria-label="Rows per page"
+                className="h-9 w-[76px] tabular-nums"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZES.map((size) => (
+                  <SelectItem key={size} value={String(size)} className="tabular-nums">
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Previous page"
+            disabled={isLoading || !table.getCanPreviousPage()}
+            onClick={() => {
+              table.previousPage();
             }}
           >
-            <SelectTrigger
-              id="backtest-trades-page-size"
-              size="sm"
-              aria-label="Rows per page"
-              className="h-8 w-[72px] tabular-nums"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PAGE_SIZES.map((size) => (
-                <SelectItem key={size} value={String(size)} className="tabular-nums">
-                  {size}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Previous page"
-          disabled={isLoading || !table.getCanPreviousPage()}
-          onClick={() => {
-            table.previousPage();
-          }}
-        >
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        {pageItems(pagination.pageIndex + 1, Math.max(1, table.getPageCount())).map(
-          (item, position) =>
-            item === 'gap' ? (
-              <span
-                key={`gap-${String(position)}`}
-                aria-hidden="true"
-                className="px-1 text-muted-foreground"
-              >
-                …
-              </span>
-            ) : (
-              <Button
-                key={item}
-                type="button"
-                size="sm"
-                variant={item === pagination.pageIndex + 1 ? 'default' : 'ghost'}
-                aria-label={`Page ${String(item)}`}
-                aria-current={item === pagination.pageIndex + 1 ? 'page' : undefined}
-                disabled={isLoading}
-                className="min-w-8 px-2"
-                onClick={() => {
-                  table.setPageIndex(item - 1);
-                }}
-              >
-                {item}
-              </Button>
-            ),
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Next page"
-          disabled={isLoading || !table.getCanNextPage()}
-          onClick={() => {
-            table.nextPage();
-          }}
-        >
-          <ChevronRight aria-hidden="true" />
-        </Button>
-      </nav>
-    </section>
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          {pageItems(pagination.pageIndex + 1, Math.max(1, table.getPageCount())).map(
+            (item, position) =>
+              item === 'gap' ? (
+                <span
+                  key={`gap-${String(position)}`}
+                  aria-hidden="true"
+                  className="px-1 text-muted-foreground"
+                >
+                  …
+                </span>
+              ) : (
+                <Button
+                  key={item}
+                  type="button"
+                  variant={item === pagination.pageIndex + 1 ? 'default' : 'ghost'}
+                  aria-label={`Page ${String(item)}`}
+                  aria-current={item === pagination.pageIndex + 1 ? 'page' : undefined}
+                  disabled={isLoading}
+                  className={cn(
+                    'min-w-9 border px-2.5 tabular-nums',
+                    item === pagination.pageIndex + 1
+                      ? 'border-primary font-semibold'
+                      : 'border-transparent',
+                  )}
+                  onClick={() => {
+                    table.setPageIndex(item - 1);
+                  }}
+                >
+                  {item}
+                </Button>
+              ),
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Next page"
+            disabled={isLoading || !table.getCanNextPage()}
+            onClick={() => {
+              table.nextPage();
+            }}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </nav>
+      </CardContent>
+    </Card>
   );
 }

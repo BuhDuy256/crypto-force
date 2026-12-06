@@ -1,5 +1,12 @@
 import { readSearchRetestDraft, type SearchRetestDraft } from '~/utils/search-retest';
-import { useState, type JSX } from 'react';
+import {
+  useRef,
+  useState,
+  type JSX,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   backtestRunSchema,
   executableStrategyDefinitionSchema,
@@ -8,6 +15,7 @@ import {
   type CreateBacktestInput,
   type StrategyLibraryItem,
 } from '@crypto-force/shared';
+import { History, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -22,6 +30,7 @@ import {
 } from '~/hooks/useBacktests';
 import { useStrategyList } from '~/hooks/useStrategies';
 import { cn } from '~/utils/cn';
+import { formatBacktestError, formatBacktestFailureReason } from './backtest-display';
 import { ActiveRunConflictDialog } from './components/ActiveRunConflictDialog';
 import {
   BacktestSetupForm,
@@ -106,17 +115,6 @@ function readRunId(value: string | null): string | null {
   return value === null || value === '' ? null : value;
 }
 
-function formatBacktestError(error: unknown, fallback: string): string {
-  if (!(error instanceof Error)) return fallback;
-  const message = error.message.trim();
-
-  if (message === '' || /^failed to fetch$/i.test(message) || /^networkerror/i.test(message)) {
-    return fallback;
-  }
-
-  return message;
-}
-
 function latestCompletedRunId(runs: BacktestRun[]): string | null {
   let latest: BacktestRun | null = null;
 
@@ -193,9 +191,12 @@ function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
     );
   }
 
-  if (strategyParam !== null && sourceDraft === null && strategiesQuery.isError) {
-    const errorMessage = strategiesQuery.error.message.trim();
-
+  if (
+    strategyParam !== null &&
+    sourceDraft === null &&
+    strategiesQuery.isError &&
+    strategiesQuery.data === undefined
+  ) {
     return (
       <section className={PAGE_CLASS}>
         <BacktestHeader />
@@ -203,15 +204,15 @@ function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
           <AlertTitle>Could not load your saved strategy</AlertTitle>
           <AlertDescription className="flex flex-col gap-3">
             <p>
-              {errorMessage !== ''
-                ? errorMessage
-                : 'Your saved strategies could not be loaded, so the requested strategy is unavailable.'}
+              {formatBacktestError(
+                strategiesQuery.error,
+                'Your saved strategies could not be loaded, so the requested strategy is unavailable.',
+              )}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 disabled={strategiesQuery.isFetching}
                 onClick={() => {
                   void strategiesQuery.refetch();
@@ -222,7 +223,6 @@ function BacktestContent({ strategyParam }: { strategyParam: string | null }) {
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 onClick={() => {
                   setSearchParams(
                     (previous) => {
@@ -315,6 +315,8 @@ function BacktestWorkspace({
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
   const [conflict, setConflict] = useState<PendingConflict | null>(null);
   const [conflictBusy, setConflictBusy] = useState(false);
+  const setupTabRef = useRef<HTMLButtonElement>(null);
+  const runsTabRef = useRef<HTMLButtonElement>(null);
 
   const activeRun = activeQuery.data?.run ?? null;
   const watchedId = watchedRunId ?? activeRun?.id ?? null;
@@ -404,7 +406,13 @@ function BacktestWorkspace({
         else if (run.status === 'completed')
           toast.info('The backtest completed before cancellation.', options);
         else if (run.status === 'failed')
-          toast.error(run.failureReason ?? 'The backtest failed before cancellation.', options);
+          toast.error(
+            formatBacktestFailureReason(
+              run.failureReason,
+              'The backtest failed before cancellation.',
+            ),
+            options,
+          );
       },
       onError: (error) => {
         toast.error(formatBacktestError(error, 'Could not cancel the backtest.'));
@@ -485,6 +493,32 @@ function BacktestWorkspace({
     }
   }
 
+  function selectTabWithFocus(nextTab: BacktestTab): void {
+    setTab(nextTab);
+    (nextTab === 'setup' ? setupTabRef : runsTabRef).current?.focus();
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      selectTabWithFocus(showRuns ? 'setup' : 'runs');
+
+      return;
+    }
+
+    if (event.key === 'Home') {
+      event.preventDefault();
+      selectTabWithFocus('setup');
+
+      return;
+    }
+
+    if (event.key === 'End') {
+      event.preventDefault();
+      selectTabWithFocus('runs');
+    }
+  }
+
   return (
     <section className={PAGE_CLASS}>
       <div className="flex flex-col gap-1">
@@ -494,22 +528,32 @@ function BacktestWorkspace({
         </p>
       </div>
 
-      <div role="tablist" aria-label="Backtest views" className="flex flex-wrap border-b">
+      <div
+        role="tablist"
+        aria-label="Backtest views"
+        className="inline-flex w-fit flex-wrap items-center gap-1 rounded-lg border bg-card p-1"
+      >
         <TabButton
+          buttonRef={setupTabRef}
           id="backtest-tab-setup"
           label="Set up & run"
+          icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />}
           selected={!showRuns}
           onSelect={() => {
             setTab('setup');
           }}
+          onKeyDown={handleTabKeyDown}
         />
         <TabButton
+          buttonRef={runsTabRef}
           id="backtest-tab-runs"
           label={`Runs (${String(runsCount)})`}
+          icon={<History aria-hidden="true" className="size-4 shrink-0" />}
           selected={showRuns}
           onSelect={() => {
             setTab('runs');
           }}
+          onKeyDown={handleTabKeyDown}
         />
       </div>
 
@@ -619,32 +663,41 @@ function BacktestWorkspace({
 }
 
 function TabButton({
+  buttonRef,
   id,
   label,
+  icon,
   selected,
   onSelect,
+  onKeyDown,
 }: {
+  buttonRef: RefObject<HTMLButtonElement | null>;
   id: string;
   label: string;
+  icon: ReactNode;
   selected: boolean;
   onSelect: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       role="tab"
       id={id}
       aria-selected={selected}
       tabIndex={selected ? 0 : -1}
       onClick={onSelect}
+      onKeyDown={onKeyDown}
       className={cn(
-        'min-h-11 border-b-2 px-4 text-[15px]',
+        'inline-flex h-9 items-center gap-2 rounded-md border px-3.5 text-sm whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
         selected
-          ? 'border-info font-semibold text-foreground'
-          : 'border-transparent text-muted-foreground hover:text-foreground',
+          ? 'border-primary bg-primary font-semibold text-primary-foreground shadow-xs'
+          : 'border-transparent font-medium text-muted-foreground hover:text-foreground',
       )}
     >
-      {label}
+      {icon}
+      <span className="tabular-nums">{label}</span>
     </button>
   );
 }
