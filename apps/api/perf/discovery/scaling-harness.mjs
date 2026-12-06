@@ -1,7 +1,14 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  appendFileSync,
+  readdirSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { cpus, platform, release, totalmem } from 'node:os';
@@ -24,6 +31,7 @@ import {
   assertProcessRunning,
   signInRetryDelayMs,
   buildLeaderboardPath,
+  computeQueueAttribution,
 } from './scaling-metrics.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -98,6 +106,24 @@ function lines(path) {
 
 function git(args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+}
+
+function compiledBundleDigests() {
+  const files = [];
+  function visit(path) {
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const name = resolve(path, entry.name);
+      if (entry.isDirectory()) visit(name);
+      else
+        files.push({
+          path: name.slice(root.length + 1).replaceAll('\\', '/'),
+          digest: createHash('sha256').update(readFileSync(name)).digest('hex'),
+        });
+    }
+  }
+  visit(resolve(root, 'apps/api/dist'));
+  visit(resolve(root, 'apps/worker/dist'));
+  return files.sort((left, right) => left.path.localeCompare(right.path));
 }
 
 async function until(check, label, timeoutMs = 180000, intervalMs = 200) {
@@ -202,13 +228,39 @@ import pg from ${JSON.stringify(pgUrl)};
 const require = createRequire(import.meta.url);
 const wt = require('node:worker_threads');
 const context = new AsyncLocalStorage();
-const log = (row) => appendFileSync(process.env.PERF_SEARCH_TIMING, JSON.stringify(row) + '\\n');
+let logBuffer = '';
+const log = (row) => { logBuffer += JSON.stringify(row) + '\\n'; };
+const flush = () => { if (logBuffer) { appendFileSync(process.env.PERF_SEARCH_TIMING, logBuffer); logBuffer = ''; } };
+setInterval(flush, 250).unref();
+process.on('exit', flush);
 const originalQuery = pg.Pool.prototype.query;
+const originalClientQuery = pg.Client.prototype.query;
+pg.Client.prototype.query = function (...args) {
+  const token = context.getStore()?.attemptToken;
+  const started = performance.now();
+  const at = Date.now();
+  const complete = () => log({ kind: 'sql', token: token ?? null, startAt: at, endAt: Date.now(), durationMs: performance.now() - started });
+  const callback = args[args.length - 1];
+  if (typeof callback === 'function') {
+    args[args.length - 1] = function (...values) {
+      complete();
+      return callback.apply(this, values);
+    };
+  }
+  const result = originalClientQuery.apply(this, args);
+  if (typeof callback !== 'function' && result?.then) return result.finally(complete);
+  return result;
+};
+const observedPools = new Set();
 pg.Pool.prototype.query = function (...args) {
+  observedPools.add(this);
   const result = originalQuery.apply(this, args);
   if (result?.then) return result.catch((error) => { log({ kind: 'database_error', code: error.code, message: error.message }); throw error; });
   return result;
 };
+setInterval(() => {
+  for (const pool of observedPools) log({ kind: 'pool', at: Date.now(), total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount });
+}, 1000).unref();
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (...args) => {
   try {
@@ -222,7 +274,7 @@ PgBoss.prototype.work = function (...args) {
   const handler = args[args.length - 1];
   args[args.length - 1] = (jobs) => context.run(jobs[0]?.data, async () => {
     const token = jobs[0]?.data?.attemptToken;
-    if (token) log({ kind: 'handler_start', token, at: Date.now() });
+    if (token) log({ kind: 'handler_start', token, at: Date.now(), enqueuedAt: jobs[0].data.enqueuedAt });
     try { return await handler(jobs); }
     finally { if (token) log({ kind: 'handler_end', token, at: Date.now() }); }
   });
@@ -518,12 +570,41 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
             for (const suffix of ['', '/leaderboard']) {
               if (suffix !== '' && detailRevision === undefined) continue;
               try {
-                const result = await request(
+                let result = await request(
                   account,
                   suffix === ''
                     ? `/api/search/sessions/${account.sessionId}`
                     : buildLeaderboardPath(account.sessionId, detailRevision, configuration.topK),
                 );
+                const logicalStart = performance.now() - result.durationMs;
+                for (
+                  let retry = 0;
+                  suffix !== '' && result.status === 409 && retry < 10;
+                  retry += 1
+                ) {
+                  records.push({
+                    kind: 'http_revision_conflict',
+                    concurrency: tier,
+                    sessionId: account.sessionId,
+                    status: result.status,
+                    durationMs: result.durationMs,
+                    at: result.receivedAt,
+                  });
+                  const refreshed = requireStatus(
+                    await request(account, `/api/search/sessions/${account.sessionId}`),
+                    200,
+                    'Leaderboard revision refresh',
+                  );
+                  result = await request(
+                    account,
+                    buildLeaderboardPath(
+                      account.sessionId,
+                      refreshed.session.eventRevision,
+                      configuration.topK,
+                    ),
+                  );
+                }
+                result.durationMs = performance.now() - logicalStart;
                 reads.push({
                   kind: 'http_read',
                   concurrency: tier,
@@ -565,12 +646,20 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
           const startAt = Date.now();
           for (const action of ['pause', 'resume']) {
             if (action === 'resume')
-              await until(
-                async () =>
-                  (await request(account, `/api/search/sessions/${account.sessionId}`)).data.session
-                    ?.status === 'paused',
-                'Pause drain',
-              );
+              await until(async () => {
+                const observed = (
+                  await request(account, `/api/search/sessions/${account.sessionId}`)
+                ).data.session?.status;
+                if (observed === 'paused')
+                  records.push({
+                    kind: 'control_observation',
+                    concurrency: tier,
+                    sessionId: account.sessionId,
+                    status: observed,
+                    at: Date.now(),
+                  });
+                return observed === 'paused';
+              }, 'Pause drain');
             const detail = requireStatus(
               await request(account, `/api/search/sessions/${account.sessionId}`),
               200,
@@ -589,8 +678,11 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
               status: result.status,
               durationMs: result.durationMs,
               at: result.receivedAt,
+              sessionStatus: result.data.session?.status,
             });
             requireStatus(result, 200, action);
+            if (action === 'resume' && result.data.session?.status !== 'running')
+              throw new Error('The resumed Search session must be running.');
           }
           controlWindows.push({ sessionId: account.sessionId, startAt, endAt: Date.now() });
         }
@@ -617,8 +709,9 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
       900000,
       250,
     );
+    await controlLoop;
     running = false;
-    await Promise.all([readLoop, controlLoop]);
+    await readLoop;
     if (controlFailure) throw controlFailure;
     const candidates = (
       await pool.query(
@@ -631,6 +724,17 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
     ).rows;
     if (candidates.length !== batch)
       throw new Error('The measured candidate prefix is incomplete.');
+    await until(
+      () => {
+        const available = lines(paths.timing);
+        return candidates.every((candidate) =>
+          available.some((row) => row.kind === 'thread' && row.token === candidate.attempt_token),
+        );
+      },
+      'Buffered thread timing',
+      10000,
+      50,
+    );
     const timing = lines(paths.timing);
     const stageSamples = candidates.map((candidate) => {
       const thread = timing.find(
@@ -656,6 +760,14 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
             : 1,
         outcome: candidate.outcome,
         queueDispatchWaitMs: Math.max(0, handler.at - candidate.admitted_at.getTime()),
+        admittedBacklogMs: Math.max(
+          0,
+          Date.parse(handler.enqueuedAt) - candidate.admitted_at.getTime(),
+        ),
+        queueDeliveryMs: Math.max(0, handler.at - Date.parse(handler.enqueuedAt)),
+        handlerSqlMs: timing
+          .filter((row) => row.kind === 'sql' && row.token === candidate.attempt_token)
+          .reduce((sum, row) => sum + row.durationMs, 0),
         permitWaitMs: Math.max(0, candidate.acquired_at.getTime() - handler.at),
         workerThreadMs: thread.workerThreadMs,
         dbCommitMs: Math.max(0, candidate.accepted_at.getTime() - thread.endAt),
@@ -666,6 +778,17 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
     });
     const startAt = Math.min(...candidates.map((candidate) => candidate.admitted_at.getTime()));
     const endAt = Math.max(...candidates.map((candidate) => candidate.accepted_at.getTime()));
+    const queueAttribution = computeQueueAttribution(stageSamples);
+    const globalSqlMs = timing
+      .filter((row) => row.kind === 'sql' && row.startAt >= startAt && row.endAt <= endAt)
+      .reduce((sum, row) => sum + row.durationMs, 0);
+    const deliveryMs = stageSamples.reduce((sum, row) => sum + row.queueDeliveryMs, 0);
+    const threadMs = stageSamples.reduce((sum, row) => sum + row.workerThreadMs, 0);
+    queueAttribution.allWorkerSqlMs = globalSqlMs;
+    queueAttribution.deliveryPlusAllSqlUpperBoundRatio =
+      (deliveryMs + globalSqlMs) / (deliveryMs + globalSqlMs + threadMs);
+    queueAttribution.limitations =
+      'All Worker SQL includes send, acknowledgement, heartbeat, coordinator, and maintenance. Delivery can overlap queue SQL, so the combined ratio is conservative. Thread intervals include startup and message transport.';
     const duplicate = await pool.query(
       'SELECT count(*) AS count FROM (SELECT session_id,sequence FROM search_candidates WHERE session_id=ANY($1::uuid[]) GROUP BY session_id,sequence HAVING count(*)>1) d',
       [accounts.map((account) => account.sessionId)],
@@ -741,6 +864,7 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
         crossAccountAccess +
         records.filter((row) => row.kind === 'leakage' && row.concurrency === tier).length,
       stageBreakdown: computeStageBreakdown(stageSamples),
+      queueAttribution,
       evaluationFailures: stageSamples.filter((sample) => sample.outcome !== 'success').length,
     };
     records.push(...stageSamples);
@@ -797,7 +921,11 @@ async function main() {
   const cache = resolve(root, 'node_modules/.cache/discovery-scaling', randomUUID());
   const output = dryRun
     ? cache
-    : resolve(root, 'docs/testing/evidence/discovery/scaling-and-isolation-v1');
+    : resolve(
+        root,
+        process.argv.find((arg) => arg.startsWith('--output='))?.slice('--output='.length) ??
+          'docs/testing/evidence/discovery/scaling-and-isolation-v1',
+      );
   mkdirSync(cache, { recursive: true });
   mkdirSync(output, { recursive: true });
   await Promise.all([assertPortFree(3014), assertPortFree(3114)]);
@@ -810,6 +938,7 @@ async function main() {
       throw new Error(`The compiled entry is missing: ${entry}.`);
   const artifact = readFileSync(resolve(root, 'packages/engine/dist/search-engine-artifact.mjs'));
   const artifactDigest = createHash('sha256').update(artifact).digest('hex');
+  const compiledBundles = compiledBundleDigests();
   const target = new URL(process.env.DATABASE_URL);
   target.pathname = `${target.pathname.replace(/\/$/, '')}_perf_discovery`;
   const dbName = target.pathname.slice(1);
@@ -873,6 +1002,7 @@ async function main() {
         postgres,
       },
       artifactDigest,
+      compiledBundles,
       database: dbName,
       apiPort: 3014,
       klinePort: 3114,
@@ -934,7 +1064,8 @@ async function main() {
       ? evaluateQueueDecision({
           qa21Passed: tier8.qa21Passed,
           zeroIntegrityViolations,
-          queueAndDbOverheadRatio: tier8.stageBreakdown.queueAndDbOverheadRatio,
+          queueAndDbOverheadRatio: tier8.queueAttribution.deliveryPlusAllSqlUpperBoundRatio,
+          queueAttributionValid: tier8.queueAttribution.queueAttributionValid,
         })
       : null;
     const artifactUnchanged =
@@ -954,6 +1085,8 @@ async function main() {
       qa21Passed: tier8?.qa21Passed ?? null,
       zeroIntegrityViolations,
       artifactUnchanged,
+      compiledBundlesUnchanged:
+        JSON.stringify(compiledBundles) === JSON.stringify(compiledBundleDigests()),
       queueDecision,
       processCleanupPassed:
         records.filter((row) => row.kind === 'process_cleanup').length === attemptedTiers.length,

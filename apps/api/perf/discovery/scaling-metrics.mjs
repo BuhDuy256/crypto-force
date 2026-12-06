@@ -37,6 +37,37 @@ export function buildLeaderboardPath(sessionId, eventRevision, limit) {
   return `/api/search/sessions/${encodeURIComponent(sessionId)}/leaderboard?${query}`;
 }
 
+export function computeQueueAttribution(samples) {
+  const fields = ['admittedBacklogMs', 'queueDeliveryMs', 'handlerSqlMs', 'workerThreadMs'];
+  const valid =
+    samples.length > 0 &&
+    samples.every((sample) =>
+      fields.every((key) => Number.isFinite(sample[key]) && sample[key] >= 0),
+    );
+  if (!valid) return { queueAttributionValid: false, queueAndDbOverheadRatio: null };
+  const coordination = samples.reduce(
+    (sum, sample) => sum + sample.queueDeliveryMs + sample.handlerSqlMs,
+    0,
+  );
+  const thread = samples.reduce((sum, sample) => sum + sample.workerThreadMs, 0);
+  const result = {
+    queueAttributionValid: coordination + thread > 0,
+    queueAndDbOverheadRatio: coordination / (coordination + thread),
+  };
+  for (const key of fields)
+    result[key] = {
+      p50: nearestRankPercentile(
+        samples.map((sample) => sample[key]),
+        50,
+      ),
+      p95: nearestRankPercentile(
+        samples.map((sample) => sample[key]),
+        95,
+      ),
+    };
+  return result;
+}
+
 export function computeScalingSummary(tiers) {
   const baseline = tiers.find((tier) => tier.concurrency === 1);
   if (!baseline || baseline.wallMs <= 0 || baseline.candidates <= 0)
@@ -86,7 +117,20 @@ export function evaluateQueueDecision(input) {
   if (input.zeroIntegrityViolations !== true) reasons.push('integrity_failed');
   if (!Number.isFinite(input.queueAndDbOverheadRatio) || input.queueAndDbOverheadRatio >= 0.2)
     reasons.push('coordination_overhead_at_least_20_percent');
-  return { decision: reasons.length ? 'migrate_redis_bullmq' : 'keep_pg_boss', reasons };
+  if (input.queueAttributionValid !== true) reasons.push('queue_attribution_missing');
+  const valid =
+    input.qa21Passed === true &&
+    input.zeroIntegrityViolations === true &&
+    input.queueAttributionValid === true &&
+    Number.isFinite(input.queueAndDbOverheadRatio);
+  return {
+    decision: valid
+      ? input.queueAndDbOverheadRatio < 0.2
+        ? 'keep_pg_boss'
+        : 'migrate_redis_bullmq'
+      : null,
+    reasons,
+  };
 }
 
 export function checkQa08Fields(detail, observedAtMs = Date.now()) {

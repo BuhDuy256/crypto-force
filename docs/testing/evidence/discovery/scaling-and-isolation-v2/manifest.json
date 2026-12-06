@@ -1,0 +1,271 @@
+{
+  "recordedUtc": "2026-12-06T12:10:17.632Z",
+  "gitHead": "7b973f6cc81c5ace0d27b9ca5877022d9f6f07ef",
+  "dirtyPaths": [
+    "M apps/api/perf/discovery/scaling-harness.mjs",
+    " M apps/api/perf/discovery/scaling-metrics.mjs",
+    " M apps/api/perf/discovery/scaling-metrics.test.mjs",
+    " M apps/api/src/api/controllers/market-data.controller.ts",
+    " M apps/api/src/api/controllers/strategy.controller.ts",
+    " M apps/api/src/api/routes/index.ts",
+    " M apps/api/src/api/routes/market-data.route.ts",
+    " M apps/api/src/api/routes/strategy.route.ts",
+    " M apps/api/src/api/ws/market-data.ws.ts",
+    " M apps/api/src/app.ts",
+    " M apps/api/src/index.ts",
+    " M apps/api/src/providers/market-data/market-data-provider.ts",
+    " M apps/api/src/repositories/strategy.repository.ts",
+    " M apps/api/src/services/market-data-stream.service.ts",
+    " M apps/api/src/services/strategy.service.ts",
+    " M apps/api/test/strategy-backtest/backtest-service.test.ts",
+    " M apps/api/test/strategy-backtest/strategy-service.test.ts",
+    " M apps/web/app/api/market-data.ts",
+    " M apps/web/app/api/strategies.ts",
+    " M apps/web/app/hooks/useCandlestickChart.ts",
+    " M apps/web/app/hooks/useMarketData.ts",
+    " M apps/web/app/hooks/useRealtimeWorkspace.ts",
+    " M apps/web/app/hooks/useStrategies.ts",
+    " M apps/web/app/pages/Backtest/BacktestPage.tsx",
+    " M apps/web/app/pages/Backtest/components/BacktestResultsSection.tsx",
+    " M apps/web/app/pages/Backtest/components/BacktestSetupForm.tsx",
+    " M apps/web/app/pages/Backtest/components/BacktestTradesTable.tsx",
+    " M apps/web/app/pages/Backtest/components/RunDetailView.tsx",
+    " M apps/web/app/pages/Backtest/components/RunStatusCard.tsx",
+    " M apps/web/app/pages/Backtest/components/RunsListView.tsx",
+    " M apps/web/app/pages/Realtime/RealtimePage.tsx",
+    " M apps/web/app/pages/Realtime/components/CandlestickChart.tsx",
+    " M apps/web/app/pages/Realtime/components/MarketChartCard.tsx",
+    " M apps/web/app/pages/Realtime/components/MarketSummary.tsx",
+    " M apps/web/app/pages/Realtime/components/RealtimeToolbar.tsx",
+    " M apps/web/app/pages/StrategyEngine/StrategyEnginePage.tsx",
+    " M apps/web/app/pages/StrategyEngine/components/RecentLibraryCard.tsx",
+    " M apps/web/app/pages/StrategyEngine/components/StrategyInputCard.tsx",
+    " M apps/web/app/pages/StrategyEngine/components/StrategyPreviewCard.tsx",
+    " M apps/web/app/pages/StrategyEngine/components/StrategySaveCard.tsx",
+    " M apps/web/mocks/market-data.handlers.ts",
+    " M apps/web/mocks/strategy.handlers.ts",
+    " M apps/web/test/pages/Realtime/RealtimeComponents.test.tsx",
+    " M apps/worker/src/index.ts",
+    " M apps/worker/src/search/process-liveness.ts",
+    " M apps/worker/test/search/process-liveness.test.ts",
+    " M docs/architecture/10-market-data.md",
+    " M docs/architecture/15-search.md",
+    " M docs/architecture/20-state-machine.md",
+    " M docs/architecture/22-api-endpoints.md",
+    " M docs/architecture/30-decisions.md",
+    " M docs/build/feat/discovery/implementation/cv-goal.md",
+    " M docs/build/feat/discovery/implementation/demo-guide.md",
+    " M docs/build/feat/proposed-build-order.md",
+    " M docs/open-questions.md",
+    " M docs/testing/evidence/discovery/extensibility-generator.json",
+    " M packages/shared/src/index.ts",
+    " M packages/shared/src/schemas/market-data.schema.ts",
+    "?? apps/api/src/services/realtime-signal.service.ts",
+    "?? apps/api/test/market-data/realtime-signal.service.test.ts",
+    "?? apps/api/test/search/search-observability.test.ts",
+    "?? apps/web/app/pages/Backtest/backtest-display.ts",
+    "?? apps/web/app/pages/Realtime/components/SignalSourcePanel.tsx",
+    "?? apps/web/test/pages/Backtest/",
+    "?? apps/web/test/pages/Realtime/RealtimeSignals.test.tsx",
+    "?? docs/build/feat/news/",
+    "?? docs/testing/evidence/discovery/scaling-and-isolation-v2/",
+    "?? packages/shared/test/realtime-signal.schema.test.ts"
+  ],
+  "host": {
+    "os": "win32",
+    "release": "10.0.26300",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "ramBytes": 16857645056,
+    "node": "v22.23.5",
+    "pnpm": "12.25.1",
+    "postgres": "17.10"
+  },
+  "artifactDigest": "f8a696ac014feaa4b55a3b52bc8f9ba7ddf8480472b7cd587b9392cbd26f03d9",
+  "compiledBundles": [
+    {
+      "path": "apps/api/dist/index.js",
+      "digest": "304cd3a915ef8a6db4f7a105ab4bde37c4ec0f50d7ff2e2bdb623caf79152e28"
+    },
+    {
+      "path": "apps/api/dist/index.js.map",
+      "digest": "d8f8574140fc138a2376efbb014fea6b18168d4259b26e5bd369db579fbb243b"
+    },
+    {
+      "path": "apps/worker/dist/chunk-3OAJEKI7.js",
+      "digest": "a6543d8b2fcb7576577cedc578738babc4e20d150ad9c585bdb89d4ce6222b31"
+    },
+    {
+      "path": "apps/worker/dist/chunk-3OAJEKI7.js.map",
+      "digest": "0258d0b9eed02c894710d844143dbef7abd49f9ca5cac77cb9be21676b507d6f"
+    },
+    {
+      "path": "apps/worker/dist/index.js",
+      "digest": "c40fca2ca97a86a1c6f91ff74e31635a2a58c1fe2f96bacf699fe8a2ebef33ff"
+    },
+    {
+      "path": "apps/worker/dist/index.js.map",
+      "digest": "0c919caca182810304bfdc2427dc5d2cf16491b4300e24bc1d53d8f5ac2578c3"
+    },
+    {
+      "path": "apps/worker/dist/search/search-worker-thread.js",
+      "digest": "b6393d8e6eeb7a9f2f1e2558f351337315160afe3e02ed9af4934f18c475d114"
+    },
+    {
+      "path": "apps/worker/dist/search/search-worker-thread.js.map",
+      "digest": "7fc0975c56011b971804a475ba0bddae346a929d14e7509f538f9b4c87405ed5"
+    },
+    {
+      "path": "apps/worker/dist/services/backtest-worker-thread.js",
+      "digest": "7a5d22371ba544bb897171dd92a5101e6a60b83db994a61b186dfbc56b9bdf02"
+    },
+    {
+      "path": "apps/worker/dist/services/backtest-worker-thread.js.map",
+      "digest": "b2605ad972695e2fa1511d3e54c34d025e25a40ed1ab6064fad5efc59b089265"
+    }
+  ],
+  "database": "crypto_force_perf_discovery",
+  "apiPort": 3014,
+  "klinePort": 3114,
+  "tiers": [
+    {
+      "concurrency": 1,
+      "accounts": 1
+    },
+    {
+      "concurrency": 2,
+      "accounts": 1
+    },
+    {
+      "concurrency": 4,
+      "accounts": 2
+    },
+    {
+      "concurrency": 8,
+      "accounts": 4
+    }
+  ],
+  "candidatesPerTier": 64,
+  "candleCount": 100000,
+  "seed": 20261206,
+  "dryRun": false,
+  "configuration": {
+    "method": "random",
+    "seed": 20261206,
+    "space": {
+      "blocks": [
+        {
+          "kind": "ma_crossover",
+          "parameters": {
+            "fastPeriod": [
+              10,
+              20,
+              50
+            ],
+            "slowPeriod": [
+              20,
+              50,
+              640
+            ],
+            "maType": [
+              "sma",
+              "ema"
+            ],
+            "signalMode": [
+              "trend",
+              "crossover"
+            ]
+          }
+        },
+        {
+          "kind": "rsi",
+          "parameters": {
+            "period": [
+              14,
+              21
+            ],
+            "oversold": [
+              20,
+              25,
+              30
+            ],
+            "overbought": [
+              70,
+              75,
+              80
+            ]
+          }
+        },
+        {
+          "kind": "bollinger_bands",
+          "parameters": {
+            "period": [
+              20,
+              30
+            ],
+            "stdDevMultiplier": [
+              1.5,
+              2,
+              2.5
+            ],
+            "mode": [
+              "reversion",
+              "breakout"
+            ]
+          }
+        },
+        {
+          "kind": "support_resistance",
+          "parameters": {
+            "lookback": [
+              20,
+              50,
+              100
+            ],
+            "tolerancePercent": [
+              0.25,
+              0.5,
+              1
+            ],
+            "mode": [
+              "reversion",
+              "breakout"
+            ]
+          }
+        }
+      ],
+      "voteMethods": [
+        "majority",
+        "weighted"
+      ],
+      "risk": {
+        "allowShort": true,
+        "stopLossPercent": null,
+        "takeProfitPercent": null
+      }
+    },
+    "stopConditions": {
+      "candidates": 10000,
+      "timeMinutes": null,
+      "stagnantRounds": null
+    },
+    "topK": 10
+  },
+  "evaluation": {
+    "pair": "BTCUSDT",
+    "timeframe": "1m",
+    "from": "2026-01-02",
+    "to": "2026-03-11",
+    "capitalUsd": 10000,
+    "feePercent": 0.1,
+    "slippageBps": 5
+  },
+  "timing": {
+    "throughput": "First admitted candidate through last accepted candidate in equal per-account sequence prefixes. Includes control pauses at tier eight.",
+    "workerThreadMs": "Production thread postMessage through response. Includes startup, import, transport, and host scheduling.",
+    "queueDispatchWaitMs": "Attempt admission through pg-boss handler entry. Includes permit dispatch hold.",
+    "permitWaitMs": "Handler entry through permit acquisition.",
+    "dbCommitMs": "Thread response through ledger acceptance timestamp. Includes completion, coordinator scheduling, and acceptance.",
+    "overheadRatio": "Sum of turnaround minus thread intervals divided by sum of turnaround. This is coordination overhead, not proof of a pg-boss bottleneck."
+  }
+}

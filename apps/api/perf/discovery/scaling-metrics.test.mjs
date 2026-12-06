@@ -43,6 +43,7 @@ test('queue decision requires isolation, integrity, and overhead below twenty pe
       qa21Passed: true,
       zeroIntegrityViolations: true,
       queueAndDbOverheadRatio: 0.19,
+      queueAttributionValid: true,
     }).decision,
     'keep_pg_boss',
   );
@@ -52,7 +53,30 @@ test('queue decision requires isolation, integrity, and overhead below twenty pe
       zeroIntegrityViolations: false,
       queueAndDbOverheadRatio: 0.2,
     }).reasons,
-    ['qa21_failed', 'integrity_failed', 'coordination_overhead_at_least_20_percent'],
+    [
+      'qa21_failed',
+      'integrity_failed',
+      'coordination_overhead_at_least_20_percent',
+      'queue_attribution_missing',
+    ],
+  );
+  assert.equal(
+    metrics.evaluateQueueDecision({
+      qa21Passed: false,
+      zeroIntegrityViolations: true,
+      queueAndDbOverheadRatio: 0.1,
+      queueAttributionValid: false,
+    }).decision,
+    null,
+  );
+  assert.equal(
+    metrics.evaluateQueueDecision({
+      qa21Passed: true,
+      zeroIntegrityViolations: true,
+      queueAndDbOverheadRatio: 0.2,
+      queueAttributionValid: true,
+    }).decision,
+    'migrate_redis_bullmq',
   );
 });
 
@@ -123,4 +147,15 @@ test('leaderboard URLs include page size and the detail snapshot revision', () =
     metrics.buildLeaderboardPath('session-id', '9007199254740993', 10),
     '/api/search/sessions/session-id/leaderboard?limit=10&atEventRevision=9007199254740993',
   );
+});
+
+test('queue attribution excludes admitted backlog and reports measured delivery and SQL', () => {
+  const result = metrics.computeQueueAttribution([
+    { admittedBacklogMs: 9000, queueDeliveryMs: 5, handlerSqlMs: 5, workerThreadMs: 90 },
+    { admittedBacklogMs: 19000, queueDeliveryMs: 10, handlerSqlMs: 10, workerThreadMs: 180 },
+  ]);
+  assert.equal(result.queueAttributionValid, true);
+  assert.equal(result.queueAndDbOverheadRatio, 0.1);
+  assert.equal(result.admittedBacklogMs.p95, 19000);
+  assert.equal(metrics.computeQueueAttribution([]).queueAttributionValid, false);
 });

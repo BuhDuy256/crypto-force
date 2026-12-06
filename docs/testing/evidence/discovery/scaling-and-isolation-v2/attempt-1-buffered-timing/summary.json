@@ -1,0 +1,52 @@
+{
+  "benchmark": "discovery-scaling-and-isolation",
+  "dryRun": false,
+  "complete": false,
+  "failure": "A measured candidate has no matching thread timing.",
+  "tiers": [],
+  "attemptedTiers": [
+    1
+  ],
+  "qa03Passed": false,
+  "qa08Passed": false,
+  "qa21Passed": null,
+  "zeroIntegrityViolations": true,
+  "artifactUnchanged": true,
+  "compiledBundlesUnchanged": true,
+  "queueDecision": null,
+  "processCleanupPassed": true,
+  "processTelemetry": [
+    {
+      "concurrency": 1,
+      "process": "api",
+      "sampleCount": 40,
+      "peakRssBytes": 156868608,
+      "maxOneCoreCpuPercent": 16.801075268817204,
+      "averageOneCoreCpuPercent": 2.003253103474156
+    },
+    {
+      "concurrency": 1,
+      "process": "worker",
+      "sampleCount": 40,
+      "peakRssBytes": 390651904,
+      "maxOneCoreCpuPercent": 176.68387413962634,
+      "averageOneCoreCpuPercent": 86.79673341042061
+    },
+    {
+      "concurrency": 1,
+      "process": "driver",
+      "sampleCount": 40,
+      "peakRssBytes": 168312832,
+      "maxOneCoreCpuPercent": 45.865949119373774,
+      "averageOneCoreCpuPercent": 3.6762996048512777
+    }
+  ],
+  "driverNotSaturated": true,
+  "queueDecisionAttribution": "The policy ratio includes intentional admitted backlog. A migration policy trigger does not establish pg-boss as the bottleneck.",
+  "limitations": [
+    "Single local Windows host with concurrent work.",
+    "Coordination overhead includes scheduler, snapshot, and artifact loading costs.",
+    "Thread intervals include startup and message transport.",
+    "Control pauses remain in tier-eight throughput. No Redis throughput is measured."
+  ]
+}
