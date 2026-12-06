@@ -4,7 +4,7 @@
 
 ## Kết quả đo kiểm chứng
 
-Phase 6 còn mở. Generator proof đã đạt, nhưng latency artifact chưa đạt và scaling/isolation chưa đủ gate [[1]](#ref-1).
+Generator proof và latency artifact v2 đã đạt. Scaling/isolation đang chờ kết quả cuối [[1]](#ref-1).
 Các phép đo dùng một host Windows, nến synthetic tất định và local kline stub.
 Batch có giới hạn, không phải production traffic hoặc phiên đủ 10.000 candidates [[2]](#ref-2) [[3]](#ref-3).
 
@@ -37,23 +37,25 @@ Artifact digest không đổi trong lần đo [[5]](#ref-5).
 
 | Profile | Blocks | p50 ms | p95 ms |
 | --- | --- | --- | --- |
-| ma_crossover | 1 | 667.5688000000009 | 791.0437000000002 |
-| rsi | 1 | 563.9939999999988 | 718.6396999999997 |
-| bollinger_bands | 1 | 804.8560999999972 | 1080.256899999993 |
-| support_resistance | 1 | 799.9244000000035 | 1055.5194000000047 |
-| random_2_majority | 2 | 739.0405000000028 | 918.1916000000056 |
-| random_2_weighted | 2 | 1054.24010000001 | 1591.9997999999905 |
-| random_3_majority | 3 | 1131.3569000000134 | 1652.416499999992 |
-| random_3_weighted | 3 | 1010.7061000000103 | 1357.7900999999838 |
-| domain_guided_3_majority | 3 | 996.9869999999937 | 1327.9335999999894 |
-| domain_guided_3_weighted | 3 | 1099.4670000000042 | 1395.388100000011 |
-| random_4_majority | 4 | 1145.8054999999877 | 1492.2168999999994 |
-| random_4_weighted | 4 | 1024.4025000000256 | 1338.4939000000013 |
-| domain_guided_4_majority | 4 | 1079.356700000004 | 1413.7568999999785 |
-| domain_guided_4_weighted | 4 | 1676.367099999974 | 3276.203200000047 |
+| ma_crossover | 1 | 138.9106999999999 | 327.53999999999996 |
+| rsi | 1 | 105.79880000000048 | 292.65639999999985 |
+| bollinger_bands | 1 | 122.70589999999902 | 214.09590000000026 |
+| support_resistance | 1 | 139.84979999999996 | 226.09189999999944 |
+| random_2_majority | 2 | 208.04620000000068 | 304.0154000000002 |
+| random_2_weighted | 2 | 311.78190000000177 | 521.659599999999 |
+| random_3_majority | 3 | 285.4047999999966 | 481.4997000000003 |
+| random_3_weighted | 3 | 238.27210000000196 | 529.5285000000003 |
+| domain_guided_3_majority | 3 | 220.59420000000682 | 337.0601999999999 |
+| domain_guided_3_weighted | 3 | 359.36989999999787 | 659.3172999999952 |
+| random_4_majority | 4 | 322.27290000001085 | 511.3436000000074 |
+| random_4_weighted | 4 | 208.85779999999795 | 330.1843999999983 |
+| domain_guided_4_majority | 4 | 313.75560000000405 | 620.3255000000063 |
+| domain_guided_4_weighted | 4 | 275.9621000000043 | 449.3677000000025 |
 
 Các giá trị giữ nguyên precision trong summary [[5]](#ref-5).
-Bảy trong mười profiles tối đa ba blocks vượt ngưỡng latency (QA-18).
+Cả mười profiles tối đa ba blocks đạt ngưỡng latency (QA-18).
+p95 lớn nhất của nhóm này là `659.3172999999952 ms`.
+Lần v1 không đạt được giữ nguyên để đối chiếu, không bị thay bằng một kết quả pass.
 Bốn-block được báo riêng, không áp ngưỡng ba-block (QA-22).
 Timer bao quanh evaluation trong một persistent thread, loại startup, import và message transport [[2]](#ref-2).
 
@@ -121,7 +123,7 @@ Không cộng test ngoài Discovery hoặc số lần retry thành test cases m�
 ## Mẫu dòng trong CV
 
 - Added a deterministic strategy generator without edits to backtesting, evaluation, Worker execution, API ranking, or Web consumers.
-- Built reproducible Search benchmarks with 280 retained artifact samples and documented failed latency and incomplete scaling gates.
+- Measured 14 Search profiles on 100,000 candles with 280 deterministic samples and a maximum three-block p95 of 659.3172999999952 ms.
 
 Hai mẫu chỉ nêu kết quả có evidence [[4]](#ref-4) [[5]](#ref-5) [[6]](#ref-6).
 Không dùng câu chữ tuyên bố production throughput, đầy đủ API isolation hoặc Redis nhanh hơn.
@@ -129,10 +131,10 @@ Không dùng câu chữ tuyên bố production throughput, đầy đủ API isol
 ## References
 
 1. <a id="ref-1"></a>[Task 45: CV Evidence, Demo Guide, and Exit Status](reports/task-45-cv-evidence-demo-guide-and-exit.md)
-2. <a id="ref-2"></a>[Search artifact throughput manifest](../../../../testing/evidence/discovery/artifact-throughput-v1/manifest.json)
+2. <a id="ref-2"></a>[Search artifact throughput manifest](../../../../testing/evidence/discovery/artifact-throughput-v2/manifest.json)
 3. <a id="ref-3"></a>[Scaling and isolation manifest](../../../../testing/evidence/discovery/scaling-and-isolation-v1/manifest.json)
 4. <a id="ref-4"></a>[Generator extensibility evidence](../../../../testing/evidence/discovery/extensibility-generator.json)
-5. <a id="ref-5"></a>[Search artifact throughput summary](../../../../testing/evidence/discovery/artifact-throughput-v1/summary.json)
+5. <a id="ref-5"></a>[Search artifact throughput summary](../../../../testing/evidence/discovery/artifact-throughput-v2/summary.json)
 6. <a id="ref-6"></a>[Scaling and isolation summary](../../../../testing/evidence/discovery/scaling-and-isolation-v1/summary.json)
 7. <a id="ref-7"></a>[Architecture Decisions](../../../../architecture/30-decisions.md#adr-030-giữ-pg-boss-khi-bằng-chứng-search-chưa-đủ-để-chọn-queue-thay-thế)
 8. <a id="ref-8"></a>[Phase 5 convergence summary](../../../../testing/evidence/discovery/phase-5-convergence/summary.json)

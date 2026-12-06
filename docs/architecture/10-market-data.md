@@ -416,6 +416,7 @@ Cách chẩn đoán timeline khi một chart chậm hoặc ngừng cập nhật:
 | Cập nhật trực tiếp bằng WebSocket | Một kết nối WebSocket đa kênh mỗi tab tại `/api/market-data/ws`, shared subscriptions trong API, giữ REST cho lịch sử và backfill [[6, ADR-009]](#ref-6) |
 | Xác thực và cưỡng chế phiên WS | Dùng lại cookie phiên Better Auth lúc HTTP upgrade, kiểm `Origin`, bắt buộc `WSS` trên production, thu hồi qua hook và truy vấn theo lô qua `WsSessionService` [[6, ADR-010]](#ref-6) |
 | Chuyển giao lịch sử → trực tiếp và client chậm | Subscribe và đệm sự kiện trước khi gọi REST snapshot, kiểm biên nến đóng, vô hiệu hóa cache REST theo nến đóng và ngắt client chậm bằng mã `4008` [[6, ADR-011]](#ref-6) |
+| Tín hiệu strategy trực tiếp và overlay ([OQ-031](../open-questions.md#oq-031), [OQ-033](../open-questions.md#oq-033)) | `RealtimeSignalService` trong `apps/api` chạy `@crypto-force/engine` trên cửa sổ nến (REST `/api/market-data/signals` và đẩy qua kênh `signal` trên `/api/market-data/ws` từ `MarketDataStreamHub.onCandle`), trả tín hiệu mới nhất (kèm `provisional` cho nến đang mở), marker `BUY`/`SELL` trên nến đã đóng và overlay tự động theo strategy để frontend không chứa logic strategy |
 
 ## Rủi ro và giới hạn
 

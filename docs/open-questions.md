@@ -29,8 +29,6 @@ Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Droppe
 
 | ID | Câu hỏi | Điều đã biết | Chặn | Ưu tiên | Nguồn |
 | --- | --- | --- | --- | --- | --- |
-| <a id="oq-031"></a>OQ-031 | Tín hiệu BUY/SELL trên chart được tính realtime từ rules của strategy, hay chỉ minh họa? | Badge tín hiệu hiện với mọi source | Engine có nằm trên luồng realtime không | High | [[5]](#ref-5) |
-| <a id="oq-033"></a>OQ-033 | Overlay cố định theo signal source, hay người dùng tự chọn? | Chart chỉ có MA(20) | — | Low | [[5]](#ref-5) |
 | <a id="oq-034"></a>OQ-034 | Cờ onboarding tính theo tài khoản hay theo thiết bị? Có Hide riêng từng bước không? | Done dựa trên cờ lưu trong trình duyệt | — | Low | [[5]](#ref-5) |
 | <a id="oq-086"></a>OQ-086 | Chart theo timeframe lớn (1h, 4h, 1d) có cần chu kỳ làm mới dài hơn 5 giây không? | Vòng cập nhật định kỳ dùng một chu kỳ 5 giây cho mọi chart (MK-63), product owner duyệt ngày 2026-11-22. Chu kỳ dài hơn giảm request từ browser và lưu lượng, nhưng nến đang mở của các timeframe này vẫn đổi giá theo từng giao dịch [[16, Theo dõi cập nhật định kỳ]](#ref-16) | — | Low | [[16]](#ref-16) |
 
@@ -85,6 +83,8 @@ Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Droppe
 
 | ID | Câu hỏi | Trạng thái | Kết quả | Ghi tại |
 | --- | --- | --- | --- | --- |
+| <a id="oq-031"></a>OQ-031 | Tín hiệu BUY/SELL trên chart được tính realtime từ rules của strategy, hay chỉ minh họa? | Resolved | Tính thật phía backend (`RealtimeSignalService` trong `apps/api` dùng `@crypto-force/engine`) trên luồng REST và WebSocket, tránh đặt logic strategy ở frontend (Project Brief §17, §27); tín hiệu trên nến đang mở mang nhãn provisional, marker lịch sử chỉ đặt trên nến đã đóng. Product owner duyệt ngày 2026-12-06 | [[21, Quyết định]](#ref-21) [[22, Endpoint Market Data]](#ref-22) |
+| <a id="oq-033"></a>OQ-033 | Overlay cố định theo signal source, hay người dùng tự chọn? | Resolved | Backend tự sinh overlay theo signal source (MA fast/slow cho MA Crossover, Upper/Mid/Lower cho Bollinger Bands, Support/Resistance cho SR, MA(20) tham chiếu cho RSI/MACD/`rule_set`/Composite); frontend chỉ render series nhận được. Product owner duyệt ngày 2026-12-06 | [[21, Quyết định]](#ref-21) [[22, Endpoint Market Data]](#ref-22) |
 | <a id="oq-113"></a>OQ-113 | Khi grids hoặc thứ tự block khác nhau, thế nào là candidate trùng và kết quả thiếu chỉ số được xử lý ra sao? | Resolved | Định danh theo nội dung (DI-128) và loại kết quả hỏng (DI-129). Agent chốt theo ủy quyền của product owner, 2026-12-03 | [[20]](#ref-20) |
 | <a id="oq-114"></a>OQ-114 | Grids của Search có tham số mà Builder chưa cho sửa: Save to Library có làm mất chúng không? | Resolved | Lưu bản sao nguyên định nghĩa qua form tên, không thay tham số bằng mặc định Builder (DI-102). Agent chốt theo ủy quyền của product owner, 2026-12-03 | [[20]](#ref-20) |
 | <a id="oq-115"></a>OQ-115 | Khi mọi candidate đều không giao dịch, Best so far và số vòng không cải thiện được tính ra sao? | Resolved | Chỉ candidate đủ điều kiện xếp hạng thiết lập Best so far (DI-73), candidate không giao dịch vẫn tính Evaluated (DI-95). Vòng không có cải thiện tăng bộ đếm (DI-74). Agent chốt theo ủy quyền của product owner, 2026-12-03 | [[20]](#ref-20) |
@@ -194,3 +194,5 @@ Không có câu hỏi mở. Các câu đã chốt nằm trong [Resolved & Droppe
 18. <a id="ref-18"></a>[Strategy Engine và Strategy Library](UCs/strategy-engine.md)
 19. <a id="ref-19"></a>[Backtest](UCs/backtest.md)
 20. <a id="ref-20"></a>[Discovery](UCs/discovery.md)
+21. <a id="ref-21"></a>[Market Data & Realtime Updates](architecture/10-market-data.md)
+22. <a id="ref-22"></a>[API & Realtime Communication Contracts](architecture/22-api-endpoints.md)

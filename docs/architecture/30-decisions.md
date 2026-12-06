@@ -1174,7 +1174,7 @@ Quarantine giữ giới hạn capacity đúng cho tới khi có bằng chứng d
 Một host mất mạng có thể giữ capacity tới 30 giây trước khi bị coi là chết.
 Đồng hồ DB và đồng hồ monotonic của process phải cùng được kiểm trong test.
 Self-fence dừng toàn bộ Search thread pool của process, không chỉ một candidate.
-Chưa có bằng chứng đạt target phục hồi; report hội tụ Phase 5 hiện failed [[34]](#ref-34).
+Report hội tụ Phase 5 ghi `passed: true` cho recovery trên host local [[34]](#ref-34).
 
 ### Hệ quả
 

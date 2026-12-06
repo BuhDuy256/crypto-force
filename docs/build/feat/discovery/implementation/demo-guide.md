@@ -2,7 +2,7 @@
 
 Đọc file này để chạy demo Discovery, xem proof mở rộng generator và tái lập các phép đo đã lưu.
 
-Phase 6 chưa đóng. Latency artifact chưa đạt và scaling/isolation còn gate mở.
+Artifact v2 đạt latency gate. Scaling/isolation đang chờ phép đo cuối.
 Kết quả cùng giới hạn nằm trong mục tiêu CV [[1]](#ref-1).
 
 ## 1. Chuẩn bị và khởi động local
@@ -96,7 +96,7 @@ node apps/api/perf/discovery/scaling-harness.mjs --tiers=1,2,4,8 --candidates-pe
 ```
 
 Artifact benchmark đo 100.000 nến mỗi profile và báo riêng 3-block/4-block.
-Retained run có latency gate fail. Không dùng một profile pass để thay kết luận toàn bộ run [[7]](#ref-7).
+Retained v2 đạt latency gate. Lần v1 không đạt vẫn được giữ riêng [[7]](#ref-7).
 Scaling dùng ports `3014`/`3114` và database suffix `_perf_discovery`.
 Retained attempts còn runtime/control blockers. Queue migration được hoãn vì evidence chưa đủ (ADR-030) [[8]](#ref-8) [[9]](#ref-9).
 
@@ -113,7 +113,7 @@ Retained Phase 5 summary ghi pass. Task 45 không chạy lại phép đo này [[
 | Evidence | Nội dung |
 | --- | --- |
 | `docs/testing/evidence/discovery/extensibility-generator.json` | Generator proof và diff scope |
-| `docs/testing/evidence/discovery/artifact-throughput-v1/` | Manifest, 280 raw samples và latency gate |
+| `docs/testing/evidence/discovery/artifact-throughput-v2/` | Manifest, 280 raw samples và latency gate |
 | `docs/testing/evidence/discovery/scaling-and-isolation-v1/` | Các attempts, partial metrics, runtime failures và diagnostics |
 | `docs/testing/evidence/discovery/phase-5-convergence/` | Freshness, control convergence và recovery |
 | `docs/testing/evidence/discovery/phase-5-e2e/` | Browser captures cho Search → Backtest |

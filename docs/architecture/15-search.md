@@ -271,7 +271,7 @@ Web không dựng state từ thứ tự event WebSocket. Event chỉ là hint đ
 State machine, database, API và security giữ tài liệu sở hữu riêng [[6]](#ref-6).
 Phase 5 triển khai các contract đó trên PostgreSQL, API, Worker và Web.
 Report hội tụ Phase 5 đạt `passed: true` cho freshness, hội tụ lệnh nhiều tab và recovery trên một host Windows với candle stub cục bộ [[12]](#ref-12).
-Benchmark artifact đã đo và giữ raw samples, nhưng latency gate chưa đạt [[21]](#ref-21).
+Benchmark artifact v2 giữ raw samples và đạt latency gate [[21]](#ref-21).
 Scaling còn tier incomplete và control timeout. Evidence chưa đủ chọn queue thay thế (ADR-030) [[7]](#ref-7).
 Hệ thống giữ pg-boss hiện tại trong khi chờ phép đo hợp lệ, không tuyên bố policy pass.
 Pure core không sở hữu endpoint, bảng lưu Search hoặc vòng đời Worker.
@@ -307,4 +307,4 @@ Các test này chứng minh luồng được kiểm, không chứng minh target 
 18. <a id="ref-18"></a>[Search lifecycle rules](../../packages/engine/src/search/lifecycle-rules.ts)
 19. <a id="ref-19"></a>[Discovery Playwright flow](../../apps/web/e2e/discovery/search-flow.spec.ts) và [access spec](../../apps/web/e2e/discovery/search-access.spec.ts)
 20. <a id="ref-20"></a>[Generator extensibility evidence](../testing/evidence/discovery/extensibility-generator.json)
-21. <a id="ref-21"></a>[Search artifact throughput summary](../testing/evidence/discovery/artifact-throughput-v1/summary.json)
+21. <a id="ref-21"></a>[Search artifact throughput summary](../testing/evidence/discovery/artifact-throughput-v2/summary.json)

@@ -16,7 +16,7 @@
 
 | Search có giới hạn, điều khiển bền và phục hồi cùng phiên (DI-03, DI-15–DI-31, DI-63, DI-70–DI-90, DI-100, DI-109–DI-114, DI-117) | Ledger bền, khóa phiên, acceptance theo sequence, lease, permit và heartbeat process đã triển khai trong Discovery Phase 5 [[13]](#ref-13) |
 | Tải Search đồng thời và không lặp kết quả (QA-21, QA-22) [[2]](#ref-2) | Worker threads, permit bền, fairness và ledger acceptance theo sequence. Phase 5 chưa đo workload QA; throughput thuộc Phase 6 |
-| Phục hồi trong ngân sách và hội tụ lệnh nhiều tab (QA-24, QA-25) [[2]](#ref-2) | Lease, deadline và proof dừng chạy song song, khóa phiên và terminal fencing. Report hội tụ Phase 5 hiện failed nên target chưa được chứng minh [[14]](#ref-14) |
+| Phục hồi trong ngân sách và hội tụ lệnh nhiều tab (QA-24, QA-25) [[2]](#ref-2) | Lease, deadline và proof dừng chạy song song, khóa phiên và terminal fencing. Report hội tụ Phase 5 Run 4 đạt `passed: true` (`16/16` kiểm tra trên một host Windows với candle stub cục bộ) [[14]](#ref-14) |
 
 ## Đối tượng và bên sở hữu trạng thái
 
@@ -230,7 +230,7 @@ API nhận lệnh. Search coordinator trong Worker nhận quyền điều phối
 Mỗi phép chuyển trạng thái khóa hàng phiên trước khi đọc lại điều kiện.
 Queue và bus chỉ đánh thức consumer. Chúng không thay thế dữ liệu bền.
 Quyền điều phối và thứ tự kết quả nằm trong ADR-024; liveness process nằm trong ADR-029 [[6]](#ref-6).
-Trạng thái schema và migration đã có trong source; report hội tụ hiện failed nên tài liệu này không tuyên bố QA-24 hoặc QA-25 đã đạt [[14]](#ref-14).
+Trạng thái schema và migration đã có trong source; report hội tụ Phase 5 Run 4 đạt `passed: true` cho mục tiêu phục hồi (QA-24) và hội tụ lệnh nhiều tab (QA-25) trên một host Windows với candle stub cục bộ [[14]](#ref-14).
 
 ```mermaid
 stateDiagram-v2
@@ -483,13 +483,13 @@ Web chỉ xóa QueryClient cache và điều hướng sau khi request Sign out t
 | Trạng thái process và domain    | Process phục vụ HTTP/WS hoặc queue có vòng đời riêng, không dùng thay trạng thái session hoặc job                                                                                                        |
 | Trạng thái logic và persistence | Hiệu lực session tính từ dữ liệu và thời gian; trạng thái kết nối WebSocket chỉ giữ trong bộ nhớ runtime                                                                                                 |
 | Phân tầng trạng thái Realtime   | Tách trạng thái kết nối cấp tab với trạng thái đồng bộ cấp từng chart để xử lý độc lập lỗi khởi tạo (MK-131) và lỗi đồng bộ từng phần (MK-127)                                                           |
-| Trạng thái chưa triển khai      | BacktestRun, Worker threads và Strategy Library đã có migration và handler trong source (ADR-016 đến ADR-018). Vòng đời Discovery Search cũng đã có schema, migration, coordinator và evaluate handler từ Phase 5 (ADR-024, ADR-029); chất lượng hội tụ và phục hồi chưa được chứng minh vì report hiện failed [[14]](#ref-14) |
+| Trạng thái chưa triển khai      | BacktestRun, Worker threads và Strategy Library đã có migration và handler trong source (ADR-016 đến ADR-018). Vòng đời Discovery Search cũng đã có schema, migration, coordinator và evaluate handler từ Phase 5 (ADR-024, ADR-029); report hội tụ Phase 5 Run 4 đạt `passed: true` (`16/16` kiểm tra: độ tươi chấp nhận kết quả p95 `1.661,43 ms` (QA-23), hội tụ lệnh nhiều tab p95 `1.048,95 ms` (QA-25), phục hồi sau khi worker dừng đột ngột `24.511 ms` (QA-24)) trên một host Windows với candle stub cục bộ [[14]](#ref-14) |
 
 ## Rủi ro
 
 - Với màn hình workspace chưa mở WebSocket, phiên kết thúc ở tab hoặc thiết bị khác chỉ hiện sau lần kiểm phiên tiếp theo. Realtime và Backtest đã có gateway WebSocket cùng hook thu hồi tại API [[3]](#ref-3). Kết nối đang mở nhận mã đóng `4401` khi phiên hết hạn hoặc bị thu hồi. Cơ chế và giới hạn thu hồi nằm trong Security (ADR-010, ADR-019) [[7]](#ref-7).
 - Trong trường hợp `LISTEN/NOTIFY` của PostgreSQL mất kết nối tạm thời giữa Worker và API, sự kiện tiến độ có thể bị rớt; thiết kế bù đắp bằng việc ghi `progress_percent` xuống bảng `backtest_runs` mỗi giây và để API tự động đăng ký lại `LISTEN` kèm fallback đọc `GET /api/backtests/active` phía Web (BT-88, BT-89).
-- Search đã có runtime nhưng report hội tụ Phase 5 failed ở control và recovery. Chưa có bằng chứng đạt target freshness, hội tụ lệnh nhiều tab hoặc phục hồi; deadline và activity vẫn phải được kiểm độc lập với completion (QA-08, QA-23–QA-25) [[2]](#ref-2) [[14]](#ref-14).
+- Report hội tụ Phase 5 Run 4 đã đạt độ tươi chấp nhận kết quả (QA-23), phục hồi khi worker dừng đột ngột (QA-24) và hội tụ lệnh nhiều tab (QA-25) trên một host Windows với candle stub cục bộ [[14]](#ref-14), và đường đọc API đã được kiểm tự động cho 5 chỉ số quan sát loop (QA-08) trong điều kiện một phiên. Tuy nhiên, benchmark thông lượng và mở rộng đa tài khoản Phase 6 cho hệ số mở rộng (QA-03), thông lượng thuần engine (QA-18), cô lập API đa tài khoản (QA-21), tải đồng thời không trùng/lẫn (QA-22) và độ tươi quan sát loop dưới tải 4 tài khoản (QA-08) chưa chạy [[2]](#ref-2).
 - Registry quota Search hiện là bộ đếm trong bộ nhớ của một process API. Deploy nhiều instance API có thể vượt quota kết nối và download của một account; chưa có adapter dùng chung. Cơ chế này chưa hỗ trợ multi-instance [[21]](#ref-21).
 
 ## References
