@@ -6,7 +6,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Added
 
-- News thu thập và phân tích qua BullMQ, lưu bài trước khi phân tích, khôi phục enqueue lỗi và dùng cache theo model/prompt.
+- News có pipeline BullMQ, cache sentiment và lớp repository/service cho feed 24 giờ, tổng hợp sentiment cùng điều khiển crawl.
 - Realtime Strategy Signals tính tín hiệu phía backend và hiển thị BUY/SELL/HOLD, marker nến đã đóng cùng overlay theo strategy qua REST và WebSocket.
 - Discovery có generator proof và throughput artifact v2 đạt latency gate; scaling v2 tách queue delivery khỏi admitted backlog và giữ queue decision mở.
 - Discovery có demo guide và CV evidence. Bộ kiểm chứng gồm 330 cases pass, bao gồm Search tới Backtest và owner/expiry.

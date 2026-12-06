@@ -44,12 +44,12 @@ Read this file to learn the steps of Task 6, which builds the API `BullMqNewsQue
 - Import `providers/` inside `apps/api/src/services/news.service.ts` or `apps/api/src/repositories/news.repository.ts`.
 - Expose `REDIS_URL`, stack traces, or raw driver errors in `AppError.message`.
 
-- [ ] **Step 1: Add `bullmq` to `apps/api`**
+- [x] **Step 1: Add `bullmq` to `apps/api`**
 
 Run: `pnpm --filter @crypto-force/api add bullmq`
 Expected: PASS. Exit code 0 and `bullmq` appears in `apps/api/package.json`.
 
-- [ ] **Step 2: Write failing integration tests for `NewsRepository` and `NewsService`**
+- [x] **Step 2: Write failing integration tests for `NewsRepository` and `NewsService`**
 
 Create `apps/api/test/news.service.test.ts` backed by PostgreSQL test database and an injectable stub `NewsQueue`. Include these concrete test cases:
 
@@ -63,12 +63,12 @@ Create `apps/api/test/news.service.test.ts` backed by PostgreSQL test database a
 - `startCrawl` and `stopCrawl`: `startCrawl` enqueues collect jobs and recurring schedules for every enabled source, sets `isCrawling: true` and `lastCrawlAt`, and returns `enqueuedJobIds`. `stopCrawl` removes recurring schedules, sets `isCrawling: false`, and keeps all stored articles (`NW-13`).
 - Redis failure isolation (`NW-17`, `NW-08`): stub `NewsQueue` rejects with `Error('connect ECONNREFUSED redis://secret:6379')`. `startCrawl` throws `AppError(503, 'NEWS_QUEUE_UNAVAILABLE', 'News crawl service is temporarily unavailable.')`, keeps `isCrawling: false`, and never includes `redis://` or `ECONNREFUSED` in `error.message`.
 
-- [ ] **Step 3: Run the test and check that it fails**
+- [x] **Step 3: Run the test and check that it fails**
 
 Run: `pnpm --filter @crypto-force/api exec vitest run test/news.service.test.ts`
 Expected: FAIL. Vitest reports missing modules for the new news files.
 
-- [ ] **Step 4: Implement `BullMqNewsQueue`, `NewsRepository`, and `NewsService`**
+- [x] **Step 4: Implement `BullMqNewsQueue`, `NewsRepository`, and `NewsService`**
 
 Implement the three files with these fixed rules:
 
@@ -76,7 +76,7 @@ Implement the three files with these fixed rules:
 2. `apps/api/src/repositories/news.repository.ts`: use Drizzle queries on `newsSources`, `newsArticles`, `newsSentiments`, `newsCrawlSettings`. Encode cursor as base64url JSON `{ publishedAt, id }`. When `articlesAnalysed > 0`, round distribution percentages to integers and add `100 - (pos + neu + neg)` to the largest bucket so the sum equals `100`.
 3. `apps/api/src/services/news.service.ts`: import only `NewsQueue` from `@crypto-force/shared`. Catch queue errors in `startCrawl` and `stopCrawl`, log a sanitized warning with `event: 'news.queue_unavailable'`, and throw `new AppError(503, 'NEWS_QUEUE_UNAVAILABLE', 'News crawl service is temporarily unavailable.')`.
 
-- [ ] **Step 5: Run tests, typecheck, lint, and format checks**
+- [x] **Step 5: Run tests, typecheck, lint, and format checks**
 
 Run: `pnpm --filter @crypto-force/api exec vitest run test/news.service.test.ts`
 Expected: PASS. All test cases pass with exit code 0.
@@ -93,6 +93,6 @@ Expected: PASS. Exit code 0.
 Run: `graphify update .`
 Expected: PASS. Exit code 0.
 
-- [ ] **Step 6: Write the report file and stop**
+- [x] **Step 6: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol.
