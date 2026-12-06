@@ -46,7 +46,7 @@ export function createProcessLiveness(options: {
     watchdog = undefined;
   }
 
-  function fence(): Promise<void> {
+  function fence(restart = true): Promise<void> {
     if (fenceWork) return fenceWork;
     fenced = true;
     clearTimers();
@@ -68,7 +68,10 @@ export function createProcessLiveness(options: {
 
       controller.abort();
 
-      if (!finished) options.exit(1);
+      if (restart || !finished) {
+        options.logger.error('The Search process must restart after its threads stop.');
+        options.exit(1);
+      }
     })();
 
     return fenceWork;
@@ -144,7 +147,7 @@ export function createProcessLiveness(options: {
     },
     async stop() {
       clearTimers();
-      await fence();
+      await fence(false);
     },
     isFenced: () => fenced,
   };

@@ -83,6 +83,13 @@ it('fences after 15 seconds without a renewal and stops the Search threads', asy
   expect(await liveness.tick()).toBe('fenced');
   expect(failing.query.mock.calls.length).toBe(queries);
   expect(stopSearchThreads).toHaveBeenCalledTimes(1);
+  expect(exit).toHaveBeenCalledWith(1);
+});
+it('stops gracefully without requesting a process restart', async () => {
+  const { liveness, exit, stopSearchThreads } = make();
+
+  await liveness.stop();
+  expect(stopSearchThreads).toHaveBeenCalledTimes(1);
   expect(exit).not.toHaveBeenCalled();
 });
 it('fences a hung heartbeat and ignores its late success', async () => {

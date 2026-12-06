@@ -1,4 +1,4 @@
-import { constants as osConstants, setPriority, hostname } from 'node:os';
+import { hostname } from 'node:os';
 import { PgBoss } from 'pg-boss';
 import pg from 'pg';
 import {
@@ -44,13 +44,6 @@ import {
 } from './services/candle-loader';
 import { createOrphanRunSweeper } from './services/orphan-run-sweeper';
 import { createWorkerProgressBus } from './services/worker-progress-bus';
-
-try {
-  // Lower background worker scheduling priority so co-located API servers are not starved on CPU bursts.
-  setPriority(osConstants.priority.PRIORITY_LOW);
-} catch {
-  // Ignore when the host environment restricts process priority changes.
-}
 
 const boss = new PgBoss(env.DATABASE_URL);
 const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_MAX });
