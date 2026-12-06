@@ -14,6 +14,29 @@ export function nearestRankPercentile(values, p) {
   return sorted[Math.ceil((sorted.length * p) / 100) - 1];
 }
 
+export function assertProcessRunning(child, label) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    throw new Error(
+      `The benchmark ${label} stopped with code ${child.exitCode ?? 'none'} and signal ${child.signalCode ?? 'none'}.`,
+    );
+  }
+}
+
+export function signInRetryDelayMs(status, retryAfter, observedAtMs) {
+  if (status !== 429) return null;
+  const seconds = retryAfter === null ? NaN : Number(retryAfter);
+  const specified = Number.isFinite(seconds)
+    ? seconds * 1000
+    : Date.parse(retryAfter) - observedAtMs;
+  // The fallback matches SIGN_IN_RATE_LIMIT.window in apps/api/src/configs/auth.ts.
+  return Number.isFinite(specified) && specified > 0 ? specified : 10000;
+}
+
+export function buildLeaderboardPath(sessionId, eventRevision, limit) {
+  const query = new URLSearchParams({ limit: String(limit), atEventRevision: eventRevision });
+  return `/api/search/sessions/${encodeURIComponent(sessionId)}/leaderboard?${query}`;
+}
+
 export function computeScalingSummary(tiers) {
   const baseline = tiers.find((tier) => tier.concurrency === 1);
   if (!baseline || baseline.wallMs <= 0 || baseline.candidates <= 0)

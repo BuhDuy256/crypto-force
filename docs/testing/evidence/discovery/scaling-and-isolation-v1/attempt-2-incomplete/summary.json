@@ -1,0 +1,225 @@
+{
+  "benchmark": "discovery-scaling-and-isolation",
+  "dryRun": false,
+  "complete": false,
+  "failure": "The benchmark Worker stopped with code 4294967295 and signal none.",
+  "tiers": [
+    {
+      "concurrency": 1,
+      "accounts": 1,
+      "candidates": 64,
+      "wallMs": 99574,
+      "measurementStartAt": "2026-12-06T10:25:56.260Z",
+      "measurementEndAt": "2026-12-06T10:27:35.834Z",
+      "perAccountPrefix": 64,
+      "sessionIds": [
+        "f7d262a7-00b5-444f-aab0-11a4893ba8d7"
+      ],
+      "controlWindows": [],
+      "apiRead": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "controlAck": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "qa21Passed": null,
+      "qa08Passed": true,
+      "qa08Samples": [
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 55
+        }
+      ],
+      "duplicateSequences": 0,
+      "crossAccountViolations": 0,
+      "stageBreakdown": {
+        "queueDispatchWaitMs": {
+          "p50": 15814,
+          "p95": 49941
+        },
+        "permitWaitMs": {
+          "p50": 5,
+          "p95": 9
+        },
+        "workerThreadMs": {
+          "p50": 857.482400000008,
+          "p95": 3061.6180999999997
+        },
+        "dbCommitMs": {
+          "p50": 159,
+          "p95": 325
+        },
+        "queueAndDbOverheadRatio": 0.9420324901222669
+      },
+      "evaluationFailures": 0,
+      "candidatesPerMinute": 38.56428384919758,
+      "speedupVs1": 1,
+      "scalingFactorVsIdeal": 1,
+      "qa03Within120Percent": true,
+      "efficiencyPercent": 100
+    },
+    {
+      "concurrency": 2,
+      "accounts": 1,
+      "candidates": 64,
+      "wallMs": 52283,
+      "measurementStartAt": "2026-12-06T10:28:00.265Z",
+      "measurementEndAt": "2026-12-06T10:28:52.548Z",
+      "perAccountPrefix": 64,
+      "sessionIds": [
+        "4e43c25c-613a-46cd-955f-f82e1012ac79"
+      ],
+      "controlWindows": [],
+      "apiRead": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "controlAck": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "qa21Passed": null,
+      "qa08Passed": true,
+      "qa08Samples": [
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 30
+        }
+      ],
+      "duplicateSequences": 0,
+      "crossAccountViolations": 0,
+      "stageBreakdown": {
+        "queueDispatchWaitMs": {
+          "p50": 7287,
+          "p95": 19819
+        },
+        "permitWaitMs": {
+          "p50": 6,
+          "p95": 13
+        },
+        "workerThreadMs": {
+          "p50": 1188.9414000000033,
+          "p95": 2200.7127
+        },
+        "dbCommitMs": {
+          "p50": 158,
+          "p95": 449
+        },
+        "queueAndDbOverheadRatio": 0.8763562365316431
+      },
+      "evaluationFailures": 0,
+      "candidatesPerMinute": 73.44643574393206,
+      "speedupVs1": 1.9045196335328882,
+      "scalingFactorVsIdeal": 1.0501335690039568,
+      "qa03Within120Percent": true,
+      "efficiencyPercent": 95.22598167664441
+    }
+  ],
+  "qa03Passed": true,
+  "qa08Passed": true,
+  "qa21Passed": null,
+  "zeroIntegrityViolations": true,
+  "artifactUnchanged": true,
+  "queueDecision": null,
+  "processCleanupPassed": false,
+  "processTelemetry": [
+    {
+      "concurrency": 1,
+      "process": "api",
+      "sampleCount": 111,
+      "peakRssBytes": 138690560,
+      "maxOneCoreCpuPercent": 22.799124513618676,
+      "averageOneCoreCpuPercent": 2.003121976395433
+    },
+    {
+      "concurrency": 1,
+      "process": "worker",
+      "sampleCount": 111,
+      "peakRssBytes": 514027520,
+      "maxOneCoreCpuPercent": 170.03676470588235,
+      "averageOneCoreCpuPercent": 87.39563257385414
+    },
+    {
+      "concurrency": 1,
+      "process": "driver",
+      "sampleCount": 111,
+      "peakRssBytes": 149659648,
+      "maxOneCoreCpuPercent": 39.35401119402985,
+      "averageOneCoreCpuPercent": 2.359418271298968
+    },
+    {
+      "concurrency": 2,
+      "process": "api",
+      "sampleCount": 61,
+      "peakRssBytes": 156778496,
+      "maxOneCoreCpuPercent": 53.09466019417476,
+      "averageOneCoreCpuPercent": 2.655286802492426
+    },
+    {
+      "concurrency": 2,
+      "process": "worker",
+      "sampleCount": 61,
+      "peakRssBytes": 824713216,
+      "maxOneCoreCpuPercent": 299.1375121477162,
+      "averageOneCoreCpuPercent": 181.1173922464611
+    },
+    {
+      "concurrency": 2,
+      "process": "driver",
+      "sampleCount": 61,
+      "peakRssBytes": 108064768,
+      "maxOneCoreCpuPercent": 37.88797284190107,
+      "averageOneCoreCpuPercent": 2.0008563249088493
+    },
+    {
+      "concurrency": 4,
+      "process": "api",
+      "sampleCount": 415,
+      "peakRssBytes": 158363648,
+      "maxOneCoreCpuPercent": 18.45472440944882,
+      "averageOneCoreCpuPercent": 1.3646033799079214
+    },
+    {
+      "concurrency": 4,
+      "process": "worker",
+      "sampleCount": 414,
+      "peakRssBytes": 1323388928,
+      "maxOneCoreCpuPercent": 441.01600387972843,
+      "averageOneCoreCpuPercent": 42.235960590603284
+    },
+    {
+      "concurrency": 4,
+      "process": "driver",
+      "sampleCount": 415,
+      "peakRssBytes": 105541632,
+      "maxOneCoreCpuPercent": 41.36029411764706,
+      "averageOneCoreCpuPercent": 1.1201538025666373
+    }
+  ],
+  "driverNotSaturated": true,
+  "queueDecisionAttribution": "The policy ratio includes intentional admitted backlog. A migration policy trigger does not establish pg-boss as the bottleneck.",
+  "limitations": [
+    "Single local Windows host with concurrent work.",
+    "Coordination overhead includes scheduler, snapshot, and artifact loading costs.",
+    "Thread intervals include startup and message transport.",
+    "Control pauses remain in tier-eight throughput. No Redis throughput is measured."
+  ]
+}

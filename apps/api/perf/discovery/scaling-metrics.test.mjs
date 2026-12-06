@@ -95,3 +95,32 @@ test('scaling compares equal candidate batches with the one-worker tier', () => 
   assert.equal(result[2].qa03Within120Percent, false);
   assert.equal(result[2].efficiencyPercent, 80);
 });
+
+test('process checks reject exited children and retain exit details', () => {
+  assert.doesNotThrow(() =>
+    metrics.assertProcessRunning({ exitCode: null, signalCode: null }, 'Worker'),
+  );
+  assert.throws(
+    () => metrics.assertProcessRunning({ exitCode: 1, signalCode: null }, 'Worker'),
+    /Worker stopped with code 1 and signal none/,
+  );
+  assert.throws(
+    () => metrics.assertProcessRunning({ exitCode: null, signalCode: 'SIGTERM' }, 'API'),
+    /API stopped with code none and signal SIGTERM/,
+  );
+});
+
+test('sign-in retries honor the response delay and the configured fallback window', () => {
+  assert.equal(metrics.signInRetryDelayMs(200, null, 0), null);
+  assert.equal(metrics.signInRetryDelayMs(429, '2', 0), 2000);
+  assert.equal(metrics.signInRetryDelayMs(429, null, 0), 10000);
+  assert.equal(metrics.signInRetryDelayMs(429, 'invalid', 0), 10000);
+  assert.equal(metrics.signInRetryDelayMs(429, 'Thu, 01 Jan 1970 00:00:12 GMT', 2000), 10000);
+});
+
+test('leaderboard URLs include page size and the detail snapshot revision', () => {
+  assert.equal(
+    metrics.buildLeaderboardPath('session-id', '9007199254740993', 10),
+    '/api/search/sessions/session-id/leaderboard?limit=10&atEventRevision=9007199254740993',
+  );
+});

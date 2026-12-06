@@ -1183,6 +1183,79 @@ Giữ permit cách ly thay vì hạ capacity khi chưa chứng minh process ch�
 Xét lại thời gian heartbeat/self-fence khi đo thấy phục hồi vượt ngân sách hoặc giữ capacity quá lâu.
 Xét lại heartbeat khi deploy nhiều host cần adapter liveness dùng chung.
 
+## ADR-030: Giữ pg-boss khi bằng chứng Search chưa đủ để chọn queue thay thế
+
+**Status:** Accepted (2026-12-06)
+
+### Bối cảnh
+
+Search cần kiểm tra mở rộng worker, observability, cô lập API và integrity đa tài khoản (QA-03, QA-08, QA-21, QA-22) [[11]](#ref-11).
+Phép đo bốn tiers chưa hoàn tất trong cùng một attempt [[35]](#ref-35).
+Bảng sau giữ riêng từng attempt. Không ghép chúng thành một lần chạy đồng nhất.
+
+| Concurrency | Phạm vi | Candidates | Wall ms | Candidates/min | Speedup | Scaling factor | Coordination ratio |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | attempt-2 | 64 | 99574 | 38.56428384919758 | 1 | 1 | 0.9420324901222669 |
+| 2 | attempt-2 | 64 | 52283 | 73.44643574393206 | 1.9045196335328882 | 1.0501335690039568 | 0.8763562365316431 |
+| 4 | attempt-2 | Chưa đủ prefix | Không đo xong | Không có | Không có | Không có | Không có |
+| 8 | attempt-5, prefix xong, controls chưa đủ | 64 | 221622 | 17.326799685951755 | Không so khác attempt | Không so khác attempt | 0.8828657999231732 |
+
+Tiers 1 và 2 đạt scaling factor của batch hữu hạn. Kết quả này không chứng minh workload 10.000 candidates.
+Tier 4 dừng tiến độ tại sequence `27` và `33` của hai phiên.
+Heartbeat Worker ngừng cập nhật. Agent kết thúc Worker bị kẹt để ghi evidence và cleanup [[35]](#ref-35).
+Nguyên nhân Worker ngừng tiến độ chưa được xác định.
+Log có connection timeout. Snapshot PostgreSQL không có lock wait và chưa chạm giới hạn connection của server.
+Những quan sát đó chưa loại trừ cạn pool ứng dụng hoặc lỗi scheduling.
+
+Tier 8 nhận đủ prefix. Điều khiển dừng ở trạng thái `pausing` và hết thời gian chờ drain.
+Có 348 detail reads hợp lệ, p95 `249.0451999999932 ms`, không có lỗi đọc.
+Có 348 Leaderboard requests trả `400` do fixture thiếu `limit` và `atEventRevision`.
+Các response này vẫn nằm trong raw evidence. Chúng không chứng minh lỗi đọc do tải Search.
+Năm acknowledgement có p95 `587.7073999999993 ms`. Chưa đủ tám acknowledgement của control sequence.
+Request builder đã được sửa và có helper test. Chưa chạy lại benchmark sau sửa đó [[35]](#ref-35).
+
+| Concurrency | Worker peak CPU, % một core | Worker peak RSS, bytes | Max lock waits quan sát | Max ungranted locks quan sát |
+| --- | --- | --- | --- | --- |
+| 1 | 170.03676470588235 | 514027520 | 1 | 0 |
+| 2 | 299.1375121477162 | 824713216 | 1 | 0 |
+| 4 | 441.01600387972843 | 1323388928 | 2 | 1 |
+| 8 | 326.2867647058824 | 2318684160 | 5 | 4 |
+
+CPU dùng một CPU logic làm `100%`. Sampling không chứng minh không có wait giữa hai mẫu.
+Manifest giữ phần cứng, dirty paths và hashes build trước/sau [[36]](#ref-36).
+Host là laptop Windows, CPU i7-1355U, 12 CPU logic, RAM `16857645056` bytes.
+Dữ liệu là nến tổng hợp qua kline stub cục bộ. Mỗi prefix giới hạn 64 candidates.
+API, Worker và artifact hashes không đổi trong các attempts. Đây không phải production traffic [[36]](#ref-36).
+
+### Phương án đã xét
+
+| Phương án | Dễ hơn | Khó hơn |
+| --- | --- | --- |
+| Giữ pg-boss, sửa và kiểm chứng workload | Giữ ledger và permit hiện tại | Chưa có kết luận đạt gate tải đồng thời |
+| Chuyển Redis/BullMQ ngay | Có thể tách queue khỏi PostgreSQL | Thêm hạ tầng mà chưa biết chi phí nào thuộc queue |
+
+### Quyết định
+
+Theo ủy quyền của product owner, giữ pg-boss đang dùng và hoãn migration.
+Evidence có `queueDecision: null`. Đây không phải kết quả policy `keep_pg_boss` [[35]](#ref-35).
+Chưa có lần đo hợp lệ đủ cô lập API và coordination để áp dụng quyết định migration.
+Không công bố Redis nhanh hơn. Không thêm Redis từ tỷ lệ coordination chưa phân loại.
+
+### Lý do
+
+Tỷ lệ ngoài thread gồm intentional backlog, tải snapshot/artifact, dispatch, permit và scheduling.
+Khoảng sau thread tới acceptance cũng gồm scheduling của coordinator.
+Công thức đã chốt không đổi, nhưng tỷ lệ đó chưa chứng minh pg-boss là bottleneck [[35]](#ref-35).
+Giữ hạ tầng hiện tại tránh chuyển queue trước khi xác định nơi gây lỗi.
+
+### Hệ quả
+
+Phase 6 chưa đạt exit gate. Benchmark throughput engine cũng chưa đạt latency đã đo ở Task 42 [[37]](#ref-37).
+Sửa và kiểm chứng pause drain cùng lỗi Worker trước lần đo tiếp theo.
+Chạy lại workload có Leaderboard query hợp lệ và đủ control sequence.
+Chỉ xét migration sau phép đo hợp lệ có attribution queue/DB và đánh giá integrity.
+Công bố lại phần cứng khi đổi host. Không dùng số đo laptop để cam kết scaling production.
+
 ## References
 
 1. <a id="ref-1"></a>[Authentication](../UCs/authentication.md)
@@ -1219,3 +1292,7 @@ Xét lại heartbeat khi deploy nhiều host cần adapter liveness dùng chung.
 32. <a id="ref-32"></a>[Search process liveness](../../apps/worker/src/search/process-liveness.ts)
 33. <a id="ref-33"></a>[Search thread pool](../../apps/worker/src/search/search-thread-pool.ts) và [permit repository](../../apps/worker/src/repositories/worker-search-permit.repository.ts)
 34. <a id="ref-34"></a>[Phase 5 convergence summary](../testing/evidence/discovery/phase-5-convergence/summary.json)
+
+35. <a id="ref-35"></a>[Discovery scaling and isolation summary](../testing/evidence/discovery/scaling-and-isolation-v1/summary.json)
+36. <a id="ref-36"></a>[Discovery scaling environment manifest](../testing/evidence/discovery/scaling-and-isolation-v1/manifest.json)
+37. <a id="ref-37"></a>[Search artifact throughput summary](../testing/evidence/discovery/artifact-throughput-v1/summary.json)

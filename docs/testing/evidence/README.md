@@ -12,3 +12,4 @@ Mỗi thư mục con chứa bằng chứng của một tính năng. File `manife
 | Discovery | [discovery/phase-5-e2e](discovery/phase-5-e2e/) | Playwright flow từ Search tới manual Backtest, ảnh giao diện 1440x900 và 390x844, và owner/expiry trên Search API |
 | Discovery | [discovery/extensibility-generator.json](discovery/extensibility-generator.json) | Bằng chứng generator thứ ba chạy qua artifact, Worker ledger và API Top-K |
 | Discovery | [discovery/artifact-throughput-v1](discovery/artifact-throughput-v1/) | Thông lượng Search artifact. Bảy profile tối đa ba block vượt ngưỡng latency (QA-18). Bốn block có kết quả riêng (QA-22) |
+| Discovery | [discovery/scaling-and-isolation-v1/](discovery/scaling-and-isolation-v1/) | Các attempts scaling, prefix tier 8 và gate chưa đóng. Raw evidence giữ lỗi fixture và timeout điều khiển |

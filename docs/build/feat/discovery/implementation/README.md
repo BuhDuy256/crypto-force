@@ -158,12 +158,12 @@ Phases 1 through 5 are complete. Phase 6 is Active. The orchestrator accepted Wa
 | 41 | 6 | Done | [Generator Extensibility Proof](plan/task-41-generator-extensibility-proof.md) | [Report](reports/task-41-generator-extensibility-proof.md) |
 | 42 | 6 | Done (QA-18 failed) | [Search Artifact Throughput Benchmark](plan/task-42-artifact-throughput-benchmark.md) | [Report](reports/task-42-artifact-throughput-benchmark.md) |
 | 43 | 6 | Done | [Multi-Account Scaling and API Isolation Benchmark Harness](plan/task-43-scaling-and-isolation-harness.md) | [Report](reports/task-43-scaling-and-isolation-harness.md) |
-| 44 | 6 | Pending | [Run Scaling Benchmark and Record pg-boss vs. Redis Decision](plan/task-44-run-scaling-benchmark-and-queue-decision.md) | — |
+| 44 | 6 | Executed (gate open) | [Run Scaling Benchmark and Record pg-boss vs. Redis Decision](plan/task-44-run-scaling-benchmark-and-queue-decision.md) | — |
 | 45 | 6 | Pending | [Verified CV Evidence, Demo Guide, and Phase 6 Exit](plan/task-45-cv-evidence-demo-guide-and-exit.md) | — |
 
 ## Next revision
 
-Phase 6 is Active with Tasks 41 through 45 ready for execution. Execute Tasks 41 through 45 in order. If Task 44 reports a `QA-21` failure or triggers `migrate_redis_bullmq`, stop for a scoping decision before Task 45.
+Phase 6 remains Active. Task 44 ran with open gates and incomplete isolation evidence. Task 45 records verified evidence and blockers. The user authorized scope decisions without another approval. No queue migration pass is claimed.
 
 ## Cross-Feature Dependencies
 

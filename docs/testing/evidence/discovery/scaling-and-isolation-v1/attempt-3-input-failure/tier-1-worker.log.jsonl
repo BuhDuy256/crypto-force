@@ -1,0 +1,4 @@
+{"level":30,"time":1796553436734,"pid":26716,"hostname":"DESKTOP-KE0DR9U","name":"worker","msg":"The worker started."}
+{"level":30,"time":1796553437118,"pid":26716,"hostname":"DESKTOP-KE0DR9U","name":"worker","code":"SEARCH_CLEANUP_COMPLETE","deleted":0,"msg":"The Search cleanup completed."}
+{"level":30,"time":1796553437124,"pid":26716,"hostname":"DESKTOP-KE0DR9U","name":"worker","processIncarnation":"ac85b7d6-447b-46b8-bb04-e6ad999a03f9","msg":"The Search worker started."}
+{"kind":"child_exit","code":null,"signal":"SIGTERM","at":"2026-12-06T10:37:34.066Z"}

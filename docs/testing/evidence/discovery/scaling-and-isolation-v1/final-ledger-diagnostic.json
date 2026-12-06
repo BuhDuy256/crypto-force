@@ -1,0 +1,60 @@
+{
+  "recordedUtc": "2026-12-06T10:56:28.723Z",
+  "observations": {
+    "SELECT id,user_id,status,accepted_sequence FROM search_sessions ORDER BY created_at": [
+      {
+        "id": "80aa574a-2c0b-4d94-87d9-ee03b8840b59",
+        "user_id": "400f8e72-9b4c-4b33-80b6-05061ed7167a",
+        "status": "running",
+        "accepted_sequence": "22"
+      },
+      {
+        "id": "aee863f4-a876-4748-b0db-75b1fc73268f",
+        "user_id": "85bea97b-7ced-41f9-9a45-d4571740c277",
+        "status": "running",
+        "accepted_sequence": "18"
+      },
+      {
+        "id": "e904e5c7-068b-4742-9297-69d37cc5f07d",
+        "user_id": "da94649e-4b06-491a-946b-9a99cc01b76a",
+        "status": "pausing",
+        "accepted_sequence": "21"
+      },
+      {
+        "id": "e633e4a7-78b3-45e9-8aab-dee2cf184ff2",
+        "user_id": "3d5b735c-f9ac-42ee-a6f9-7018020b5f54",
+        "status": "running",
+        "accepted_sequence": "25"
+      }
+    ],
+    "SELECT count(*) AS duplicate_sequences FROM (SELECT session_id,sequence FROM search_candidates GROUP BY session_id,sequence HAVING count(*)>1) d": [
+      {
+        "duplicate_sequences": "0"
+      }
+    ],
+    "SELECT count(*) AS ownership_violations FROM search_candidates c JOIN search_sessions s ON s.id=c.session_id WHERE c.user_id<>s.user_id": [
+      {
+        "ownership_violations": "0"
+      }
+    ],
+    "SELECT state,count(*) FROM search_permits GROUP BY state": [
+      {
+        "state": "held",
+        "count": "5"
+      },
+      {
+        "state": "released",
+        "count": "94"
+      }
+    ],
+    "SELECT * FROM search_worker_processes ORDER BY started_at DESC LIMIT 1": [
+      {
+        "process_incarnation": "f74eb028-806d-45f1-b738-35f2e45adb56",
+        "host_id": "DESKTOP-KE0DR9U",
+        "started_at": "2026-12-06T10:49:04.820Z",
+        "heartbeat_at": "2026-12-06T10:53:25.826Z",
+        "stopped_at": null
+      }
+    ]
+  }
+}

@@ -21,6 +21,9 @@ import {
   computeStageBreakdown,
   evaluateQueueDecision,
   checkQa08Fields,
+  assertProcessRunning,
+  signInRetryDelayMs,
+  buildLeaderboardPath,
 } from './scaling-metrics.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -257,6 +260,12 @@ function spawnLogged(entry, env, logPath, imports = []) {
   });
   for (const stream of [child.stdout, child.stderr])
     stream.on('data', (chunk) => appendFileSync(logPath, chunk));
+  child.on('exit', (code, signal) => {
+    appendFileSync(
+      logPath,
+      JSON.stringify({ kind: 'child_exit', code, signal, at: new Date().toISOString() }) + '\n',
+    );
+  });
   return child;
 }
 
@@ -322,11 +331,23 @@ async function seedAccounts(pool, passwordHash, tier) {
       "INSERT INTO account (id,account_id,provider_id,user_id,password) VALUES ($1,$2,'credential',$2,$3)",
       [randomUUID(), id, passwordHash],
     );
-    const response = await fetch(`${apiOrigin}/api/auth/sign-in/email`, {
-      method: 'POST',
-      headers: { Origin: apiOrigin, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: 'discovery-perf-password-2026' }),
-    });
+    let response;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      response = await fetch(`${apiOrigin}/api/auth/sign-in/email`, {
+        method: 'POST',
+        headers: { Origin: apiOrigin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: 'discovery-perf-password-2026' }),
+      });
+      const retryMs = signInRetryDelayMs(
+        response.status,
+        response.headers.get('retry-after'),
+        Date.now(),
+      );
+      if (retryMs === null || attempt === 2) break;
+      await response.body?.cancel();
+      console.log(JSON.stringify({ kind: 'setup_sign_in_retry', retryMs }));
+      await delay(retryMs);
+    }
     if (response.status !== 200) throw new Error(`Benchmark sign-in answered ${response.status}.`);
     const cookie = response.headers
       .getSetCookie()
@@ -413,6 +434,7 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
   let telemetryTimer;
   let readLoop;
   let controlLoop;
+  let controlFailure;
   const reads = [];
   const controls = [];
   const observations = [];
@@ -492,11 +514,15 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
       readLoop = (async () => {
         while (running) {
           for (const account of accounts) {
+            let detailRevision;
             for (const suffix of ['', '/leaderboard']) {
+              if (suffix !== '' && detailRevision === undefined) continue;
               try {
                 const result = await request(
                   account,
-                  `/api/search/sessions/${account.sessionId}${suffix}`,
+                  suffix === ''
+                    ? `/api/search/sessions/${account.sessionId}`
+                    : buildLeaderboardPath(account.sessionId, detailRevision, configuration.topK),
                 );
                 reads.push({
                   kind: 'http_read',
@@ -507,8 +533,10 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
                   durationMs: result.durationMs,
                   at: result.receivedAt,
                 });
-                if (suffix === '' && result.status === 200)
+                if (suffix === '' && result.status === 200) {
+                  detailRevision = result.data.session.eventRevision;
                   observations.push(checkQa08Fields(result.data, result.receivedAt));
+                }
                 const returned = suffix === '' ? result.data.leaderboard?.items : result.data.items;
                 if (returned?.some((item) => item.sessionId !== account.sessionId))
                   records.push({
@@ -566,11 +594,17 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
           }
           controlWindows.push({ sessionId: account.sessionId, startAt, endAt: Date.now() });
         }
-      })();
+      })().catch((error) => {
+        controlFailure = error;
+        running = false;
+      });
     }
     const perAccount = batch / accounts.length;
     await until(
       async () => {
+        assertProcessRunning(worker, 'Worker');
+        assertProcessRunning(api, 'API');
+        if (controlFailure) throw controlFailure;
         const result = await pool.query(
           'SELECT id,status,accepted_sequence FROM search_sessions WHERE id=ANY($1::uuid[])',
           [accounts.map((account) => account.sessionId)],
@@ -585,6 +619,7 @@ async function runTier(pool, tier, batch, env, cache, passwordHash, records) {
     );
     running = false;
     await Promise.all([readLoop, controlLoop]);
+    if (controlFailure) throw controlFailure;
     const candidates = (
       await pool.query(
         `SELECT c.*,a.attempt_token,a.started_at,a.completed_at,a.created_at AS admitted_at,a.outcome,p.acquired_at
@@ -751,14 +786,14 @@ async function main() {
   );
   const dryRun = process.argv.includes('--dry-run');
   if (
-    !tiers.includes(1) ||
+    tiers.length === 0 ||
     tiers.some((tier) => ![1, 2, 4, 8].includes(tier)) ||
     new Set(tiers).size !== tiers.length ||
     !Number.isSafeInteger(batch) ||
     batch < 1 ||
     tiers.some((tier) => batch % Math.max(1, tier / 2) !== 0)
   )
-    throw new RangeError('Tiers need one baseline and equal account batches.');
+    throw new RangeError('Tiers require valid concurrency values and equal account batches.');
   const cache = resolve(root, 'node_modules/.cache/discovery-scaling', randomUUID());
   const output = dryRun
     ? cache
@@ -811,6 +846,7 @@ async function main() {
   delete env.GOOGLE_CLIENT_SECRET;
   const records = [];
   const results = [];
+  const attemptedTiers = [];
   let stub;
   let failure;
   try {
@@ -862,6 +898,7 @@ async function main() {
       },
     });
     for (const tier of tiers) {
+      attemptedTiers.push(tier);
       const result = await runTier(pool, tier, batch, env, cache, passwordHash, records);
       results.push(result);
       console.log(
@@ -879,7 +916,16 @@ async function main() {
   } finally {
     await stub?.close();
     await pool.end();
-    const scaled = results.length ? computeScalingSummary(results) : [];
+    const scaled = results.some((tier) => tier.concurrency === 1)
+      ? computeScalingSummary(results)
+      : results.map((tier) => ({
+          ...tier,
+          candidatesPerMinute: (tier.candidates * 60000) / tier.wallMs,
+          speedupVs1: null,
+          scalingFactorVsIdeal: null,
+          qa03Within120Percent: null,
+          efficiencyPercent: null,
+        }));
     const tier8 = scaled.find((tier) => tier.concurrency === 8);
     const zeroIntegrityViolations = scaled.every(
       (tier) => tier.duplicateSequences === 0 && tier.crossAccountViolations === 0,
@@ -902,6 +948,7 @@ async function main() {
       complete: !failure && scaled.length === tiers.length,
       failure: failure?.message ?? null,
       tiers: scaled,
+      attemptedTiers,
       qa03Passed: scaled.length > 0 && scaled.every((tier) => tier.qa03Within120Percent),
       qa08Passed: scaled.length > 0 && scaled.every((tier) => tier.qa08Passed),
       qa21Passed: tier8?.qa21Passed ?? null,
@@ -909,7 +956,7 @@ async function main() {
       artifactUnchanged,
       queueDecision,
       processCleanupPassed:
-        records.filter((row) => row.kind === 'process_cleanup').length === tiers.length,
+        records.filter((row) => row.kind === 'process_cleanup').length === attemptedTiers.length,
       processTelemetry,
       driverNotSaturated: processTelemetry
         .filter((row) => row.process === 'driver')

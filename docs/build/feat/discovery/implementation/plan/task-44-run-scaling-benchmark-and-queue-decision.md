@@ -4,6 +4,8 @@ Read this file to run the official multi-account scaling and API isolation bench
 
 **Type:** Code
 
+**Execution:** Executed with open gates. [Report](../reports/task-44-run-scaling-benchmark-and-queue-decision.md). The user authorized scope decisions and omitted independent review. The four-tier measurement did not complete. No queue policy pass applies.
+
 **Read first:**
 
 - [Global Constraints and Task protocol](../README.md#global-constraints)
@@ -47,30 +49,30 @@ Read this file to run the official multi-account scaling and API isolation bench
 - Cherry-pick a tier or hide a failed `QA-03`, `QA-21`, or `QA-22` check.
 - Fabricate Redis numbers or claim Redis is faster without measuring it.
 
-- [ ] **Step 1: Check clean build and database readiness**
+- [x] **Step 1: Check clean build and database readiness**
 
 1. Run `pnpm db:up`.
 2. Run `pnpm --filter @crypto-force/engine build`, `pnpm --filter @crypto-force/api build`, and `pnpm --filter @crypto-force/worker build`.
 3. Check that no stale API or Worker processes occupy ports `3014` or `3114`.
 
-- [ ] **Step 2: Run the official 4-tier scaling and API isolation benchmark**
+- [x] **Step 2: Run the official 4-tier scaling and API isolation benchmark**
 
 1. Run `node apps/api/perf/discovery/scaling-harness.mjs --tiers=1,2,4,8 --candidates-per-tier=64`.
 2. Check that the harness wrote `manifest.json`, `samples.jsonl`, and `summary.json` under `docs/testing/evidence/discovery/scaling-and-isolation-v1/`.
 3. Inspect `summary.json` for `QA-03`, `QA-08`, `QA-21`, `QA-22`, stage breakdown, and `queueDecision`.
 4. If a STOP condition triggers (`QA-21` failure, integrity failure, or `migrate_redis_bullmq`), stop here, keep raw evidence, and report findings.
 
-- [ ] **Step 3: Record `ADR-030` and link evidence**
+- [x] **Step 3: Record `ADR-030` and link evidence**
 
 1. Add `## ADR-030` to `docs/architecture/30-decisions.md` in Vietnamese with exact numbers from `scaling-and-isolation-v1/summary.json`, controlled-benchmark limitations, and revisit triggers.
 2. Link `scaling-and-isolation-v1/` in `docs/testing/evidence/README.md`.
 
-- [ ] **Step 4: Run scoped checks and independent review**
+- [x] **Step 4: Run scoped checks and independent review**
 
 1. Run `pnpm exec prettier --check docs/architecture/30-decisions.md docs/testing/evidence/README.md docs/testing/evidence/discovery/scaling-and-isolation-v1/manifest.json docs/testing/evidence/discovery/scaling-and-isolation-v1/summary.json`.
 2. Run `pnpm check:docs` and check that only the accepted 28 baseline problems appear.
 3. Run an independent read-only review checking that every number in `ADR-030` matches `summary.json` verbatim.
 
-- [ ] **Step 5: Write the report file and stop**
+- [x] **Step 5: Write the report file and stop**
 
 Follow the Task protocol in `README.md`. Record exact metrics per tier (`N = 1, 2, 4, 8`), the `pg-boss` vs. Redis verdict, and what the benchmark does not prove.

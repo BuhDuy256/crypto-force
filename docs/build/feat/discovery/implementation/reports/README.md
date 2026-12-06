@@ -47,3 +47,4 @@ Read this file to find execution reports for the Discovery implementation plan.
 | 41 | 6 | Done | [Generator Extensibility Proof](task-41-generator-extensibility-proof.md) |
 | 42 | 6 | Done (QA-18 failed) | [Search Artifact Throughput Benchmark](task-42-artifact-throughput-benchmark.md) |
 | 43 | 6 | Done | [Scaling and API Isolation Harness](task-43-scaling-and-isolation-harness.md) |
+| 44 | 6 | Executed (gate open) | [Scaling Benchmark and Queue Decision](task-44-run-scaling-benchmark-and-queue-decision.md) |
