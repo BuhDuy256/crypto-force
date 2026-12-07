@@ -391,6 +391,7 @@ function advanceSearch(): void {
     current.progress.rounds = String(Number(current.progress.rounds) + 1);
     current.progress.stagnantRounds = String(Math.max(0, Number(current.progress.rounds) - 1));
     current.progress.activeMs = String(Number(current.progress.activeMs) + 60000);
+    current.progress.avgJobDurationMs = 145;
     current.input.state = 'ready';
     current.activity = null;
     searchSession.leaderboard.items = seedDiscoveryCandidates()
@@ -404,6 +405,8 @@ function advanceSearch(): void {
         netReturnPercent: item.returnPct,
         maxDrawdownPercent: item.maxDrawdownPct,
         winRatePercent: item.winRatePct,
+        profitFactor: Number((1.8 - index * 0.08).toFixed(2)),
+        sharpeRatio: Number((1.45 - index * 0.1).toFixed(2)),
         totalTrades: item.trades,
         fewTrades: item.trades < 50,
       }));

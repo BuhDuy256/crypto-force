@@ -316,6 +316,8 @@ it('sorts Score ties by drawdown and return before the display limit', async () 
     netReturnPercent: 10,
     maxDrawdownPercent: -5,
     winRatePercent: 60,
+    profitFactor: null,
+    sharpeRatio: null,
     totalTrades: 12,
     fewTrades: false,
   };

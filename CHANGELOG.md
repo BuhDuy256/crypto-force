@@ -10,6 +10,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 - Realtime Strategy Signals tính tín hiệu qua plugin strategy và hiển thị BUY/SELL/HOLD, marker nến đã đóng kèm giải thích cùng chỉ số, overlay theo strategy, và dùng news sentiment đã lưu khi strategy cần.
 - Strategy Engine đưa Composite thành plugin thường, trả overlay và giải thích tín hiệu cho từng strategy, và mở registry cho combiner lẫn generator.
 - Discovery kết nối Search API thật, đồng bộ revision và hỗ trợ history, Retry, Save, Re-test cùng thông báo bền.
+- Discovery hiển thị Sharpe, profit factor, thời lượng job trung bình và candidate đang backtest ở leaderboard, dialog ứng viên và thẻ tiến độ.
 - Search dọn phiên hết hạn, giữ artifact cần replay và chuyển permit sang quarantine khi xóa account.
 - Search có HTTP API cho phiên, Save, Re-test, audit và tải nến, cùng WebSocket hints kiểm quyền từ dữ liệu bền.
 - Search kết nối coordinator, dispatcher, queue và evaluate handler với vòng đời Worker.

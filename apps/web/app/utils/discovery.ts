@@ -221,3 +221,7 @@ export function replaceSearchBlock(
     space: { ...configuration.space, blocks: enabled && block ? [...blocks, block] : blocks },
   };
 }
+
+export function formatSearchRatio(value: number | null): string {
+  return value === null ? '—' : value.toFixed(2);
+}

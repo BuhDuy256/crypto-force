@@ -69,6 +69,14 @@ function formatSignedPercent(value: number): string {
   return `${sign}${value.toFixed(1)}%`;
 }
 
+function formatJobDuration(ms: number | null): string {
+  if (ms === null) return '—';
+
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+
+  return `${(ms / 1000).toFixed(2)} s`;
+}
+
 function formatStopReason(reason: SearchStopReason, session: SearchSession): string {
   const { candidates, timeMinutes, stagnantRounds } = session.configuration.stopConditions;
 
@@ -185,6 +193,8 @@ export function SearchLiveActivity({
   const failedCount = session ? Number(session.progress.failed) : 0;
   const reservedCount = session ? Number(session.progress.reserved) : 0;
   const elapsedMinutes = session ? Number(session.progress.activeMs) / 60_000 : 0;
+  const avgJobDurationMs = session?.progress.avgJobDurationMs ?? null;
+  const runningCandidates = session?.progress.runningCandidates ?? [];
 
   const candidatesLimit = session?.configuration.stopConditions.candidates ?? null;
   const stagnantLimit = session?.configuration.stopConditions.stagnantRounds ?? null;
@@ -414,11 +424,37 @@ export function SearchLiveActivity({
                 label="Search time"
                 value={`${elapsedMinutes.toFixed(1)} min`}
                 denominator={timeLimit !== null ? `/ ${formatCount(timeLimit)} min` : null}
-                subtitle={timeLimit !== null ? 'Active evaluation time' : 'No time limit'}
+                subtitle={
+                  <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
+                    <span>{timeLimit !== null ? 'Active evaluation time' : 'No time limit'}</span>
+                    {avgJobDurationMs !== null && (
+                      <span>Avg {formatJobDuration(avgJobDurationMs)} / job</span>
+                    )}
+                  </span>
+                }
                 percent={timePct}
                 barClass="bg-info"
               />
             </div>
+
+            {isRunningOrPausing && (
+              <div className="flex min-h-14 flex-col justify-center gap-2 rounded-lg border bg-muted/20 p-3">
+                <div className="text-xs font-medium text-muted-foreground">
+                  Currently backtesting ({runningCandidates.length})
+                </div>
+                {runningCandidates.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {runningCandidates.map((item) => (
+                      <Badge key={item.id} variant="outline" className="font-normal tabular-nums">
+                        #{item.sequence} {item.name}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-xs text-muted-foreground">Waiting for next worker slot…</div>
+                )}
+              </div>
+            )}
 
             {session.best !== null && (
               <div className="flex flex-col gap-1.5 rounded-lg border p-4">

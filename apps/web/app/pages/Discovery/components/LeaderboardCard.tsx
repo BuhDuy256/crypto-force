@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '~/components/ui/select';
 import type { SearchCandidateSummary } from '@crypto-force/shared';
+import { formatSearchRatio } from '~/utils/discovery';
 
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() });
 const helper = createColumnHelper<typeof features, SearchCandidateSummary>();
@@ -345,6 +346,18 @@ function LeaderboardCard({
                       scope="col"
                       className="px-3 py-2.5 text-right font-medium whitespace-nowrap"
                     >
+                      Sharpe
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2.5 text-right font-medium whitespace-nowrap"
+                    >
+                      Profit factor
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2.5 text-right font-medium whitespace-nowrap"
+                    >
                       <span className="inline-flex items-center justify-end gap-1.5">
                         <span>Trades</span>
                         <span className="w-10" aria-hidden="true" />
@@ -385,6 +398,12 @@ function LeaderboardCard({
                       </td>
                       <td className="px-3 py-2.5 text-right font-semibold tabular-nums">
                         {candidate.score.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right tabular-nums">
+                        {formatSearchRatio(candidate.sharpeRatio)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right tabular-nums">
+                        {formatSearchRatio(candidate.profitFactor)}
                       </td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
                         <span className="inline-flex items-center justify-end gap-1.5">
@@ -519,6 +538,8 @@ function LeaderboardCard({
                     </summary>
                     <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
                       <span>Win rate {candidate.winRatePercent.toFixed(1)}%</span>
+                      <span>Sharpe {formatSearchRatio(candidate.sharpeRatio)}</span>
+                      <span>PF {formatSearchRatio(candidate.profitFactor)}</span>
                       <span className="inline-flex items-center gap-1.5">
                         <span>{candidate.totalTrades} trades</span>
                         {candidate.fewTrades && <Badge variant="outline">few</Badge>}

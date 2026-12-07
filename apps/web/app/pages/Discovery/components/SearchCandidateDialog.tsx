@@ -19,7 +19,7 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Field, FieldLabel } from '~/components/ui/field';
-import { VOTE_METHOD_LABELS } from '~/utils/discovery';
+import { formatSearchRatio, VOTE_METHOD_LABELS } from '~/utils/discovery';
 
 const CANDIDATE_STATE_BADGE: Record<
   SearchCandidateState,
@@ -266,7 +266,7 @@ export function SearchCandidateDialog({
         {candidate && (
           <div className="flex flex-col gap-4">
             {candidate.metrics && (
-              <dl className="grid grid-cols-2 gap-3 rounded-lg border p-3 tabular-nums sm:grid-cols-5">
+              <dl className="grid grid-cols-2 gap-3 rounded-lg border p-3 tabular-nums sm:grid-cols-4">
                 <div>
                   <dt className="text-[11px] font-medium text-muted-foreground uppercase">Score</dt>
                   <dd className="text-base font-semibold">{candidate.metrics.score.toFixed(2)}</dd>
@@ -297,6 +297,22 @@ export function SearchCandidateDialog({
                   </dt>
                   <dd className="text-base font-semibold text-destructive">
                     {candidate.metrics.maxDrawdownPercent.toFixed(1)}%
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-medium text-muted-foreground uppercase">
+                    Sharpe ratio
+                  </dt>
+                  <dd className="text-base font-semibold">
+                    {formatSearchRatio(candidate.metrics.sharpeRatio)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-medium text-muted-foreground uppercase">
+                    Profit factor
+                  </dt>
+                  <dd className="text-base font-semibold">
+                    {formatSearchRatio(candidate.metrics.profitFactor)}
                   </dd>
                 </div>
                 <div>

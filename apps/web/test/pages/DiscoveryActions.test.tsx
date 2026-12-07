@@ -76,6 +76,8 @@ beforeEach(async () => {
     netReturnPercent: 10,
     maxDrawdownPercent: -5,
     winRatePercent: 60,
+    profitFactor: 1.85,
+    sharpeRatio: 1.42,
     totalTrades: 12,
     fewTrades: false,
   };
@@ -601,4 +603,91 @@ it('keeps uncertain Retry operations separate for each source session', async ()
   expect(attempts[0]?.key).not.toBe(attempts[1]?.key);
   expect(attempts[2]?.key).toBe(attempts[0]?.key);
   expect(attempts[2]?.body).toEqual(attempts[0]?.body);
+});
+
+it('renders Sharpe, Profit factor, average job duration, and currently backtesting candidates', async () => {
+  const bundle = searchBundle('15', '12');
+
+  bundle.session.status = 'running';
+  bundle.session.activity = null;
+  bundle.session.progress.avgJobDurationMs = 250;
+  bundle.session.progress.runningCandidates = [
+    {
+      id: '00000000-0000-4000-8000-000000000088',
+      sequence: 13,
+      name: 'MA 10/50 + RSI 14',
+    },
+  ];
+  bundle.leaderboard.items = [
+    {
+      id: candidateId,
+      sessionId: bundle.session.id,
+      sequence: 1,
+      name: 'RSI 14',
+      score: 80,
+      netReturnPercent: 10,
+      maxDrawdownPercent: -5,
+      winRatePercent: 60,
+      profitFactor: 1.85,
+      sharpeRatio: 1.42,
+      totalTrades: 12,
+      fewTrades: false,
+    },
+  ];
+  server.use(
+    http.get('/api/search/sessions/active', () =>
+      HttpResponse.json({ session: bundle.session, asOf: bundle.asOf }),
+    ),
+    http.get('/api/search/sessions/:id', ({ request }) =>
+      HttpResponse.json({
+        ...bundle,
+        candidate: new URL(request.url).searchParams.has('candidateId')
+          ? {
+              id: candidateId,
+              sessionId: bundle.session.id,
+              sequence: 1,
+              identity: 'rsi14',
+              definition,
+              state: 'accepted_success',
+              metrics: bundle.leaderboard.items[0],
+              failure: null,
+              acceptedAt: bundle.asOf,
+              inTopK: true,
+              eventRevision: bundle.session.eventRevision,
+              expiresAt: null,
+            }
+          : null,
+      }),
+    ),
+  );
+  await act(async () => {
+    await router.navigate('/discovery?session=' + bundle.session.id);
+  });
+  await vi.waitFor(() => {
+    expect(host.textContent).toContain('Currently backtesting (1)');
+  });
+  expect(host.textContent).toContain('#13 MA 10/50 + RSI 14');
+  expect(host.textContent).toContain('Avg 250 ms / job');
+  const headers = [...host.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+  const sharpeIdx = headers.indexOf('Sharpe');
+  const pfIdx = headers.indexOf('Profit factor');
+  const firstRowCells = [...host.querySelectorAll('tbody tr:first-child > *')];
+
+  expect(sharpeIdx).toBeGreaterThan(-1);
+  expect(pfIdx).toBeGreaterThan(-1);
+  expect(firstRowCells[sharpeIdx]?.textContent.trim()).toBe('1.42');
+  expect(firstRowCells[pfIdx]?.textContent.trim()).toBe('1.85');
+  await click('Inspect RSI 14');
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain('Sharpe ratio');
+  });
+  const dialogMetrics = new Map(
+    [...document.querySelectorAll('[role="dialog"] dl > div')].map((item) => [
+      item.querySelector('dt')?.textContent.trim() ?? '',
+      item.querySelector('dd')?.textContent.trim() ?? '',
+    ]),
+  );
+
+  expect(dialogMetrics.get('Sharpe ratio')).toBe('1.42');
+  expect(dialogMetrics.get('Profit factor')).toBe('1.85');
 });
