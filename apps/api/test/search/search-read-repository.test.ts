@@ -341,3 +341,56 @@ it('maps counters, the active clock, failure and retry mode', async () => {
     retryInputMode: 'reload_input',
   });
 });
+
+it('reads profitFactor, sharpeRatio, avgJobDurationMs, and runningCandidates from PostgreSQL', async () => {
+  const s = await started();
+  const firstId = await accepted(s, 1, 75, 12, -4, 60);
+
+  await pool.query(
+    `UPDATE search_candidates
+     SET metrics_json = '{"profitFactor":1.92,"sharpeRatio":1.35}'::jsonb
+     WHERE id = $1`,
+    [firstId],
+  );
+  await pool.query(
+    `UPDATE search_sessions
+     SET emitted_count = 2, accepted_sequence = 1, evaluated_count = 1, reserved_count = 1
+     WHERE id = $1`,
+    [s.sessionId],
+  );
+  await pool.query(
+    `UPDATE search_attempts
+     SET started_at = statement_timestamp() - interval '400 milliseconds',
+         completed_at = statement_timestamp()
+     WHERE candidate_id = $1 AND attempt_no = 1`,
+    [firstId],
+  );
+  const runningRow = (
+    await pool.query<{ id: string }>(
+      `INSERT INTO search_candidates (user_id, session_id, sequence, identity, identity_digest, definition_json, name_snapshot, state, budget_reserved, current_attempt_no)
+       VALUES ($1, $2, 2, 'c2', 'c2', $3::jsonb, 'MA 10/50 + RSI 14', 'pending', true, 1) RETURNING id`,
+      [s.userId, s.sessionId, definition],
+    )
+  ).rows[0];
+
+  if (!runningRow) throw new Error('Running candidate fixture was not inserted.');
+  await pool.query(
+    `INSERT INTO search_attempts (candidate_id, attempt_no, coordinator_epoch, attempt_token, state, started_at, deadline_at)
+     VALUES ($1, 1, 0, gen_random_uuid(), 'running', statement_timestamp(), statement_timestamp() + interval '5 minutes')`,
+    [runningRow.id],
+  );
+  const detail = await read.detail({ ...s, sort: 'score', limit: 25, candidateId: firstId });
+
+  expect(detail?.leaderboard.items[0]).toMatchObject({
+    profitFactor: 1.92,
+    sharpeRatio: 1.35,
+  });
+  expect(detail?.candidate?.metrics).toMatchObject({
+    profitFactor: 1.92,
+    sharpeRatio: 1.35,
+  });
+  expect(detail?.session.progress.avgJobDurationMs).toBe(400);
+  expect(detail?.session.progress.runningCandidates).toEqual([
+    { id: runningRow.id, sequence: 2, name: 'MA 10/50 + RSI 14' },
+  ]);
+});

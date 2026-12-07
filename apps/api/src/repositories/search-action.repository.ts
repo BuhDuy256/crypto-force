@@ -110,6 +110,18 @@ async function current(tx: Tx, userId: string, sessionId: string) {
   return row;
 }
 
+function extractRatioMetric(
+  metricsJson: unknown,
+  key: 'profitFactor' | 'sharpeRatio',
+): number | null {
+  if (typeof metricsJson !== 'object' || metricsJson === null || !(key in metricsJson)) {
+    return null;
+  }
+  const value = (metricsJson as Record<string, unknown>)[key];
+
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
 function metrics(c: Candidate) {
   if (c.state !== 'accepted_success') return null;
 
@@ -122,6 +134,8 @@ function metrics(c: Candidate) {
     netReturnPercent: Number(c.netReturnPercent),
     maxDrawdownPercent: Number(c.maxDrawdownPercent),
     winRatePercent: Number(c.winRatePercent),
+    profitFactor: extractRatioMetric(c.metricsJson, 'profitFactor'),
+    sharpeRatio: extractRatioMetric(c.metricsJson, 'sharpeRatio'),
     totalTrades: Number(c.totalTrades),
     fewTrades: Number(c.totalTrades) < SEARCH_FEW_TRADES,
   });

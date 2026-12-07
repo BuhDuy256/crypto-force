@@ -7,6 +7,7 @@
   type SearchLeaderboardSort,
   type SearchCandidateSummary,
   type SearchCandidateDetail,
+  type SearchRunningCandidate,
 } from '@crypto-force/shared';
 import { searchActiveMs } from '@crypto-force/engine';
 import { and, eq, sql, desc, type SQL } from 'drizzle-orm';
@@ -96,6 +97,70 @@ async function clock(tx: Transaction): Promise<string> {
   return row.as_of;
 }
 
+function extractRatioMetric(
+  metricsJson: unknown,
+  key: 'profitFactor' | 'sharpeRatio',
+): number | null {
+  if (typeof metricsJson !== 'object' || metricsJson === null || !(key in metricsJson)) {
+    return null;
+  }
+  const value = (metricsJson as Record<string, unknown>)[key];
+
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+async function readAttemptMetrics(
+  tx: Transaction,
+  sessionId: string,
+  hasFinished: boolean,
+  isActive: boolean,
+): Promise<{ avgJobDurationMs: number | null; runningCandidates: SearchRunningCandidate[] }> {
+  let avgJobDurationMs: number | null = null;
+
+  if (hasFinished) {
+    const avgResult = await tx.execute<{ avg_ms: string | null }>(sql`
+      SELECT AVG(EXTRACT(EPOCH FROM (a.completed_at - a.started_at)) * 1000) AS avg_ms
+      FROM search_attempts a
+      JOIN search_candidates c ON c.id = a.candidate_id
+      WHERE c.session_id = ${sessionId}::uuid
+        AND a.state = 'completed'
+        AND a.started_at IS NOT NULL
+        AND a.completed_at IS NOT NULL`);
+    const raw = avgResult.rows[0]?.avg_ms;
+
+    if (raw !== null && raw !== undefined) {
+      const parsed = Number(raw);
+
+      if (Number.isFinite(parsed)) avgJobDurationMs = Math.max(0, Math.round(parsed));
+    }
+  }
+
+  let runningCandidates: SearchRunningCandidate[] = [];
+
+  if (isActive) {
+    const runningResult = await tx.execute<{
+      id: string;
+      sequence: string;
+      name_snapshot: string;
+    }>(sql`
+      SELECT c.id, c.sequence, c.name_snapshot
+      FROM search_attempts a
+      JOIN search_candidates c ON c.id = a.candidate_id
+      WHERE c.session_id = ${sessionId}::uuid
+        AND a.state = 'running'
+      ORDER BY c.sequence ASC
+      LIMIT 10`);
+
+    runningCandidates = runningResult.rows.map((row) => ({
+      id: row.id,
+      sequence: Number(row.sequence),
+      name: row.name_snapshot,
+    }));
+  }
+
+  return { avgJobDurationMs, runningCandidates };
+}
+
 async function retained(
   tx: Transaction,
   userId: string,
@@ -115,6 +180,7 @@ async function retained(
     max_drawdown_percent: string;
     win_rate_percent: string;
     total_trades: string;
+    metrics_json: unknown;
   }>(sql`
 WITH retained AS MATERIALIZED (
  SELECT c.* FROM search_sessions s JOIN search_candidates c ON c.session_id=s.id AND c.user_id=s.user_id
@@ -134,6 +200,8 @@ WITH retained AS MATERIALIZED (
       netReturnPercent: Number(c.net_return_percent),
       maxDrawdownPercent: Number(c.max_drawdown_percent),
       winRatePercent: Number(c.win_rate_percent),
+      profitFactor: extractRatioMetric(c.metrics_json, 'profitFactor'),
+      sharpeRatio: extractRatioMetric(c.metrics_json, 'sharpeRatio'),
       totalTrades: Number(c.total_trades),
       fewTrades: Number(c.total_trades) < SEARCH_FEW_TRADES,
     }),
@@ -169,6 +237,12 @@ async function sessions(
   for (const { s, x, createdAt } of rows) {
     const configuration = searchConfigurationSchema.parse(x.configurationJson);
     const best = (await retained(tx, userId, s.id, configuration.topK, 'score', 1))[0] ?? null;
+    const { avgJobDurationMs, runningCandidates } = await readAttemptMetrics(
+      tx,
+      s.id,
+      s.evaluatedCount + s.failedCount > 0n,
+      s.status === 'running' || s.status === 'pausing',
+    );
     const segment = searchActiveMs({
       activeMs: 0,
       activeSince: s.activeSince,
@@ -223,6 +297,8 @@ async function sessions(
           roundApplied: String(s.roundApplied),
           stagnantRounds: String(s.stagnantRounds),
           activeMs: String(s.activeMs + BigInt(segment)),
+          avgJobDurationMs,
+          runningCandidates,
           asOf,
         },
         best,
@@ -266,6 +342,8 @@ function summary(c: Candidate): SearchCandidateSummary | null {
     netReturnPercent: Number(c.netReturnPercent),
     maxDrawdownPercent: Number(c.maxDrawdownPercent),
     winRatePercent: Number(c.winRatePercent),
+    profitFactor: extractRatioMetric(c.metricsJson, 'profitFactor'),
+    sharpeRatio: extractRatioMetric(c.metricsJson, 'sharpeRatio'),
     totalTrades: Number(c.totalTrades),
     fewTrades: c.totalTrades < BigInt(SEARCH_FEW_TRADES),
   });
