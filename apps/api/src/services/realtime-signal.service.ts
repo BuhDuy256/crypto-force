@@ -1,17 +1,19 @@
 import {
-  calculateBollingerBands,
-  calculateSma,
-  calculateSupportResistance,
   defaultStrategyRegistry,
-  evaluateCompositeSignals,
+  type StrategyExecutionContext,
+  type StrategyOverlaySeries,
+  type StrategyRegistry,
 } from '@crypto-force/engine';
 import {
   executableStrategyDefinitionSchema,
+  newsAssetSchema,
   type Candle,
+  type EngineExitSignal,
+  type EngineNewsSentimentItem,
   type ExecutableStrategyDefinition,
   type MarketPair,
   type MarketTimeframe,
-  type RealtimeOverlayPoint,
+  type NewsAsset,
   type RealtimeOverlaySeries,
   type RealtimeSignalMarker,
   type RealtimeSignalSnapshot,
@@ -56,141 +58,52 @@ interface CachedCandleWindow {
   dataTime: number;
 }
 
-function getRequiredWarmup(definition: ExecutableStrategyDefinition): number {
-  if (definition.kind === 'composite') {
-    let maxWarmup = DEFAULT_MA_PERIOD;
-
-    for (const block of definition.blocks) {
-      const plugin = defaultStrategyRegistry.require(block.kind);
-      const warmup = plugin.getWarmupBars(block);
-
-      if (warmup > maxWarmup) maxWarmup = warmup;
-    }
-
-    return maxWarmup;
-  }
-
-  const plugin = defaultStrategyRegistry.require(definition.kind);
-
-  return Math.max(DEFAULT_MA_PERIOD, plugin.getWarmupBars(definition));
+interface RealtimeNewsSentimentSource {
+  listSentimentForWindow(input: {
+    asset: NewsAsset;
+    fromMs: number;
+    toMs: number;
+  }): Promise<EngineNewsSentimentItem[]>;
 }
 
-function buildSmaOverlay(
-  candles: readonly Candle[],
-  visibleStart: number,
-  period: number,
-  id: string,
-  label: string,
-  tone: RealtimeOverlaySeries['tone'],
-): RealtimeOverlaySeries {
-  const closes = candles.map((candle) => candle.close);
-  const values = calculateSma(closes, period);
-  const points: RealtimeOverlayPoint[] = [];
-
-  for (let i = visibleStart; i < candles.length; i += 1) {
-    const value = values[i];
-    const candle = candles[i];
-
-    if (value !== null && value !== undefined && candle) {
-      points.push({ openTime: candle.openTime, value });
-    }
-  }
-
-  return { id, label, tone, points };
-}
-
-function buildOverlays(
-  candles: readonly Candle[],
-  visibleStart: number,
+function getRequiredWarmup(
   definition: ExecutableStrategyDefinition,
+  registry: StrategyRegistry,
+): number {
+  const plugin = registry.require(definition.kind);
+
+  return Math.max(DEFAULT_MA_PERIOD, plugin.getWarmupBars(definition, { registry }));
+}
+
+function sliceVisibleOverlays(
+  overlays: readonly StrategyOverlaySeries[],
+  visibleStartOpenTime: number | undefined,
 ): RealtimeOverlaySeries[] {
-  if (definition.kind === 'ma_crossover') {
-    return [
-      buildSmaOverlay(
-        candles,
-        visibleStart,
-        definition.fastPeriod,
-        `ma-${definition.fastPeriod}`,
-        `MA(${definition.fastPeriod})`,
-        'primary',
-      ),
-      buildSmaOverlay(
-        candles,
-        visibleStart,
-        definition.slowPeriod,
-        `ma-${definition.slowPeriod}`,
-        `MA(${definition.slowPeriod})`,
-        'secondary',
-      ),
-    ];
-  }
+  if (visibleStartOpenTime === undefined) return [];
 
-  if (definition.kind === 'bollinger_bands') {
-    const closes = candles.map((candle) => candle.close);
-    const bands = calculateBollingerBands(closes, definition.period, definition.stdDevMultiplier);
-    const upper: RealtimeOverlayPoint[] = [];
-    const middle: RealtimeOverlayPoint[] = [];
-    const lower: RealtimeOverlayPoint[] = [];
+  return overlays.map((series) => ({
+    id: series.id,
+    label: series.label,
+    tone: series.tone,
+    points: series.points
+      .filter((point) => point.openTime >= visibleStartOpenTime)
+      .map((point) => ({ openTime: point.openTime, value: point.value })),
+  }));
+}
 
-    for (let i = visibleStart; i < candles.length; i += 1) {
-      const band = bands[i];
-      const candle = candles[i];
+function shouldResetSignalForExit(
+  previousSignal: RealtimeSignalValue,
+  exitSignal: EngineExitSignal | undefined,
+): boolean {
+  if (!exitSignal || exitSignal === 'NONE') return false;
 
-      if (band && candle) {
-        upper.push({ openTime: candle.openTime, value: band.upper });
-        middle.push({ openTime: candle.openTime, value: band.middle });
-        lower.push({ openTime: candle.openTime, value: band.lower });
-      }
-    }
+  if (exitSignal === 'EXIT_BOTH') return true;
 
-    return [
-      { id: 'bb-upper', label: `BB Upper(${definition.period})`, tone: 'upper', points: upper },
-      { id: 'bb-middle', label: `BB Mid(${definition.period})`, tone: 'primary', points: middle },
-      { id: 'bb-lower', label: `BB Lower(${definition.period})`, tone: 'lower', points: lower },
-    ];
-  }
+  if (exitSignal === 'EXIT_LONG' && previousSignal === 'BUY') return true;
 
-  if (definition.kind === 'support_resistance') {
-    const levels = calculateSupportResistance(candles, definition.lookback);
-    const resistance: RealtimeOverlayPoint[] = [];
-    const support: RealtimeOverlayPoint[] = [];
+  if (exitSignal === 'EXIT_SHORT' && previousSignal === 'SELL') return true;
 
-    for (let i = visibleStart; i < candles.length; i += 1) {
-      const point = levels[i];
-      const candle = candles[i];
-
-      if (point && candle) {
-        resistance.push({ openTime: candle.openTime, value: point.resistance });
-        support.push({ openTime: candle.openTime, value: point.support });
-      }
-    }
-
-    return [
-      {
-        id: 'sr-resistance',
-        label: `Resistance(${definition.lookback})`,
-        tone: 'resistance',
-        points: resistance,
-      },
-      {
-        id: 'sr-support',
-        label: `Support(${definition.lookback})`,
-        tone: 'support',
-        points: support,
-      },
-    ];
-  }
-
-  return [
-    buildSmaOverlay(
-      candles,
-      visibleStart,
-      DEFAULT_MA_PERIOD,
-      `ma-${DEFAULT_MA_PERIOD}`,
-      `MA(${DEFAULT_MA_PERIOD})`,
-      'primary',
-    ),
-  ];
+  return false;
 }
 
 function evaluateRealtimeSignalSnapshot({
@@ -199,22 +112,30 @@ function evaluateRealtimeSignalSnapshot({
   candles,
   dataTime,
   strategy,
+  registry,
+  newsItems,
 }: {
   pair: MarketPair;
   timeframe: MarketTimeframe;
   candles: readonly Candle[];
   dataTime: number;
   strategy: ResolvedSignalStrategy;
+  registry: StrategyRegistry;
+  newsItems?: readonly EngineNewsSentimentItem[] | undefined;
 }): RealtimeSignalSnapshot {
   const visibleStart = Math.max(0, candles.length - DISPLAY_CANDLES);
+  const plugin = registry.require(strategy.definition.kind);
+  const context: StrategyExecutionContext = { newsItems, registry };
   const signals: RealtimeSignalValue[] =
+    candles.length === 0 ? [] : plugin.generateSignals(candles, strategy.definition, context);
+  const exitSignals: EngineExitSignal[] | undefined =
     candles.length === 0
-      ? []
-      : strategy.definition.kind === 'composite'
-        ? evaluateCompositeSignals(candles, strategy.definition, defaultStrategyRegistry).signals
-        : defaultStrategyRegistry
-            .require(strategy.definition.kind)
-            .generateSignals(candles, strategy.definition);
+      ? undefined
+      : plugin.generateExitSignals?.(candles, strategy.definition, context);
+  const explanations =
+    candles.length === 0
+      ? undefined
+      : plugin.explainSignals?.(candles, strategy.definition, context);
 
   const markers: RealtimeSignalMarker[] = [];
   let previousSignal: RealtimeSignalValue = 'HOLD';
@@ -222,6 +143,12 @@ function evaluateRealtimeSignalSnapshot({
   for (let i = 0; i < candles.length; i += 1) {
     const candle = candles[i];
     const current = signals[i] ?? 'HOLD';
+    const exitSignal = exitSignals?.[i];
+
+    if (current === 'HOLD' && shouldResetSignalForExit(previousSignal, exitSignal)) {
+      previousSignal = 'HOLD';
+      continue;
+    }
 
     if (
       i >= visibleStart &&
@@ -229,14 +156,24 @@ function evaluateRealtimeSignalSnapshot({
       (current === 'BUY' || current === 'SELL') &&
       current !== previousSignal
     ) {
-      markers.push({ openTime: candle.openTime, signal: current });
+      const detail = explanations?.[i];
+
+      markers.push({
+        openTime: candle.openTime,
+        signal: current,
+        ...(detail?.reason ? { explanation: detail.reason } : {}),
+        ...(detail?.indicators ? { indicators: { ...detail.indicators } } : {}),
+      });
     }
     previousSignal = current;
   }
 
   const lastCandle = candles.at(-1);
   const latestSignal: RealtimeSignalValue = signals.at(-1) ?? 'HOLD';
-  const overlays = buildOverlays(candles, visibleStart, strategy.definition);
+  const latestDetail = explanations?.at(-1);
+  const rawOverlays =
+    candles.length === 0 ? [] : (plugin.getOverlays?.(candles, strategy.definition, context) ?? []);
+  const overlays = sliceVisibleOverlays(rawOverlays, candles[visibleStart]?.openTime);
 
   return {
     pair,
@@ -246,6 +183,8 @@ function evaluateRealtimeSignalSnapshot({
     strategyKind: strategy.strategyKind,
     ...(strategy.fallbackNotice ? { fallbackNotice: strategy.fallbackNotice } : {}),
     latestSignal,
+    ...(latestDetail?.reason ? { latestExplanation: latestDetail.reason } : {}),
+    ...(latestDetail?.indicators ? { latestIndicators: { ...latestDetail.indicators } } : {}),
     provisional: lastCandle ? !lastCandle.isClosed : false,
     lastEvaluatedOpenTime: lastCandle ? lastCandle.openTime : null,
     markers,
@@ -297,10 +236,14 @@ export interface RealtimeSignalService {
 export function createRealtimeSignalService({
   provider,
   strategyService,
+  newsSentimentSource,
+  registry = defaultStrategyRegistry,
   logger,
 }: {
   provider: MarketDataProvider;
   strategyService?: StrategyService | undefined;
+  newsSentimentSource?: RealtimeNewsSentimentSource | undefined;
+  registry?: StrategyRegistry | undefined;
   logger: Logger;
 }): RealtimeSignalService {
   const candleCache = new Map<string, CachedCandleWindow>();
@@ -358,6 +301,34 @@ export function createRealtimeSignalService({
     }
   }
 
+  async function loadNewsItemsIfRequired(
+    pair: MarketPair,
+    candles: readonly Candle[],
+    definition: ExecutableStrategyDefinition,
+  ): Promise<readonly EngineNewsSentimentItem[] | undefined> {
+    if (!newsSentimentSource || candles.length === 0) return undefined;
+
+    const plugin = registry.require(definition.kind);
+    const lookbackHours = plugin.getRequiredNewsLookbackHours?.(definition, { registry }) ?? null;
+
+    if (lookbackHours === null) return undefined;
+
+    const firstCandle = candles[0];
+    const lastCandle = candles.at(-1);
+
+    if (!firstCandle || !lastCandle) return undefined;
+
+    const parsedAsset = newsAssetSchema.safeParse(pair.replace(/USDT$/, ''));
+
+    if (!parsedAsset.success) return undefined;
+
+    return newsSentimentSource.listSentimentForWindow({
+      asset: parsedAsset.data,
+      fromMs: firstCandle.openTime - lookbackHours * 3_600_000,
+      toMs: lastCandle.openTime,
+    });
+  }
+
   async function loadCandleWindow(
     pair: MarketPair,
     timeframe: MarketTimeframe,
@@ -398,8 +369,9 @@ export function createRealtimeSignalService({
   return {
     async getSignalSnapshot({ userId, pair, timeframe, strategyId }) {
       const strategy = await resolveStrategy(userId, strategyId);
-      const requiredCandles = DISPLAY_CANDLES + getRequiredWarmup(strategy.definition);
+      const requiredCandles = DISPLAY_CANDLES + getRequiredWarmup(strategy.definition, registry);
       const window = await loadCandleWindow(pair, timeframe, requiredCandles);
+      const newsItems = await loadNewsItemsIfRequired(pair, window.candles, strategy.definition);
 
       return evaluateRealtimeSignalSnapshot({
         pair,
@@ -407,6 +379,8 @@ export function createRealtimeSignalService({
         candles: window.candles,
         dataTime: window.dataTime,
         strategy,
+        registry,
+        newsItems,
       });
     },
 
@@ -414,21 +388,14 @@ export function createRealtimeSignalService({
       const strategy = await resolveStrategy(userId, strategyId);
       const requiredCandles = Math.min(
         MAX_PROVIDER_CANDLES,
-        DISPLAY_CANDLES + getRequiredWarmup(strategy.definition),
+        DISPLAY_CANDLES + getRequiredWarmup(strategy.definition, registry),
       );
       const cached = candleCache.get(cacheKey(pair, timeframe));
-
-      if (cached && cached.candles.length >= Math.min(requiredCandles, DISPLAY_CANDLES)) {
-        return evaluateRealtimeSignalSnapshot({
-          pair,
-          timeframe,
-          candles: cached.candles,
-          dataTime: cached.dataTime,
-          strategy,
-        });
-      }
-
-      const window = await loadCandleWindow(pair, timeframe, requiredCandles);
+      const window =
+        cached && cached.candles.length >= Math.min(requiredCandles, DISPLAY_CANDLES)
+          ? cached
+          : await loadCandleWindow(pair, timeframe, requiredCandles);
+      const newsItems = await loadNewsItemsIfRequired(pair, window.candles, strategy.definition);
 
       return evaluateRealtimeSignalSnapshot({
         pair,
@@ -436,6 +403,8 @@ export function createRealtimeSignalService({
         candles: window.candles,
         dataTime: window.dataTime,
         strategy,
+        registry,
+        newsItems,
       });
     },
 

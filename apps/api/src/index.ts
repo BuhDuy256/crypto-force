@@ -133,9 +133,11 @@ const strategyService = createStrategyService({
   previewTimeoutMs: PREVIEW_TIMEOUT_MS,
   now: Date.now,
 });
+const newsRepository = createNewsRepository(db);
 const realtimeSignalService = createRealtimeSignalService({
   provider: marketDataProvider,
   strategyService,
+  newsSentimentSource: newsRepository,
   logger,
 });
 const jobQueue = createPgBossBacktestJobQueue({ connectionString: env.DATABASE_URL, logger });
@@ -210,8 +212,6 @@ const searchService = createSearchService({
       });
   },
 });
-
-const newsRepository = createNewsRepository(db);
 
 try {
   await newsRepository.ensureDefaultSources();

@@ -4,6 +4,7 @@ import {
   newsCrawlConfigSchema,
   newsEventTypeSchema,
   newsSourceItemSchema,
+  type EngineNewsSentimentItem,
   type NewsArticle,
   type NewsAsset,
   type NewsCrawlConfig,
@@ -395,6 +396,35 @@ export function createNewsRepository(db: Database) {
       if (!row) throw new Error('The crawl settings are missing.');
 
       return toConfig(row);
+    },
+    async listSentimentForWindow(input: {
+      asset: NewsAsset;
+      fromMs: number;
+      toMs: number;
+    }): Promise<EngineNewsSentimentItem[]> {
+      const assetFilter = sql`(${newsArticles.relatedCoins} @> ARRAY[${input.asset}]::text[] OR (cardinality(${newsArticles.relatedCoins}) = 0 AND ${newsArticles.asset} = ${input.asset}))`;
+      const rows = await db
+        .select({
+          publishedAt: newsArticles.publishedAt,
+          score: latest.score,
+          confidence: latest.confidence,
+        })
+        .from(newsArticles)
+        .innerJoin(latest, eq(latest.newsId, newsArticles.id))
+        .where(
+          and(
+            assetFilter,
+            gte(newsArticles.publishedAt, new Date(input.fromMs)),
+            lte(newsArticles.publishedAt, new Date(input.toMs)),
+          ),
+        )
+        .orderBy(newsArticles.publishedAt);
+
+      return rows.map((row) => ({
+        publishedAtMs: row.publishedAt.getTime(),
+        score: Number(row.score),
+        confidence: Number(row.confidence),
+      }));
     },
   };
 }

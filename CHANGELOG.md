@@ -7,7 +7,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 ### Added
 
 - News có giao diện `/news` nối API thật (feed, sentiment 24 giờ, điều khiển crawl, drawer bài viết/nguồn, chuyển sang Strategy Engine), pipeline BullMQ, cache sentiment và strategy backtest chặn tin tương lai.
-- Realtime Strategy Signals tính tín hiệu phía backend và hiển thị BUY/SELL/HOLD, marker nến đã đóng cùng overlay theo strategy qua REST và WebSocket.
+- Realtime Strategy Signals tính tín hiệu qua plugin strategy và hiển thị BUY/SELL/HOLD, marker nến đã đóng kèm giải thích cùng chỉ số, overlay theo strategy, và dùng news sentiment đã lưu khi strategy cần.
 - Strategy Engine đưa Composite thành plugin thường, trả overlay và giải thích tín hiệu cho từng strategy, và mở registry cho combiner lẫn generator.
 - Discovery kết nối Search API thật, đồng bộ revision và hỗ trợ history, Retry, Save, Re-test cùng thông báo bền.
 - Search dọn phiên hết hạn, giữ artifact cần replay và chuyển permit sang quarantine khi xóa account.

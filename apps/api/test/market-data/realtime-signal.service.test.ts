@@ -1,13 +1,16 @@
 /**
- * Service tests for RealtimeSignalService: built-in MA Crossover, Bollinger Bands, and
- * Support/Resistance overlays, closed-candle markers, deleted-strategy fallback, and cached live
- * candle re-evaluation.
- * Environment: Vitest with in-memory MarketDataProvider and StrategyService stubs (avoids live
- * Binance/DB I/O). Fault verified: passing an invalid strategy definition field (`signalMode`
- * instead of `mode`) caused the Bollinger Bands and Support/Resistance tests to fail by falling
- * back to `MA(20)`/`MA(50)`.
+ * Service tests for RealtimeSignalService: built-in MA Crossover, EMA Crossover, Bollinger Bands,
+ * Support/Resistance overlays, closed-candle markers, signal explanations, news sentiment context
+ * on composite strategies, deleted-strategy fallback, and cached live candle re-evaluation.
+ * Environment: Vitest with in-memory MarketDataProvider, StrategyService, and
+ * RealtimeNewsSentimentSource stubs (avoids live Binance/DB I/O). Faults verified: (1) passing an
+ * invalid strategy definition field (`signalMode` instead of `mode`) caused Bollinger Bands and
+ * Support/Resistance tests to fail by falling back to `MA(20)`/`MA(50)`; (2) returning `[]` from
+ * `listSentimentForWindow` with `weightedThreshold: 0.8` makes the composite news test fail
+ * because `latestSignal` drops from `BUY` to `HOLD`.
  * Run: `pnpm --filter @crypto-force/api exec vitest run test/market-data/realtime-signal.service.test.ts`.
- * Expected values come from docs/architecture/10-market-data.md and docs/open-questions.md (OQ-031, OQ-033).
+ * Expected values come from docs/architecture/10-market-data.md, docs/open-questions.md (OQ-031, OQ-033),
+ * and packages/engine StrategyPlugin overlay/explanation contracts.
  */
 import type { Candle, ExecutableStrategyDefinition } from '@crypto-force/shared';
 import pino from 'pino';
@@ -233,5 +236,127 @@ describe('createRealtimeSignalService', () => {
     expect(getCandles).toHaveBeenCalledTimes(1);
     expect(liveSnapshot.provisional).toBe(true);
     expect(liveSnapshot.lastEvaluatedOpenTime).toBe(nextOpenTime);
+  });
+
+  it('labels EMA overlays and attaches crossover explanations when ma_crossover uses maType ema', async () => {
+    const closes = [
+      ...Array.from({ length: 30 }, () => 100),
+      ...Array.from({ length: 10 }, (_, index) => 100 + (index + 1) * 6),
+    ];
+    const strategyId = '44444444-4444-4444-8444-444444444444';
+    const provider: MarketDataProvider = {
+      getCandles: vi.fn().mockResolvedValue({
+        candles: makeCandles(closes, true),
+        dataTime: BASE_TIME + closes.length * STEP_MS,
+      }),
+      getSummary: vi.fn(),
+    };
+    const strategyService = createStubStrategyService(strategyId, 'EMA Trend', 'strategy', {
+      kind: 'ma_crossover',
+      maType: 'ema',
+      fastPeriod: 5,
+      slowPeriod: 12,
+      signalMode: 'crossover',
+      allowShort: false,
+      stopLossPercent: null,
+      takeProfitPercent: null,
+    });
+    const service = createRealtimeSignalService({
+      provider,
+      strategyService,
+      logger: pino({ enabled: false }),
+    });
+
+    const snapshot = await service.getSignalSnapshot({
+      userId: 'user-1',
+      pair: 'BTCUSDT',
+      timeframe: '5m',
+      strategyId,
+    });
+
+    expect(snapshot.overlays.map((overlay) => overlay.label)).toEqual(['EMA(5)', 'EMA(12)']);
+    const buyMarker = snapshot.markers.find((marker) => marker.signal === 'BUY');
+
+    expect(buyMarker?.explanation).toContain('EMA(5) crossed above EMA(12)');
+    expect(typeof buyMarker?.indicators?.fastMa).toBe('number');
+  });
+
+  it('passes news sentiment context into realtime composite evaluation and requires news vote to cross threshold', async () => {
+    const closes = [
+      ...Array.from({ length: 20 }, () => 100),
+      ...Array.from({ length: 10 }, (_, index) => 100 + (index + 1) * 5),
+    ];
+    const candles = makeCandles(closes, true);
+    const strategyId = '55555555-5555-4555-8555-555555555555';
+    const provider: MarketDataProvider = {
+      getCandles: vi.fn().mockResolvedValue({
+        candles,
+        dataTime: BASE_TIME + closes.length * STEP_MS,
+      }),
+      getSummary: vi.fn(),
+    };
+    const strategyService = createStubStrategyService(strategyId, 'MA + News', 'composite', {
+      kind: 'composite',
+      voteMethod: 'weighted',
+      // Threshold 0.8 ensures MA alone (0.5 * 1 = 0.5) emits HOLD; BUY requires news_sentiment BUY too.
+      weightedThreshold: 0.8,
+      blocks: [
+        {
+          kind: 'ma_crossover',
+          maType: 'sma',
+          fastPeriod: 3,
+          slowPeriod: 6,
+          signalMode: 'trend',
+          allowShort: true,
+          stopLossPercent: null,
+          takeProfitPercent: null,
+        },
+        {
+          kind: 'news_sentiment',
+          lookbackHours: 12,
+          buyThreshold: 0.2,
+          sellThreshold: -0.2,
+          minConfidence: 0.5,
+          minArticles: 1,
+          allowShort: true,
+          stopLossPercent: null,
+          takeProfitPercent: null,
+        },
+      ],
+      weights: [0.5, 0.5],
+      stopLossPercent: null,
+      takeProfitPercent: null,
+    });
+    const listSentimentForWindow = vi.fn().mockResolvedValue([
+      {
+        publishedAtMs: candles[22]?.openTime ?? BASE_TIME,
+        score: 0.85,
+        confidence: 0.9,
+      },
+    ]);
+    const service = createRealtimeSignalService({
+      provider,
+      strategyService,
+      newsSentimentSource: { listSentimentForWindow },
+      logger: pino({ enabled: false }),
+    });
+
+    const snapshot = await service.getSignalSnapshot({
+      userId: 'user-1',
+      pair: 'BTCUSDT',
+      timeframe: '5m',
+      strategyId,
+    });
+
+    expect(listSentimentForWindow).toHaveBeenCalledWith(expect.objectContaining({ asset: 'BTC' }));
+    expect(snapshot.latestSignal).toBe('BUY');
+    expect(snapshot.latestExplanation).toContain('Composite (weighted)');
+    expect(snapshot.latestIndicators).toMatchObject({
+      block_1_ma_crossover: 'BUY',
+      block_2_news_sentiment: 'BUY',
+      weightedScore: 1,
+      threshold: 0.8,
+    });
+    expect(snapshot.overlays.map((overlay) => overlay.label)).toEqual(['MA(3)', 'MA(6)']);
   });
 });
