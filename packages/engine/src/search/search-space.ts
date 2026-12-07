@@ -28,46 +28,25 @@ interface Segment {
   size: bigint;
 }
 
-function parameterAxes(block: BlockGrid): [string, readonly (number | string)[]][] {
-  switch (block.kind) {
-    case 'ma_crossover':
-      return [
-        ['fastPeriod', block.parameters.fastPeriod],
-        ['slowPeriod', block.parameters.slowPeriod],
-        ['maType', block.parameters.maType],
-        ['signalMode', block.parameters.signalMode],
-      ];
-    case 'rsi':
-      return [
-        ['period', block.parameters.period],
-        ['oversold', block.parameters.oversold],
-        ['overbought', block.parameters.overbought],
-      ];
-    case 'bollinger_bands':
-      return [
-        ['period', block.parameters.period],
-        ['stdDevMultiplier', block.parameters.stdDevMultiplier],
-        ['mode', block.parameters.mode],
-      ];
-    case 'support_resistance':
-      return [
-        ['lookback', block.parameters.lookback],
-        ['tolerancePercent', block.parameters.tolerancePercent],
-        ['mode', block.parameters.mode],
-      ];
-    case 'news_sentiment':
-      return [
-        ['lookbackHours', block.parameters.lookbackHours],
-        ['buyThreshold', block.parameters.buyThreshold],
-        ['sellThreshold', block.parameters.sellThreshold],
-        ['minConfidence', block.parameters.minConfidence],
-        ['minArticles', block.parameters.minArticles],
-      ];
-  }
+function parameterAxes(
+  block: BlockGrid,
+  registry: StrategyRegistry,
+): [string, readonly (number | string)[]][] {
+  const plugin = registry.require(block.kind);
+  const parameters: Record<string, readonly (number | string)[]> = block.parameters;
+  const orderedKeys = plugin.searchParameterOrder ?? Object.keys(parameters);
+
+  return orderedKeys
+    .filter((key) => parameters[key] !== undefined)
+    .map((key) => [key, parameters[key] ?? []]);
 }
 
-function enumerateBlock(block: BlockGrid, risk: SearchSpaceInput['risk']): BlockVariants {
-  const axes = parameterAxes(block);
+function enumerateBlock(
+  block: BlockGrid,
+  risk: SearchSpaceInput['risk'],
+  registry: StrategyRegistry,
+): BlockVariants {
+  const axes = parameterAxes(block, registry);
   const rawSize = axes.reduce((size, [, values]) => size * BigInt(values.length), 1n);
   const variants: SingleStrategyDefinition[] = [];
 
@@ -141,7 +120,7 @@ export function createSearchSpace(
   }
   const blocks = parsed.blocks
     .sort((left, right) => (left.kind < right.kind ? -1 : left.kind > right.kind ? 1 : 0))
-    .map((block) => enumerateBlock(block, parsed.risk));
+    .map((block) => enumerateBlock(block, parsed.risk, registry));
   const segments: Segment[] = [];
   let size = 0n;
   let rawSize = 0n;

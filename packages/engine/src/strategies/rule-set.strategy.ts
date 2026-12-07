@@ -1,10 +1,11 @@
-import type {
-  EngineCandle,
-  EngineExitSignal,
-  EngineSignal,
-  RuleConditionLeaf,
-  RuleGroup,
-  RuleSetStrategyDefinition,
+import {
+  ruleSetStrategySchema,
+  type EngineCandle,
+  type EngineExitSignal,
+  type EngineSignal,
+  type RuleConditionLeaf,
+  type RuleGroup,
+  type RuleSetStrategyDefinition,
 } from '@crypto-force/shared';
 import { calculateBollingerBands } from '../indicators/bollinger-bands';
 import type { BollingerBandPoint } from '../indicators/bollinger-bands';
@@ -13,7 +14,13 @@ import { calculateRsi } from '../indicators/rsi';
 import { calculateSupportResistance } from '../indicators/support-resistance';
 import type { SupportResistancePoint } from '../indicators/support-resistance';
 import { calculateNewsSentiment } from '../indicators/news-sentiment';
-import type { StrategyExecutionContext, StrategyPlugin } from './types';
+import type {
+  StrategyExecutionContext,
+  StrategyOverlayPoint,
+  StrategyOverlaySeries,
+  StrategyPlugin,
+  StrategySignalExplanation,
+} from './types';
 
 type BarPredicate = (index: number) => boolean;
 
@@ -381,8 +388,36 @@ function compileGroup(
     : (index: number) => childPredicates.some((predicate) => predicate(index));
 }
 
+function collectLeaves(definition: RuleSetStrategyDefinition): RuleConditionLeaf[] {
+  return [definition.entryLong, definition.entryShort, definition.exitLong, definition.exitShort]
+    .flatMap((group) => group?.conditions ?? [])
+    .flatMap((node) => (isLeafNode(node) ? [node] : node.conditions));
+}
+
+function buildLineOverlay(
+  candles: readonly EngineCandle[],
+  values: readonly (number | null)[],
+  id: string,
+  label: string,
+  tone: StrategyOverlaySeries['tone'],
+): StrategyOverlaySeries {
+  const points: StrategyOverlayPoint[] = [];
+
+  for (let i = 0; i < candles.length; i += 1) {
+    const value = values[i];
+    const candle = candles[i];
+
+    if (value !== null && value !== undefined && candle) {
+      points.push({ openTime: candle.openTime, value });
+    }
+  }
+
+  return { id, label, tone, points };
+}
+
 export const ruleSetStrategy: StrategyPlugin<RuleSetStrategyDefinition> = {
   kind: 'rule_set',
+  definitionSchema: ruleSetStrategySchema,
 
   getWarmupBars(definition) {
     return Math.max(
@@ -391,6 +426,14 @@ export const ruleSetStrategy: StrategyPlugin<RuleSetStrategyDefinition> = {
       getGroupWarmupBars(definition.exitLong),
       getGroupWarmupBars(definition.exitShort),
     );
+  },
+
+  getRequiredNewsLookbackHours(definition) {
+    const lookbacks = collectLeaves(definition)
+      .filter((leaf) => leaf.kind === 'news_sentiment')
+      .map((leaf) => leaf.lookbackHours);
+
+    return lookbacks.length > 0 ? Math.max(...lookbacks) : null;
   },
 
   generateSignals(candles, definition, context) {
@@ -447,5 +490,131 @@ export const ruleSetStrategy: StrategyPlugin<RuleSetStrategyDefinition> = {
     }
 
     return exitSignals;
+  },
+
+  getOverlays(candles, definition) {
+    if (candles.length === 0) return [];
+
+    const closes = candles.map((candle) => candle.close);
+    const cache = createIndicatorCache();
+    const byId = new Map<string, StrategyOverlaySeries>();
+
+    const addOverlay = (series: StrategyOverlaySeries) => {
+      if (!byId.has(series.id)) byId.set(series.id, series);
+    };
+
+    for (const leaf of collectLeaves(definition)) {
+      if (leaf.kind === 'ma_compare') {
+        const prefix = leaf.maType === 'ema' ? 'ema' : 'ma';
+        const label = leaf.maType === 'ema' ? 'EMA' : 'MA';
+
+        addOverlay(
+          buildLineOverlay(
+            candles,
+            getMaSeries(cache, closes, leaf.maType, leaf.fastPeriod),
+            `${prefix}-${leaf.fastPeriod}`,
+            `${label}(${leaf.fastPeriod})`,
+            'primary',
+          ),
+        );
+        addOverlay(
+          buildLineOverlay(
+            candles,
+            getMaSeries(cache, closes, leaf.maType, leaf.slowPeriod),
+            `${prefix}-${leaf.slowPeriod}`,
+            `${label}(${leaf.slowPeriod})`,
+            'secondary',
+          ),
+        );
+      } else if (leaf.kind === 'price_ma') {
+        const prefix = leaf.maType === 'ema' ? 'ema' : 'ma';
+        const label = leaf.maType === 'ema' ? 'EMA' : 'MA';
+
+        addOverlay(
+          buildLineOverlay(
+            candles,
+            getMaSeries(cache, closes, leaf.maType, leaf.period),
+            `${prefix}-${leaf.period}`,
+            `${label}(${leaf.period})`,
+            'primary',
+          ),
+        );
+      } else if (leaf.kind === 'bollinger_band') {
+        const bands = getBollingerSeries(cache, closes, leaf.period, leaf.stdDevMultiplier);
+        const upper: StrategyOverlayPoint[] = [];
+        const middle: StrategyOverlayPoint[] = [];
+        const lower: StrategyOverlayPoint[] = [];
+
+        for (let i = 0; i < candles.length; i += 1) {
+          const band = bands[i];
+          const candle = candles[i];
+
+          if (band && candle) {
+            upper.push({ openTime: candle.openTime, value: band.upper });
+            middle.push({ openTime: candle.openTime, value: band.middle });
+            lower.push({ openTime: candle.openTime, value: band.lower });
+          }
+        }
+        addOverlay({
+          id: 'bb-upper',
+          label: `BB Upper(${leaf.period})`,
+          tone: 'upper',
+          points: upper,
+        });
+        addOverlay({
+          id: 'bb-middle',
+          label: `BB Mid(${leaf.period})`,
+          tone: 'primary',
+          points: middle,
+        });
+        addOverlay({
+          id: 'bb-lower',
+          label: `BB Lower(${leaf.period})`,
+          tone: 'lower',
+          points: lower,
+        });
+      } else if (leaf.kind === 'support_resistance') {
+        const levels = getSupportResistanceSeries(cache, candles, leaf.lookback);
+        const resistance: StrategyOverlayPoint[] = [];
+        const support: StrategyOverlayPoint[] = [];
+
+        for (let i = 0; i < candles.length; i += 1) {
+          const level = levels[i];
+          const candle = candles[i];
+
+          if (level && candle) {
+            resistance.push({ openTime: candle.openTime, value: level.resistance });
+            support.push({ openTime: candle.openTime, value: level.support });
+          }
+        }
+        addOverlay({
+          id: 'sr-resistance',
+          label: `Resistance(${leaf.lookback})`,
+          tone: 'resistance',
+          points: resistance,
+        });
+        addOverlay({
+          id: 'sr-support',
+          label: `Support(${leaf.lookback})`,
+          tone: 'support',
+          points: support,
+        });
+      }
+    }
+
+    return [...byId.values()];
+  },
+
+  explainSignals(candles, definition, context) {
+    const signals = this.generateSignals(candles, definition, context);
+
+    return signals.map((signal): StrategySignalExplanation | null => {
+      if (signal === 'HOLD') return null;
+
+      return {
+        signal,
+        reason: signal === 'BUY' ? 'Rule set entryLong matched' : 'Rule set entryShort matched',
+      };
+    });
   },
 };

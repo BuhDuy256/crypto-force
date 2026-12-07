@@ -1,13 +1,14 @@
 import { bollingerBandsStrategy } from './bollinger-bands.strategy';
+import { createCompositeStrategy } from './composite.strategy';
 import { maCrossoverStrategy } from './ma-crossover.strategy';
 import { macdStrategy } from './macd.strategy';
 import { newsSentimentStrategy } from './news-sentiment.strategy';
 import { rsiStrategy } from './rsi.strategy';
 import { ruleSetStrategy } from './rule-set.strategy';
 import { supportResistanceStrategy } from './support-resistance.strategy';
-import type { StrategyDefinitionLike, StrategyPlugin } from './types';
+import type { StrategyDefinitionLike, StrategyPlugin, StrategyPluginLookup } from './types';
 
-export class StrategyRegistry {
+export class StrategyRegistry implements StrategyPluginLookup {
   private readonly plugins = new Map<string, StrategyPlugin>();
 
   register<TDef extends StrategyDefinitionLike>(plugin: StrategyPlugin<TDef>): this {
@@ -39,7 +40,7 @@ export class StrategyRegistry {
 }
 
 export function createDefaultStrategyRegistry(): StrategyRegistry {
-  return new StrategyRegistry()
+  const registry = new StrategyRegistry()
     .register(maCrossoverStrategy)
     .register(rsiStrategy)
     .register(bollingerBandsStrategy)
@@ -47,6 +48,8 @@ export function createDefaultStrategyRegistry(): StrategyRegistry {
     .register(ruleSetStrategy)
     .register(macdStrategy)
     .register(newsSentimentStrategy);
+
+  return registry.register(createCompositeStrategy(registry));
 }
 
 export const defaultStrategyRegistry = createDefaultStrategyRegistry();

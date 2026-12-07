@@ -1,6 +1,10 @@
-import type { EngineSignal, MacdStrategyDefinition } from '@crypto-force/shared';
+import {
+  macdStrategySchema,
+  type EngineSignal,
+  type MacdStrategyDefinition,
+} from '@crypto-force/shared';
 import { calculateEma } from '../indicators/moving-average';
-import type { StrategyPlugin } from './types';
+import type { StrategyPlugin, StrategySignalExplanation } from './types';
 
 function assertValidMacdPeriods(definition: MacdStrategyDefinition): void {
   const { fastPeriod, slowPeriod, signalPeriod } = definition;
@@ -22,8 +26,61 @@ function assertValidMacdPeriods(definition: MacdStrategyDefinition): void {
   }
 }
 
+function computeMacdSeries(
+  closes: readonly number[],
+  definition: MacdStrategyDefinition,
+): { macdLine: (number | null)[]; signalLine: (number | null)[] } {
+  const macdLine: (number | null)[] = new Array<number | null>(closes.length).fill(null);
+  const signalLine: (number | null)[] = new Array<number | null>(closes.length).fill(null);
+
+  if (closes.length === 0) {
+    return { macdLine, signalLine };
+  }
+
+  const fast = calculateEma(closes, definition.fastPeriod);
+  const slow = calculateEma(closes, definition.slowPeriod);
+  const macdStartIndex = definition.slowPeriod - 1;
+  const definedMacdValues: number[] = [];
+
+  for (let i = macdStartIndex; i < closes.length; i += 1) {
+    const fastValue = fast[i];
+    const slowValue = slow[i];
+
+    if (
+      fastValue === null ||
+      fastValue === undefined ||
+      slowValue === null ||
+      slowValue === undefined
+    ) {
+      continue;
+    }
+    const macdValue = fastValue - slowValue;
+
+    macdLine[i] = macdValue;
+    definedMacdValues.push(macdValue);
+  }
+
+  if (definedMacdValues.length < definition.signalPeriod) {
+    return { macdLine, signalLine };
+  }
+
+  const signalValues = calculateEma(definedMacdValues, definition.signalPeriod);
+
+  for (let j = definition.signalPeriod - 1; j < signalValues.length; j += 1) {
+    const signalValue = signalValues[j];
+
+    if (signalValue !== null && signalValue !== undefined) {
+      signalLine[macdStartIndex + j] = signalValue;
+    }
+  }
+
+  return { macdLine, signalLine };
+}
+
 export const macdStrategy: StrategyPlugin<MacdStrategyDefinition> = {
   kind: 'macd',
+  definitionSchema: macdStrategySchema,
+  searchParameterOrder: ['fastPeriod', 'slowPeriod', 'signalPeriod', 'signalMode'],
 
   getWarmupBars(definition) {
     assertValidMacdPeriods(definition);
@@ -41,45 +98,7 @@ export const macdStrategy: StrategyPlugin<MacdStrategyDefinition> = {
     }
 
     const closes = candles.map((candle) => candle.close);
-    const fast = calculateEma(closes, definition.fastPeriod);
-    const slow = calculateEma(closes, definition.slowPeriod);
-    const macdStartIndex = definition.slowPeriod - 1;
-    const macdLine: (number | null)[] = new Array<number | null>(candles.length).fill(null);
-    const definedMacdValues: number[] = [];
-
-    for (let i = macdStartIndex; i < candles.length; i += 1) {
-      const fastValue = fast[i];
-      const slowValue = slow[i];
-
-      if (
-        fastValue === null ||
-        fastValue === undefined ||
-        slowValue === null ||
-        slowValue === undefined
-      ) {
-        continue;
-      }
-      const macdValue = fastValue - slowValue;
-
-      macdLine[i] = macdValue;
-      definedMacdValues.push(macdValue);
-    }
-
-    if (definedMacdValues.length < definition.signalPeriod) {
-      return signals;
-    }
-
-    const signalValues = calculateEma(definedMacdValues, definition.signalPeriod);
-    const signalLine: (number | null)[] = new Array<number | null>(candles.length).fill(null);
-
-    for (let j = definition.signalPeriod - 1; j < signalValues.length; j += 1) {
-      const signalValue = signalValues[j];
-
-      if (signalValue !== null && signalValue !== undefined) {
-        signalLine[macdStartIndex + j] = signalValue;
-      }
-    }
-
+    const { macdLine, signalLine } = computeMacdSeries(closes, definition);
     const firstSignalIndex = definition.slowPeriod + definition.signalPeriod - 2;
 
     for (let i = firstSignalIndex; i < candles.length; i += 1) {
@@ -127,5 +146,38 @@ export const macdStrategy: StrategyPlugin<MacdStrategyDefinition> = {
     }
 
     return signals;
+  },
+
+  explainSignals(candles, definition) {
+    assertValidMacdPeriods(definition);
+    const closes = candles.map((candle) => candle.close);
+    const { macdLine, signalLine } = computeMacdSeries(closes, definition);
+    const signals = this.generateSignals(candles, definition);
+
+    return signals.map((signal, index): StrategySignalExplanation | null => {
+      if (signal === 'HOLD') return null;
+
+      const macdVal = macdLine[index] ?? null;
+      const signalVal = signalLine[index] ?? null;
+      const histogram = macdVal !== null && signalVal !== null ? macdVal - signalVal : null;
+      const verb =
+        definition.signalMode === 'histogram'
+          ? signal === 'BUY'
+            ? 'above'
+            : 'below'
+          : signal === 'BUY'
+            ? 'crossed above'
+            : 'crossed below';
+
+      return {
+        signal,
+        reason: `MACD(${definition.fastPeriod},${definition.slowPeriod},${definition.signalPeriod}) ${verb} signal`,
+        indicators: {
+          macd: macdVal,
+          signalLine: signalVal,
+          histogram,
+        },
+      };
+    });
   },
 };

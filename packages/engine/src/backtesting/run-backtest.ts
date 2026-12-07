@@ -1,20 +1,12 @@
-import {
-  engineBacktestConfigSchema,
-  engineBacktestOutputSchema,
-  executableStrategyDefinitionSchema,
-} from '@crypto-force/shared';
+import { engineBacktestConfigSchema, engineBacktestOutputSchema } from '@crypto-force/shared';
 import type {
-  CompositeStrategyDefinition,
   EngineBacktestConfig,
   EngineBacktestOutput,
   EngineCandle,
-  EngineNewsSentimentItem,
-  EngineExitSignal,
   EngineEvaluationSummary,
-  EngineSignal,
+  EngineNewsSentimentItem,
   ExecutableStrategyDefinition,
 } from '@crypto-force/shared';
-import { evaluateCompositeSignals } from '../combinations/combine-signals';
 import { evaluateBacktest } from '../evaluation/evaluate-backtest';
 import { defaultStrategyRegistry } from '../strategies/registry';
 import type { StrategyRegistry } from '../strategies/registry';
@@ -37,12 +29,6 @@ export interface RunBacktestOptions {
   shouldCancel?: (() => boolean) | undefined;
 }
 
-function isCompositeDefinition(
-  strategy: ExecutableStrategyDefinition | StrategyDefinitionLike,
-): strategy is CompositeStrategyDefinition {
-  return strategy.kind === 'composite';
-}
-
 function computeBacktest(
   input: RunBacktestInput,
   options?: RunBacktestOptions,
@@ -59,24 +45,19 @@ function computeBacktest(
   }
   const config = parsedConfig.data;
 
-  // Validate built-in strategy schemas; custom plugins registered in a custom registry bypass built-in union.
-  const isCustomPlugin =
-    !isCompositeDefinition(input.strategy) &&
-    registry.get(input.strategy.kind) !== undefined &&
-    ![
-      'ma_crossover',
-      'rsi',
-      'bollinger_bands',
-      'support_resistance',
-      'rule_set',
-      'macd',
-      'news_sentiment',
-    ].includes(input.strategy.kind);
+  const plugin = registry.get(input.strategy.kind);
+
+  if (!plugin) {
+    throw new BacktestEngineError(
+      'INVALID_STRATEGY_RULES',
+      `The strategy rules are not valid: Unknown strategy kind "${input.strategy.kind}".`,
+    );
+  }
 
   let strategy: ExecutableStrategyDefinition | StrategyDefinitionLike = input.strategy;
 
-  if (!isCustomPlugin) {
-    const parsedStrategy = executableStrategyDefinitionSchema.safeParse(input.strategy);
+  if (plugin.definitionSchema) {
+    const parsedStrategy = plugin.definitionSchema.safeParse(input.strategy);
 
     if (!parsedStrategy.success) {
       throw new BacktestEngineError(
@@ -88,35 +69,17 @@ function computeBacktest(
   }
 
   const validated = validateCandles(input.candles, config);
+  const context: StrategyExecutionContext = { newsItems: input.newsItems, registry };
 
-  let signals: EngineSignal[];
-  let exitSignals: EngineExitSignal[] | undefined;
-  let requiredWarmup: number;
-  let allowShort: boolean;
-  let stopLossPercent: number | null;
-  let takeProfitPercent: number | null;
-
-  const context: StrategyExecutionContext = { newsItems: input.newsItems };
-
-  if (isCompositeDefinition(strategy)) {
-    const compositeResult = evaluateCompositeSignals(input.candles, strategy, registry, context);
-
-    signals = compositeResult.signals;
-    requiredWarmup = compositeResult.requiredWarmup;
-    // Composite always supports LONG on BUY and SHORT on SELL (BT-71).
-    allowShort = true;
-    stopLossPercent = strategy.stopLossPercent;
-    takeProfitPercent = strategy.takeProfitPercent;
-  } else {
-    const plugin = registry.require(strategy.kind);
-
-    requiredWarmup = plugin.getWarmupBars(strategy);
-    signals = plugin.generateSignals(input.candles, strategy, context);
-    exitSignals = plugin.generateExitSignals?.(input.candles, strategy, context);
-    allowShort = strategy.allowShort ?? false;
-    stopLossPercent = strategy.stopLossPercent ?? null;
-    takeProfitPercent = strategy.takeProfitPercent ?? null;
-  }
+  const requiredWarmup = plugin.getWarmupBars(strategy, context);
+  const signals = plugin.generateSignals(input.candles, strategy, context);
+  const exitSignals = plugin.generateExitSignals?.(input.candles, strategy, context);
+  const allowShort =
+    ('allowShort' in strategy ? strategy.allowShort : undefined) ??
+    plugin.defaultAllowShort ??
+    false;
+  const stopLossPercent = strategy.stopLossPercent ?? null;
+  const takeProfitPercent = strategy.takeProfitPercent ?? null;
 
   const tradingStartIndex = Math.max(config.warmupCount, requiredWarmup);
   const assumptions: string[] = [

@@ -7,9 +7,17 @@ export type { SupportResistancePoint } from './indicators/support-resistance';
 
 export type {
   StrategyDefinitionLike,
-  StrategyPlugin,
+  StrategyDefinitionSchema,
   StrategyExecutionContext,
+  StrategyIndicatorValues,
+  StrategyOverlayPoint,
+  StrategyOverlaySeries,
+  StrategyOverlayTone,
+  StrategyPlugin,
+  StrategyPluginLookup,
+  StrategySignalExplanation,
 } from './strategies/types';
+export { createCompositeStrategy } from './strategies/composite.strategy';
 export { maCrossoverStrategy } from './strategies/ma-crossover.strategy';
 export { newsSentimentStrategy } from './strategies/news-sentiment.strategy';
 export { rsiStrategy } from './strategies/rsi.strategy';
@@ -24,11 +32,19 @@ export {
 } from './strategies/registry';
 
 export {
+  DEFAULT_WEIGHTED_SIGNAL_THRESHOLD,
+  SignalCombinerRegistry,
   combineSignalAtBar,
+  createDefaultSignalCombinerRegistry,
+  defaultSignalCombinerRegistry,
   evaluateCompositeSignals,
   normalizeCompositeWeights,
 } from './combinations/combine-signals';
-export type { CompositeEvaluationResult } from './combinations/combine-signals';
+export type {
+  CompositeEvaluationResult,
+  SignalCombineOptions,
+  SignalCombiner,
+} from './combinations/combine-signals';
 
 export { BacktestEngineError, validateCandles } from './backtesting/validate-candles';
 export type {
@@ -48,6 +64,12 @@ export type { SearchSpace, StrategyGenerator } from './search/types';
 export { RandomGenerator } from './search/random-generator';
 export { DomainGuidedGenerator } from './search/domain-guided-generator';
 export { StratifiedGenerator } from './search/stratified-generator';
+export {
+  GeneratorRegistry,
+  createDefaultGeneratorRegistry,
+  defaultGeneratorRegistry,
+} from './search/generator-registry';
+export type { StrategyGeneratorRegistration } from './search/generator-registry';
 export {
   SEARCH_ROUND_SIZE,
   SEARCH_SAFETY_CAP,
