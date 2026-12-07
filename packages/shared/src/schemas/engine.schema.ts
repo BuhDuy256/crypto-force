@@ -24,7 +24,7 @@ const riskParamsShape = {
   takeProfitPercent: z.number().gt(0).nullable(),
 };
 
-const maCrossoverStrategySchema = z
+export const maCrossoverStrategySchema = z
   .strictObject({
     kind: z.literal('ma_crossover'),
     maType: z.enum(['sma', 'ema']),
@@ -38,7 +38,7 @@ const maCrossoverStrategySchema = z
     message: 'fastPeriod must be smaller than slowPeriod.',
   });
 
-const rsiStrategySchema = z
+export const rsiStrategySchema = z
   .strictObject({
     kind: z.literal('rsi'),
     period: z.number().int().min(2).max(500),
@@ -51,7 +51,7 @@ const rsiStrategySchema = z
     message: 'oversold must be smaller than overbought.',
   });
 
-const bollingerBandsStrategySchema = z.strictObject({
+export const bollingerBandsStrategySchema = z.strictObject({
   kind: z.literal('bollinger_bands'),
   period: z.number().int().min(2).max(500),
   stdDevMultiplier: z.number().gt(0).max(10),
@@ -59,7 +59,7 @@ const bollingerBandsStrategySchema = z.strictObject({
   ...riskParamsShape,
 });
 
-const supportResistanceStrategySchema = z.strictObject({
+export const supportResistanceStrategySchema = z.strictObject({
   kind: z.literal('support_resistance'),
   lookback: z.number().int().min(2).max(500),
   tolerancePercent: z.number().min(0).max(10),
@@ -67,7 +67,7 @@ const supportResistanceStrategySchema = z.strictObject({
   ...riskParamsShape,
 });
 
-const macdStrategySchema = z
+export const macdStrategySchema = z
   .strictObject({
     kind: z.literal('macd'),
     fastPeriod: z.number().int().min(1).max(500),
@@ -112,6 +112,7 @@ export const compositeStrategyDefinitionSchema = z
     voteMethod: z.enum(['majority', 'weighted']),
     blocks: z.array(singleStrategyDefinitionSchema).min(2),
     weights: z.array(z.number().min(0)).min(2),
+    weightedThreshold: z.number().gt(0).lte(1).optional(),
     stopLossPercent: z.number().gt(0).lt(100).nullable(),
     takeProfitPercent: z.number().gt(0).nullable(),
   })

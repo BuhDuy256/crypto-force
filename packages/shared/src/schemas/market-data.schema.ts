@@ -86,9 +86,16 @@ export const marketSummarySchema = z.object({
 export const marketSummaryInputSchema = z.strictObject({ pair: marketPairSchema });
 
 export const realtimeSignalValueSchema = z.enum(['BUY', 'SELL', 'HOLD']);
+const realtimeIndicatorValuesSchema = z.record(
+  z.string().min(1),
+  z.union([z.number(), z.string(), z.null()]),
+);
+
 export const realtimeSignalMarkerSchema = z.strictObject({
   openTime: timestampSchema,
   signal: z.enum(['BUY', 'SELL']),
+  explanation: z.string().min(1).optional(),
+  indicators: realtimeIndicatorValuesSchema.optional(),
 });
 export const realtimeOverlayToneSchema = z.enum([
   'primary',
@@ -121,6 +128,8 @@ export const realtimeSignalSnapshotSchema = z.strictObject({
   strategyKind: z.enum(['builtin', 'strategy', 'composite']),
   fallbackNotice: z.string().min(1).optional(),
   latestSignal: realtimeSignalValueSchema,
+  latestExplanation: z.string().min(1).optional(),
+  latestIndicators: realtimeIndicatorValuesSchema.optional(),
   provisional: z.boolean(),
   lastEvaluatedOpenTime: timestampSchema.nullable(),
   markers: z.array(realtimeSignalMarkerSchema),

@@ -108,6 +108,13 @@ export const searchCandleIdentitySchema = z.strictObject({
   firstOpenTimeMs: countSchema,
   lastOpenTimeMs: countSchema,
 });
+
+const searchRunningCandidateSchema = z.strictObject({
+  id: z.uuid(),
+  sequence: sequenceSchema,
+  name: textSchema,
+});
+
 export const searchProgressSchema = z.strictObject({
   emitted: searchDecimalStringSchema,
   acceptedSequence: searchDecimalStringSchema,
@@ -119,6 +126,8 @@ export const searchProgressSchema = z.strictObject({
   roundApplied: searchDecimalStringSchema,
   stagnantRounds: searchDecimalStringSchema,
   activeMs: searchDecimalStringSchema,
+  avgJobDurationMs: z.number().nonnegative().nullable().default(null),
+  runningCandidates: z.array(searchRunningCandidateSchema).default([]),
   asOf: timestampSchema,
 });
 export const searchInputSchema = z.strictObject({
@@ -140,6 +149,8 @@ export const searchCandidateSummarySchema = z.strictObject({
   netReturnPercent: z.number(),
   maxDrawdownPercent: z.number().nonpositive(),
   winRatePercent: z.number().nonnegative(),
+  profitFactor: z.number().nullable().default(null),
+  sharpeRatio: z.number().nullable().default(null),
   totalTrades: z.number().int().positive(),
   fewTrades: z.boolean(),
 });
@@ -438,6 +449,7 @@ export type SearchEvaluationContext = z.infer<typeof searchEvaluationContextSche
 export type SearchFailure = z.infer<typeof searchFailureSchema>;
 export type SearchVersions = z.infer<typeof searchVersionsSchema>;
 export type SearchCandleIdentity = z.infer<typeof searchCandleIdentitySchema>;
+export type SearchRunningCandidate = z.infer<typeof searchRunningCandidateSchema>;
 export type SearchProgress = z.infer<typeof searchProgressSchema>;
 export type SearchInput = z.infer<typeof searchInputSchema>;
 export type SearchCandidateSummary = z.infer<typeof searchCandidateSummarySchema>;

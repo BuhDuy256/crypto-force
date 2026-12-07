@@ -134,6 +134,11 @@ export { BACKTEST_QUEUE_NAME, BACKTEST_EVENTS_CHANNEL } from './types/backtest-p
 export type { BacktestJobQueue, BacktestProgressBus } from './types/backtest-ports';
 export {
   engineNewsSentimentItemSchema,
+  maCrossoverStrategySchema,
+  rsiStrategySchema,
+  bollingerBandsStrategySchema,
+  supportResistanceStrategySchema,
+  macdStrategySchema,
   newsSentimentStrategySchema,
   engineCandleSchema,
   engineExitSignalSchema,
@@ -251,6 +256,7 @@ export type {
   SearchFailure,
   SearchVersions,
   SearchCandleIdentity,
+  SearchRunningCandidate,
   SearchProgress,
   SearchInput,
   SearchCandidateSummary,
