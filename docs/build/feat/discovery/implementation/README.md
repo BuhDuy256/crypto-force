@@ -2,7 +2,7 @@
 
 Read this file for the Discovery plan, constraints, task order, and phase gates.
 
-> **For executors:** Follow [task order](#tasks). Read Global Constraints, Decisions, and your task file. Write reports in `reports/`. Create new task files only for the active phase.
+> **For executors:** Follow [task order](#tasks). Read Global Constraints, Decisions, and your task file. Write reports in `reports/` . Create new task files only for the active phase.
 
 **Goal:** Deliver Strategy Search, Top-K, embedded Composite Builder, and Continuous Strategy Loop.
 
@@ -16,31 +16,31 @@ Read this file for the Discovery plan, constraints, task order, and phase gates.
 
 | Topic | Decision |
 | --- | --- |
-| Plan location | Store this plan in `docs/build/feat/discovery/implementation/`. Store task files in `plan/` and execution reports in `reports/` inside this folder. |
+| Plan location | Store this plan in `docs/build/feat/discovery/implementation/` . Store task files in `plan/` and execution reports in `reports/` inside this folder. |
 | Just-in-time task creation | Generate `plan/task-NN-<slug>.md` files only for the active phase after earlier phase decisions close. |
-| Engine reuse boundary | Reuse `packages/engine` (`runBacktest`, `evaluateBacktest`, `calculateBacktestScore`, and `StrategyRegistry`) without duplicating indicator or backtesting logic. |
+| Engine reuse boundary | Reuse `packages/engine` ( `runBacktest` , `evaluateBacktest` , `calculateBacktestScore` , and `StrategyRegistry` ) without duplicating indicator or backtesting logic. |
 | Composite Builder embedding | Embed the existing Composite Builder built in Strategy and Backtest rather than maintaining a second builder implementation. |
 | Search vs. manual Backtest isolation | Keep Search candidate evaluations separate from manual `backtest_runs` history and per-candidate notifications. Create a manual run only when the user selects **Re-test**. |
 | Queue and scaling boundary | Start on the existing `pg-boss` and PostgreSQL infrastructure behind queue/bus ports. Switch to Redis/BullMQ only when benchmark measurements show PostgreSQL/pg-boss is the bottleneck. |
-| Evidence integrity | Record only measured benchmark numbers from reproducible runs in `cv-goal.md`. Never fabricate baselines or estimate metrics. |
+| Evidence integrity | Record only measured benchmark numbers from reproducible runs in `cv-goal.md` . Never fabricate baselines or estimate metrics. |
 | Phase 5 design | [Execution design](plan/phase-5-design.md). [Wave 2 decisions](plan/phase-5-wave-2-design.md). |
 | Phase 5 orchestration | One new sub-agent executes each task. The orchestrator reviews each report. The orchestrator accepted Wave 1, Wave 2, Task 39, and Task 40. |
 | Phase 5 gate decisions | Keep `strategyId: null` on Re-test (DI-104). Keep the dispatcher permit-limit hold and document it in `docs/architecture/20-state-machine.md` (approved 2026-12-06). |
-| Phase 6 execution decisions | Prove generator extensibility with `StratifiedGenerator` (`QA-02`, `QA-20`) without changing `SearchMethod` UI enum values. Benchmark the compiled Search artifact (`QA-18`, `QA-22` 3-block vs. 4-block split) and 4-tier scaling (`1, 2, 4, 8` concurrent evaluations, `64` candidates per tier) before deciding `pg-boss` vs. Redis (`ADR-030`). Keep `pg-boss` when `QA-21` passes, integrity stays at `0` violations, and queue/DB coordination overhead stays below `20%`. |
+| Phase 6 execution decisions | Prove generator extensibility with `StratifiedGenerator` ( `QA-02` , `QA-20` ) without changing `SearchMethod` UI enum values. Benchmark the compiled Search artifact ( `QA-18` , `QA-22` 3-block vs. 4-block split) and 4-tier scaling ( `1, 2, 4, 8` concurrent evaluations, `64` candidates per tier) before deciding `pg-boss` vs. Redis ( `ADR-030` ). Keep `pg-boss` when `QA-21` passes, integrity stays at `0` violations, and queue/DB coordination overhead stays below `20%` . |
 
 ## Global Constraints
 
-- Operating system: Windows. Run commands from the repository root (`C:\Users\Duy\Desktop\crypto-force`).
-- Runtime and package manager: Use Node.js `>=22.22` (ESM). Use the root `packageManager` field for the pnpm version (currently `pnpm@12.25.1`). The product owner approved this configuration on 2026-12-03.
-- Dependency boundaries: Put shared Zod contracts in `packages/shared`. Put zero-I/O search generation in `packages/engine`. Never import `apps/api` or `apps/worker` source inside `apps/web`.
-- Scoped verification: Run ESLint, workspace typecheck, targeted tests, `pnpm exec prettier --check <changed-files>`, and `pnpm check:docs` for changed docs. Do not run `pnpm check` unless a person asks for it.
-- Rule enforcement: Never add `eslint-disable`, `@ts-expect-error`, or warning comments (`todo`, `fixme`, `hack`, `xxx`).
-- Language rules: Write plan files and task reports in English using short active sentences and strict ASD-STE100 rules. Write repository docs under `docs/UCs/` and `docs/architecture/` in Vietnamese per `docs/conventions/docs.md`.
-- Graph navigation: Before each source exploration question, run `graphify query`. Check inferred results on source. Run `graphify affected` before changing an existing shared symbol and `graphify update .` after code changes.
-- Existing docs baseline: `pnpm check:docs` reports 28 existing problems in `docs/knowledge/261125-market-data-deep-dive/self-resolve/`. The orchestrator accepts the same unchanged baseline. New errors are not permitted.
-- Existing exports baseline: `pnpm check:exports` reports 16 unused exports and 16 unused exported types in unchanged API, Web, and Worker files. The orchestrator accepts this baseline for Tasks 14 through 39. New issues are not permitted, except the Task 19 exception in [Phase 5 Execution Design](plan/phase-5-design.md#verification-gate).
-- Database tests: API and Worker integration tests need `pnpm db:up`. Run one test file at a time. Run one Playwright spec file at a time with `--workers=1`. Do not run the full `pnpm test:e2e` suite. The machine does not have enough memory for it.
-- Verification evidence: Each new test must fail once on absent behavior or a product defect. Record the failing assertion and restored passing result. Use independent review before reporting completion.
+* Operating system: Windows. Run commands from the repository root (`C:\Users\Duy\Desktop\crypto-force`).
+* Runtime and package manager: Use Node.js `>=22.22` (ESM). Use the root `packageManager` field for the pnpm version (currently `pnpm@12.25.1`). The product owner approved this configuration on 2026-12-03.
+* Dependency boundaries: Put shared Zod contracts in `packages/shared`. Put zero-I/O search generation in `packages/engine`. Never import `apps/api` or `apps/worker` source inside `apps/web`.
+* Scoped verification: Run ESLint, workspace typecheck, targeted tests,   `pnpm exec prettier --check <changed-files>`, and `pnpm check:docs` for changed docs. Do not run `pnpm check` unless a person asks for it.
+* Rule enforcement: Never add `eslint-disable`,   `@ts-expect-error`, or warning comments (`todo`,   `fixme`,   `hack`,   `xxx`).
+* Language rules: Write plan files and task reports in English using short active sentences and strict ASD-STE100 rules. Write repository docs under `docs/UCs/` and `docs/architecture/` in Vietnamese per `docs/conventions/docs.md`.
+* Graph navigation: Before each source exploration question, run `graphify query`. Check inferred results on source. Run `graphify affected` before changing an existing shared symbol and `graphify update .` after code changes.
+* Existing docs baseline: `pnpm check:docs` reports 28 existing problems in `docs/knowledge/261125-market-data-deep-dive/self-resolve/`. The orchestrator accepts the same unchanged baseline. New errors are not permitted.
+* Existing exports baseline: `pnpm check:exports` reports 16 unused exports and 16 unused exported types in unchanged API, Web, and Worker files. The orchestrator accepts this baseline for Tasks 14 through 39. New issues are not permitted, except the Task 19 exception in [Phase 5 Execution Design](plan/phase-5-design.md#verification-gate).
+* Database tests: API and Worker integration tests need `pnpm db:up`. Run one test file at a time. Run one Playwright spec file at a time with `--workers=1`. Do not run the full `pnpm test:e2e` suite. The machine does not have enough memory for it.
+* Verification evidence: Each new test must fail once on absent behavior or a product defect. Record the failing assertion and restored passing result. Use independent review before reporting completion.
 
 ### Task protocol
 
@@ -48,21 +48,21 @@ Each task obeys this protocol. A task file adds only its special conditions and 
 
 **STOP when:**
 
-- A command shows a scope or product contradiction that the task cannot resolve. Fix local tool paths, formatting, and scoped lint errors before retrying. Record each retry in the report.
-- A file differs from the description in the task.
-- The task needs a decision that the task does not contain.
-- The same step fails two times.
+* A command shows a scope or product contradiction that the task cannot resolve. Fix local tool paths, formatting, and scoped lint errors before retrying. Record each retry in the report.
+* A file differs from the description in the task.
+* The task needs a decision that the task does not contain.
+* The same step fails two times.
 
 **Forbidden:**
 
-- Change a file outside the `Files` block of the task.
-- Delete, skip, or weaken a test or lint rule.
-- Add `eslint-disable`, `@ts-expect-error`, or warning comments.
-- Commit or push without explicit user instruction.
+* Change a file outside the `Files` block of the task.
+* Delete, skip, or weaken a test or lint rule.
+* Add `eslint-disable`,   `@ts-expect-error`, or warning comments.
+* Commit or push without explicit user instruction.
 
-**Files of each task:** In addition to its `Files` block, each task updates `README.md`, its own task file, and `reports/README.md`, and creates `reports/task-NN-<slug>.md`.
+**Files of each task:** In addition to its `Files` block, each task updates `README.md` , its own task file, and `reports/README.md` , and creates `reports/task-NN-<slug>.md` .
 
-**Step `Write the report file and stop`:**
+**Step `Write the report file and stop` :**
 
 1. Mark the other steps as `- [x]` in the task file. Change the task row in `README.md` to `Done` and link `reports/task-NN-<slug>.md`.
 2. Create `reports/task-NN-<slug>.md` with a one-sentence purpose line, files changed, and commands run with exit codes and summary lines. List any STOP or retry events (`none` if none occurred) and what the commands do not prove.
@@ -85,16 +85,16 @@ The group uses the union of those tasks' Files blocks and one final gate.
 The owner also permits scoped task corrections without another permission request.
 Each correction must preserve the product requirements and record its reason in the task report.
 The approved additions cover zero-trade detail and audit metrics, affected read mapping, cursor visibility, and shared env tests.
-Tasks 31 and 32 may reach 16,000 bytes after formatting their complete code examples.
-Later task files keep the 15,000-byte bound and their existing execution protocol.
+Tasks 31 and 32 may reach 16, 000 bytes after formatting their complete code examples.
+Later task files keep the 15, 000-byte bound and their existing execution protocol.
 The three task reports retain separate evidence. No extra group report applies.
 
 ## Review Focus
 
-- **Pluggable generator boundary:** Check that adding a new `StrategyGenerator` (for example `DomainGuidedGenerator`) requires zero edits to backtester, evaluator, or ranking logic.
-- **Stop-condition enforcement:** Check that no loop runs unbounded. A session must stop as soon as it reaches any enabled stop condition (candidates, time, or stagnant rounds).
-- **Session lifecycle races:** Check Pause, Resume, Stop, and worker crash recovery preserve evaluated count and Top-K Leaderboard integrity without duplicate or lost updates.
-- **Re-test handoff integrity:** Check that selecting **Re-test** on a Leaderboard candidate hands valid rules to Backtest and links to a matching Library item when applicable.
+* **Pluggable generator boundary:** Check that adding a new `StrategyGenerator` (for example `DomainGuidedGenerator`) requires zero edits to backtester, evaluator, or ranking logic.
+* **Stop-condition enforcement:** Check that no loop runs unbounded. A session must stop as soon as it reaches any enabled stop condition (candidates, time, or stagnant rounds).
+* **Session lifecycle races:** Check Pause, Resume, Stop, and worker crash recovery preserve evaluated count and Top-K Leaderboard integrity without duplicate or lost updates.
+* **Re-test handoff integrity:** Check that selecting **Re-test** on a Leaderboard candidate hands valid rules to Backtest and links to a matching Library item when applicable.
 
 ## Phases
 
@@ -102,12 +102,12 @@ Create task files only for the Active phase.
 
 | Phase | Name | Status | Scope and Exit Gate |
 | --- | --- | --- | --- |
-| 1 | Scope and Stubbed UI | Done | Implement `/discovery` with MSW stubs: Search settings, lifecycle controls, Search activity progress, Top-K Leaderboard (sort, responsive cards, empty state, Re-test handoff), and embedded Composite Builder. Draft observable behavior in `docs/UCs/discovery.md`. |
-| 2 | Requirements and Domain Rules | Done | Resolve open Discovery questions (search space, parameter grids, Top-K cap, concurrency limits, failure/retry semantics, and retention). Complete `docs/UCs/discovery.md` and update `docs/UCs/quality-attributes.md`. |
-| 3 | Pure Search Generator Design and Core | Done | Complete `docs/architecture/15-search.md` and ADRs in `30-decisions.md`. Define shared search contracts in `packages/shared`. Implement zero-I/O `StrategyGenerator` interface, `RandomGenerator`, and `DomainGuidedGenerator` in `packages/engine` with deterministic seeded tests. |
-| 4 | Persistence, API, and Continuous Loop Design | Done | Update `20-state-machine.md`, `21-database.md`, `22-api-endpoints.md`, `23-security.md`, and `30-decisions.md` for search sessions, candidate results, Top-K Leaderboard queries, WebSocket events, and loop recovery. |
+| 1 | Scope and Stubbed UI | Done | Implement `/discovery` with MSW stubs: Search settings, lifecycle controls, Search activity progress, Top-K Leaderboard (sort, responsive cards, empty state, Re-test handoff), and embedded Composite Builder. Draft observable behavior in `docs/UCs/discovery.md` . |
+| 2 | Requirements and Domain Rules | Done | Resolve open Discovery questions (search space, parameter grids, Top-K cap, concurrency limits, failure/retry semantics, and retention). Complete `docs/UCs/discovery.md` and update `docs/UCs/quality-attributes.md` . |
+| 3 | Pure Search Generator Design and Core | Done | Complete `docs/architecture/15-search.md` and ADRs in `30-decisions.md` . Define shared search contracts in `packages/shared` . Implement zero-I/O `StrategyGenerator` interface, `RandomGenerator` , and `DomainGuidedGenerator` in `packages/engine` with deterministic seeded tests. |
+| 4 | Persistence, API, and Continuous Loop Design | Done | Update `20-state-machine.md` , `21-database.md` , `22-api-endpoints.md` , `23-security.md` , and `30-decisions.md` for search sessions, candidate results, Top-K Leaderboard queries, WebSocket events, and loop recovery. |
 | 5 | Backend, Worker Loop, and End-to-End Integration | Done | Implement Drizzle migrations, Search session and Leaderboard APIs, worker loop orchestration, and WebSocket progress push. Wire the real UI and add Playwright E2E tests including Re-test handoff. |
-| 6 | Extensibility Proof, Benchmarks, and CV Evidence | Active | Prove generator extensibility with zero core edits, benchmark candidate throughput and Leaderboard latency, evaluate `pg-boss` vs. Redis scaling thresholds, and record verified metrics in `cv-goal.md`. |
+| 6 | Extensibility Proof, Benchmarks, and CV Evidence | Done (Write manually at 07/11/2026) | Prove generator extensibility with zero core edits, benchmark candidate throughput and Leaderboard latency, evaluate `pg-boss` vs. Redis scaling thresholds, and record verified metrics in `cv-goal.md` . |
 
 ## Tasks
 
@@ -169,7 +169,7 @@ Phase 6 remains Active. Artifact latency failed. The complete four-tier run fail
 
 | Link | Other feature | Handoff |
 | --- | --- | --- |
-| Pure backtest and scoring | Strategy and Backtest | Discovery reuses `packages/engine` (`runBacktest`, `evaluateBacktest`, `calculateBacktestScore`). |
+| Pure backtest and scoring | Strategy and Backtest | Discovery reuses `packages/engine` ( `runBacktest` , `evaluateBacktest` , `calculateBacktestScore` ). |
 | Embedded Composite Builder | Strategy and Backtest | Discovery embeds the `/composite` builder component. |
 | Re-test candidate in Backtest | Strategy and Backtest | Discovery sends valid candidate rules to `/backtest` and links matching Library items. |
 | Historical candles for search | Market Data | Worker loads historical candles through the existing `MarketDataProvider` adapter. |
