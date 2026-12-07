@@ -1,5 +1,11 @@
-﻿import { searchJobPayloadSchema } from '@crypto-force/shared';
+﻿import {
+  executableStrategyDefinitionSchema,
+  newsAssetSchema,
+  searchJobPayloadSchema,
+  type EngineNewsSentimentItem,
+} from '@crypto-force/shared';
 import type { Logger } from 'pino';
+import type { WorkerNewsRepository } from '../repositories/worker-news.repository';
 import type {
   WorkerSearchRepository,
   SearchAttemptOutcomeInput,
@@ -21,10 +27,24 @@ export interface SearchEvaluateHandlerDependencies {
   artifactLoader: Pick<SearchArtifactLoader, 'load'>;
   threadPool: Pick<SearchThreadPool, 'run'>;
   snapshotCandles: { load(snapshotId: string, candleDigest: string): Promise<Float64Array> };
+  newsSentimentSource?: Pick<WorkerNewsRepository, 'listSentimentForBacktest'>;
+  newsSentimentVersion?: { model: string; promptVersion: string };
   liveness: { processIncarnation: string; hostId: string; isFenced(): boolean };
   wake(sessionId: string): void;
   now?: () => number;
   logger: Logger;
+}
+
+const MAX_SENTIMENT_CACHE_ENTRIES = 32;
+
+function extractNewsLookbackHours(rawDefinition: unknown): number[] {
+  const parsed = executableStrategyDefinitionSchema.safeParse(rawDefinition);
+
+  if (!parsed.success) return [];
+  const definition = parsed.data;
+  const blocks = definition.kind === 'composite' ? definition.blocks : [definition];
+
+  return blocks.flatMap((block) => (block.kind === 'news_sentiment' ? [block.lookbackHours] : []));
 }
 
 function completion(
@@ -47,6 +67,51 @@ export function createSearchEvaluateHandler(
   d: SearchEvaluateHandlerDependencies,
 ): (payload: unknown) => Promise<SearchEvaluateResult> {
   const activeAttempts = new Set<string>();
+  const sentimentCache = new Map<string, Promise<EngineNewsSentimentItem[]>>();
+
+  async function loadNewsItems(input: {
+    snapshotId: string;
+    pair: string;
+    candles: Float64Array;
+    lookbacks: number[];
+  }): Promise<EngineNewsSentimentItem[] | undefined> {
+    if (input.lookbacks.length === 0 || !d.newsSentimentSource || input.candles.length < 6) {
+      return undefined;
+    }
+    const assetParsed = newsAssetSchema.safeParse(input.pair.replace(/USDT$/, ''));
+
+    if (!assetParsed.success) return [];
+    const firstOpenTime = input.candles[0];
+    const lastOpenTime = input.candles[input.candles.length - 6];
+
+    if (firstOpenTime === undefined || lastOpenTime === undefined) return [];
+    const fromMs = firstOpenTime - Math.max(...input.lookbacks) * 3_600_000;
+    const toMs = lastOpenTime;
+    const key = `${input.snapshotId}:${assetParsed.data}:${String(fromMs)}:${String(toMs)}`;
+    let pending = sentimentCache.get(key);
+
+    if (!pending) {
+      if (sentimentCache.size >= MAX_SENTIMENT_CACHE_ENTRIES) {
+        const oldest = sentimentCache.keys().next().value;
+
+        if (oldest !== undefined) sentimentCache.delete(oldest);
+      }
+      pending = d.newsSentimentSource.listSentimentForBacktest({
+        asset: assetParsed.data,
+        fromMs,
+        toMs,
+        ...(d.newsSentimentVersion ?? {}),
+      });
+      sentimentCache.set(key, pending);
+    }
+
+    try {
+      return await pending;
+    } catch (error) {
+      sentimentCache.delete(key);
+      throw error;
+    }
+  }
 
   return async (payload) => {
     const parsed = searchJobPayloadSchema.safeParse(payload);
@@ -125,6 +190,15 @@ export function createSearchEvaluateHandler(
 
         if (d.liveness.isFenced()) return 'fenced';
         const { pair, timeframe, capitalUsd, feePercent, slippageBps } = started.evaluation;
+        const newsLookbacks = extractNewsLookbackHours(started.definition);
+        const newsItems = await loadNewsItems({
+          snapshotId: started.snapshotId,
+          pair,
+          candles,
+          lookbacks: newsLookbacks,
+        });
+
+        if (d.liveness.isFenced()) return 'fenced';
 
         run = d.threadPool.run({
           artifactPath: artifact.path,
@@ -140,6 +214,7 @@ export function createSearchEvaluateHandler(
             maxMissingRatio: 0.05,
           },
           candles,
+          ...(newsItems ? { newsItems } : {}),
           timeoutMs: Math.max(0, started.deadlineAt.getTime() - (d.now ?? Date.now)()),
         });
         const result = await run.result;

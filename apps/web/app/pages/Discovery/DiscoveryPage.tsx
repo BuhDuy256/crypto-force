@@ -4,6 +4,7 @@ import { Layers, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import {
+  createDefaultNewsSentimentSearchBlock,
   createDefaultSearchConfiguration,
   type CompositeInput,
   type SearchPreflightResponse,
@@ -31,6 +32,7 @@ const COMPOSITE_BLOCK_TO_SEARCH_KIND: Record<CompositeInput['blocks'][number], S
   RSI: 'rsi',
   'Bollinger Bands': 'bollinger_bands',
   'Support / Resistance': 'support_resistance',
+  'News Sentiment': 'news_sentiment',
 };
 
 export function DiscoveryPage() {
@@ -41,14 +43,16 @@ export function DiscoveryPage() {
     parsedId.success ? parsedId.data : null,
     parsedCandidate.success ? parsedCandidate.data : null,
   );
+  const includeBlock: SearchBlockKind | null =
+    params.get('includeBlock') === 'news_sentiment' ? 'news_sentiment' : null;
   const visibleBundle = discovery.unavailable ? null : discovery.bundle.data;
   const navigate = useNavigate();
-  const form = useDiscoverySettings(visibleBundle?.session ?? null);
+  const form = useDiscoverySettings(visibleBundle?.session ?? null, includeBlock);
   const [activeTab, setActiveTab] = useState<'search' | 'builder'>(() =>
     params.get('edit') ? 'builder' : 'search',
   );
   const [settingsOpen, setSettingsOpen] = useState(true);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(() => includeBlock !== null);
   const [focusErrorCount, setFocusErrorCount] = useState(0);
   const [preview, setPreview] = useState<SearchPreflightResponse | null>(null);
   const [reloadConfirmed, setReloadConfirmed] = useState(false);
@@ -177,7 +181,10 @@ export function DiscoveryPage() {
     const existingByKind = new Map(
       currentConfig.space.blocks.map((block) => [block.kind, block] as const),
     );
-    const defaultByKind = new Map(defaults.map((block) => [block.kind, block] as const));
+    const defaultByKind = new Map([
+      ...defaults.map((block) => [block.kind, block] as const),
+      ['news_sentiment', createDefaultNewsSentimentSearchBlock()] as const,
+    ]);
 
     const uniqueKinds = [...new Set(blocks.map((block) => COMPOSITE_BLOCK_TO_SEARCH_KIND[block]))];
     const nextBlocks = uniqueKinds

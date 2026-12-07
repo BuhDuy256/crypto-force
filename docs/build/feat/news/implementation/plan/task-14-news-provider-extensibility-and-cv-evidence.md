@@ -53,7 +53,7 @@ Read this file to learn the steps of Task 14, which proves zero-core-edit `NewsP
 
 ## Steps
 
-- [ ] **Step 1: Write the failing `NewsProvider` extensibility test**
+- [x] **Step 1: Write the failing `NewsProvider` extensibility test**
 
 Create `apps/worker/test/news-provider-extensibility.test.ts` with top-of-file testware header comments, using an isolated PostgreSQL test database (`_worker_news_ext_test`) and local HTTP stubs.
 
@@ -62,13 +62,13 @@ Test cases:
 1. `createRedditJsonNewsProvider parses Reddit listing JSON into valid RawNewsItem rows`: serve a local HTTP JSON response `{ data: { children: [{ data: { id, title, selftext, url, permalink, created_utc } }] } }` containing one `BTC` post, one `ETH` post, and one off-topic post. Expect `2` normalized `RawNewsItem` rows passing `rawNewsItemSchema`, canonical URLs without tracking query parameters, and `sourceType === 'json_api'`.
 2. `new NewsProvider runs through unmodified Collect, Store, and Analyze pipeline`: insert the `reddit-crypto-json` row in `news_sources` and inject `createRedditJsonNewsProvider` into the unchanged `createNewsCollectHandler`. Run `createNewsAnalyzeHandler` against a local River AI stub. Expect `2` rows in `news_articles` and `2` rows in `news_sentiments` with `0` edits to core pipeline files.
 
-- [ ] **Step 2: Run the extensibility test and check that it fails**
+- [x] **Step 2: Run the extensibility test and check that it fails**
 
 Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-provider-extensibility.test.ts`
 
 Expected: FAIL because `apps/worker/src/news/reddit-json-news-provider.ts` does not exist yet.
 
-- [ ] **Step 3: Implement `createRedditJsonNewsProvider`**
+- [x] **Step 3: Implement `createRedditJsonNewsProvider`**
 
 Create `apps/worker/src/news/reddit-json-news-provider.ts` exporting `createRedditJsonNewsProvider({ sourceKey, feedUrl, timeoutMs })`:
 
@@ -81,7 +81,7 @@ Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-provider-exte
 
 Expected: PASS. Both tests pass.
 
-- [ ] **Step 4: Write and run the reproducible CV metrics measurement test**
+- [x] **Step 4: Write and run the reproducible CV metrics measurement test**
 
 Create `apps/worker/test/news-cv-metrics.test.ts` using an isolated PostgreSQL test database (`_worker_news_metrics_test`) and local HTTP stubs for RSS and River AI.
 
@@ -97,7 +97,7 @@ Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-cv-metrics.te
 
 Expected: PASS.
 
-- [ ] **Step 5: Write reproducible JSON evidence files**
+- [x] **Step 5: Write reproducible JSON evidence files**
 
 1. Create `docs/testing/evidence/news/extensibility-provider-v1.json` with:
    - `recordedUtc`, `adapterFile: "apps/worker/src/news/reddit-json-news-provider.ts"`, `changedProductionFiles: ["apps/worker/src/news/reddit-json-news-provider.ts"]`
@@ -108,7 +108,7 @@ Expected: PASS.
    - `backtestVerification`: reference to `apps/worker/test/news-sentiment-backtest.test.ts` determinism and zero look-ahead bias pass result
    - `environmentNote`: `"Measured against PostgreSQL and deterministic local HTTP stubs; live River AI API cost is not measured here."`
 
-- [ ] **Step 6: Update `docs/build/feat/news/cv-goal.md` with measured evidence**
+- [x] **Step 6: Update `docs/build/feat/news/cv-goal.md` with measured evidence**
 
 Edit `docs/build/feat/news/cv-goal.md` in Vietnamese per `docs/conventions/docs.md` and `LL-007`:
 
@@ -120,7 +120,7 @@ Edit `docs/build/feat/news/cv-goal.md` in Vietnamese per `docs/conventions/docs.
    - `docs/testing/evidence/news/fault-isolation-v1.json`
 4. State the exact measurement conditions (local PostgreSQL + local HTTP stubs, not live external feeds or live River AI traffic).
 
-- [ ] **Step 7: Run scoped verification and Phase 4 independent review**
+- [x] **Step 7: Run scoped verification and Phase 4 independent review**
 
 Run:
 
@@ -133,6 +133,6 @@ Run:
 
 Expected: Zero new errors. Then mark the Phase 4 roadmap row in `docs/build/feat/news/implementation/README.md` as `In review` so the orchestrator can run the final `review-change` gate.
 
-- [ ] **Step 8: Write the report file and stop**
+- [x] **Step 8: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol. Write `docs/build/feat/news/implementation/reports/task-14-news-provider-extensibility-and-cv-evidence.md`.

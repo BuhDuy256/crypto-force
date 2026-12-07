@@ -1,3 +1,4 @@
+import type { EngineNewsSentimentItem } from '../schemas/engine.schema';
 import type { SearchBusEvent, SearchJobPayload } from '../schemas/search-wire.schema';
 
 export const SEARCH_COORDINATE_QUEUE_NAME = 'search.coordinate';
@@ -36,6 +37,7 @@ export interface SearchEngineArtifactModule {
     definition: unknown;
     config: unknown;
     candles: Float64Array;
+    newsItems?: readonly EngineNewsSentimentItem[] | undefined;
     cancelFlag?: Int32Array;
   }):
     | {

@@ -1,5 +1,6 @@
 import {
   newsFeedQuerySchema,
+  newsSentimentSummaryQuerySchema,
   toggleNewsSourceInputSchema,
   updateNewsCrawlConfigInputSchema,
 } from '@crypto-force/shared';
@@ -36,8 +37,10 @@ export function createNewsController(service: NewsService) {
   const feed: RequestHandler = async (req, res) => {
     res.json(await service.getFeed(parse(newsFeedQuerySchema, req.query, 'INVALID_QUERY')));
   };
-  const sentimentSummary: RequestHandler = async (_req, res) => {
-    res.json(await service.getSentimentSummary24h());
+  const sentimentSummary: RequestHandler = async (req, res) => {
+    const query = parse(newsSentimentSummaryQuerySchema, req.query, 'INVALID_QUERY');
+
+    res.json(await service.getSentimentSummary24h(query.asset));
   };
   const article: RequestHandler = async (req, res) => {
     res.json(await service.getArticleDetail(parse(uuidSchema, req.params.id)));

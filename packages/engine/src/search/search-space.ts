@@ -55,6 +55,14 @@ function parameterAxes(block: BlockGrid): [string, readonly (number | string)[]]
         ['tolerancePercent', block.parameters.tolerancePercent],
         ['mode', block.parameters.mode],
       ];
+    case 'news_sentiment':
+      return [
+        ['lookbackHours', block.parameters.lookbackHours],
+        ['buyThreshold', block.parameters.buyThreshold],
+        ['sellThreshold', block.parameters.sellThreshold],
+        ['minConfidence', block.parameters.minConfidence],
+        ['minArticles', block.parameters.minArticles],
+      ];
   }
 }
 

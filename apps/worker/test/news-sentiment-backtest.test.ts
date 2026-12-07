@@ -339,3 +339,32 @@ it('rule_set loads sentiment for the News sample entry and exit leaves', async (
   expect(result.row).toMatchObject({ status: 'completed', progress_percent: 100 });
   expect(result.row?.total_trades).toBeGreaterThan(0);
 }, 30_000);
+
+it('listSentimentForBacktest matches relatedCoins and prefers pinned model and promptVersion', async () => {
+  const start = Date.parse('2026-01-01T00:00:00Z');
+  const end = Date.parse('2026-01-02T00:00:00Z');
+  const id = randomUUID();
+
+  await pool.query(
+    `INSERT INTO news_articles (id, source_id, canonical_url, content_hash, asset, related_coins, title, summary, content, published_at)
+    VALUES ($1::uuid,$2,$3,$1::text,'BTC',ARRAY['BTC','ETH'],'Multi coin','Summary','Content','2026-01-01T12:00:00Z')`,
+    [id, sourceId, `https://example.test/${id}`],
+  );
+  await pool.query(
+    `INSERT INTO news_sentiments
+    (news_id,sentiment,score,confidence,event_type,summary,model,prompt_version,analyzed_at)
+    VALUES ($1,'positive',0.4,0.8,'market_trend','Pinned','pinned-model','v1','2026-01-01T12:05:00Z'),
+           ($1,'negative',-0.9,0.9,'market_trend','Newer other','other-model','v2','2026-01-02T00:00:00Z')`,
+    [id],
+  );
+
+  expect(
+    await newsRepository.listSentimentForBacktest({
+      asset: 'ETH',
+      fromMs: start,
+      toMs: end,
+      model: 'pinned-model',
+      promptVersion: 'v1',
+    }),
+  ).toEqual([{ publishedAtMs: Date.parse('2026-01-01T12:00:00Z'), score: 0.4, confidence: 0.8 }]);
+});

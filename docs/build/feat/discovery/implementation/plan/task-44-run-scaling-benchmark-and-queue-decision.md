@@ -4,7 +4,7 @@ Read this file to run the official multi-account scaling and API isolation bench
 
 **Type:** Code
 
-**Execution:** Executed with open gates. [Report](../reports/task-44-run-scaling-benchmark-and-queue-decision.md). The user authorized scope decisions and omitted independent review. The four-tier measurement did not complete. No queue policy pass applies.
+**Execution:** Executed with open gates. [Report](../reports/task-44-run-scaling-benchmark-and-queue-decision.md). The user authorized scope decisions and omitted independent review. The four-tier measurement completes at HEAD `eef8e9d`; QA-21 and QA-03 fail. No queue policy pass applies.
 
 **Read first:**
 

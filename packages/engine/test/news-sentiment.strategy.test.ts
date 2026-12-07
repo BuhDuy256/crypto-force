@@ -1,8 +1,9 @@
 /**
- * Tests sentiment windows, causal signals, replay, and backtest context.
+ * Tests sentiment windows, causal signals, replay, backtest context, Search Space enumeration,
+ * and Search artifact candidate evaluation with newsItems.
  * Environment: pure Vitest with fixed candles and news; no doubles or services.
  * Run: pnpm --filter @crypto-force/engine exec vitest run test/news-sentiment.strategy.test.ts
- * Expected results: Task 8 examples and docs/UCs/news.md (NW-02, NW-05, NW-06, NW-44).
+ * Expected results: Project Brief Composability/Search criteria and docs/UCs/news.md (NW-02, NW-05, NW-06, NW-44).
  */
 import {
   engineNewsSentimentItemSchema,
@@ -18,11 +19,15 @@ import type {
 } from '@crypto-force/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  evaluateCompositeSignals,
   createDefaultStrategyRegistry,
+  createSearchSpace,
+  evaluateCompositeSignals,
   newsSentimentStrategy,
   runBacktest,
+  searchCandidateName,
+  searchCandidateRules,
 } from '../src/index';
+import { evaluateSearchCandidate } from '../src/artifact/entry';
 
 const HOUR = 3_600_000;
 const START = 1_700_000_000_000;
@@ -362,6 +367,89 @@ describe('News sentiment strategy', () => {
       expect(engineNewsSentimentItemSchema.safeParse({ ...item(0, 0), ...invalid }).success).toBe(
         false,
       );
+    }
+  });
+
+  it('enumerates MA + RSI + News Sentiment in Search Space and evaluates candidates with newsItems', () => {
+    const space = createSearchSpace(
+      {
+        blocks: [
+          {
+            kind: 'ma_crossover',
+            parameters: {
+              fastPeriod: [1],
+              slowPeriod: [2],
+              maType: ['sma'],
+              signalMode: ['crossover'],
+            },
+          },
+          {
+            kind: 'rsi',
+            parameters: { period: [14], oversold: [30], overbought: [70] },
+          },
+          {
+            kind: 'news_sentiment',
+            parameters: {
+              lookbackHours: [24],
+              buyThreshold: [0.25],
+              sellThreshold: [-0.25],
+              minConfidence: [0.5],
+              minArticles: [2],
+            },
+          },
+        ],
+        voteMethods: ['majority'],
+        risk,
+      },
+      'random',
+    );
+
+    expect(space.size).toBe(7n);
+    const definitions = Array.from({ length: Number(space.size) }, (_, index) =>
+      space.at(BigInt(index)),
+    );
+    const tripleComposite = definitions.find(
+      (candidate) => candidate.kind === 'composite' && candidate.blocks.length === 3,
+    );
+
+    expect(tripleComposite).toBeDefined();
+
+    if (!tripleComposite) return;
+    expect(searchCandidateName(tripleComposite)).toContain('News 24h 0.25/-0.25');
+    expect(searchCandidateRules(tripleComposite).join(' ')).toContain('24h news sentiment');
+
+    const bars = candles(10);
+    const packed = new Float64Array(bars.length * 6);
+
+    bars.forEach((bar, index) => {
+      packed.set([bar.openTime, bar.open, bar.high, bar.low, bar.close, bar.volume], index * 6);
+    });
+    const newsItems = [item(0, 0.6), item(0, 0.7), item(5, -0.8), item(5, -0.9)];
+    const withNews = evaluateSearchCandidate({
+      definition,
+      config,
+      candles: packed,
+      newsItems,
+    });
+    const withoutNews = evaluateSearchCandidate({
+      definition,
+      config,
+      candles: packed,
+    });
+    const compositeWithNews = evaluateSearchCandidate({
+      definition: tripleComposite,
+      config,
+      candles: packed,
+      newsItems,
+    });
+
+    expect(withNews.kind).toBe('success');
+    expect(withoutNews.kind).toBe('success');
+    expect(compositeWithNews.kind).toBe('success');
+
+    if (withNews.kind === 'success' && withoutNews.kind === 'success') {
+      expect(withNews.metrics.totalTrades).toBeGreaterThan(0);
+      expect(withoutNews.metrics.totalTrades).toBe(0);
     }
   });
 });

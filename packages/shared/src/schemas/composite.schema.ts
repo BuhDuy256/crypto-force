@@ -2,7 +2,13 @@ import { z } from 'zod';
 import { compositeStrategyDefinitionSchema } from './engine.schema';
 import type { CompositeStrategyDefinition, SingleStrategyDefinition } from './engine.schema';
 
-const compositeBlockSchema = z.enum(['MA', 'RSI', 'Bollinger Bands', 'Support / Resistance']);
+const compositeBlockSchema = z.enum([
+  'MA',
+  'RSI',
+  'Bollinger Bands',
+  'Support / Resistance',
+  'News Sentiment',
+]);
 
 type CompositeBlock = z.infer<typeof compositeBlockSchema>;
 
@@ -47,13 +53,24 @@ const compositeBlockDefaults: Record<CompositeBlock, SingleStrategyDefinition> =
     stopLossPercent: null,
     takeProfitPercent: null,
   },
+  'News Sentiment': {
+    kind: 'news_sentiment',
+    lookbackHours: 24,
+    buyThreshold: 0.2,
+    sellThreshold: -0.2,
+    minConfidence: 0.5,
+    minArticles: 1,
+    allowShort: true,
+    stopLossPercent: null,
+    takeProfitPercent: null,
+  },
 };
 
 export const compositeInputSchema = z
   .strictObject({
-    blocks: z.array(compositeBlockSchema).min(2).max(4),
+    blocks: z.array(compositeBlockSchema).min(2).max(5),
     voteMethod: compositeVoteMethodSchema,
-    weights: z.array(z.number().min(0).max(1)).min(2).max(4),
+    weights: z.array(z.number().min(0).max(1)).min(2).max(5),
     expectedRevision: z.number().int().positive().optional(),
   })
   .superRefine((input, context) => {

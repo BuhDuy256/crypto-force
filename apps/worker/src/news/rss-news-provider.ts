@@ -3,7 +3,7 @@ import { rawNewsItemSchema, type NewsProvider, type RawNewsItem } from '@crypto-
 import { XMLParser } from 'fast-xml-parser';
 import { SyntaxValidator } from 'fast-xml-validator';
 import { z } from 'zod';
-import { canonicalizeNewsUrl, computeNewsContentHash, detectNewsAsset } from './news-normalizer';
+import { canonicalizeNewsUrl, computeNewsContentHash, detectNewsAssets } from './news-normalizer';
 
 interface RssNewsProviderOptions {
   sourceKey: string;
@@ -61,7 +61,8 @@ export function createRssNewsProvider(options: RssNewsProviderOptions): NewsProv
           const content = text(item['content:encoded'] ?? item['content'] ?? summary)
             .replace(/<[^>]*>/g, '')
             .trim();
-          const asset = detectNewsAsset(title, summary, content);
+          const relatedCoins = detectNewsAssets(title, summary, content);
+          const asset = relatedCoins[0];
 
           if (!asset) continue;
           const links = Array.isArray(item['link']) ? item['link'] : [item['link']];
@@ -77,6 +78,7 @@ export function createRssNewsProvider(options: RssNewsProviderOptions): NewsProv
               externalId: text(item['id'] ?? item['guid']) || null,
               canonicalUrl: canonicalizeNewsUrl(text(link)),
               asset,
+              relatedCoins,
               title,
               summary,
               content,

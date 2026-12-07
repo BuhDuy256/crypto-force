@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   executableStrategyDefinitionSchema,
+  newsSentimentStrategySchema,
   singleStrategyDefinitionSchema,
 } from './engine.schema';
 
@@ -78,6 +79,17 @@ const supportResistanceGridSchema = z.strictObject({
   }),
 });
 
+const newsSentimentGridSchema = z.strictObject({
+  kind: z.literal('news_sentiment'),
+  parameters: z.strictObject({
+    lookbackHours: numericGrid(newsSentimentStrategySchema.shape.lookbackHours.unwrap()),
+    buyThreshold: numericGrid(newsSentimentStrategySchema.shape.buyThreshold.unwrap()),
+    sellThreshold: numericGrid(newsSentimentStrategySchema.shape.sellThreshold.unwrap()),
+    minConfidence: numericGrid(newsSentimentStrategySchema.shape.minConfidence.unwrap()),
+    minArticles: numericGrid(newsSentimentStrategySchema.shape.minArticles.unwrap()),
+  }),
+});
+
 export const searchMethodSchema = z.enum(['random', 'domain_guided']);
 export const searchSeedSchema = z.number().int().min(0).max(4_294_967_295);
 
@@ -89,10 +101,11 @@ export const searchSpaceSchema = z.strictObject({
         rsiGridSchema,
         bollingerGridSchema,
         supportResistanceGridSchema,
+        newsSentimentGridSchema,
       ]),
     )
     .min(1)
-    .max(4)
+    .max(5)
     .refine((blocks) => new Set(blocks.map((block) => block.kind)).size === blocks.length, {
       message: 'Select each block kind once.',
     }),
@@ -150,6 +163,22 @@ export type SearchMethod = z.infer<typeof searchMethodSchema>;
 export type SearchSpaceInput = z.infer<typeof searchSpaceSchema>;
 export type SearchConfiguration = z.infer<typeof searchConfigurationSchema>;
 export type SearchCandidate = z.infer<typeof searchCandidateSchema>;
+
+export function createDefaultNewsSentimentSearchBlock(): Extract<
+  SearchSpaceInput['blocks'][number],
+  { kind: 'news_sentiment' }
+> {
+  return newsSentimentGridSchema.parse({
+    kind: 'news_sentiment',
+    parameters: {
+      lookbackHours: [6, 24],
+      buyThreshold: [0.2, 0.5],
+      sellThreshold: [-0.5, -0.2],
+      minConfidence: [0.5],
+      minArticles: [1],
+    },
+  });
+}
 
 export function createDefaultSearchConfiguration(seed: number): SearchConfiguration {
   return searchConfigurationSchema.parse({

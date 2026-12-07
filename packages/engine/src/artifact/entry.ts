@@ -4,7 +4,7 @@ import {
   executableStrategyDefinitionSchema,
   searchConfigurationSchema,
 } from '@crypto-force/shared';
-import type { EngineCandle, SearchCandidate } from '@crypto-force/shared';
+import type { EngineCandle, EngineNewsSentimentItem, SearchCandidate } from '@crypto-force/shared';
 import { ENGINE_VERSION, runBacktestSummary } from '../backtesting/run-backtest';
 import { BacktestEngineError } from '../backtesting/validate-candles';
 import { DomainGuidedGenerator } from '../search/domain-guided-generator';
@@ -80,6 +80,7 @@ export function evaluateSearchCandidate(input: {
   definition: unknown;
   config: unknown;
   candles: Float64Array;
+  newsItems?: readonly EngineNewsSentimentItem[] | undefined;
   cancelFlag?: Int32Array;
 }): CandidateResult {
   try {
@@ -123,7 +124,12 @@ export function evaluateSearchCandidate(input: {
       });
     }
     const summary = runBacktestSummary(
-      { candles, strategy: definition.data, config: config.data },
+      {
+        candles,
+        strategy: definition.data,
+        config: config.data,
+        ...(input.newsItems ? { newsItems: input.newsItems } : {}),
+      },
       {
         shouldCancel: () =>
           input.cancelFlag !== undefined && Atomics.load(input.cancelFlag, 0) === 1,

@@ -64,6 +64,10 @@ export const newsArticles = pgTable(
     canonicalUrl: text().notNull(),
     contentHash: text().notNull(),
     asset: text().notNull(),
+    relatedCoins: text('related_coins')
+      .array()
+      .notNull()
+      .default(sql`ARRAY[]::text[]`),
     title: text().notNull(),
     summary: text().notNull(),
     content: text().notNull(),
@@ -77,6 +81,7 @@ export const newsArticles = pgTable(
     uniqueIndex('uq_news_articles_content_hash').on(table.contentHash),
     check('chk_news_articles_asset', sql`${table.asset} in ('BTC', 'ETH', 'SOL')`),
     index('idx_news_articles_asset_published_at').on(table.asset, table.publishedAt.desc()),
+    index('idx_news_articles_related_coins').using('gin', table.relatedCoins),
     index('idx_news_articles_source_published_at').on(table.sourceId, table.publishedAt.desc()),
   ],
 );

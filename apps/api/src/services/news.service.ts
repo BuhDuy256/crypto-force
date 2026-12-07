@@ -1,4 +1,4 @@
-import type { NewsQueue } from '@crypto-force/shared';
+import type { NewsAsset, NewsQueue } from '@crypto-force/shared';
 import type { Logger } from 'pino';
 import { AppError } from '../errors/app-error';
 import type { NewsRepository } from '../repositories/news.repository';
@@ -33,8 +33,8 @@ export function createNewsService(deps: {
 
       return article;
     },
-    getSentimentSummary24h() {
-      return repository.getSentimentSummary24h(now());
+    getSentimentSummary24h(asset?: NewsAsset) {
+      return repository.getSentimentSummary24h(now(), asset);
     },
     listSources() {
       return repository.listSources();
@@ -59,8 +59,16 @@ export function createNewsService(deps: {
       const requestedAt = now();
       const enqueuedJobIds: string[] = [];
 
+      const enabledSources = sources.filter((item) => item.enabled);
+      const assetMatched = enabledSources.filter((item) =>
+        item.assets.some((asset) => config.assets.includes(asset)),
+      );
+      const candidates = assetMatched.length > 0 ? assetMatched : enabledSources;
+      const typeMatched = candidates.filter((item) => item.sourceType === config.sourceType);
+      const selectedSources = typeMatched.length > 0 ? typeMatched : candidates;
+
       try {
-        for (const source of sources.filter((item) => item.enabled)) {
+        for (const source of selectedSources) {
           const { jobId } = await newsQueue.enqueueCollect({
             sourceKey: source.sourceKey,
             triggeredBy: 'manual',

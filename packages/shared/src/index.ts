@@ -176,6 +176,7 @@ export {
   searchSpaceSchema,
   searchConfigurationSchema,
   searchCandidateSchema,
+  createDefaultNewsSentimentSearchBlock,
   createDefaultSearchConfiguration,
 } from './schemas/search.schema';
 export type {
@@ -302,6 +303,7 @@ export {
   newsArticleSchema,
   newsFeedQuerySchema,
   newsFeedResponseSchema,
+  newsSentimentSummaryQuerySchema,
   newsSentimentSummary24hSchema,
   newsSourceItemSchema,
   newsSourcesResponseSchema,

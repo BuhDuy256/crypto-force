@@ -46,6 +46,7 @@ const SUPPORTED_BLOCKS: readonly string[] = [
   'RSI',
   'Bollinger Bands',
   'Support / Resistance',
+  'News Sentiment',
 ];
 
 function isSupportedBlock(value: string): value is Block {
@@ -57,6 +58,7 @@ const INITIAL_WEIGHTS: Record<Block, number> = {
   RSI: 0.3,
   'Bollinger Bands': 0.3,
   'Support / Resistance': 0.3,
+  'News Sentiment': 0.3,
 };
 
 const SAVED_TOAST_DURATION_MS = 8000;
@@ -66,6 +68,7 @@ const SHORT_BLOCK_LABELS: Record<Block, string> = {
   RSI: 'RSI',
   'Bollinger Bands': 'Bollinger',
   'Support / Resistance': 'S/R',
+  'News Sentiment': 'News',
 };
 
 function normalizedWeights(input: CompositeInput): number[] {

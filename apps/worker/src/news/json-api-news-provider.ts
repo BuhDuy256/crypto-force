@@ -1,7 +1,7 @@
 import { NewsSourceHttpError } from './news-source-error';
 import { rawNewsItemSchema, type NewsProvider, type RawNewsItem } from '@crypto-force/shared';
 import { z } from 'zod';
-import { canonicalizeNewsUrl, computeNewsContentHash, detectNewsAsset } from './news-normalizer';
+import { canonicalizeNewsUrl, computeNewsContentHash, detectNewsAssets } from './news-normalizer';
 
 interface JsonApiNewsProviderOptions {
   sourceKey: string;
@@ -66,7 +66,8 @@ export function createJsonApiNewsProvider(options: JsonApiNewsProviderOptions): 
             .replace(/<[^>]*>/g, '')
             .trim();
           const content = (article.content ?? summary).replace(/<[^>]*>/g, '').trim();
-          const asset = detectNewsAsset(article.title, summary, content);
+          const relatedCoins = detectNewsAssets(article.title, summary, content);
+          const asset = relatedCoins[0];
 
           if (!asset) continue;
           rows.push(
@@ -75,6 +76,7 @@ export function createJsonApiNewsProvider(options: JsonApiNewsProviderOptions): 
               externalId: article.id === undefined ? null : String(article.id),
               canonicalUrl: canonicalizeNewsUrl(article.url),
               asset,
+              relatedCoins,
               title: article.title,
               summary,
               content,

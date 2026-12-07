@@ -434,4 +434,110 @@ describe('News repository and service', () => {
     });
     expect(await service.getCrawlConfig(userId)).toMatchObject({ isCrawling: true });
   });
+
+  it('filters 24h sentiment summary by asset and matches multi-coin relatedCoins across feed and summary', async () => {
+    const row = await source();
+    const multiId = randomUUID();
+
+    await db.insert(newsArticles).values({
+      id: multiId,
+      sourceId: row.id,
+      canonicalUrl: `https://example.com/articles/${multiId}`,
+      contentHash: multiId,
+      asset: 'BTC',
+      relatedCoins: ['BTC', 'ETH'],
+      title: 'BTC and ETH rally',
+      summary: 'Summary',
+      content: 'Content',
+      publishedAt: new Date(now.getTime() - 3_600_000),
+      fetchedAt: now,
+    });
+    await db.insert(newsSentiments).values({
+      newsId: multiId,
+      sentiment: 'positive',
+      score: '0.8',
+      confidence: '0.9',
+      eventType: 'market_trend',
+      summary: 'Positive',
+      model: 'test-model',
+      promptVersion: 'v1',
+      analyzedAt: now,
+    });
+    await article(row.id, 2, 'negative', '0.7', 'SOL');
+
+    const { service } = setup();
+    const ethFeed = await service.getFeed({ asset: 'ETH', sentiment: 'all', limit: 20 });
+
+    expect(ethFeed.items.map((item) => item.id)).toEqual([multiId]);
+    expect(ethFeed.items[0]?.relatedCoins).toEqual(['BTC', 'ETH']);
+
+    const ethSummary = await service.getSentimentSummary24h('ETH');
+    const solSummary = await service.getSentimentSummary24h('SOL');
+
+    expect(ethSummary.articlesAnalysed).toBe(1);
+    expect(ethSummary.distribution).toEqual({
+      positivePercent: 100,
+      neutralPercent: 0,
+      negativePercent: 0,
+    });
+    expect(solSummary.articlesAnalysed).toBe(1);
+    expect(solSummary.distribution).toEqual({
+      positivePercent: 0,
+      neutralPercent: 0,
+      negativePercent: 100,
+    });
+  });
+
+  it('scopes startCrawl to enabled sources matching both configured sourceType and assets', async () => {
+    const rssBtc = await source();
+
+    await db.insert(newsSources).values([
+      {
+        sourceKey: 'rss-eth',
+        name: 'RSS ETH',
+        sourceType: 'rss',
+        feedUrl: 'https://example.com/rss-eth',
+        assetsJson: ['ETH'],
+        enabled: true,
+        lastSuccessAt: now,
+      },
+      {
+        sourceKey: 'json-btc',
+        name: 'JSON BTC',
+        sourceType: 'json_api',
+        feedUrl: 'https://example.com/json-btc',
+        assetsJson: ['BTC'],
+        enabled: true,
+        lastSuccessAt: now,
+      },
+      {
+        sourceKey: 'json-eth',
+        name: 'JSON ETH',
+        sourceType: 'json_api',
+        feedUrl: 'https://example.com/json-eth',
+        assetsJson: ['ETH'],
+        enabled: true,
+        lastSuccessAt: now,
+      },
+      {
+        sourceKey: 'json-eth-disabled',
+        name: 'JSON ETH Disabled',
+        sourceType: 'json_api',
+        feedUrl: 'https://example.com/json-eth-disabled',
+        assetsJson: ['ETH'],
+        enabled: false,
+        lastSuccessAt: now,
+      },
+    ]);
+    const { service, jobs } = setup();
+
+    await service.updateCrawlConfig(userId, {
+      sourceType: 'json_api',
+      assets: ['ETH'],
+      refreshIntervalMinutes: 3,
+    });
+    await service.startCrawl(userId);
+    expect(jobs).toEqual(['json-eth']);
+    expect(jobs).not.toContain(rssBtc.sourceKey);
+  });
 });

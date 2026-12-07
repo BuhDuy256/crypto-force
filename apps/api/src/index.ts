@@ -213,7 +213,14 @@ const searchService = createSearchService({
 
 const newsRepository = createNewsRepository(db);
 
-await newsRepository.ensureDefaultSources();
+try {
+  await newsRepository.ensureDefaultSources();
+} catch (error) {
+  logger.error(
+    { err: error, event: 'news.default_sources_seed_failed' },
+    'The default News sources could not be seeded.',
+  );
+}
 const newsQueue = createBullMqNewsQueue({ redisUrl: env.REDIS_URL, logger });
 const newsService = createNewsService({
   repository: newsRepository,

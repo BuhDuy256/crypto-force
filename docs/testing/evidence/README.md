@@ -13,3 +13,5 @@ Mỗi thư mục con chứa bằng chứng của một tính năng. File `manife
 | Discovery | [discovery/extensibility-generator.json](discovery/extensibility-generator.json) | Bằng chứng generator thứ ba chạy qua artifact, Worker ledger và API Top-K |
 | Discovery | [discovery/artifact-throughput-v1](discovery/artifact-throughput-v1/) | Thông lượng Search artifact. Bảy profile tối đa ba block vượt ngưỡng latency (QA-18). Bốn block có kết quả riêng (QA-22) |
 | Discovery | [discovery/scaling-and-isolation-v1/](discovery/scaling-and-isolation-v1/) | Các attempts scaling, prefix tier 8 và gate chưa đóng. Raw evidence giữ lỗi fixture và timeout điều khiển |
+| Discovery | [discovery/scaling-and-isolation-v2/](discovery/scaling-and-isolation-v2/) | Lần chạy đủ bốn tier trên cây làm việc bẩn. QA-22 và QA-08 đạt; QA-21 hỏng ở tier 8 với p95 `701.2682999999379 ms`; `queueDecision: null` |
+| Discovery | [discovery/scaling-and-isolation-v3/](discovery/scaling-and-isolation-v3/) | Lần chạy đủ bốn tier tại HEAD `eef8e9d`. QA-22 và QA-08 đạt; QA-21 hỏng ở tier 8 với p95 `1365.0529999999562 ms`; QA-03 hỏng; `queueDecision: null` |

@@ -53,7 +53,7 @@ Read this file to learn Task 13. It tests that News provider, River AI, and Redi
 
 ## Steps
 
-- [ ] **Step 1: Write the API and WebSocket fault-isolation integration test**
+- [x] **Step 1: Write the API and WebSocket fault-isolation integration test**
 
 Create `apps/api/test/news-fault-isolation.test.ts` with top-of-file testware header comments.
 
@@ -65,13 +65,13 @@ Test cases:
 2. `Stored News read endpoints stay available during Redis outage`: seed one article and sentiment row, then call `GET /api/news/feed`, `GET /api/news/sentiment-summary`, and `GET /api/news/sources`. Expect HTTP `200` on every call.
 3. `Market Data REST, Market Data WebSocket, and Backtest API return zero 5xx during Redis outage`: fire concurrent `POST /api/news/crawl/start` requests against the same server. Simultaneously send `10` requests to `GET /api/market-data/candles`, `10` requests to `GET /api/market-data/summary`, one authenticated Market Data WebSocket `subscribe` receiving a live tick frame, and `5` calls each to `POST /api/backtests` and `GET /api/backtests`. Expect `0` HTTP 5xx responses and `100%` success on Market Data and Backtest calls.
 
-- [ ] **Step 2: Run the API fault-isolation test**
+- [x] **Step 2: Run the API fault-isolation test**
 
 Run: `pnpm --filter @crypto-force/api exec vitest run test/news-fault-isolation.test.ts`
 
 Expected: PASS. All 3 tests pass. Record failure-first proof by checking that an unhandled Redis throw returns `500` instead of `503`, then keep the passing test.
 
-- [ ] **Step 3: Write the Worker fault-isolation integration test**
+- [x] **Step 3: Write the Worker fault-isolation integration test**
 
 Create `apps/worker/test/news-fault-isolation.test.ts` with top-of-file testware header comments, using an isolated PostgreSQL test database (`_worker_news_fault_test`) and local HTTP stubs.
 
@@ -81,13 +81,13 @@ Test cases:
 2. `River AI HTTP 429, HTTP 500, and malformed JSON faults never save fake sentiments`: point `createRiverSentimentAnalyzer` at a local HTTP stub returning HTTP `429`, then HTTP `500`, then invalid JSON, then a valid sentiment JSON payload. Run `createNewsAnalyzeHandler` across each mode. Expect `0` rows in `news_sentiments` after the three failure modes, and `1` valid row with exact `model` and `promptVersion` after recovery.
 3. `Backtest pg-boss job completes in real Worker process when Redis is unreachable`: build `@crypto-force/engine` and `@crypto-force/worker`, start `node apps/worker/dist/index.js` with `REDIS_URL=redis://127.0.0.1:<closedPort>/14` and a local candle stub. Enqueue one real `pg-boss` backtest job against the test database. Expect the worker process to stay alive, log the News Redis error without exiting, and complete the Backtest run to `status = 'completed'` with `progress_percent = 100`.
 
-- [ ] **Step 4: Run the Worker fault-isolation test**
+- [x] **Step 4: Run the Worker fault-isolation test**
 
 Run: `pnpm --filter @crypto-force/worker exec vitest run test/news-fault-isolation.test.ts`
 
 Expected: PASS. All 3 tests pass.
 
-- [ ] **Step 5: Record measured fault-isolation evidence JSON**
+- [x] **Step 5: Record measured fault-isolation evidence JSON**
 
 Create `docs/testing/evidence/news/fault-isolation-v1.json` containing only the exact numbers observed in Steps 2 and 4:
 
@@ -97,7 +97,7 @@ Create `docs/testing/evidence/news/fault-isolation-v1.json` containing only the 
 - `workerIsolation`: `{ "providerFaultModesTested": ["http_500", "timeout"], "riverFaultModesTested": ["http_429", "http_500", "invalid_json"], "fakeSentimentsWritten": 0, "backtestCompletedUnderRedisOutage": true }`
 - `commands`: the exact Vitest commands and pass counts
 
-- [ ] **Step 6: Run scoped static checks and update code graph**
+- [x] **Step 6: Run scoped static checks and update code graph**
 
 Run:
 
@@ -109,6 +109,6 @@ Run:
 
 Expected: Exit code 0 for every command.
 
-- [ ] **Step 7: Write the report file and stop**
+- [x] **Step 7: Write the report file and stop**
 
 Do the step `Write the report file and stop` of the Task protocol. Write `docs/build/feat/news/implementation/reports/task-13-news-fault-isolation-suite.md`.

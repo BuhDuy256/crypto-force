@@ -87,6 +87,9 @@ export function UseInStrategiesCard({ className, asset }: UseInStrategiesCardPro
                 </Link>
               </Button>
             )}
+            <Button asChild variant="outline" className="h-9 font-bold">
+              <Link to="/discovery?includeBlock=news_sentiment">Add to Search Space</Link>
+            </Button>
             <Button
               asChild
               variant="ghost"

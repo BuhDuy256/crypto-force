@@ -616,3 +616,31 @@ it('keeps advanced settings collapsed with chip inputs and avoids sync banner fl
   expect(host.textContent).not.toContain('slowPeriod');
   expect(host.textContent).not.toContain('expected array');
 });
+it('adds news_sentiment from includeBlock query when unlocked and preserves locked sessions', async () => {
+  const newsCheckbox = () => host.querySelector<HTMLInputElement>('#search-block-news_sentiment');
+
+  expect(newsCheckbox()?.checked).toBe(false);
+  await act(async () => {
+    await router.navigate('/discovery?includeBlock=news_sentiment');
+  });
+  await vi.waitFor(() => {
+    expect(newsCheckbox()?.checked).toBe(true);
+  });
+
+  await act(async () => {
+    await router.navigate('/discovery');
+  });
+  bundle = searchBundle('1');
+  await act(async () => {
+    await Promise.resolve();
+    window.dispatchEvent(new Event('focus'));
+  });
+  await vi.waitFor(() => {
+    expect(newsCheckbox()?.checked).toBe(false);
+  });
+
+  await act(async () => {
+    await router.navigate('/discovery?includeBlock=news_sentiment');
+  });
+  expect(newsCheckbox()?.checked).toBe(false);
+});

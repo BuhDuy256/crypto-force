@@ -37,6 +37,7 @@ const BLOCK_KINDS: readonly SearchBlockKind[] = [
   'rsi',
   'bollinger_bands',
   'support_resistance',
+  'news_sentiment',
 ];
 const VOTE_METHODS = ['majority', 'weighted'] as const;
 const RISK_FIELDS = [

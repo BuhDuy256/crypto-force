@@ -5,6 +5,7 @@ import {
   newsEventTypeSchema,
   newsSourceItemSchema,
   type NewsArticle,
+  type NewsAsset,
   type NewsCrawlConfig,
   type NewsFeedQuery,
   type NewsFeedResponse,
@@ -100,6 +101,8 @@ export function createNewsRepository(db: Database) {
       sourceType: row.source.sourceType,
       canonicalUrl: row.article.canonicalUrl,
       asset: row.article.asset,
+      relatedCoins:
+        row.article.relatedCoins.length > 0 ? row.article.relatedCoins : [row.article.asset],
       title: row.article.title,
       summary: row.article.summary,
       publishedAt: row.article.publishedAt.toISOString(),
@@ -180,10 +183,14 @@ export function createNewsRepository(db: Database) {
     },
     async listFeed(query: NewsFeedQuery, now: Date): Promise<NewsFeedResponse> {
       const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
+      const assetFilter = (asset: NewsAsset | undefined) =>
+        asset === undefined
+          ? undefined
+          : sql`(${newsArticles.relatedCoins} @> ARRAY[${asset}]::text[] OR (cardinality(${newsArticles.relatedCoins}) = 0 AND ${newsArticles.asset} = ${asset}))`;
       const window = and(
         gte(newsArticles.publishedAt, new Date(now.getTime() - dayMs)),
         lte(newsArticles.publishedAt, now),
-        query.asset ? eq(newsArticles.asset, query.asset) : undefined,
+        assetFilter(query.asset),
       );
       const enabled = and(window, eq(newsSources.enabled, true));
       const rows = await selectArticles()
@@ -246,12 +253,17 @@ export function createNewsRepository(db: Database) {
 
       return row ? toArticle(row) : null;
     },
-    async getSentimentSummary24h(now: Date): Promise<NewsSentimentSummary24h> {
+    async getSentimentSummary24h(now: Date, asset?: NewsAsset): Promise<NewsSentimentSummary24h> {
       const cutoff = new Date(now.getTime() - dayMs);
+      const assetCondition =
+        asset === undefined
+          ? undefined
+          : sql`(${newsArticles.relatedCoins} @> ARRAY[${asset}]::text[] OR (cardinality(${newsArticles.relatedCoins}) = 0 AND ${newsArticles.asset} = ${asset}))`;
       const currentWindow = and(
         eq(newsSources.enabled, true),
         gte(newsArticles.publishedAt, cutoff),
         lte(newsArticles.publishedAt, now),
+        assetCondition,
       );
 
       async function groups(previous: boolean) {
@@ -270,6 +282,7 @@ export function createNewsRepository(db: Database) {
                   eq(newsSources.enabled, true),
                   gte(newsArticles.publishedAt, new Date(now.getTime() - 2 * dayMs)),
                   lt(newsArticles.publishedAt, cutoff),
+                  assetCondition,
                 )
               : currentWindow,
           )

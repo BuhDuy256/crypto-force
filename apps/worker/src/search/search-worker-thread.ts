@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { parentPort } from 'node:worker_threads';
-import type { SearchEngineArtifactModule } from '@crypto-force/shared';
+import type { EngineNewsSentimentItem, SearchEngineArtifactModule } from '@crypto-force/shared';
 
 if (!parentPort) throw new Error('The Search entry must run in a worker thread.');
 const port = parentPort;
@@ -14,6 +14,7 @@ port.on(
     definition: unknown;
     config: unknown;
     candles: Float64Array;
+    newsItems?: readonly EngineNewsSentimentItem[] | undefined;
     cancelBuffer: SharedArrayBuffer;
   }) => {
     void (async () => {
@@ -29,6 +30,7 @@ port.on(
         definition: input.definition,
         config: input.config,
         candles: input.candles,
+        ...(input.newsItems ? { newsItems: input.newsItems } : {}),
         cancelFlag: new Int32Array(input.cancelBuffer),
       });
 

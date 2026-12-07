@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import type { EngineCandle } from '@crypto-force/shared';
+import type { EngineCandle, EngineNewsSentimentItem } from '@crypto-force/shared';
 
 export type SearchThreadOutcome =
   | {
@@ -24,6 +24,7 @@ interface SearchThreadTask {
   definition: unknown;
   config: unknown;
   candles: Float64Array;
+  newsItems?: readonly EngineNewsSentimentItem[] | undefined;
   timeoutMs: number;
 }
 
@@ -219,6 +220,7 @@ export function createSearchThreadPool(options: {
         definition: run.task.definition,
         config: run.task.config,
         candles: run.task.candles,
+        ...(run.task.newsItems ? { newsItems: run.task.newsItems } : {}),
         cancelBuffer: run.cancelFlag.buffer,
       });
     }

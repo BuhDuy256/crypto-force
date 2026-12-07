@@ -50,6 +50,11 @@ const BLOCK_OPTIONS: readonly BlockOption[] = [
     block: 'Support / Resistance',
   },
   {
+    name: 'News Sentiment',
+    description: 'Scores recent coin news sentiment without look-ahead bias.',
+    block: 'News Sentiment',
+  },
+  {
     name: 'SMC',
     description: 'Reads market structure with Smart Money Concepts.',
     block: null,
@@ -65,6 +70,7 @@ const QUICK_PICKS: readonly QuickPick[] = [
   { label: 'MA + RSI', blocks: ['MA', 'RSI'] },
   { label: 'RSI + Bollinger', blocks: ['RSI', 'Bollinger Bands'] },
   { label: 'MA + RSI + S/R', blocks: ['MA', 'RSI', 'Support / Resistance'] },
+  { label: 'MA + RSI + News', blocks: ['MA', 'RSI', 'News Sentiment'] },
 ];
 
 const VOTE_METHODS: ReadonlyArray<{ value: VoteMethod; label: string }> = [
@@ -84,6 +90,11 @@ const SIGNAL_ROWS: Record<Block, SignalRow> = {
     indicator: 'Support / Resistance',
     signal: 'Neutral',
     tone: 'muted',
+  },
+  'News Sentiment': {
+    indicator: 'News Sentiment (24h)',
+    signal: 'Up',
+    tone: 'success',
   },
 };
 

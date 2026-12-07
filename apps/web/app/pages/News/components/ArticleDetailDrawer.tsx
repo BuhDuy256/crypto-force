@@ -92,9 +92,15 @@ export function ArticleDetailDrawer({ article, onClose }: ArticleDetailDrawerPro
       >
         <SheetHeader className="border-b p-5 pr-12">
           <div className="flex flex-wrap gap-1.5">
-            <Badge variant="outline" className="rounded-md px-2 py-0.5 text-xs font-semibold">
-              {currentArticle.asset}
-            </Badge>
+            {(currentArticle.relatedCoins ?? [currentArticle.asset]).map((coin) => (
+              <Badge
+                key={coin}
+                variant="outline"
+                className="rounded-md px-2 py-0.5 text-xs font-semibold"
+              >
+                {coin}
+              </Badge>
+            ))}
             <Badge
               variant="outline"
               className={cn(

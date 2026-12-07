@@ -21,7 +21,12 @@ import {
 } from '@crypto-force/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { createApp } from '../src/app';
-import { newsArticles, newsCrawlSettings, newsSources } from '../src/database/schema/news';
+import {
+  newsArticles,
+  newsCrawlSettings,
+  newsSentiments,
+  newsSources,
+} from '../src/database/schema/news';
 import type { MarketDataProvider } from '../src/providers/market-data/market-data-provider';
 import { createNewsRepository } from '../src/repositories/news.repository';
 import { createNewsService } from '../src/services/news.service';
@@ -205,12 +210,62 @@ it('rejects invalid feed queries, invalid UUIDs, and absent articles', async () 
   });
 });
 
-it('returns the sentiment summary contract for pending articles', async () => {
+it('returns the sentiment summary contract for pending articles and filters by asset when analyzed', async () => {
   const summary = newsSentimentSummary24hSchema.parse(
     await json(await request('/news/sentiment-summary')),
   );
 
   expect(summary).toMatchObject({ articlesAnalysed: 0, averageConfidence: null });
+  const articles = await db.select().from(newsArticles);
+  const btcArticle = articles.find((row) => row.asset === 'BTC');
+  const ethArticle = articles.find((row) => row.asset === 'ETH');
+
+  if (!btcArticle || !ethArticle) throw new Error('Seeded BTC and ETH articles are missing.');
+  await db.insert(newsSentiments).values([
+    {
+      newsId: btcArticle.id,
+      sentiment: 'positive',
+      score: '0.8',
+      confidence: '0.9',
+      eventType: 'market_trend',
+      summary: 'BTC positive',
+      model: 'test-model',
+      promptVersion: 'v1',
+      analyzedAt: now,
+    },
+    {
+      newsId: ethArticle.id,
+      sentiment: 'negative',
+      score: '-0.7',
+      confidence: '0.8',
+      eventType: 'regulation',
+      summary: 'ETH negative',
+      model: 'test-model',
+      promptVersion: 'v1',
+      analyzedAt: now,
+    },
+  ]);
+
+  const allSummary = newsSentimentSummary24hSchema.parse(
+    await json(await request('/news/sentiment-summary')),
+  );
+
+  expect(allSummary).toMatchObject({
+    articlesAnalysed: 2,
+    distribution: { positivePercent: 50, neutralPercent: 0, negativePercent: 50 },
+  });
+
+  const btcSummary = newsSentimentSummary24hSchema.parse(
+    await json(await request('/news/sentiment-summary?asset=BTC')),
+  );
+
+  expect(btcSummary).toMatchObject({
+    articlesAnalysed: 1,
+    distribution: { positivePercent: 100, neutralPercent: 0, negativePercent: 0 },
+  });
+  expect(await json(await request('/news/sentiment-summary?asset=DOGE'), 400)).toMatchObject({
+    error: { code: 'INVALID_QUERY' },
+  });
 });
 
 it('lists sources and hides their articles immediately after disabling a source', async () => {

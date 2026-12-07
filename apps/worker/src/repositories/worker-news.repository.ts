@@ -25,20 +25,43 @@ export function createWorkerNewsRepository(pool: Pool) {
       asset: NewsAsset;
       fromMs: number;
       toMs: number;
+      model?: string | undefined;
+      promptVersion?: string | undefined;
     }): Promise<EngineNewsSentimentItem[]> {
-      const result = await pool.query<EngineNewsSentimentItem>(
-        `SELECT "publishedAtMs", score, confidence FROM (
-          SELECT DISTINCT ON (a.id) a.id, a.published_at,
-            (extract(epoch FROM a.published_at) * 1000)::float8 AS "publishedAtMs",
-            s.score::float8 AS score, s.confidence::float8 AS confidence
-          FROM news_articles a JOIN news_sentiments s ON s.news_id = a.id
-          WHERE a.asset = $1
-            AND a.published_at >= to_timestamp($2 / 1000.0)
-            AND a.published_at <= to_timestamp($3 / 1000.0)
-          ORDER BY a.id, s.analyzed_at DESC, s.id DESC
-        ) latest ORDER BY published_at ASC, id ASC`,
-        [input.asset, input.fromMs, input.toMs],
-      );
+      const hasPinnedVersion =
+        input.model !== undefined &&
+        input.model.length > 0 &&
+        input.promptVersion !== undefined &&
+        input.promptVersion.length > 0;
+      const result = hasPinnedVersion
+        ? await pool.query<EngineNewsSentimentItem>(
+            `SELECT "publishedAtMs", score, confidence FROM (
+              SELECT DISTINCT ON (a.id) a.id, a.published_at,
+                (extract(epoch FROM a.published_at) * 1000)::float8 AS "publishedAtMs",
+                s.score::float8 AS score, s.confidence::float8 AS confidence
+              FROM news_articles a JOIN news_sentiments s ON s.news_id = a.id
+              WHERE (a.related_coins @> ARRAY[$1]::text[] OR (cardinality(a.related_coins) = 0 AND a.asset = $1))
+                AND a.published_at >= to_timestamp($2 / 1000.0)
+                AND a.published_at <= to_timestamp($3 / 1000.0)
+              ORDER BY a.id,
+                CASE WHEN s.model = $4 AND s.prompt_version = $5 THEN 0 ELSE 1 END,
+                s.analyzed_at DESC, s.id DESC
+            ) latest ORDER BY published_at ASC, id ASC`,
+            [input.asset, input.fromMs, input.toMs, input.model, input.promptVersion],
+          )
+        : await pool.query<EngineNewsSentimentItem>(
+            `SELECT "publishedAtMs", score, confidence FROM (
+              SELECT DISTINCT ON (a.id) a.id, a.published_at,
+                (extract(epoch FROM a.published_at) * 1000)::float8 AS "publishedAtMs",
+                s.score::float8 AS score, s.confidence::float8 AS confidence
+              FROM news_articles a JOIN news_sentiments s ON s.news_id = a.id
+              WHERE (a.related_coins @> ARRAY[$1]::text[] OR (cardinality(a.related_coins) = 0 AND a.asset = $1))
+                AND a.published_at >= to_timestamp($2 / 1000.0)
+                AND a.published_at <= to_timestamp($3 / 1000.0)
+              ORDER BY a.id, s.analyzed_at DESC, s.id DESC
+            ) latest ORDER BY published_at ASC, id ASC`,
+            [input.asset, input.fromMs, input.toMs],
+          );
 
       return result.rows;
     },
@@ -95,14 +118,16 @@ export function createWorkerNewsRepository(pool: Pool) {
     },
     async insertArticleIfNew(sourceId: string, item: RawNewsItem): Promise<string | null> {
       const article = rawNewsItemSchema.parse(item);
+      const relatedCoins = article.relatedCoins ?? [article.asset];
       const result = await pool.query<{ id: string }>(
-        'INSERT INTO news_articles (source_id, external_id, canonical_url, content_hash, asset, title, summary, content, published_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING id',
+        'INSERT INTO news_articles (source_id, external_id, canonical_url, content_hash, asset, related_coins, title, summary, content, published_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING RETURNING id',
         [
           sourceId,
           article.externalId ?? null,
           article.canonicalUrl,
           article.rawPayloadHash,
           article.asset,
+          relatedCoins,
           article.title,
           article.summary,
           article.content,

@@ -28,6 +28,7 @@ export function createBacktestJobHandler({
   repository,
   candleSource,
   newsSentimentSource,
+  newsSentimentVersion,
   progressBus,
   threadRunner,
   logger,
@@ -35,6 +36,7 @@ export function createBacktestJobHandler({
 }: {
   repository: WorkerBacktestRepository;
   newsSentimentSource?: Pick<WorkerNewsRepository, 'listSentimentForBacktest'>;
+  newsSentimentVersion?: { model: string; promptVersion: string };
   candleSource: CandleBatchSource;
   progressBus: BacktestProgressBus;
   threadRunner: (params: StartBacktestThreadParams) => BacktestThreadHandle;
@@ -318,6 +320,7 @@ export function createBacktestJobHandler({
               asset: newsAssetSchema.parse(run.pair.replace(/USDT$/, '')),
               fromMs: firstCandle.openTime - Math.max(...newsLookbacks) * 3_600_000,
               toMs: lastCandle.openTime,
+              ...(newsSentimentVersion ?? {}),
             })
           : undefined;
 

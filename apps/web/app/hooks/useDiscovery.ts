@@ -23,7 +23,9 @@ import { createSearchSync, type SearchSync } from '~/lib/search-sync';
 import { createSearchWs } from '~/lib/search-ws';
 import {
   createSearchFormDefaults,
+  replaceSearchBlock,
   searchFormSchema,
+  type SearchBlockKind,
   type SearchFormValues,
 } from '~/utils/discovery';
 import type {
@@ -396,13 +398,26 @@ export function useSearchDiscovery(
         : null,
   };
 }
-export function useDiscoverySettings(session: SearchSession | null) {
+export function useDiscoverySettings(
+  session: SearchSession | null,
+  includeBlock: SearchBlockKind | null = null,
+) {
   const form = useForm({
     resolver: zodResolver(searchFormSchema),
-    defaultValues: createSearchFormDefaults(),
+    defaultValues: (() => {
+      const defaults = createSearchFormDefaults();
+
+      return includeBlock
+        ? {
+            ...defaults,
+            configuration: replaceSearchBlock(defaults.configuration, includeBlock, true),
+          }
+        : defaults;
+    })(),
     mode: 'onChange',
   });
   const selected = useRef<string | null>(null);
+  const appliedInclude = useRef<SearchBlockKind | null>(includeBlock);
 
   useEffect(() => {
     if (session === null) {
@@ -413,11 +428,37 @@ export function useDiscoverySettings(session: SearchSession | null) {
 
     if (selected.current === session.id) return;
     selected.current = session.id;
+    const baseConfig = structuredClone(session.configuration);
+    const shouldInclude =
+      includeBlock !== null && !['running', 'pausing', 'paused'].includes(session.status);
+
     form.reset({
-      configuration: structuredClone(session.configuration),
+      configuration: shouldInclude
+        ? replaceSearchBlock(baseConfig, includeBlock, true)
+        : baseConfig,
       evaluation: structuredClone(session.evaluation),
     });
-  }, [form, session]);
+  }, [form, includeBlock, session]);
+
+  useEffect(() => {
+    if (includeBlock === null) {
+      appliedInclude.current = null;
+
+      return;
+    }
+
+    if (session !== null && ['running', 'pausing', 'paused'].includes(session.status)) return;
+
+    if (appliedInclude.current === includeBlock) return;
+    appliedInclude.current = includeBlock;
+    const current = form.getValues('configuration');
+
+    form.setValue(
+      'configuration.space.blocks',
+      replaceSearchBlock(current, includeBlock, true).space.blocks,
+      { shouldDirty: true, shouldValidate: true },
+    );
+  }, [form, includeBlock, session]);
 
   return form;
 }

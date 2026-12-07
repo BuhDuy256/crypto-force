@@ -36,6 +36,7 @@ const SHORT_BLOCK_LABELS: Record<CompositeInput['blocks'][number], string> = {
   RSI: 'RSI',
   'Bollinger Bands': 'Bollinger',
   'Support / Resistance': 'S/R',
+  'News Sentiment': 'News',
 };
 
 function errorResponse(status: number, code: string, message: string) {

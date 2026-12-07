@@ -1190,42 +1190,41 @@ Xét lại heartbeat khi deploy nhiều host cần adapter liveness dùng chung.
 ### Bối cảnh
 
 Search cần kiểm tra mở rộng worker, observability, cô lập API và integrity đa tài khoản (QA-03, QA-08, QA-21, QA-22) [[11]](#ref-11).
-Phép đo bốn tiers chưa hoàn tất trong cùng một attempt [[35]](#ref-35).
-Bảng sau giữ riêng từng attempt. Không ghép chúng thành một lần chạy đồng nhất.
+Lần đo ngày 2026-12-07 chạy đủ bốn tier `1, 2, 4, 8` tại HEAD `eef8e9d`, mỗi tier 64 candidates, seed `20261206` và 100.000 nến tổng hợp [[42]](#ref-42).
+Cây làm việc sạch khi đo; manifest ghi phần cứng, dirty paths, digest artifact và hashes build trước/sau [[43]](#ref-43).
+Các attempt rời rạc trước đó vẫn nằm trong `scaling-and-isolation-v1` và `scaling-and-isolation-v2`; summary và manifest của v1 giữ nguyên [[35]](#ref-35) [[36]](#ref-36).
 
-| Concurrency | Phạm vi | Candidates | Wall ms | Candidates/min | Speedup | Scaling factor | Coordination ratio |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | attempt-2 | 64 | 99574 | 38.56428384919758 | 1 | 1 | 0.9420324901222669 |
-| 2 | attempt-2 | 64 | 52283 | 73.44643574393206 | 1.9045196335328882 | 1.0501335690039568 | 0.8763562365316431 |
-| 4 | attempt-2 | Chưa đủ prefix | Không đo xong | Không có | Không có | Không có | Không có |
-| 8 | attempt-5, prefix xong, controls chưa đủ | 64 | 221622 | 17.326799685951755 | Không so khác attempt | Không so khác attempt | 0.8828657999231732 |
+| N | Candidates | Wall ms | Candidates/min | Speedup | Scaling factor | API read p95, ms | Control ack p95, ms | Overhead ratio, policy | Overhead ratio, attribution | Max lock waits | Max ungranted locks | Worker peak CPU, % một core | Worker peak RSS, bytes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 64 | 139689 | 27.48963769516569 | 1 | 1 | Không đo | Không đo | 0.9435397194547331 | 0.9425366864655569 | 1 | 0 | 102.55791505791505 | 387170304 |
+| 2 | 64 | 80240 | 47.85643070787637 | 1.7408898305084746 | 1.1488377753437995 | Không đo | Không đo | 0.8939887534943339 | 0.8582419420168953 | 2 | 1 | 296.5998043052838 | 580505600 |
+| 4 | 64 | 115468 | 33.255967021166036 | 1.2097637440676206 | 3.3064307139431164 | Không đo | Không đo | 0.9264524074405821 | 0.5779780366275074 | 3 | 1 | 310.9756097560976 | 1119088640 |
+| 8 | 64 | 167162 | 22.971728024311744 | 0.8356504468718967 | 9.573380867498514 | 1365.0529999999562 | 755.5487999999896 | 0.9297478968702165 | 0.6821563440649816 | 7 | 6 | 295.2525724976614 | 1623011328 |
 
-Tiers 1 và 2 đạt scaling factor của batch hữu hạn. Kết quả này không chứng minh workload 10.000 candidates.
-Tier 4 dừng tiến độ tại sequence `27` và `33` của hai phiên.
-Heartbeat Worker ngừng cập nhật. Agent kết thúc Worker bị kẹt để ghi evidence và cleanup [[35]](#ref-35).
-Nguyên nhân Worker ngừng tiến độ chưa được xác định.
-Log có connection timeout. Snapshot PostgreSQL không có lock wait và chưa chạm giới hạn connection của server.
-Những quan sát đó chưa loại trừ cạn pool ứng dụng hoặc lỗi scheduling.
+Scaling factor là `T(N) / (T(1) / N)`; ngưỡng đạt của hệ số mở rộng là `1.2` (QA-03).
+Integrity đa tài khoản đạt: không có sequence trùng và không có candidate thuộc tài khoản khác ở cả bốn tier (QA-22).
+Observability đạt: 228 mẫu có đủ năm field và dữ liệu tươi (QA-08).
+Artifact và compiled bundle không đổi trong suốt lần đo. Process cleanup hoàn tất cho cả bốn tier.
 
-Tier 8 nhận đủ prefix. Điều khiển dừng ở trạng thái `pausing` và hết thời gian chờ drain.
-Có 348 detail reads hợp lệ, p95 `249.0451999999932 ms`, không có lỗi đọc.
-Có 348 Leaderboard requests trả `400` do fixture thiếu `limit` và `atEventRevision`.
-Các response này vẫn nằm trong raw evidence. Chúng không chứng minh lỗi đọc do tải Search.
-Năm acknowledgement có p95 `587.7073999999993 ms`. Chưa đủ tám acknowledgement của control sequence.
-Request builder đã được sửa và có helper test. Chưa chạy lại benchmark sau sửa đó [[35]](#ref-35).
+Cô lập API không đạt ở tier 8 (QA-21).
+Có 448 request đọc, 0 request lỗi, p95 `1365.0529999999562 ms`, vượt ngân sách `500 ms`.
+Tám acknowledgement điều khiển có p95 `755.5487999999896 ms`, nằm dưới ngân sách `1 s`.
+Vì vậy lỗi nằm ở đường đọc chứ không ở đường điều khiển.
 
-| Concurrency | Worker peak CPU, % một core | Worker peak RSS, bytes | Max lock waits quan sát | Max ungranted locks quan sát |
-| --- | --- | --- | --- | --- |
-| 1 | 170.03676470588235 | 514027520 | 1 | 0 |
-| 2 | 299.1375121477162 | 824713216 | 1 | 0 |
-| 4 | 441.01600387972843 | 1323388928 | 2 | 1 |
-| 8 | 326.2867647058824 | 2318684160 | 5 | 4 |
+Tier 1 và tier 2 đạt hệ số mở rộng. Tier 4 và tier 8 vượt ngưỡng `1.2` với hệ số lần lượt `3.3064307139431164` và `9.573380867498514` (QA-03).
+Stage breakdown của tier 8 cho thấy permit wait p95 `106213 ms`, queue dispatch wait p95 `22804 ms`, worker thread p95 `10844.107699999997 ms` và DB commit p95 `5688 ms`.
+Queue attribution của tier 8 đo admitted backlog p95 `16066 ms`, queue delivery p95 `11207 ms` và SQL trong handler p95 `12086.527400000057 ms`.
+Queue delivery bằng cùng bậc với worker thread, nên số đo không quy chi phí cho riêng pg-boss.
+Tỷ lệ policy gồm intentional admitted backlog, nên nó nằm trong khoảng `0.8939887534943339` đến `0.9435397194547331` ở cả bốn tier.
 
+Host là một laptop Windows chạy việc khác trong lúc đo.
+Driver đạt `110.418683446273` phần trăm một core ở tier 4, nên summary ghi `driverNotSaturated: false` và throughput tier 4 bị giới hạn bởi load generator.
+Worker chạm `295.2525724976614` phần trăm CPU ở tier 8, tức gần ba core của 12 CPU logic.
 CPU dùng một CPU logic làm `100%`. Sampling không chứng minh không có wait giữa hai mẫu.
-Manifest giữ phần cứng, dirty paths và hashes build trước/sau [[36]](#ref-36).
-Host là laptop Windows, CPU i7-1355U, 12 CPU logic, RAM `16857645056` bytes.
-Dữ liệu là nến tổng hợp qua kline stub cục bộ. Mỗi prefix giới hạn 64 candidates.
-API, Worker và artifact hashes không đổi trong các attempts. Đây không phải production traffic [[36]](#ref-36).
+Một phiên làm việc khác sửa mã News, API, Worker, Web và `packages/shared` trong lúc đo, từ 11:14 đến 11:25 giờ local; manifest ghi cây sạch lúc 11:03.
+Dist của API và Worker không đổi trong suốt lần chạy, nên phép đo dùng bundle đã build trước khi chạy.
+Tải từ phiên đó nằm ngoài kiểm soát và có thể làm tăng latency đo được.
+Đây không phải production traffic, và mỗi prefix giới hạn 64 candidates thay vì 10.000 candidates của workload QA.
 
 ### Phương án đã xét
 
@@ -1250,10 +1249,10 @@ Giữ hạ tầng hiện tại tránh chuyển queue trước khi xác định n
 
 ### Hệ quả
 
-Phase 6 chưa đạt exit gate. Benchmark throughput engine cũng chưa đạt latency đã đo ở Task 42 [[37]](#ref-37).
-Sửa và kiểm chứng pause drain cùng lỗi Worker trước lần đo tiếp theo.
-Chạy lại workload có Leaderboard query hợp lệ và đủ control sequence.
-Chỉ xét migration sau phép đo hợp lệ có attribution queue/DB và đánh giá integrity.
+Phase 6 chưa đạt exit gate. Phép đo artifact cũng chưa đạt latency của Task 42 [[37]](#ref-37).
+Lần đo này hoàn tất control sequence và Leaderboard query hợp lệ, nhưng đường đọc vượt ngân sách `500 ms` ở p95.
+Bước tiếp theo là Task 44b: đo lại trên host rảnh, tối ưu đường đọc Leaderboard cùng thời gian chờ permit và acceptance, rồi chạy lại bốn tier.
+Chỉ xét migration Redis/BullMQ khi một lần chạy đủ bốn tier đạt QA-21 và attribution cho thấy chi phí queue chiếm từ `20%` wall time trở lên.
 Công bố lại phần cứng khi đổi host. Không dùng số đo laptop để cam kết scaling production.
 
 ## ADR-031: Dùng BullMQ và Redis sau cổng NewsQueue cho News, tách biệt khỏi pg-boss
@@ -1419,3 +1418,5 @@ Hai nguồn không cần API key giúp môi trường phát triển chạy đầ
 39. <a id="ref-39"></a>[News Collection & Sentiment Analysis](16-news-sentiment.md)
 40. <a id="ref-40"></a>[News and Sentiment Implementation Plan](../build/feat/news/implementation/README.md)
 41. <a id="ref-41"></a>[River strategy extractor](../../apps/api/src/providers/strategy/river-strategy-extractor.ts)
+42. <a id="ref-42"></a>[Discovery scaling and isolation v3 summary](../testing/evidence/discovery/scaling-and-isolation-v3/summary.json)
+43. <a id="ref-43"></a>[Discovery scaling and isolation v3 manifest](../testing/evidence/discovery/scaling-and-isolation-v3/manifest.json)

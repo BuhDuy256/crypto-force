@@ -25,14 +25,20 @@ export function computeNewsContentHash(title: string, content: string): string {
     .digest('hex');
 }
 
-export function detectNewsAsset(title: string, summary: string, content: string): NewsAsset | null {
+const ASSET_PATTERNS: readonly (readonly [NewsAsset, RegExp])[] = [
+  ['BTC', /\b(btc|bitcoin)\b/i],
+  ['ETH', /\b(eth|ethereum|ether)\b/i],
+  ['SOL', /\b(sol|solana)\b/i],
+];
+
+export function detectNewsAssets(title: string, summary: string, content: string): NewsAsset[] {
+  const matched: NewsAsset[] = [];
+
   for (const text of [title, summary, content]) {
-    if (/\b(btc|bitcoin)\b/i.test(text)) return 'BTC';
-
-    if (/\b(eth|ethereum|ether)\b/i.test(text)) return 'ETH';
-
-    if (/\b(sol|solana)\b/i.test(text)) return 'SOL';
+    for (const [asset, pattern] of ASSET_PATTERNS) {
+      if (pattern.test(text) && !matched.includes(asset)) matched.push(asset);
+    }
   }
 
-  return null;
+  return matched;
 }

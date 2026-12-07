@@ -1,13 +1,16 @@
 /**
- * Tests News Zod contracts, queue job payloads, and Redis/News env schemas via the shared public interface.
+ * Tests News Zod contracts, queue job payloads, WORKER_ROLES env parsing, Composite Builder
+ * News Sentiment block mapping, and Search Space News Sentiment grid validation via shared exports.
  * Environment: pure Vitest unit test with no external dependencies, network, or real process.env reads.
  * Run: `pnpm --filter @crypto-force/shared test -- test/news.schema.test.ts`
- * Expected results: derived from docs/build/feat/news/implementation/plan/task-02-shared-news-contracts-and-ports.md,
+ * Expected results: derived from Project Brief 7 architectural criteria,
  * docs/UCs/news.md, and docs/architecture/16-news-sentiment.md.
  */
 import { describe, expect, it } from 'vitest';
 import {
   apiEnvSchema,
+  compositeInputSchema,
+  createDefaultNewsSentimentSearchBlock,
   newsAnalyzeJobPayloadSchema,
   newsArticleSchema,
   newsCollectJobPayloadSchema,
@@ -16,10 +19,13 @@ import {
   newsFeedResponseSchema,
   newsSentimentResultSchema,
   newsSentimentSummary24hSchema,
+  newsSentimentSummaryQuerySchema,
   newsSourceItemSchema,
   newsSourcesResponseSchema,
   rawNewsItemSchema,
+  searchSpaceSchema,
   startCrawlResponseSchema,
+  toCompositeStrategyDefinition,
   toggleNewsSourceInputSchema,
   updateNewsCrawlConfigInputSchema,
   workerEnvSchema,
@@ -375,6 +381,141 @@ describe('workerEnvSchema and apiEnvSchema Redis/News settings', () => {
       apiEnvSchema.safeParse({
         ...baseApiEnv,
         REDIS_URL: 'ftp://localhost:6379',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('parses WORKER_ROLES for independent scaling and rejects unknown roles', () => {
+    expect(workerEnvSchema.parse(baseWorkerEnv).WORKER_ROLES).toEqual([
+      'backtest',
+      'search',
+      'news-collect',
+      'news-analyze',
+    ]);
+    expect(
+      workerEnvSchema.parse({ ...baseWorkerEnv, WORKER_ROLES: 'news-analyze, news-analyze' })
+        .WORKER_ROLES,
+    ).toEqual(['news-analyze']);
+    expect(
+      workerEnvSchema.safeParse({ ...baseWorkerEnv, WORKER_ROLES: 'unknown-role' }).success,
+    ).toBe(false);
+  });
+});
+
+describe('relatedCoins, summary query, Composite, and Search Space News integration', () => {
+  it('accepts multi-coin relatedCoins and validates sentiment summary asset queries', () => {
+    const raw = rawNewsItemSchema.parse({
+      sourceKey: 'coindesk-rss',
+      canonicalUrl: 'https://www.coindesk.com/btc-eth',
+      asset: 'BTC',
+      relatedCoins: ['BTC', 'ETH'],
+      publishedAt: sampleTime,
+      title: 'Bitcoin and Ethereum rally',
+      summary: 'BTC and ETH gain.',
+      content: 'Bitcoin and Ethereum rallied together.',
+      rawPayloadHash: 'sha256:multi',
+    });
+
+    expect(raw.relatedCoins).toEqual(['BTC', 'ETH']);
+    expect(newsSentimentSummaryQuerySchema.parse({})).toEqual({});
+    expect(newsSentimentSummaryQuerySchema.parse({ asset: 'ETH' })).toEqual({ asset: 'ETH' });
+    expect(newsSentimentSummaryQuerySchema.safeParse({ asset: 'DOGE' }).success).toBe(false);
+    expect(newsSentimentSummaryQuerySchema.safeParse({ extra: '1' }).success).toBe(false);
+  });
+
+  it('supports News Sentiment in compositeInputSchema and searchSpaceSchema', () => {
+    const compositeInput = compositeInputSchema.parse({
+      blocks: ['MA', 'RSI', 'News Sentiment'],
+      voteMethod: 'weighted',
+      weights: [0.4, 0.3, 0.3],
+    });
+    const compositeDef = toCompositeStrategyDefinition(compositeInput);
+
+    expect(compositeDef.blocks.map((block) => block.kind)).toEqual([
+      'ma_crossover',
+      'rsi',
+      'news_sentiment',
+    ]);
+
+    const space = searchSpaceSchema.parse({
+      blocks: [
+        {
+          kind: 'ma_crossover',
+          parameters: {
+            fastPeriod: [10],
+            slowPeriod: [20],
+            maType: ['sma'],
+            signalMode: ['trend'],
+          },
+        },
+        {
+          kind: 'rsi',
+          parameters: { period: [14], oversold: [30], overbought: [70] },
+        },
+        {
+          kind: 'news_sentiment',
+          parameters: {
+            lookbackHours: [6, 24],
+            buyThreshold: [0.2, 0.5],
+            sellThreshold: [-0.5, -0.2],
+            minConfidence: [0.5],
+            minArticles: [1],
+          },
+        },
+      ],
+      voteMethods: ['majority', 'weighted'],
+      risk: { allowShort: true, stopLossPercent: null, takeProfitPercent: null },
+    });
+
+    expect(space.blocks.map((block) => block.kind)).toEqual([
+      'ma_crossover',
+      'rsi',
+      'news_sentiment',
+    ]);
+    expect(createDefaultNewsSentimentSearchBlock()).toEqual({
+      kind: 'news_sentiment',
+      parameters: {
+        lookbackHours: [6, 24],
+        buyThreshold: [0.2, 0.5],
+        sellThreshold: [-0.5, -0.2],
+        minConfidence: [0.5],
+        minArticles: [1],
+      },
+    });
+    expect(
+      searchSpaceSchema.safeParse({
+        blocks: [
+          {
+            kind: 'news_sentiment',
+            parameters: {
+              lookbackHours: [0],
+              buyThreshold: [0.2],
+              sellThreshold: [-0.2],
+              minConfidence: [0.5],
+              minArticles: [1],
+            },
+          },
+        ],
+        voteMethods: ['majority'],
+        risk: { allowShort: true, stopLossPercent: null, takeProfitPercent: null },
+      }).success,
+    ).toBe(false);
+    expect(
+      searchSpaceSchema.safeParse({
+        blocks: [
+          {
+            kind: 'news_sentiment',
+            parameters: {
+              lookbackHours: [24],
+              buyThreshold: [0],
+              sellThreshold: [-0.2],
+              minConfidence: [0.5],
+              minArticles: [1],
+            },
+          },
+        ],
+        voteMethods: ['majority'],
+        risk: { allowShort: true, stopLossPercent: null, takeProfitPercent: null },
       }).success,
     ).toBe(false);
   });

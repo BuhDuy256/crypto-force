@@ -15,6 +15,8 @@ function blockName(definition: ExecutableStrategyDefinition): string {
       return `Bollinger ${definition.period} x${definition.stdDevMultiplier} ${definition.mode}`;
     case 'support_resistance':
       return `S/R ${definition.lookback} ${definition.tolerancePercent}% ${definition.mode}`;
+    case 'news_sentiment':
+      return `News ${definition.lookbackHours}h ${definition.buyThreshold}/${definition.sellThreshold}`;
     default:
       throw new Error(`Strategy kind ${definition.kind} has no Search candidate label.`);
   }
@@ -59,6 +61,12 @@ export function searchCandidateRules(definition: ExecutableStrategyDefinition): 
       signals = [
         `BUY when close ${d.mode === 'breakout' ? 'breaks above resistance' : 'reaches support'} (${d.lookback}, ${d.tolerancePercent}%).`,
         `SELL when close ${d.mode === 'breakout' ? 'breaks below support' : 'reaches resistance'} (${d.lookback}, ${d.tolerancePercent}%).`,
+      ];
+      break;
+    case 'news_sentiment':
+      signals = [
+        `BUY when ${d.lookbackHours}h news sentiment is at or above ${d.buyThreshold} (min confidence ${d.minConfidence}, min ${d.minArticles} article${d.minArticles === 1 ? '' : 's'}).`,
+        `SELL when ${d.lookbackHours}h news sentiment is at or below ${d.sellThreshold} (min confidence ${d.minConfidence}, min ${d.minArticles} article${d.minArticles === 1 ? '' : 's'}).`,
       ];
       break;
     case 'composite':

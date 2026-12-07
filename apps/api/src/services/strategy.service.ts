@@ -61,6 +61,7 @@ const COMPOSITE_SHORT_LABELS: Record<CompositeInput['blocks'][number], string> =
   RSI: 'RSI',
   'Bollinger Bands': 'Bollinger',
   'Support / Resistance': 'S/R',
+  'News Sentiment': 'News',
 };
 
 /**

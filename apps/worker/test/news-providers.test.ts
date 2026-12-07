@@ -9,8 +9,9 @@ import { rawNewsItemSchema } from '@crypto-force/shared';
 import {
   canonicalizeNewsUrl,
   computeNewsContentHash,
-  detectNewsAsset,
+  detectNewsAssets,
 } from '../src/news/news-normalizer';
+import { createNewsProviderRegistry } from '../src/news/news-provider-registry';
 import { createRssNewsProvider } from '../src/news/rss-news-provider';
 import { createJsonApiNewsProvider } from '../src/news/json-api-news-provider';
 
@@ -47,7 +48,76 @@ it.each([
   ['none', 'Ether', 'Bitcoin', 'ETH'],
   ['none', '', 'Bitcoin', 'BTC'],
 ])('detects assets in field order: %s %s %s', (title, summary, content, asset) => {
-  expect(detectNewsAsset(title, summary, content)).toBe(asset);
+  expect(detectNewsAssets(title, summary, content)[0] ?? null).toBe(asset);
+});
+
+it('detects all relatedCoins across title, summary, and content without duplicates', () => {
+  expect(
+    detectNewsAssets('Bitcoin and Ethereum rally', 'Solana follows BTC higher', 'ETH gains'),
+  ).toEqual(['BTC', 'ETH', 'SOL']);
+  expect(detectNewsAssets('Weather forecast', 'Sunny day', '')).toEqual([]);
+});
+
+it('registers default RSS and JSON API providers via createNewsProviderRegistry and supports custom factories', async () => {
+  await withFeed(
+    '<rss><channel><item><title>Bitcoin and Ethereum rally</title><link>https://example.com/multi</link><description>BTC and ETH rise</description><pubDate>Mon, 01 Dec 2025 00:00:00 GMT</pubDate><guid>m-1</guid></item></channel></rss>',
+    200,
+    async (rssUrl) => {
+      const defaultRegistry = createNewsProviderRegistry([
+        {
+          sourceKey: 'coindesk-rss',
+          name: 'CoinDesk',
+          sourceType: 'rss',
+          feedUrl: rssUrl,
+          assets: ['BTC', 'ETH'],
+        },
+        {
+          sourceKey: 'cv-api',
+          name: 'CV',
+          sourceType: 'json_api',
+          feedUrl: 'https://example.test/api',
+          assets: ['ETH'],
+        },
+        {
+          sourceKey: 'unregistered-web',
+          name: 'Web',
+          sourceType: 'website',
+          feedUrl: 'https://example.test/web',
+          assets: ['SOL'],
+        },
+      ]);
+
+      expect([...defaultRegistry.keys()]).toEqual(['coindesk-rss', 'cv-api']);
+      expect(defaultRegistry.get('coindesk-rss')?.sourceType).toBe('rss');
+      expect(defaultRegistry.get('cv-api')?.sourceType).toBe('json_api');
+      const items = await defaultRegistry.get('coindesk-rss')?.fetchLatest({});
+
+      expect(items?.[0]).toMatchObject({
+        asset: 'BTC',
+        relatedCoins: ['BTC', 'ETH'],
+      });
+
+      const customProvider = {
+        sourceKey: 'custom-web',
+        sourceType: 'website' as const,
+        fetchLatest: () => Promise.resolve([]),
+      };
+      const customRegistry = createNewsProviderRegistry(
+        [
+          {
+            sourceKey: 'custom-web',
+            name: 'Custom',
+            sourceType: 'website',
+            feedUrl: 'https://example.test/web',
+            assets: ['SOL'],
+          },
+        ],
+        { website: () => customProvider },
+      );
+
+      expect(customRegistry.get('custom-web')).toBe(customProvider);
+    },
+  );
 });
 
 async function withFeed(body: string, status: number, action: (url: string) => Promise<void>) {

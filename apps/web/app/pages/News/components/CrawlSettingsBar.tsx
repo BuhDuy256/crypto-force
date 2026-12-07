@@ -19,6 +19,7 @@ type AssetOptionValue = 'ALL' | NewsAsset;
 const SOURCE_TYPE_OPTIONS: ReadonlyArray<{ value: NewsSourceType; label: string }> = [
   { value: 'website', label: 'Website' },
   { value: 'rss', label: 'RSS' },
+  { value: 'json_api', label: 'JSON API' },
   { value: 'html', label: 'HTML' },
 ];
 
@@ -114,7 +115,7 @@ export function CrawlSettingsBar({
           >
             <div className="flex flex-col gap-2">
               <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-9 w-52" />
+              <Skeleton className="h-9 w-72" />
             </div>
             <div className="flex flex-col gap-2">
               <Skeleton className="h-4 w-14" />

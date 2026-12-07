@@ -78,6 +78,13 @@
       "when": 1796566457650,
       "tag": "0010_bitter_mercury",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796616000000,
+      "tag": "0011_news_related_coins",
+      "breakpoints": true
     }
   ]
 }

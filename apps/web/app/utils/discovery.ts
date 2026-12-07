@@ -1,5 +1,6 @@
 import {
   searchPreflightRequestSchema,
+  createDefaultNewsSentimentSearchBlock,
   createDefaultSearchConfiguration,
   type SearchConfiguration,
 } from '@crypto-force/shared';
@@ -47,6 +48,7 @@ export const SEARCH_BLOCK_LABELS: Record<SearchBlockKind, string> = {
   rsi: 'RSI',
   bollinger_bands: 'Bollinger Bands',
   support_resistance: 'Support / Resistance',
+  news_sentiment: 'News Sentiment',
 };
 
 export type SearchBlockParamMeta =
@@ -117,6 +119,13 @@ export const SEARCH_BLOCK_PARAM_META: Record<
         { value: 'breakout', label: 'Breakout' },
       ],
     },
+  },
+  news_sentiment: {
+    lookbackHours: { kind: 'number', label: 'Lookback (hours)', placeholder: 'e.g. 6, 24' },
+    buyThreshold: { kind: 'number', label: 'Buy threshold', placeholder: 'e.g. 0.2, 0.5' },
+    sellThreshold: { kind: 'number', label: 'Sell threshold', placeholder: 'e.g. -0.5, -0.2' },
+    minConfidence: { kind: 'number', label: 'Min confidence', placeholder: 'e.g. 0.5, 0.7' },
+    minArticles: { kind: 'number', label: 'Min articles', placeholder: 'e.g. 1, 2' },
   },
 };
 
@@ -200,9 +209,12 @@ export function replaceSearchBlock(
   enabled: boolean,
 ): SearchConfiguration {
   const blocks = configuration.space.blocks.filter((block) => block.kind !== kind);
-  const block = createDefaultSearchConfiguration(configuration.seed).space.blocks.find(
-    (item) => item.kind === kind,
-  );
+  const block =
+    kind === 'news_sentiment'
+      ? createDefaultNewsSentimentSearchBlock()
+      : createDefaultSearchConfiguration(configuration.seed).space.blocks.find(
+          (item) => item.kind === kind,
+        );
 
   return {
     ...configuration,

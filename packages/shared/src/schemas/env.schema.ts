@@ -83,7 +83,34 @@ export const apiEnvSchema = backendEnvSchema
     }
   });
 
+const workerRoleSchema = z.enum(['backtest', 'search', 'news-collect', 'news-analyze']);
+const ALL_WORKER_ROLES: readonly z.infer<typeof workerRoleSchema>[] = [
+  'backtest',
+  'search',
+  'news-collect',
+  'news-analyze',
+];
+
+const workerRolesEnvSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => {
+    if (!value) return [...ALL_WORKER_ROLES];
+
+    return [
+      ...new Set(
+        value
+          .split(',')
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+      ),
+    ];
+  })
+  .pipe(z.array(workerRoleSchema).min(1));
+
 export const workerEnvSchema = backendEnvSchema.extend({
+  WORKER_ROLES: workerRolesEnvSchema,
   SEARCH_WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(8),
   BACKTEST_WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(2),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(10),

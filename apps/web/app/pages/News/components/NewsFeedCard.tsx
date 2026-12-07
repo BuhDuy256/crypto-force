@@ -246,12 +246,17 @@ export function NewsFeedCard({
                             </time>
                           </td>
                           <td className="py-3 pr-3 max-[720px]:col-start-2 max-[720px]:row-start-1 max-[720px]:p-0 max-[720px]:text-right">
-                            <Badge
-                              variant="outline"
-                              className="rounded-sm px-2 py-0.5 text-xs font-semibold"
-                            >
-                              {article.asset}
-                            </Badge>
+                            <div className="flex flex-wrap gap-1 max-[720px]:justify-end">
+                              {(article.relatedCoins ?? [article.asset]).map((coin) => (
+                                <Badge
+                                  key={coin}
+                                  variant="outline"
+                                  className="rounded-sm px-2 py-0.5 text-xs font-semibold"
+                                >
+                                  {coin}
+                                </Badge>
+                              ))}
+                            </div>
                           </td>
                           <td className="py-3 pr-4 max-[720px]:col-span-full max-[720px]:row-start-2 max-[720px]:p-0">
                             <button

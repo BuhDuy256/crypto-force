@@ -39,6 +39,7 @@ export const rawNewsItemSchema = z.strictObject({
   externalId: nonEmptyTextSchema.nullable().optional(),
   canonicalUrl: httpUrlSchema,
   asset: newsAssetSchema,
+  relatedCoins: z.array(newsAssetSchema).min(1).optional(),
   title: nonEmptyTextSchema,
   summary: nonEmptyTextSchema,
   content: nonEmptyTextSchema,
@@ -69,11 +70,16 @@ export const newsArticleSchema = z.strictObject({
   sourceType: newsSourceTypeSchema,
   canonicalUrl: httpUrlSchema,
   asset: newsAssetSchema,
+  relatedCoins: z.array(newsAssetSchema).min(1).optional(),
   title: nonEmptyTextSchema,
   summary: nonEmptyTextSchema,
   publishedAt: isoDatetimeSchema,
   fetchedAt: isoDatetimeSchema,
   sentiment: newsArticleSentimentSchema.nullable(),
+});
+
+export const newsSentimentSummaryQuerySchema = z.strictObject({
+  asset: newsAssetSchema.optional(),
 });
 
 export const newsFeedQuerySchema = z.strictObject({

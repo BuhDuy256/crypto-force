@@ -158,12 +158,12 @@ Phases 1 through 5 are complete. Phase 6 is Active. The orchestrator accepted Wa
 | 41 | 6 | Done | [Generator Extensibility Proof](plan/task-41-generator-extensibility-proof.md) | [Report](reports/task-41-generator-extensibility-proof.md) |
 | 42 | 6 | Done (QA-18 failed) | [Search Artifact Throughput Benchmark](plan/task-42-artifact-throughput-benchmark.md) | [Report](reports/task-42-artifact-throughput-benchmark.md) |
 | 43 | 6 | Done | [Multi-Account Scaling and API Isolation Benchmark Harness](plan/task-43-scaling-and-isolation-harness.md) | [Report](reports/task-43-scaling-and-isolation-harness.md) |
-| 44 | 6 | Executed (gate open) | [Run Scaling Benchmark and Record pg-boss vs. Redis Decision](plan/task-44-run-scaling-benchmark-and-queue-decision.md) | [Report](reports/task-44-run-scaling-benchmark-and-queue-decision.md) |
+| 44 | 6 | Executed (QA-21 failed) | [Run Scaling Benchmark and Record pg-boss vs. Redis Decision](plan/task-44-run-scaling-benchmark-and-queue-decision.md) | [Report](reports/task-44-run-scaling-benchmark-and-queue-decision.md) |
 | 45 | 6 | Done (exit open) | [Verified CV Evidence, Demo Guide, and Phase 6 Exit](plan/task-45-cv-evidence-demo-guide-and-exit.md) | [Report](reports/task-45-cv-evidence-demo-guide-and-exit.md) |
 
 ## Next revision
 
-Phase 6 remains Active. Artifact latency failed. Scaling and API isolation remain incomplete. Task 45 records measured evidence and exit blockers. Resolve the Worker heartbeat and Pause drain failures, then rerun valid four-tier measurements. Keep the current queue pending sufficient attribution (ADR-030).
+Phase 6 remains Active. Artifact latency failed. The complete four-tier run fails QA-21 at the Leaderboard read path and QA-03 above one tier. Task 45 records measured evidence and exit blockers. Optimize the Leaderboard read path and the permit and acceptance wait in Task 44b, then rerun the four tiers. Keep the current queue pending a passing isolation run and queue attribution (ADR-030).
 
 ## Cross-Feature Dependencies
 
