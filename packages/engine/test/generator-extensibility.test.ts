@@ -2,14 +2,21 @@
  * Checks a third generator through the public Search and backtest interfaces.
  * Runs on Node.js with synthetic closed candles and the compiled Search artifact.
  * No service or component uses a test double.
- * Fault proof: removal of the public generator export made all 13 cases fail.
+ * Fault proof: removal of the public generator or registry exports made the cases fail.
  * Run: pnpm --filter @crypto-force/engine exec vitest run test/generator-extensibility.test.ts
  * Expected results: extensibility requirements in docs/UCs/quality-attributes.md.
  * The ten-rank fixture divides into ranges of three, three, and four ranks.
  */
 import type { SearchEngineArtifactModule } from '@crypto-force/shared';
 import { expect, it } from 'vitest';
-import { createSearchSpace, StratifiedGenerator, runBacktest } from '../src/index';
+import {
+  createDefaultGeneratorRegistry,
+  createSearchSpace,
+  defaultGeneratorRegistry,
+  GeneratorRegistry,
+  StratifiedGenerator,
+  runBacktest,
+} from '../src/index';
 
 const space = () =>
   createSearchSpace(
@@ -145,4 +152,35 @@ it('executes all generated candidates through backtest and the compiled artifact
     evaluated += 1;
   }
   expect(evaluated).toBe(10);
+});
+
+it('registers, validates, and creates generators through GeneratorRegistry', () => {
+  expect(defaultGeneratorRegistry.listIds()).toEqual(['random', 'domain_guided', 'stratified']);
+  const created = defaultGeneratorRegistry.create('stratified', space(), 42);
+
+  expect(created.id).toBe('stratified');
+  expect(created.next()).toMatchObject({ sequence: 1 });
+
+  const custom = createDefaultGeneratorRegistry().register({
+    id: 'custom_stratified',
+    version: '2.0.0',
+    create: (s, seed) => new StratifiedGenerator(s, seed, 2),
+  });
+
+  expect(custom.require('custom_stratified').version).toBe('2.0.0');
+  expect(custom.create('custom_stratified', space(), 7).next()).toMatchObject({ sequence: 1 });
+  expect(() =>
+    new GeneratorRegistry()
+      .register({
+        id: 'dup',
+        version: '1.0.0',
+        create: (s, seed) => new StratifiedGenerator(s, seed),
+      })
+      .register({
+        id: 'dup',
+        version: '1.0.0',
+        create: (s, seed) => new StratifiedGenerator(s, seed),
+      }),
+  ).toThrow('Generator "dup" is already registered.');
+  expect(() => custom.require('missing')).toThrow('Unknown generator "missing".');
 });

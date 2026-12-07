@@ -1,5 +1,4 @@
 import {
-  createDefaultSearchConfiguration,
   engineBacktestConfigSchema,
   executableStrategyDefinitionSchema,
   searchConfigurationSchema,
@@ -7,8 +6,7 @@ import {
 import type { EngineCandle, EngineNewsSentimentItem, SearchCandidate } from '@crypto-force/shared';
 import { ENGINE_VERSION, runBacktestSummary } from '../backtesting/run-backtest';
 import { BacktestEngineError } from '../backtesting/validate-candles';
-import { DomainGuidedGenerator } from '../search/domain-guided-generator';
-import { RandomGenerator } from '../search/random-generator';
+import { defaultGeneratorRegistry } from '../search/generator-registry';
 import { createSearchSpace } from '../search/search-space';
 
 export const SEARCH_ENGINE_ABI_VERSION = 1;
@@ -18,15 +16,12 @@ export function describeArtifact(): {
   engineVersion: string;
   generatorVersions: { random: string; domain_guided: string };
 } {
-  const space = createDefaultSearchConfiguration(0).space;
-
   return {
     abiVersion: SEARCH_ENGINE_ABI_VERSION,
     engineVersion: ENGINE_VERSION,
     generatorVersions: {
-      random: new RandomGenerator(createSearchSpace(space, 'random'), 0).version,
-      domain_guided: new DomainGuidedGenerator(createSearchSpace(space, 'domain_guided'), 0)
-        .version,
+      random: defaultGeneratorRegistry.require('random').version,
+      domain_guided: defaultGeneratorRegistry.require('domain_guided').version,
     },
   };
 }
@@ -46,10 +41,11 @@ export function openSearchStream(input: { configuration: unknown }): {
   }
   const configuration = parsed.data;
   const space = createSearchSpace(configuration.space, configuration.method);
-  const generator =
-    configuration.method === 'random'
-      ? new RandomGenerator(space, configuration.seed)
-      : new DomainGuidedGenerator(space, configuration.seed);
+  const generator = defaultGeneratorRegistry.create(
+    configuration.method,
+    space,
+    configuration.seed,
+  );
 
   return {
     generatorId: generator.id,
