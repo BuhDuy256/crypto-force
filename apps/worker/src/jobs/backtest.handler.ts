@@ -172,10 +172,8 @@ export function createBacktestJobHandler({
           'The saved strategy definition is invalid.',
         );
       const definition = parsed.data;
-      const blocks = definition.kind === 'composite' ? definition.blocks : [definition];
-      const warmupCount = Math.max(
-        ...blocks.map((block) => defaultStrategyRegistry.require(block.kind).getWarmupBars(block)),
-      );
+      const plugin = defaultStrategyRegistry.require(definition.kind);
+      const warmupCount = plugin.getWarmupBars(definition, { registry: defaultStrategyRegistry });
       const config = engineBacktestConfigSchema.parse({
         pair: run.pair,
         timeframe: run.timeframe,
@@ -301,24 +299,16 @@ export function createBacktestJobHandler({
         'The historical candles loaded.',
       );
       controller.signal.throwIfAborted();
-      const newsLookbacks = blocks.flatMap((block) => {
-        if (block.kind === 'news_sentiment') return [block.lookbackHours];
-
-        if (block.kind !== 'rule_set') return [];
-
-        return [block.entryLong, block.entryShort, block.exitLong, block.exitShort]
-          .flatMap((group) => group?.conditions ?? [])
-          .flatMap((node) => ('kind' in node ? [node] : node.conditions))
-          .filter((leaf) => leaf.kind === 'news_sentiment')
-          .map((leaf) => leaf.lookbackHours);
-      });
+      const requiredNewsLookbackHours =
+        plugin.getRequiredNewsLookbackHours?.(definition, { registry: defaultStrategyRegistry }) ??
+        null;
       const firstCandle = loaded.candles[0];
       const lastCandle = loaded.candles.at(-1);
       const newsItems =
-        newsLookbacks.length > 0 && newsSentimentSource && firstCandle && lastCandle
+        requiredNewsLookbackHours !== null && newsSentimentSource && firstCandle && lastCandle
           ? await newsSentimentSource.listSentimentForBacktest({
               asset: newsAssetSchema.parse(run.pair.replace(/USDT$/, '')),
-              fromMs: firstCandle.openTime - Math.max(...newsLookbacks) * 3_600_000,
+              fromMs: firstCandle.openTime - requiredNewsLookbackHours * 3_600_000,
               toMs: lastCandle.openTime,
               ...(newsSentimentVersion ?? {}),
             })

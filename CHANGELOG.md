@@ -33,7 +33,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Fixed
 
-- Backtest dùng sentiment đã lưu khi strategy có điều kiện News, gồm strategy đơn và composite.
+- Backtest dùng sentiment đã lưu khi strategy cần News và lấy warmup cùng lookback tin tức từ plugin strategy, nên rule_set và composite cũng đúng.
 - Worker Search chỉ yêu cầu restart khi fence để lại thread đang chạy, không còn exit 1 khi dừng bình thường.
 - Search chỉ validate summary sau backtest, giữ nguyên metrics và tránh sao chép toàn bộ output không dùng.
 - Discovery cải thiện focus khi mở settings, vùng bấm và các thuộc tính accessibility.
