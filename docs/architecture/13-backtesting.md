@@ -40,7 +40,7 @@ sequenceDiagram
   - Không nội suy hay chèn nến giả cho khoảng trống thời gian (BT-105). Đếm số khoảng trống trong khoảng giao dịch (`candles.slice(warmupCount)`) dựa trên khoảng cách `timeframeMs` để tính `missingCandleCount` và tỷ lệ thiếu; từ chối bằng mã `EXCESSIVE_MISSING_CANDLES` khi vượt ngưỡng (BT-79), hoặc ghi vào `assumptions` khi thiếu trong ngưỡng cho phép (BT-80).
   - Kiểm tra số nến trong khoảng giao dịch không vượt giới hạn mỗi run (BT-77) mà không tính nến khởi động (BT-98).
 - **Xác định chỉ số bắt đầu giao dịch (`tradingStartIndex`)**:
-  - `requiredWarmup` lấy từ `StrategyPlugin.getWarmupBars` hoặc `max` của các block con trong composite.
+  - `requiredWarmup` và kiểm tra tham số (`definitionSchema`) đi đồng nhất qua `StrategyPlugin` tra từ `StrategyRegistry` (kể cả `composite` và plugin tùy biến), không rẽ nhánh cứng theo `kind`.
   - Nếu `warmupCount >= requiredWarmup`, giao dịch bắt đầu ngay tại `warmupCount` (nến đầu của khoảng `From..To`, BT-76).
   - Nếu trước `From` không đủ nến khởi động (`warmupCount < requiredWarmup`), giao dịch lùi sang `requiredWarmup` và ghi ngày bắt đầu thực tế vào `assumptions` (BT-96).
 

@@ -184,6 +184,8 @@ sequenceDiagram
 | ID | Rule | Giá trị | Đo tại | Nguồn | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
 | DI-25 | Activity hiển thị số candidate đã đánh giá, số vòng, số vòng chưa cải thiện và thời gian đã chạy | — | — | [[2, Theo dõi tiến trình]](#ref-2) | Confirmed |
+| DI-131 | Activity hiển thị thời gian đánh giá trung bình mỗi lượt đánh giá đã hoàn tất và ẩn mục này khi chưa có lượt đánh giá hoàn tất | — | — | Agent đề xuất bổ sung quan sát tiến trình cho vòng lặp Search [[7, §12]](#ref-7) | Proposed |
+| DI-132 | Khi phiên đang Running hoặc Pausing, Activity hiển thị danh sách candidate đang được backtest theo thứ tự sinh | Tối đa 10 candidate | Danh sách candidate đang đánh giá trên Activity | Agent đề xuất bổ sung quan sát tiến trình cho vòng lặp Search [[7, §12]](#ref-7); giới hạn 10 để giữ bố cục Activity ổn định | Proposed |
 | DI-26 | Mỗi điều kiện đang bật có thanh tiến trình theo giới hạn tương ứng | — | — | [[2, Theo dõi tiến trình]](#ref-2) | Confirmed |
 | DI-27 | Best so far hiển thị Score, Return và Max DD của candidate tốt nhất hiện tại | — | — | [[2, Theo dõi tiến trình]](#ref-2) | Confirmed |
 | DI-28 | Best so far nhắc re-test trên dữ liệu độc lập trước khi kết luận | — | — | [[2, Theo dõi tiến trình]](#ref-2) | Confirmed |
@@ -230,6 +232,7 @@ sequenceDiagram
 | DI-33 | Max DD xếp từ mức sụt giảm nhỏ nhất | — | — | [[2, Xem và mở candidate]](#ref-2) | Confirmed |
 | DI-34 | Cột đang xếp hạng có thuộc tính aria-sort | — | — | [[2, Xem và mở candidate]](#ref-2) | Confirmed |
 | DI-35 | Mỗi candidate hiển thị Return, Win rate, Max DD, Score, số trades và thanh so sánh Return với Max DD | — | — | [[2, Xem và mở candidate]](#ref-2) | Confirmed |
+| DI-133 | Mỗi candidate trên bảng Leaderboard, mục More metrics của card màn hình hẹp và hộp thoại chi tiết hiển thị thêm Sharpe và Profit factor, hiện dấu gạch khi tỷ số không xác định | — | — | [[7, §10–11]](#ref-7); quy tắc tỷ số có mẫu bằng 0 của Backtest (BT-110) [[5, Quy tắc dùng chung]](#ref-5) | Confirmed |
 | DI-36 | Candidate có số trades dưới ngưỡng hiển thị nhãn few | 50 trades | Số trades của candidate trên Leaderboard | [[2, Xem và mở candidate]](#ref-2) | Confirmed |
 | DI-37 | Màn hình hẹp dùng card có Score, Return, Max DD và Re-test | — | — | [[2, Xem và mở candidate]](#ref-2) | Confirmed |
 | DI-38 | More metrics trên card mở Win rate, số trades và thanh so sánh | — | — | [[2, Xem và mở candidate]](#ref-2) | Confirmed |

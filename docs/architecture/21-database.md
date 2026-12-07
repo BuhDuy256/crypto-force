@@ -15,6 +15,7 @@
 | Thời hạn giữ kết quả phiên, bản sao Library độc lập và ngừng truy cập sau hạn (DI-99, DI-103, DI-115) [[13]](#ref-13)                                                                                                                                                                                    | Tách hạn truy cập khỏi dọn dữ liệu vật lý theo chính sách Discovery bên dưới. Đây là quyết định đích, chưa phải cơ chế đã triển khai                                                                                            |
 | Latency Leaderboard dưới tải và kết quả riêng tài khoản (QA-21, QA-22) [[21]](#ref-21)                                                                                                                                                                                                                   | Index Top-K, query owner, numeric sort và transaction ngắn. Phase 5/6 đo workload QA với PostgreSQL thật                                                                                                                        |
 | Cùng revision, giữ kết quả qua crash và không ghi sau terminal (QA-23–QA-25) [[21]](#ref-21)                                                                                                                                                                                                             | REPEATABLE READ bundle, completion bền, khóa session và fencing. Kiểm bằng concurrency và crash tests ở Phase 5                                                                                                                 |
+| Thu thập tin đa nguồn chống trùng, truy vấn theo nhiều coin, tách lưu trữ khỏi phân tích sentiment có cache theo model/prompt và giữ cấu hình crawl theo tài khoản (NW-01, NW-02, NW-10 đến NW-13, NW-22, NW-23, NW-58) [[26]](#ref-26)                                                                  | Bốn bảng `news_sources`, `news_articles` (kèm mảng `related_coins` có GIN index và `analysis_enqueued_at`), `news_sentiments` (`UNIQUE (news_id, model, prompt_version)`) và `news_crawl_settings` (ADR-032, ADR-033) [[8]](#ref-8) [[27]](#ref-27) |
 
 ## Phạm vi dữ liệu và quyền sở hữu
 
@@ -27,9 +28,10 @@
 | Strategy Library và lịch sử version (thiết kế Phase 4)          | PostgreSQL (`strategies`, `strategy_versions`); API sở hữu schema và migration; Worker không ghi các bảng này                                                                                                                       | Đã có schema và migration ứng dụng [[20]](#ref-20)                    |
 | Backtest runs, trades và chuỗi equity (thiết kế Phase 4)        | PostgreSQL (`backtest_runs`, `backtest_trades`, `backtest_run_series`); API tạo/đọc/đánh dấu hủy; Worker cập nhật tiến độ và ghi kết quả cuối                                                                                       | Đã có schema và migration ứng dụng [[20]](#ref-20)                    |
 | Ledger và điều phối Search | PostgreSQL; API sở hữu schema và migration | Sáu bảng ledger và bảy bảng điều phối đã có schema Drizzle và migration `0003`–`0008` [[22]](#ref-22) [[23]](#ref-23) [[24]](#ref-24). Transaction repository đã triển khai trong `apps/api` và `apps/worker` |
+| Tin tức, sentiment và cấu hình crawl | PostgreSQL (`news_sources`, `news_articles`, `news_sentiments`, `news_crawl_settings`); API sở hữu schema và migration, đọc feed/tổng hợp và ghi cấu hình; Worker ghi bài viết, trạng thái nguồn và kết quả sentiment | Đã có schema Drizzle và migration `0009`–`0011` [[27]](#ref-27) |
 | Dữ liệu trình duyệt                                             | Router context, TanStack Query cache, nháp Strategy/Composite gắn tài khoản (SE-54) trong `localStorage` và bộ đệm tạm thời lúc đồng bộ WebSocket                                                                                   | Không phải bản lưu bền của dữ liệu server                             |
 
-ERD Auth dưới đây lấy từ `0000_auth.sql`. Migration ứng dụng còn có các bảng Strategy Library và Backtest [[20]](#ref-20). Realtime phục hồi nến qua Binance REST `klines` và cache single-flight, không cần bảng nến mới [[8, ADR-009]](#ref-8). Cửa sổ hiển thị và bù nến đóng giữ yêu cầu tương ứng (MK-33, MK-105). Các bảng Strategy Library và Backtest đã có migration. Chi tiết quan hệ nằm trong [schema Strategy Library và Backtest](#thiết-kế-schema-strategy-library-và-backtest-phase-4). Worker Backtest đã tải nến theo lô qua candle source và cache trong bộ nhớ [[7]](#ref-7). Search đã có sáu bảng ledger, bảy bảng điều phối, schema Drizzle và migration `0003`–`0008` [[22]](#ref-22) [[23]](#ref-23) [[24]](#ref-24). Schema News/Sentiment chưa có migration.
+ERD Auth dưới đây lấy từ `0000_auth.sql`. Migration ứng dụng còn có các bảng Strategy Library và Backtest [[20]](#ref-20). Realtime phục hồi nến qua Binance REST `klines` và cache single-flight, không cần bảng nến mới [[8, ADR-009]](#ref-8). Cửa sổ hiển thị và bù nến đóng giữ yêu cầu tương ứng (MK-33, MK-105). Các bảng Strategy Library và Backtest đã có migration. Chi tiết quan hệ nằm trong [schema Strategy Library và Backtest](#thiết-kế-schema-strategy-library-và-backtest-phase-4). Worker Backtest đã tải nến theo lô qua candle source và cache trong bộ nhớ [[7]](#ref-7). Search đã có sáu bảng ledger, bảy bảng điều phối, schema Drizzle và migration `0003`–`0008` [[22]](#ref-22) [[23]](#ref-23) [[24]](#ref-24). News và Sentiment đã có bốn bảng cùng schema Drizzle và migration `0009`–`0011` [[27]](#ref-27); chi tiết nằm ở [Schema News và Sentiment](#schema-news-và-sentiment).
 
 `createDatabase` tạo `pg.Pool` và Drizzle client; Better Auth truy cập các bảng qua Drizzle adapter. Tên property TypeScript dùng camelCase, tên cột PostgreSQL dùng snake_case ở cả runtime và drizzle-kit [[2]](#ref-2).
 
@@ -515,6 +517,81 @@ Supervisor vẫn phải chứng minh process incarnation dừng trước khi tr�
 Worker không thể tái tạo session hoặc completion sau khi owner không còn.
 Cleanup Search chạy trong Worker mỗi giờ và một lần lúc khởi động; hàm `search_cleanup_expired` trong migration `0008` thực hiện chính sách này [[24]](#ref-24).
 
+## Schema News và Sentiment
+
+Phần này mô tả bốn bảng lưu trữ nguồn tin, bài viết chuẩn hóa, cache sentiment và cấu hình crawl theo tài khoản (ADR-032, ADR-033) [[8]](#ref-8) [[27]](#ref-27). API sở hữu schema Drizzle và các migration `0009`–`0011`; API đọc feed/tổng hợp, bật/tắt nguồn và cập nhật cấu hình crawl theo tài khoản, còn Worker ghi bài viết mới, cập nhật sức khỏe nguồn và lưu kết quả phân tích sentiment.
+
+```mermaid
+erDiagram
+    news_sources ||--o{ news_articles : "cấp bài viết"
+    news_articles ||--o{ news_sentiments : "có kết quả phân tích"
+    user ||--o| news_crawl_settings : "cấu hình crawl"
+
+    news_sources {
+        uuid id PK
+        text source_key UK
+        text name
+        text source_type
+        text feed_url
+        jsonb assets_json
+        boolean enabled
+        text health_status
+        integer consecutive_failures
+        timestamptz last_success_at
+        timestamptz last_failure_at
+        text last_error_code
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    news_articles {
+        uuid id PK
+        uuid source_id FK
+        text external_id
+        text canonical_url UK
+        text content_hash UK
+        text asset
+        text_array related_coins
+        text title
+        text summary
+        text content
+        timestamptz published_at
+        timestamptz fetched_at
+        timestamptz analysis_enqueued_at
+        timestamptz created_at
+    }
+    news_sentiments {
+        uuid id PK
+        uuid news_id FK
+        text sentiment
+        numeric score
+        numeric confidence
+        text event_type
+        text summary
+        text model
+        text prompt_version
+        jsonb token_usage_json
+        timestamptz analyzed_at
+    }
+    news_crawl_settings {
+        uuid id PK
+        text user_id FK
+        text source_type
+        jsonb assets_json
+        integer refresh_interval_minutes
+        boolean is_crawling
+        timestamptz last_crawl_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+| Bảng | Ràng buộc, index và mục đích bảo vệ |
+| --- | --- |
+| `news_sources` | `UNIQUE` `uq_news_sources_source_key` trên `source_key`. `CHECK` `source_type IN ('rss', 'json_api', 'website', 'html')` và `health_status IN ('ok', 'degraded', 'down')`. Theo dõi bộ đếm lỗi `consecutive_failures` để cô lập nguồn lỗi (NW-15, NW-16, NW-36) [[26]](#ref-26) |
+| `news_articles` | `FK (source_id) REFERENCES news_sources(id) ON DELETE CASCADE`. Hai `UNIQUE` `uq_news_articles_canonical_url` và `uq_news_articles_content_hash` chống trùng bài viết giữa các lượt thu thập (NW-22). `CHECK (asset IN ('BTC', 'ETH', 'SOL'))`. Cột `related_coins text[] NOT NULL DEFAULT ARRAY[]::text[]` cùng chỉ mục GIN `idx_news_articles_related_coins` (migration `0011`) phục vụ truy vấn đa coin (`related_coins @> ARRAY[$1]::text[]`, fallback `asset`). Tách bạch `published_at` với `fetched_at` để chống look-ahead bias (NW-06). Cột `analysis_enqueued_at` (migration `0010`) theo dõi bàn giao sang hàng đợi `news.analyze` để phục hồi bài chưa phân tích khi Redis gián đoạn (NW-23). Index `(asset, published_at DESC)` và `(source_id, published_at DESC)` phục vụ feed 24 giờ |
+| `news_sentiments` | `FK (news_id) REFERENCES news_articles(id) ON DELETE CASCADE`. `UNIQUE` `uq_news_sentiments_news_model_prompt` trên `(news_id, model, prompt_version)` làm khóa cache và truy vết mô hình/phiên bản prompt. `CHECK` `sentiment IN ('positive', 'neutral', 'negative')`, `score` thuộc `[-1, 1]` (NW-02) và `confidence` thuộc `[0, 1]` (NW-58) với kiểu `numeric(5, 4)`. Index `(analyzed_at DESC)` |
+| `news_crawl_settings` | `FK (user_id) REFERENCES user(id) ON DELETE CASCADE`. `UNIQUE` `uq_news_crawl_settings_user_id` trên `user_id` bảo đảm mỗi tài khoản có một bản ghi cấu hình. `CHECK` `source_type IN ('rss', 'json_api', 'website', 'html')` và `refresh_interval_minutes IN (1, 2, 3, 4, 5)` (NW-11) |
+
 ## Persistence và migration
 
 PostgreSQL chạy qua Docker Compose với named volume `postgres-data`; dừng container không đồng nghĩa xóa volume. API dùng connection pool qua `createDatabase`, nhận địa chỉ kết nối từ `DATABASE_URL` và kích thước pool tối đa `max` từ `DATABASE_POOL_MAX` (`apps/api/src/database/client.ts`) [[2]](#ref-2). Phân tích baseline REST polling cho thấy pool 10 kết nối bão hòa dưới đợt kiểm phiên đồng thời ở mức tải cao nhất trên host local [[10]](#ref-10); ở vòng WebSocket, truy vấn kiểm phiên ở trạng thái ổn định giảm xuống một câu đọc theo lô định kỳ (quyết định xác thực WebSocket ADR-010, chu kỳ nằm trong [Security](23-security.md#quyết-định)), đồng thời biến môi trường `DATABASE_POOL_MAX` có mặc định **20 kết nối** (product owner duyệt ngày 2026-11-23; gấp đôi mặc định 10 của `pg.Pool` để hấp thụ đợt REST backfill đồng loạt khi nhiều client cùng reconnect mà vẫn thấp xa giới hạn mặc định `max_connections = 100` của PostgreSQL; tác động: tăng tối đa 10 kết nối DB mở thêm khi có tải đỉnh). Worker tạo kết nối pg-boss riêng. API và Worker có trách nhiệm đóng kết nối của mình khi shutdown [[5]](#ref-5).
@@ -539,7 +616,7 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 
 - Dữ liệu `account` và `session` có credential/token nhạy cảm; không đưa nội dung các cột này vào log hoặc response tùy ý.
 - Xóa tài khoản xóa cascade dữ liệu Auth, Strategy/Backtest và ledger Search thuộc tài khoản [[22]](#ref-22). Tác vụ xóa tài khoản phải xét riêng dữ liệu `verification` không có FK.
-- Migration trong source đã định nghĩa Auth, Strategy Library, Backtest, sáu bảng ledger Search và bảy bảng điều phối Search [[3]](#ref-3) [[20]](#ref-20) [[22]](#ref-22) [[23]](#ref-23) [[24]](#ref-24). Sự tồn tại của migration không chứng minh database đích đã áp dụng chúng.
+- Migration trong source đã định nghĩa Auth, Strategy Library, Backtest, sáu bảng ledger Search, bảy bảng điều phối Search và bốn bảng News/Sentiment [[3]](#ref-3) [[20]](#ref-20) [[22]](#ref-22) [[23]](#ref-23) [[24]](#ref-24) [[27]](#ref-27). Sự tồn tại của migration không chứng minh database đích đã áp dụng chúng.
 - Do không tự xóa run theo thời gian (BT-87), kích thước bảng `backtest_trades` và `backtest_run_series` tăng tuyến tính theo số run của người dùng; cần theo dõi dung lượng trong thực tế trước khi đặt chính sách lưu trữ dài hạn.
 - Cấu hình mặc định 10 kết nối của `pg.Pool` có thể tạo hàng đợi khi hàng chục client cùng gọi REST backfill sau một đợt mất mạng diện rộng nếu chưa điều chỉnh `DATABASE_POOL_MAX` [[10]](#ref-10).
 
@@ -570,3 +647,5 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 23. <a id="ref-23"></a>[Search coordination schema](../../apps/api/src/database/schema/search-coordination.ts), [Search coordination migration](../../apps/api/drizzle/0005_search_coordination.sql) và [Search capacity seed](../../apps/api/drizzle/0006_search_capacity_seed.sql)
 24. <a id="ref-24"></a>[Search cleanup and account fence migration](../../apps/api/drizzle/0008_search_cleanup_and_account_fence.sql)
 25. <a id="ref-25"></a>[Phase 5 convergence summary](../testing/evidence/discovery/phase-5-convergence/summary.json)
+26. <a id="ref-26"></a>[News](../UCs/news.md)
+27. <a id="ref-27"></a>[News schema](../../apps/api/src/database/schema/news.ts), [News tables migration](../../apps/api/drizzle/0009_hard_blockbuster.sql), [News analysis queue timestamp migration](../../apps/api/drizzle/0010_bitter_mercury.sql) và [News related coins migration](../../apps/api/drizzle/0011_news_related_coins.sql)

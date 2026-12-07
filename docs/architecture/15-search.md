@@ -11,9 +11,9 @@
 | Weights hữu hạn và đúng block (DI-58–DI-59) [[1]](#ref-1)                                                                     | Integer composition, vector theo thứ tự block chuẩn                                               |
 | Cùng dữ liệu và warm-up (DI-66–DI-69) [[1]](#ref-1)                                                                           | Metadata warm-up lớn nhất qua `StrategyRegistry`, input tách khỏi caller                          |
 | Định danh và tái lập phiên (DI-97, DI-106–DI-108, DI-128) [[1]](#ref-1)                                                       | Canonical JSON, seed cụ thể, phiên bản generator và thứ tự chuẩn                                  |
-| Thêm generator không sửa backtester, evaluator và ranking (QA-02, QA-20) [[2, Modifiability]](#ref-2)                         | `StrategyGenerator` chỉ trả executable definition qua contract chung                              |
+| Thêm generator không sửa backtester, evaluator và ranking (QA-02, QA-20) [[2, Modifiability]](#ref-2)                         | `StrategyGenerator` chỉ trả executable definition qua contract chung; `GeneratorRegistry` điều phối tạo generator theo ID |
 | Tái sử dụng engine khi mở rộng Strategy (QA-01) [[2]](#ref-2)                                                                 | Warm-up qua plugin và thực thi qua engine hiện có, không sao chép indicator                       |
-| Bộ đếm, dừng và phục hồi (DI-63, DI-71, DI-78–DI-79, DI-88), quan sát loop (QA-08) [[1]](#ref-1) [[2, Observability]](#ref-2) | Pure core cung cấp sequence, identity và hết miền. Orchestrator giai đoạn sau sở hữu các hiệu ứng |
+| Bộ đếm, dừng, phục hồi và quan sát tiến trình (DI-63, DI-71, DI-78–DI-79, DI-88, DI-131–DI-132), quan sát loop (QA-08) [[1]](#ref-1) [[2, Observability]](#ref-2) | Pure core cung cấp sequence, identity và hết miền. Orchestrator sở hữu hiệu ứng; tầng đọc API tính thời gian trung bình mỗi job và đọc danh sách candidate đang đánh giá |
 
 ## Thành phần và ranh giới
 
@@ -69,13 +69,14 @@ API và Worker không gọi engine source trực tiếp cho Search. Worker nạp
 | `SearchSpaceInput`      | Chứa `blocks: { kind, parameters }[]`, `voteMethods`, `risk`. Risk gồm `allowShort`, `stopLossPercent`, `takeProfitPercent`                                                                         |
 | Stop conditions         | `candidates`, `timeMinutes`, `stagnantRounds` nhận số nguyên hợp lệ hoặc `null`. Null tắt điều kiện. Ít nhất một điều kiện bật. Miền giá trị nằm trong UC [[1, Cấu hình Search (UC-DI-01)]](#ref-1) |
 | `SearchCandidate`       | Chứa `sequence` là số nguyên dương an toàn, `identity` là string không rỗng, `definition` qua `executableStrategyDefinitionSchema`                                                                  |
-| Hàm mặc định            | `createDefaultSearchConfiguration(seed)` yêu cầu seed cụ thể và trả object mới. Grids và settings lấy từ UC [[1, Miền tìm kiếm và dữ liệu đánh giá]](#ref-1)                                        |
+| Hàm mặc định            | `createDefaultSearchConfiguration(seed)` yêu cầu seed cụ thể và trả object mới với 4 block kỹ thuật mặc định; block `news_sentiment` là block opt-in thứ 5 qua `createDefaultNewsSentimentSearchBlock()`. Grids và settings lấy từ UC [[1, Miền tìm kiếm và dữ liệu đánh giá]](#ref-1) |
 | `SearchSpace`           | Parse và tách input, tính `size`, số candidate bị loại và warm-up. `at(rank)` tra một định nghĩa độc lập bằng rank `bigint`                                                                         |
-| `StrategyGenerator`     | Công bố ID, version và `next()` trả candidate kế tiếp hoặc `null` khi hết miền. Hai implementation ban đầu là `RandomGenerator` và `DomainGuidedGenerator`                                          |
+| `StrategyGenerator`     | Công bố ID, version và `next()` trả candidate kế tiếp hoặc `null` khi hết miền. Hai implementation phục vụ UI là `RandomGenerator` và `DomainGuidedGenerator`, kèm `StratifiedGenerator` cho proof mở rộng |
+| `GeneratorRegistry`     | Đăng ký và khởi tạo `StrategyGenerator` theo ID (`random`, `domain_guided`, `stratified` qua `defaultGeneratorRegistry`). Artifact entry gọi qua registry thay cho nhánh cứng, giữ nguyên ABI 1 |
 | Search engine artifact  | Một file ESM tự chứa, export ABI 1, `describeArtifact`, `openSearchStream` và `evaluateSearchCandidate`. Build ghi thêm digest SHA-256 và metadata [[11]](#ref-11)                                  |
 | Worker coordinator      | Giữ lease process, nạp input, áp dụng acceptance theo sequence, drain và gọi `search_finish_session` khi terminal [[13]](#ref-13)                                                                    |
 | Dispatcher              | Claim `search_dispatch`, gửi job vào `search.coordinate`/`search.evaluate` hoặc phát bus event, rồi đánh dấu `sent` [[14]](#ref-14)                                                                  |
-| Evaluate handler        | Nhận permit, kiểm fence, nạp artifact và candle snapshot, chạy thread, ghi completion và trả permit chỉ khi có stop proof [[15]](#ref-15)                                                           |
+| Evaluate handler        | Nhận permit, kiểm fence, nạp artifact và candle snapshot (kèm `newsItems` chỉ khi candidate chứa `news_sentiment`), chạy thread, ghi completion và trả permit chỉ khi có stop proof [[15]](#ref-15) |
 
 Risk mặc định của contract là `allowShort: true`, stop loss và take profit đều `null` [[3, Phase 3 Decisions]](#ref-3).
 Seed ngẫu nhiên khi người dùng bỏ trống thuộc caller, ngoài pure core.
@@ -96,8 +97,9 @@ Các điểm sau đã đối chiếu trực tiếp trên source:
 | [`search.schema.ts`](../../packages/shared/src/schemas/search.schema.ts)                                                                                                              | Shared kiểm cấu hình, miền, seed và candidate. Hàm mặc định yêu cầu seed cụ thể                     |
 | [`search-space.ts`](../../packages/engine/src/search/search-space.ts)                                                                                                                 | Engine dựng segment, tra rank, tính số loại và warm-up qua registry                                 |
 | [`types.ts`](../../packages/engine/src/search/types.ts), [`seeded-generator.ts`](../../packages/engine/src/search/seeded-generator.ts)                                                | Contract generator và phép hoán vị có seed dùng chung cho Random và Domain-guided                   |
+| [`generator-registry.ts`](../../packages/engine/src/search/generator-registry.ts), `GeneratorRegistry`, `defaultGeneratorRegistry`                                                    | Registry đăng ký generator theo ID, kiểm trùng đăng ký và tạo generator cho artifact                |
 | [`canonical-identity.ts`](../../packages/engine/src/search/canonical-identity.ts)                                                                                                     | Identity giữ cặp block-weight và chuẩn hóa tỷ lệ Weighted                                           |
-| [`entry.ts`](../../packages/engine/src/artifact/entry.ts)                                                                                                                             | ABI 1 export bốn entry point. Evaluate dùng `runBacktest` hiện có và cờ hủy `Atomics`               |
+| [`entry.ts`](../../packages/engine/src/artifact/entry.ts)                                                                                                                             | ABI 1 export bốn entry point, tạo generator qua `defaultGeneratorRegistry`. Evaluate dùng `runBacktestSummary` hiện có, nhận tùy chọn `newsItems` và cờ hủy `Atomics` |
 | [`build-search-artifact.mjs`](../../packages/engine/scripts/build-search-artifact.mjs)                                                                                                | esbuild bundle một file ESM, từ chối external import, ghi digest SHA-256 và metadata                |
 | [`lifecycle-rules.ts`](../../packages/engine/src/search/lifecycle-rules.ts)                                                                                                           | Stop, admission, vòng, failure streak, retry và active time là hàm thuần chạy từ code hiện tại      |
 | [`search-integration.test.ts`](../../packages/engine/test/search-integration.test.ts)                                                                                                 | Golden order, replay, generator bổ sung và composite Majority/Weighted chạy qua public backtest     |
@@ -144,6 +146,9 @@ Thứ tự trục và enum là một phần của phiên bản thuật toán:
 | `rsi`                | `period`, `oversold`, `overbought`                 |
 | `bollinger_bands`    | `period`, `stdDevMultiplier`, `mode`               |
 | `support_resistance` | `lookback`, `tolerancePercent`, `mode`             |
+| `news_sentiment`     | `lookbackHours`, `buyThreshold`, `sellThreshold`, `minConfidence`, `minArticles` |
+
+`news_sentiment` là block opt-in thứ 5 (không nằm trong 4 block mặc định của `createDefaultSearchConfiguration`; người dùng có thể bật trong Discovery hoặc mở trực tiếp qua `/discovery?includeBlock=news_sentiment` khi phiên Search không ở trạng thái khóa `running`, `pausing` hoặc `paused`). Trong `domain_guided`, điều kiện nhóm bắt buộc vẫn giữ MA, RSI và Bollinger hoặc S/R; `news_sentiment` có thể kết hợp thêm cùng các nhóm đó. Khi đánh giá candidate có `news_sentiment`, Worker tải và cache `newsItems` theo cửa sổ cần thiết rồi truyền vào `evaluateSearchCandidate` của artifact mà không tạo I/O trong engine ([News Collection & Sentiment Analysis](16-news-sentiment.md#biên-engine-cho-newssentimentstrategy)).
 
 Enum chuẩn là `sma, ema`, `trend, crossover`, `reversion, breakout`.
 Engine sắp kind theo code point, không dùng locale. Thứ tự hiển thị mặc định của Shared vẫn theo UC [[1]](#ref-1).
