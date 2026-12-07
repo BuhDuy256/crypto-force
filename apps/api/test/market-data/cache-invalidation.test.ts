@@ -100,6 +100,7 @@ it('invalidates cached candle snapshots for the closed pair and timeframe across
 
 it('keeps cached source errors on unaffected keys when another pair and timeframe invalidates', async () => {
   const getCandles = vi.fn();
+
   getCandles
     .mockRejectedValueOnce(new MarketDataProviderError('unavailable'))
     .mockResolvedValue({ candles: candles(1, 300000), dataTime: 1735689900500 });

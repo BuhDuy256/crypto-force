@@ -1,13 +1,22 @@
 import { destinationLabel, getSafeNext } from '~/utils/auth-redirect';
+import { readLandingIdea } from '~/utils/landing-idea';
 import { FormAlert } from './FormAlert';
 
 /** Tells the user where they will land, when Auth was opened from a pending action. */
 export function NextNote({ next }: { next: string | null }) {
   if (!next) return null;
-  const label = destinationLabel(getSafeNext(next));
+  const safeNext = getSafeNext(next);
+  const label = destinationLabel(safeNext);
+  const hasLandingIdea =
+    safeNext === '/strategy' &&
+    typeof window !== 'undefined' &&
+    readLandingIdea(window.localStorage) !== null;
+
   return (
     <FormAlert tone="info" role="status">
-      Sign in to continue to {label}. We’ll take you back to where you were.
+      {hasLandingIdea
+        ? 'Once you’re signed in, we’ll open Strategy Engine with the idea you wrote, so you can review its rules before backtesting.'
+        : `Sign in to continue to ${label}. We’ll take you back to where you were.`}
     </FormAlert>
   );
 }

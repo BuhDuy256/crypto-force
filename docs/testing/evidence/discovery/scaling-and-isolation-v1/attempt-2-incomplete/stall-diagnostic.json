@@ -1,0 +1,70 @@
+{
+  "recordedUtc": "2026-12-06T10:35:47.375Z",
+  "observations": {
+    "SELECT id,status,accepted_sequence FROM search_sessions ORDER BY created_at DESC LIMIT 2": [
+      {
+        "id": "82dea2d0-2526-489f-9025-928bfce61b2a",
+        "status": "running",
+        "accepted_sequence": "27"
+      },
+      {
+        "id": "eb7c07b9-55bb-47ef-b658-663e24009e71",
+        "status": "running",
+        "accepted_sequence": "33"
+      }
+    ],
+    "SELECT * FROM search_worker_processes ORDER BY started_at DESC LIMIT 1": [
+      {
+        "process_incarnation": "c6cbeff9-724c-4d3b-8999-4e1ebf20b19b",
+        "host_id": "DESKTOP-KE0DR9U",
+        "started_at": "2026-12-06T10:29:01.162Z",
+        "heartbeat_at": "2026-12-06T10:30:41.596Z",
+        "stopped_at": null
+      }
+    ],
+    "SELECT state,count(*) FROM search_permits GROUP BY state": [
+      {
+        "state": "released",
+        "count": "215"
+      }
+    ],
+    "SELECT state,count(*) FROM search_dispatch GROUP BY state": [
+      {
+        "state": "sent",
+        "count": "256"
+      }
+    ],
+    "SELECT state,count(*) FROM search_attempts GROUP BY state": [
+      {
+        "state": "completed",
+        "count": "210"
+      },
+      {
+        "state": "pending",
+        "count": "16"
+      },
+      {
+        "state": "cancelled",
+        "count": "19"
+      },
+      {
+        "state": "running",
+        "count": "5"
+      }
+    ],
+    "SELECT state,wait_event_type,wait_event,count(*) FROM pg_stat_activity WHERE datname=current_database() GROUP BY state,wait_event_type,wait_event": [
+      {
+        "state": "active",
+        "wait_event_type": null,
+        "wait_event": null,
+        "count": "1"
+      },
+      {
+        "state": "idle",
+        "wait_event_type": "Client",
+        "wait_event": "ClientRead",
+        "count": "11"
+      }
+    ]
+  }
+}

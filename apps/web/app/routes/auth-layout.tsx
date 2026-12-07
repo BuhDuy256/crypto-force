@@ -15,6 +15,7 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const next = getSafeNext(url.searchParams.get('next'));
   // A verification link of another account keeps the current session; Auth names both emails.
   const verified = url.searchParams.get('verified');
+
   if (session && verified && verified !== session.user.email) {
     return {
       googleEnabled: config.google,
@@ -26,16 +27,19 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
     url.pathname === '/sign-in' &&
     url.searchParams.has('error') &&
     url.searchParams.get('provider') !== 'google';
+
   // Signed-in users skip Auth (OQ-054), except when they open a password reset link.
   if (session && url.pathname !== '/reset-password' && !linkFailed) {
     return redirect(next);
   }
+
   return { googleEnabled: config.google, verifiedNotice: null };
 }
 
 /** Auth configuration for the child routes of this layout. */
 export function useAuthLayoutData() {
   const data = useRouteLoaderData<typeof clientLoader>('routes/auth-layout');
+
   return data ?? { googleEnabled: false };
 }
 
@@ -45,6 +49,7 @@ export function meta(): Route.MetaDescriptors {
 
 export default function AuthLayout() {
   const { verifiedNotice } = useLoaderData<typeof clientLoader>();
+
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b">

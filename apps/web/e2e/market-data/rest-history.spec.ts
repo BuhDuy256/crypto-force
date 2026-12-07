@@ -15,6 +15,7 @@ const control = 'http://127.0.0.1:3016';
 const password = 'Correct-Horse-91';
 // The account of the current test, created in beforeEach. Tests run one at a time (workers: 1).
 let email = '';
+
 async function selectTimeframe(page: Page, chart: number, value: string) {
   await page.getByRole('combobox', { name: `Timeframe for chart ${chart}` }).click();
   await page.getByRole('option', { name: value, exact: true }).click();
@@ -30,18 +31,23 @@ test.beforeEach(async ({ page, request }) => {
     headers: { 'x-forwarded-for': ip },
     data: { name: 'Market Reader', email, password, callbackURL: '/realtime' },
   });
+
   expect(signup.status()).toBe(200);
   let messages: string[] = [];
+
   await expect
     .poll(async () => {
       messages = (await (await request.get(`${control}/__rest/mail`)).json()) as string[];
+
       return messages.some((text) => text.includes('/verify-email?'));
     })
     .toBe(true);
   // Each test gets a new account. Select the last verification email from this sequential server.
   const link = messages.at(-1)?.match(/https?:\/\/[^\s]+\/verify-email\?[^\s]+/)?.[0];
+
   if (!link) throw new Error('The test server did not capture a verification link.');
   const verification = await page.request.get(link, { maxRedirects: 0 });
+
   expect(verification.status()).toBe(302);
 });
 
@@ -49,6 +55,7 @@ test.afterEach(async ({ request }) => {
   const state = (await (await request.get(`${control}/__rest/ledger`)).json()) as {
     unexpected: string[];
   };
+
   expect(state.unexpected).toEqual([]);
 });
 
@@ -58,6 +65,7 @@ test('opens four default charts through the real API with no browser worker', as
 }) => {
   await page.goto('/realtime');
   await expect(page.getByRole('region', { name: /^Chart \d$/ })).toHaveCount(4);
+
   for (const [index, timeframe] of ['5m', '15m', '1h', '4h'].entries()) {
     await expect(
       page.getByRole('combobox', { name: `Timeframe for chart ${index + 1}` }),
@@ -70,6 +78,7 @@ test('opens four default charts through the real API with no browser worker', as
   const state = (await (await request.get(`${control}/__rest/ledger`)).json()) as {
     ledger: string[];
   };
+
   expect(state.ledger.filter((url) => url.includes('/klines'))).toHaveLength(4);
   expect(state.ledger.filter((url) => url.includes('/ticker/24hr'))).toHaveLength(1);
 });
@@ -83,14 +92,17 @@ test('changes one timeframe without requesting summary or the other charts again
   const before = (await (await request.get(`${control}/__rest/ledger`)).json()) as {
     ledger: string[];
   };
+
   await selectTimeframe(page, 1, '1d');
   await expect(page.getByRole('combobox', { name: 'Timeframe for chart 1' })).toHaveText('1d');
   await expect(page.getByLabel('Chart 1 values', { exact: true })).toContainText('608.50');
   const after = (await (await request.get(`${control}/__rest/ledger`)).json()) as {
     ledger: string[];
   };
+
   expect(after.ledger.slice(before.ledger.length)).toHaveLength(1);
   expect(new URL(after.ledger.at(-1) ?? '').searchParams.get('interval')).toBe('1d');
+
   for (const [chart, timeframe] of [
     [2, '15m'],
     [3, '1h'],
@@ -149,6 +161,7 @@ test('keeps controls visible at 320 CSS pixels without page overflow', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const first = await page.getByRole('region', { name: 'Chart 1', exact: true }).boundingBox();
   const second = await page.getByRole('region', { name: 'Chart 2', exact: true }).boundingBox();
+
   expect(first).not.toBeNull();
   expect(second).not.toBeNull();
   expect(second?.y).toBeGreaterThan((first?.y ?? 0) + (first?.height ?? 0) - 1);
@@ -165,6 +178,7 @@ test('shows the selected pair while an earlier upstream request is held', async 
       const state = (await (await request.get(`${control}/__rest/ledger`)).json()) as {
         ledger: string[];
       };
+
       return state.ledger.some((url) => url.includes('interval=5m') && url.includes('BTCUSDT'));
     })
     .toBe(true);
@@ -201,6 +215,7 @@ test('removes MA and volume from the summary sidebar', async ({ page }) => {
   await page.goto('/realtime');
   await expect(page.getByLabel('Last price', { exact: true })).toBeVisible();
   const sidebar = page.getByRole('region', { name: 'Market summary', exact: true });
+
   await expect(sidebar.getByText(/MA\(20\)|Volume/)).toHaveCount(0);
 });
 
@@ -219,24 +234,30 @@ async function ledger(request: APIRequestContext) {
 function latestRequest(page: Page, urlPart: string) {
   const requests: Request[] = [];
   const outcomes = new Map<Request, 'finished' | 'failed'>();
+
   page.on('request', (request) => {
     if (request.url().includes(urlPart)) requests.push(request);
   });
   page.on('requestfinished', (request) => outcomes.set(request, 'finished'));
   page.on('requestfailed', (request) => outcomes.set(request, 'failed'));
+
   // Without a timeout argument, the poll uses the expect timeout of the config (10000 ms).
   return async (timeout = 10000) => {
     let outcome: 'finished' | 'failed' | undefined;
+
     await expect
       .poll(
         () => {
           const last = requests.at(-1);
+
           outcome = last ? outcomes.get(last) : undefined;
+
           return outcome;
         },
         { timeout },
       )
       .toBeDefined();
+
     return outcome;
   };
 }
@@ -248,6 +269,7 @@ test('cancels the earlier pair request so its released response cannot replace t
   // MK-14, MK-17: the earlier BTCUSDT/5m request is held upstream while ETHUSDT is selected.
   expect((await request.post(`${control}/__rest/reset/held`)).status()).toBe(200);
   const old = latestRequest(page, '/api/market-data/candles?pair=BTCUSDT&timeframe=5m');
+
   await page.goto('/realtime');
   await expect
     .poll(async () => (await ledger(request)).ledger.some((url) => url.includes('interval=5m')))
@@ -282,22 +304,26 @@ for (const elapsed of [9999, 10000, 10001]) {
     await page.clock.pauseAt(new Date('2026-11-21T00:00:01Z'));
     const outcome = latestRequest(page, '/api/market-data/candles?pair=BTCUSDT&timeframe=5m');
     const chart = page.getByRole('region', { name: 'Chart 1', exact: true });
+
     await page.goto('/realtime');
     await expect.poll(async () => (await ledger(request)).webHeld).toBeGreaterThan(0);
     await expect(chart.getByRole('status')).toHaveText('Loading candles…');
     await page.clock.runFor(elapsed);
+
     if (elapsed < 10000) {
       // Before the deadline the chart still loads, and the request stays open: with the clock
       // stopped at this time, the released response completes instead of being aborted.
       await expect(chart.getByRole('status')).toHaveText('Loading candles…');
       expect((await request.post(`${control}/__rest/release`)).status()).toBe(200);
       expect(await outcome()).toBe('finished');
+
       return;
     }
     expect(await outcome()).toBe('failed');
     await expect
       .poll(async () => {
         await page.clock.runFor(1);
+
         return chart.getByRole('status').textContent();
       })
       .toBe('Cannot load candle history.');
@@ -328,11 +354,13 @@ test('shows the sign-in gate when the session ends and returns to Realtime', asy
   const signOut = await other.post('/api/auth/sign-out', {
     headers: { cookie, origin: 'http://localhost:5185' },
   });
+
   expect(signOut.status()).toBe(200);
   await other.dispose();
   const unauthorized = page.waitForResponse(
     (response) => response.url().includes('timeframe=1d') && response.status() === 401,
   );
+
   await selectTimeframe(page, 1, '1d');
   await unauthorized;
   await expect(page.getByRole('heading', { name: 'Sign in to open Realtime' })).toBeVisible();
@@ -354,12 +382,14 @@ test.describe('in the Asia/Bangkok time zone', () => {
     expect((await request.post(`${control}/__rest/reset/open`)).status()).toBe(200);
     await page.goto('/realtime');
     const chart = page.getByRole('region', { name: 'Chart 1', exact: true });
+
     await expect(page.getByText('Times in Asia/Bangkok', { exact: true })).toBeVisible();
     await expect(chart.getByLabel('Chart 1 values', { exact: true })).toHaveText(
       'Open candle · Close 618.00 · Volume 528 · MA(20) 608.50 (provisional)',
     );
     await expect(chart.getByText('Data time Jan 3, 2025, 02:14:59 GMT+7 · 5m')).toBeVisible();
     const canvas = chart.getByRole('group', { name: 'BTCUSDT 5m candlesticks, volume and MA(20)' });
+
     await canvas.focus();
     await page.keyboard.press('End');
     await expect(chart.getByLabel('Selected candle', { exact: true })).toHaveText(
@@ -386,8 +416,10 @@ test('announces a chart state change only in that chart, without moving focus', 
   expect((await request.post(`${control}/__rest/reset/held`)).status()).toBe(200);
   await page.goto('/realtime');
   const status = page.getByRole('region', { name: 'Chart 1', exact: true }).getByRole('status');
+
   await expect(status).toHaveText('Loading candles…');
   await expect(status).toHaveAttribute('aria-live', 'polite');
+
   for (const chart of [2, 3, 4]) {
     await expect(page.getByLabel(`Chart ${String(chart)} values`, { exact: true })).toBeVisible();
   }
@@ -400,10 +432,13 @@ test('announces a chart state change only in that chart, without moving focus', 
       }).observe(live, { childList: true, characterData: true, subtree: true });
     }
     node.setAttribute('data-before-change', 'true');
+
     return node.textContent;
   });
+
   expect(before).toBe('Loading candles…');
   const timeframe2 = page.getByRole('combobox', { name: 'Timeframe for chart 2' });
+
   await timeframe2.focus();
   expect((await request.post(`${control}/__rest/release`)).status()).toBe(200);
   await expect(page.getByLabel('Chart 1 values', { exact: true })).toContainText('608.50');
@@ -411,6 +446,7 @@ test('announces a chart state change only in that chart, without moving focus', 
   await expect(status).toHaveAttribute('data-before-change', 'true');
   await expect(timeframe2).toBeFocused();
   await expect(status).toHaveAttribute('data-changes', '1');
+
   for (const chart of [2, 3, 4]) {
     await expect(
       page.getByRole('region', { name: `Chart ${String(chart)}`, exact: true }).getByRole('status'),
@@ -427,7 +463,9 @@ test('retries one chart by keyboard, once while it loads, and keeps focus in tha
   await page.goto('/realtime');
   const chart = page.getByRole('region', { name: 'Chart 1', exact: true });
   const retry = chart.getByRole('button', { name: 'Retry chart 1', exact: true });
+
   await expect(chart.getByRole('status')).toHaveText('Cannot load candle history.');
+
   for (const other of [2, 3, 4]) {
     await expect(
       page.getByRole('region', { name: `Chart ${String(other)}`, exact: true }).getByRole('status'),
@@ -436,6 +474,7 @@ test('retries one chart by keyboard, once while it loads, and keeps focus in tha
   // The retry waits upstream until release, so the second Enter happens while the chart loads.
   expect((await request.post(`${control}/__rest/reset/held`)).status()).toBe(200);
   const retries: string[] = [];
+
   page.on('request', (sent) => {
     if (sent.url().includes('/api/market-data/candles?pair=BTCUSDT&timeframe=5m')) {
       retries.push(sent.url());
@@ -461,7 +500,9 @@ test('keeps the chart status element through a failed retry and other charts unc
   expect((await request.post(`${control}/__rest/reset/chart-error`)).status()).toBe(200);
   await page.goto('/realtime');
   const status = page.getByRole('region', { name: 'Chart 1', exact: true }).getByRole('status');
+
   await expect(status).toHaveText('Cannot load candle history.');
+
   for (const chart of [2, 3, 4]) {
     await expect(page.getByLabel(`Chart ${String(chart)} values`, { exact: true })).toBeVisible();
   }
@@ -478,6 +519,7 @@ test('keeps the chart status element through a failed retry and other charts unc
   await expect(status).toHaveAttribute('data-changes', '2');
   await expect(status).toHaveText('Cannot load candle history.');
   await expect(status).toHaveAttribute('data-before-change', 'true');
+
   for (const chart of [2, 3, 4]) {
     await expect(
       page.getByRole('region', { name: `Chart ${String(chart)}`, exact: true }).getByRole('status'),
@@ -489,6 +531,7 @@ test('describes empty charts and charts without enough MA samples', async ({ pag
   // MK-11, MK-15, MK-47, MK-48: the empty state is in each chart status; a short history has no MA.
   expect((await request.post(`${control}/__rest/reset/empty`)).status()).toBe(200);
   await page.goto('/realtime');
+
   for (const chart of [1, 2, 3, 4]) {
     await expect(
       page.getByRole('region', { name: `Chart ${String(chart)}`, exact: true }).getByRole('status'),
@@ -514,9 +557,11 @@ test('matches Chromium accessibility tree for the chart description and status',
   const canvas = chart.getByRole('group', { name: 'BTCUSDT 5m candlesticks, volume and MA(20)' });
   const description =
     'Close 618.00 · Volume 528 · MA(20) 608.50 Left and Right arrows select a candle. Plus and minus zoom.';
+
   await expect(canvas).toHaveAccessibleDescription(description);
   const cdp = await page.context().newCDPSession(page);
   const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+
   async function axNode(selector: string) {
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
     const { nodes } = await cdp.send('Accessibility.getPartialAXTree', {
@@ -526,6 +571,7 @@ test('matches Chromium accessibility tree for the chart description and status',
     const node = nodes[0];
     // CDP types AXValue.value as any; role, name, description and live are strings.
     const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
     return {
       role: text(node?.role?.value),
       name: text(node?.name?.value),
@@ -533,6 +579,7 @@ test('matches Chromium accessibility tree for the chart description and status',
       live: text(node?.properties?.find((property) => property.name === 'live')?.value.value),
     };
   }
+
   expect(await axNode('[aria-label="Chart 1"] [role="group"]')).toMatchObject({
     role: 'group',
     name: 'BTCUSDT 5m candlesticks, volume and MA(20)',
@@ -568,6 +615,7 @@ test('retries the sidebar alone and keeps focus in the sidebar', async ({ page, 
   expect((await request.post(`${control}/__rest/reset/summary-error`)).status()).toBe(200);
   await page.goto('/realtime');
   const sidebar = page.getByRole('region', { name: 'Market summary', exact: true });
+
   await expect(sidebar.getByRole('status')).toHaveText('Cannot load the market summary.');
   await expect(page.getByLabel('Chart 1 values', { exact: true })).toContainText('608.50');
   expect((await request.post(`${control}/__rest/reset/full`)).status()).toBe(200);

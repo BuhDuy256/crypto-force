@@ -31,7 +31,9 @@ export default defineConfig({
           if (output.fileName.endsWith('mockServiceWorker.js')) {
             this.error('Remove mockServiceWorker.js from production assets. Serve it only in dev.');
           }
+
           if (output.type !== 'chunk') continue;
+
           for (const id of Object.keys(output.modules)) {
             if (/[\\/]mocks[\\/]|[\\/]node_modules[\\/](?:\.pnpm[\\/])?msw(?:@|[\\/])/.test(id)) {
               this.error(

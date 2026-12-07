@@ -17,6 +17,7 @@ export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
     const session = await getSession().catch(() => {
       throw data(null, { status: 503 });
     });
+
     if (!session) throw data(null, { status: 401 });
     context.set(sessionContext, session);
   },

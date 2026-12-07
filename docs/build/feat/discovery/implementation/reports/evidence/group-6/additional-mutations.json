@@ -1,0 +1,407 @@
+[
+  {
+    "name": "draft-evaluation",
+    "file": "apps/web/app/utils/search-retest.ts",
+    "digest": "28544808c1f0422cbd2f84f5daf232235ac40574fba6427043d1c44e995d9cd7",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected { …(11) } to deeply equal { …(11) }\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "draft-validation",
+    "file": "apps/web/app/utils/search-retest.ts",
+    "digest": "28544808c1f0422cbd2f84f5daf232235ac40574fba6427043d1c44e995d9cd7",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected { strategyName: 'RSI 14' } to be null\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "http-path",
+    "file": "apps/web/app/api/discovery.ts",
+    "digest": "68162d5de501d90bcf1e39d007d4a253d7c0b5a68b10baba603a49c400a8561d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected \"vi.fn()\" to be called with arguments: [ …(2) ]\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "http-response-parse",
+    "file": "apps/web/app/api/discovery.ts",
+    "digest": "68162d5de501d90bcf1e39d007d4a253d7c0b5a68b10baba603a49c400a8561d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: promise resolved \"{}\" instead of rejecting\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "http-operation-key",
+    "file": "apps/web/app/api/discovery.ts",
+    "digest": "68162d5de501d90bcf1e39d007d4a253d7c0b5a68b10baba603a49c400a8561d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected [ '/api/search/sessions', { …(4) } ] to deeply equal [ '/api/search/sessions', { …(4) } ]\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "http-error-fields",
+    "file": "apps/web/app/api/discovery.ts",
+    "digest": "68162d5de501d90bcf1e39d007d4a253d7c0b5a68b10baba603a49c400a8561d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected Error: Search request failed. to be an instance of SearchRequestError\n ❯ test/api/discovery.test.ts:35:17"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "embedded-builder",
+    "file": "apps/web/app/pages/Discovery/DiscoveryPage.tsx",
+    "digest": "f6cb04d04b508564f1a85fa795c0dea5d3fdcf9528f2f6b04babbc0df4851665",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected …(2) to have a length of 1 but got 2\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "preview-start-gate",
+    "file": "apps/web/app/pages/Discovery/DiscoveryPage.tsx",
+    "digest": "f6cb04d04b508564f1a85fa795c0dea5d3fdcf9528f2f6b04babbc0df4851665",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected false to be true // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "new-seed",
+    "file": "apps/web/app/pages/Discovery/DiscoveryPage.tsx",
+    "digest": "f6cb04d04b508564f1a85fa795c0dea5d3fdcf9528f2f6b04babbc0df4851665",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected { configuration: { …(5) }, …(1) } to match object { …(1) }\n(19 matching properties omitted from actual)"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "invalid-settings",
+    "file": "apps/web/app/pages/Discovery/DiscoveryPage.tsx",
+    "digest": "f6cb04d04b508564f1a85fa795c0dea5d3fdcf9528f2f6b04babbc0df4851665",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected 'DiscoverySearch, compare and build ca…' to contain 'Check the search settings'\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "pausing-control",
+    "file": "apps/web/app/pages/Discovery/components/SearchActivityCard.tsx",
+    "digest": "8b815c43fbc6eebc084f22c63f735c972714198b4e8cae42e485d42a372368dc",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected false to be true // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "stale-controls",
+    "file": "apps/web/app/pages/Discovery/DiscoveryPage.tsx",
+    "digest": "f6cb04d04b508564f1a85fa795c0dea5d3fdcf9528f2f6b04babbc0df4851665",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected false to be true // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "focus-resync",
+    "file": "apps/web/app/hooks/useDiscovery.ts",
+    "digest": "00f7fa87abeb275f7298cef66c039ce4d9abc951715b96de427f1b914629657d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected 1 to be greater than 1\n ❯ test/pages/Discovery/DiscoveryPage.test.tsx:61:178"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "sort-tie",
+    "file": "apps/web/app/pages/Discovery/components/LeaderboardCard.tsx",
+    "digest": "1cec55dcebf90ec6ab0ca60782710b7d7571923347db00fdc2c6c78f0e5a4302",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected [ 'Higher score', …(2) ] to deeply equal [ 'Higher score', …(2) ]\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "start-operation-retry",
+    "file": "apps/web/app/api/discovery.ts",
+    "digest": "68162d5de501d90bcf1e39d007d4a253d7c0b5a68b10baba603a49c400a8561d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected { …(2) } to deeply equal { …(2) }\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "visible-fallback",
+    "file": "apps/web/app/hooks/useDiscovery.ts",
+    "digest": "00f7fa87abeb275f7298cef66c039ce4d9abc951715b96de427f1b914629657d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected 1 to be greater than 1\n ❯ test/pages/Discovery/DiscoveryPage.test.tsx:95:40"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "history-stop",
+    "file": "apps/web/app/pages/Discovery/DiscoveryPage.tsx",
+    "digest": "f6cb04d04b508564f1a85fa795c0dea5d3fdcf9528f2f6b04babbc0df4851665",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected [ 'stop' ] to deeply equal []\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "retry-confirmation",
+    "file": "apps/web/app/pages/Discovery/DiscoveryPage.tsx",
+    "digest": "f6cb04d04b508564f1a85fa795c0dea5d3fdcf9528f2f6b04babbc0df4851665",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected false to be true // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "notification-duplicate",
+    "file": "apps/web/app/hooks/useDiscovery.ts",
+    "digest": "00f7fa87abeb275f7298cef66c039ce4d9abc951715b96de427f1b914629657d",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected [ …(2) ] to have a length of 1 but got 2\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "save-name-validation",
+    "file": "apps/web/app/pages/Discovery/components/SearchCandidateDialog.tsx",
+    "digest": "d47cc37f2a490546f4a8842ad5184b8d24f0e932183ecf628231bfc26d95399b",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected false to be true // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "matched-definition",
+    "file": "apps/web/app/pages/Backtest/BacktestPage.tsx",
+    "digest": "96303b78fb41b7841774a0a9c5c78148a25805b4f8eebadadb94bc0783e9bd25",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected { pair: 'BTCUSDT', …(10) } to match object { strategyName: 'RSI 14', …(2) }\n(13 matching properties omitted from actual)"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "mock-progress",
+    "file": "apps/web/mocks/discovery.handlers.ts",
+    "digest": "8694c555dbbb0ad54f74abb49fdf6972a8077dc178f1ed6634350476ca97712c",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected '40' to be '50' // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "mock-first-stop",
+    "file": "apps/web/mocks/discovery.handlers.ts",
+    "digest": "8694c555dbbb0ad54f74abb49fdf6972a8077dc178f1ed6634350476ca97712c",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected 'running' to be 'completed' // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "mock-command-guard",
+    "file": "apps/web/mocks/discovery.handlers.ts",
+    "digest": "8694c555dbbb0ad54f74abb49fdf6972a8077dc178f1ed6634350476ca97712c",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: promise resolved \"{ session: { …(18) } }\" instead of rejecting\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "mock-operation-replay",
+    "file": "apps/web/mocks/discovery.handlers.ts",
+    "digest": "8694c555dbbb0ad54f74abb49fdf6972a8077dc178f1ed6634350476ca97712c",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected false to be true // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "mock-read-state",
+    "file": "apps/web/mocks/discovery.handlers.ts",
+    "digest": "8694c555dbbb0ad54f74abb49fdf6972a8077dc178f1ed6634350476ca97712c",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected null to be '2026-01-01T00:00:00.000Z' // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  },
+  {
+    "name": "shared-save-errors",
+    "file": "packages/shared/src/schemas/search-wire.schema.ts",
+    "digest": "3dc954fecb42c3d1f828c3f010da1ebeba8501fb20b552a6fc5954c0980cde85",
+    "mutant": {
+      "exit": 1,
+      "scoped": true,
+      "assertion": "AssertionError: expected false to be true // Object.is equality\n"
+    },
+    "restored": {
+      "exit": 0,
+      "scoped": true,
+      "assertion": ""
+    }
+  }
+]

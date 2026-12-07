@@ -61,7 +61,7 @@ const cases = [
         'if (false && event.candle.openTime === last.openTime) {',
       ),
     filter: '@crypto-force/web',
-    testFile: 'app/utils/market-candle-merge.test.ts',
+    testFile: 'test/utils/market-candle-merge.test.ts',
   },
   {
     id: 'merge-accept-older-dataTime',
@@ -69,7 +69,7 @@ const cases = [
     file: 'apps/web/app/utils/market-candle-merge.ts',
     mutate: (text) => text.replace('if (event.dataTime < history.dataTime) {', 'if (false) {'),
     filter: '@crypto-force/web',
-    testFile: 'app/utils/market-candle-merge.test.ts',
+    testFile: 'test/utils/market-candle-merge.test.ts',
   },
   {
     id: 'merge-skip-missing-closed-boundary',
@@ -81,7 +81,7 @@ const cases = [
         '// skipped missing-closed-boundary check',
       ),
     filter: '@crypto-force/web',
-    testFile: 'app/utils/market-candle-merge.test.ts',
+    testFile: 'test/utils/market-candle-merge.test.ts',
   },
   {
     id: 'hub-forward-invalid-events',

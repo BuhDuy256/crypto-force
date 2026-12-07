@@ -1,0 +1,12 @@
+### Result
+{"session":"f9615934-039f-4549-8312-57dce872a664","revision":"3","toastAdds":["Search stopped."]}
+### Ran Playwright code
+```js
+await (async (page) => { await page.getByRole('button',{name:'Preview search',exact:true}).click(); await page.getByRole('button',{name:'Start search',exact:true}).click(); await page.getByRole('button',{name:'Stop',exact:true}).waitFor(); await page.evaluate(()=>{window.toastAdds=[];const seen=new WeakSet();new MutationObserver(records=>{for(const record of records)for(const n of record.addedNodes)if(n instanceof Element){const nodes=n.matches('[data-sonner-toast]')?[n]:n.querySelectorAll('[data-sonner-toast]');for(const e of nodes)if(!seen.has(e)){seen.add(e);window.toastAdds.push(e.textContent);}}}).observe(document.body,{childList:true,subtree:true});}); await page.getByRole('button',{name:'Stop',exact:true}).click(); await page.getByText('Search stopped.',{exact:true}).waitFor(); for(let i=0;i<2;i++){const sync=page.waitForResponse(r=>r.url().includes('/api/search/notifications')&&r.status()===200);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await sync;} return await page.evaluate(()=>({session:document.querySelector('[data-search-session]').dataset.searchSession,revision:document.querySelector('[data-search-session]').dataset.searchRevision,toastAdds:window.toastAdds})); })(page);
+```
+### Page
+- Page URL: http://localhost:5185/discovery?session=f9615934-039f-4549-8312-57dce872a664
+- Page Title: Discovery – Crypto Force
+- Console: 0 errors, 59 warnings
+### Events
+- New console entries: .playwright-cli\console-2026-12-05T04-37-36-078Z.log#L32-L60

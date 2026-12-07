@@ -30,6 +30,7 @@ export function AccountTabs({ active, next, email }: AccountTabsProps) {
 
   const select = (mode: AccountMode) => {
     const tab = tabs.find((item) => item.mode === mode);
+
     if (!tab || mode === active) return;
     void navigate(authPath(tab.path, next), { replace: true, state: { email, focusTab: true } });
   };
@@ -42,6 +43,7 @@ export function AccountTabs({ active, next, email }: AccountTabsProps) {
       ArrowRight: active === 'signin' ? 'signup' : 'signin',
     };
     const target = keys[event.key];
+
     if (!target) return;
     event.preventDefault();
     select(target);
@@ -51,6 +53,7 @@ export function AccountTabs({ active, next, email }: AccountTabsProps) {
     <div role="tablist" aria-label="Account" onKeyDown={onKeyDown} className="flex border-b">
       {tabs.map((tab) => {
         const selected = tab.mode === active;
+
         return (
           <button
             key={tab.mode}

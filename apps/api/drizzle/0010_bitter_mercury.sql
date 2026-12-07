@@ -1,0 +1,1 @@
+ALTER TABLE "news_articles" ADD COLUMN "analysis_enqueued_at" timestamp with time zone;

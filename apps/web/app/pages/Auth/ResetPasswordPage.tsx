@@ -46,6 +46,7 @@ export function ResetPasswordPage({ token, next }: { token: string | null; next:
 
   const tokenRejected =
     reset.error instanceof AuthRequestError && reset.error.code === 'INVALID_TOKEN';
+
   if (!token || tokenRejected) return <ExpiredLink />;
 
   if (reset.isSuccess) {

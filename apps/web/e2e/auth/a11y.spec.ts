@@ -29,8 +29,10 @@ import {
 async function expectFieldError(page: Page, field: Locator) {
   await expect(field).toHaveAttribute('aria-invalid', 'true');
   const id = await field.getAttribute('aria-describedby');
+
   expect(id).toBeTruthy();
   const message = page.locator(`#${id ?? ''}`);
+
   await expect(message).toBeVisible();
   await expect(message).not.toBeEmpty();
 }
@@ -45,6 +47,7 @@ test.describe('form error pattern', () => {
     await page.goto('/sign-in');
     await authForm(page).signIn.click();
     const { email, password } = authForm(page);
+
     await expectFieldError(page, email);
     await expectFieldError(page, password);
     await expect(email).toBeFocused();
@@ -57,6 +60,7 @@ test.describe('form error pattern', () => {
     await page.goto('/sign-up');
     await authForm(page).createAccount.click();
     const { name, email, password, terms } = authForm(page);
+
     for (const field of [name, email, password, terms]) await expectFieldError(page, field);
     await expect(name).toBeFocused();
     await expect(errorList(page)).toBeVisible();
@@ -74,9 +78,11 @@ test.describe('form error pattern', () => {
 
   test('TC-243 Choose a new password', async ({ page }) => {
     const user = await createVerifiedUser();
+
     await page.goto(await resetLink(user.email));
     await authForm(page).saveNewPassword.click();
     const { newPassword, confirmPassword } = authForm(page);
+
     await expectFieldError(page, newPassword);
     await expectFieldError(page, confirmPassword);
     await expect(newPassword).toBeFocused();
@@ -88,6 +94,7 @@ test.describe('form error pattern', () => {
 
 async function seriousViolations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
+
   return results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => `${violation.id}: ${violation.help}`);
@@ -117,12 +124,14 @@ test.describe('axe scan, default state (TC-244)', () => {
       'expired link',
       async (page) => {
         const link = await resetLink((await createVerifiedUser()).email);
+
         await expireResetLink(link);
         await page.goto(link);
         await expect(page.getByRole('heading', { name: 'This link has expired' })).toBeVisible();
       },
     ],
   ];
+
   for (const [label, open] of screens) {
     test(`TC-244 ${label}`, async ({ page }) => {
       await open(page);
@@ -163,6 +172,7 @@ test.describe('axe scan, error state (TC-245)', () => {
       },
     ],
   ];
+
   for (const [label, open] of screens) {
     test(`TC-245 ${label}`, async ({ page }) => {
       await open(page);
@@ -176,6 +186,7 @@ test('TC-246 arrow keys, Home and End on the Sign in and Create account tabs', a
   await page.goto('/sign-in');
   const signInTab = page.getByRole('tab', { name: 'Sign in' });
   const createTab = page.getByRole('tab', { name: 'Create account' });
+
   await signInTab.focus();
 
   await page.keyboard.press('ArrowRight');

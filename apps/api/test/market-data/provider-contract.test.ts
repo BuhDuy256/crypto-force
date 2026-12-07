@@ -42,6 +42,7 @@ it('serves a fresh snapshot while a different key is blocked by upstream cooldow
     ],
     dataTime: 1735689659999,
   };
+
   expect(await provider.getCandles(request)).toEqual(snapshot);
   await expect(provider.getCandles({ ...request, pair: 'ETHUSDT' })).rejects.toThrow();
   expect(await provider.getCandles(request)).toEqual(snapshot);

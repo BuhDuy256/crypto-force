@@ -1,0 +1,97 @@
+pnpm.exe : $ vitest run test/pages/DiscoveryActions.test.tsx
+At C:\dev_env\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run te...ctions.test.tsx:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+ RUN  v5.1.0 C:/Users/Duy/Desktop/crypto-force/apps/web
+
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+POST http://localhost:3000/api/backtests 400 (Bad Request)
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+POST http://localhost:3000/api/backtests 400 (Bad Request)
+TypeError: Network error
+    at NodeHttpRequestSource.respondWith (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+intercept
+ors@0.45.12/node_modules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:2098:57)
+    at Socket.respond (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_mo
+dules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:1868:22)
+    at Object.onceWrapper (node:events:633:28)
+    at Socket.emit (node:events:531:35)
+    at TcpSocketController.socket.emit (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptor
+s@0.45.12/node_modules/@mswjs/interceptors/lib/node/net-D5G58O2w.js:389:20)
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1623:10)
+    at file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_modules/@mswjs/int
+erceptors/lib/node/net-D5G58O2w.js:1070:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+TypeError: Network error
+    at NodeHttpRequestSource.respondWith (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+intercept
+ors@0.45.12/node_modules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:2098:57)
+    at Socket.respond (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_mo
+dules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:1868:22)
+    at Object.onceWrapper (node:events:633:28)
+    at Socket.emit (node:events:531:35)
+    at TcpSocketController.socket.emit (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptor
+s@0.45.12/node_modules/@mswjs/interceptors/lib/node/net-D5G58O2w.js:389:20)
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1623:10)
+    at file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_modules/@mswjs/int
+erceptors/lib/node/net-D5G58O2w.js:1070:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+TypeError: Network error
+    at NodeHttpRequestSource.respondWith (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+intercept
+ors@0.45.12/node_modules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:2098:57)
+    at Socket.respond (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_mo
+dules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:1868:22)
+    at Object.onceWrapper (node:events:633:28)
+    at Socket.emit (node:events:531:35)
+    at TcpSocketController.socket.emit (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptor
+s@0.45.12/node_modules/@mswjs/interceptors/lib/node/net-D5G58O2w.js:389:20)
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1623:10)
+    at file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_modules/@mswjs/int
+erceptors/lib/node/net-D5G58O2w.js:1070:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+ ❯ test/pages/DiscoveryActions.test.tsx (7 tests | 1 failed) 10321ms
+   × keeps uncertain Retry operations separate for each source session 1586ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/pages/DiscoveryActions.test.tsx > keeps uncertain Retry operations separate for each source session
+AssertionError: expected [ …(3) ] to deeply equal [ …(3) ]
+
+- Expected
++ Received
+
+  [
+    "00000000-0000-4000-8000-000000000001",
+-   "00000000-0000-4000-8000-000000000003",
++   "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000001",
+  ]
+
+ ❯ test/pages/DiscoveryActions.test.tsx:547:39
+    545|     await vi.waitFor(()=>{expect(host.textContent).toContain('Network …
+    546|   }
+    547|   expect(attempts.map(item=>item.id)).toEqual(['00000000-0000-4000-800…
+       |                                       ^
+    548|   expect(attempts[0]?.key).not.toBe(attempts[1]?.key);
+    549|   expect(attempts[2]?.key).toBe(attempts[0]?.key);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  11:54:04
+   Duration  16.08s (tests 66%, import 22%, environment 8%, transform 4%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in C:\Users\Duy\Desktop\crypto-force\apps\web

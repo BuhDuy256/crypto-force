@@ -1,0 +1,17 @@
+{
+  "recordedUtc": "2026-12-07T05:15:33Z",
+  "adapterFile": "apps/worker/src/news/reddit-json-news-provider.ts",
+  "changedProductionFiles": ["apps/worker/src/news/reddit-json-news-provider.ts"],
+  "coreLayersEdited": {
+    "shared": 0,
+    "workerRepository": 0,
+    "collectHandler": 0,
+    "analyzeHandler": 0,
+    "sentimentAnalyzer": 0,
+    "api": 0,
+    "web": 0
+  },
+  "command": "pnpm --filter @crypto-force/worker exec vitest run test/news-provider-extensibility.test.ts",
+  "testFiles": 1,
+  "testsPassed": 2
+}

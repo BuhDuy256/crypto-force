@@ -1,0 +1,204 @@
+{
+  "recordedUtc": "2026-12-07T04:03:08.397Z",
+  "gitHead": "eef8e9df78611a1c54370e2fb9354ee5aeb24d93",
+  "dirtyPaths": [
+    ""
+  ],
+  "host": {
+    "os": "win32",
+    "release": "10.0.26300",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "ramBytes": 16857645056,
+    "node": "v22.23.5",
+    "pnpm": "12.25.1",
+    "postgres": "17.10"
+  },
+  "artifactDigest": "d12cbc2b1738fd4f704d4d938da5d54f942936513d72f6d0b463a3e6fd588252",
+  "compiledBundles": [
+    {
+      "path": "apps/api/dist/index.js",
+      "digest": "53fd0efd816af4748b62c652bf5314a0a1ac3bb9b99af9ec03e5cd3095c9a7f8"
+    },
+    {
+      "path": "apps/api/dist/index.js.map",
+      "digest": "96269dfaefc74d8785d1cbd536760917b6b22742a7071c041975b4eb1709cc91"
+    },
+    {
+      "path": "apps/worker/dist/chunk-6434MRA7.js",
+      "digest": "f871306aa52e1f4710c183104c5d1a4d034f74c92e290623253f6383beb4680b"
+    },
+    {
+      "path": "apps/worker/dist/chunk-6434MRA7.js.map",
+      "digest": "75ebf00f92a5f5e75f72154877777cd4b2084c5d21299ab30980e8c179a7c5da"
+    },
+    {
+      "path": "apps/worker/dist/index.js",
+      "digest": "4c32613d9d11ecde63f848d3f155e169a00e4297849afec9abf08dc247545d1e"
+    },
+    {
+      "path": "apps/worker/dist/index.js.map",
+      "digest": "fc4701fbc07ddc0e1409a46f84557c274e9753da74fac51658a0e604b8fd1bf3"
+    },
+    {
+      "path": "apps/worker/dist/search/search-worker-thread.js",
+      "digest": "b6393d8e6eeb7a9f2f1e2558f351337315160afe3e02ed9af4934f18c475d114"
+    },
+    {
+      "path": "apps/worker/dist/search/search-worker-thread.js.map",
+      "digest": "7fc0975c56011b971804a475ba0bddae346a929d14e7509f538f9b4c87405ed5"
+    },
+    {
+      "path": "apps/worker/dist/services/backtest-worker-thread.js",
+      "digest": "619825940ba052eca6b8ba3da2084beb77a511ae315dc8b56671d14fca6461c2"
+    },
+    {
+      "path": "apps/worker/dist/services/backtest-worker-thread.js.map",
+      "digest": "3c1c46560b41224e16db80feca06aec2460c89f5a315a8a9e856a1004bff837e"
+    }
+  ],
+  "database": "crypto_force_perf_discovery",
+  "apiPort": 3014,
+  "klinePort": 3114,
+  "tiers": [
+    {
+      "concurrency": 1,
+      "accounts": 1
+    },
+    {
+      "concurrency": 2,
+      "accounts": 1
+    },
+    {
+      "concurrency": 4,
+      "accounts": 2
+    },
+    {
+      "concurrency": 8,
+      "accounts": 4
+    }
+  ],
+  "candidatesPerTier": 64,
+  "candleCount": 100000,
+  "seed": 20261206,
+  "dryRun": false,
+  "configuration": {
+    "method": "random",
+    "seed": 20261206,
+    "space": {
+      "blocks": [
+        {
+          "kind": "ma_crossover",
+          "parameters": {
+            "fastPeriod": [
+              10,
+              20,
+              50
+            ],
+            "slowPeriod": [
+              20,
+              50,
+              640
+            ],
+            "maType": [
+              "sma",
+              "ema"
+            ],
+            "signalMode": [
+              "trend",
+              "crossover"
+            ]
+          }
+        },
+        {
+          "kind": "rsi",
+          "parameters": {
+            "period": [
+              14,
+              21
+            ],
+            "oversold": [
+              20,
+              25,
+              30
+            ],
+            "overbought": [
+              70,
+              75,
+              80
+            ]
+          }
+        },
+        {
+          "kind": "bollinger_bands",
+          "parameters": {
+            "period": [
+              20,
+              30
+            ],
+            "stdDevMultiplier": [
+              1.5,
+              2,
+              2.5
+            ],
+            "mode": [
+              "reversion",
+              "breakout"
+            ]
+          }
+        },
+        {
+          "kind": "support_resistance",
+          "parameters": {
+            "lookback": [
+              20,
+              50,
+              100
+            ],
+            "tolerancePercent": [
+              0.25,
+              0.5,
+              1
+            ],
+            "mode": [
+              "reversion",
+              "breakout"
+            ]
+          }
+        }
+      ],
+      "voteMethods": [
+        "majority",
+        "weighted"
+      ],
+      "risk": {
+        "allowShort": true,
+        "stopLossPercent": null,
+        "takeProfitPercent": null
+      }
+    },
+    "stopConditions": {
+      "candidates": 10000,
+      "timeMinutes": null,
+      "stagnantRounds": null
+    },
+    "topK": 10
+  },
+  "evaluation": {
+    "pair": "BTCUSDT",
+    "timeframe": "1m",
+    "from": "2026-01-02",
+    "to": "2026-03-11",
+    "capitalUsd": 10000,
+    "feePercent": 0.1,
+    "slippageBps": 5
+  },
+  "timing": {
+    "throughput": "First admitted candidate through last accepted candidate in equal per-account sequence prefixes. Includes control pauses at tier eight.",
+    "workerThreadMs": "Production thread postMessage through response. Includes startup, import, transport, and host scheduling.",
+    "queueDispatchWaitMs": "Attempt admission through pg-boss handler entry. Includes permit dispatch hold.",
+    "permitWaitMs": "Handler entry through permit acquisition.",
+    "dbCommitMs": "Thread response through ledger acceptance timestamp. Includes completion, coordinator scheduling, and acceptance.",
+    "overheadRatio": "Sum of turnaround minus thread intervals divided by sum of turnaround. This is coordination overhead, not proof of a pg-boss bottleneck."
+  }
+}

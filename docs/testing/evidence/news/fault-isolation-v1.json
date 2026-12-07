@@ -1,0 +1,42 @@
+{
+  "recordedUtc": "2026-12-07T04:20:59Z",
+  "environment": {
+    "os": "windows",
+    "postgres": "docker-compose",
+    "redisFaultMode": "closed-local-tcp-port",
+    "externalStubs": [
+      "local-rss-http-stub",
+      "local-river-http-stub",
+      "local-candle-http-stub"
+    ]
+  },
+  "apiIsolation": {
+    "newsCrawlStartStatus": 503,
+    "newsCrawlErrorCode": "NEWS_QUEUE_UNAVAILABLE",
+    "newsReadRequests": 3,
+    "newsRead5xx": 0,
+    "marketDataRestRequests": 20,
+    "marketDataRest5xx": 0,
+    "marketDataWsFramesDelivered": 1,
+    "backtestRequests": 10,
+    "backtest5xx": 0
+  },
+  "workerIsolation": {
+    "providerFaultModesTested": ["http_500", "timeout"],
+    "riverFaultModesTested": ["http_429", "http_500", "invalid_json"],
+    "fakeSentimentsWritten": 0,
+    "backtestCompletedUnderRedisOutage": true
+  },
+  "commands": [
+    {
+      "command": "pnpm --filter @crypto-force/api exec vitest run test/news-fault-isolation.test.ts",
+      "testFiles": 1,
+      "testsPassed": 3
+    },
+    {
+      "command": "pnpm --filter @crypto-force/worker exec vitest run test/news-fault-isolation.test.ts",
+      "testFiles": 1,
+      "testsPassed": 3
+    }
+  ]
+}

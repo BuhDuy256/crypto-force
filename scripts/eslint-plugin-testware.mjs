@@ -59,7 +59,7 @@ function findVariable(context, node) {
  * @param {Context} context @param {import('estree').Identifier} node @param {number} [depth]
  * @returns {{ name: string, source: string } | undefined}
  */
-function appImportOf(context, node, depth = 0) {
+function appImportOf(context, node, depth = 0, traceResults = true) {
   const definition = findVariable(context, node)?.defs[0];
   if (!definition || depth > 3) return undefined;
   if (definition.type === 'ImportBinding') {
@@ -71,8 +71,9 @@ function appImportOf(context, node, depth = 0) {
   }
   const declarator = /** @type {any} */ (definition.node);
   if (definition.type === 'Variable' && definition.parent.kind === 'const' && declarator.init) {
+    if (!traceResults && unwrap(declarator.init)?.type === 'CallExpression') return undefined;
     for (const identifier of identifiersIn(declarator.init)) {
-      const found = appImportOf(context, identifier, depth + 1);
+      const found = appImportOf(context, identifier, depth + 1, traceResults);
       if (found) return found;
     }
   }
@@ -152,7 +153,7 @@ const noImplementationOracle = {
         if (!call) return;
         const subject = call.expectCall.arguments[0];
         const root = rootOfMemberChain(subject);
-        const constant = root && appImportOf(context, root);
+        const constant = root && appImportOf(context, root, 0, false);
         if (constant) {
           context.report({
             node: subject,

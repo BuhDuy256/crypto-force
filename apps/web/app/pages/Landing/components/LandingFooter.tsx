@@ -8,6 +8,7 @@ const footerLink = 'text-foreground no-underline hover:underline';
 
 export function LandingFooter() {
   const signedIn = useIsSignedIn();
+
   return (
     <footer className="border-t">
       <div className={cn(sectionContainer, 'flex flex-wrap gap-x-12 gap-y-8 pt-10 pb-7')}>

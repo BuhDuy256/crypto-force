@@ -31,10 +31,12 @@ export default defineConfig({
   // printed to the console instead of sent. PostgreSQL must already be running (`pnpm db:up`).
   // A server already on one of the ports is not reused: `pnpm dev` uses the dev database and may
   // send real emails.
-  webServer: Object.entries(E2E_SERVERS).map(([name, server]) => ({
-    command: `node --import tsx e2e/server.ts ${name}`,
-    url: originOf(server),
-    reuseExistingServer: false,
-    timeout: 180_000,
-  })),
+  webServer: Object.entries(E2E_SERVERS)
+    .filter(([name]) => process.env.NEWS_BACKTEST_E2E !== 'true' || name === 'main')
+    .map(([name, server]) => ({
+      command: `node --import tsx e2e/server.ts ${name}`,
+      url: originOf(server),
+      reuseExistingServer: false,
+      timeout: 180_000,
+    })),
 });

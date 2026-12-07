@@ -1,0 +1,45 @@
+pnpm.exe : $ vitest run test/mocks/discovery.test.ts
+At C:\dev_env\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run te...scovery.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+ RUN  v5.1.0 C:/Users/Duy/Desktop/crypto-force/apps/web
+
+ ❯ test/mocks/discovery.test.ts (9 tests | 1 failed) 1004ms
+   × keeps the second candidate definition in detail, Re-test, and Save 115ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/mocks/discovery.test.ts > keeps the second candidate definition in detail, Re-test, and Save
+AssertionError: expected '{"kind":"composite","voteMethod":"maj…' to contain '"kind":"bollinger_bands"'
+
+Expected: ""kind":"bollinger_bands""
+Received: "{"kind":"composite","voteMethod":"majority","blocks":[{"kind":"ma_crossover","maType":"sma","fastPeriod":20,
+"slowPeriod":50,"signalMode":"trend","allowShort":true,"stopLossPercent":null,"takeProfitPercent":null},{"kind":"rsi","
+period":14,"oversold":30,"overbought":70,"allowShort":true,"stopLossPercent":null,"takeProfitPercent":null},{"kind":"su
+pport_resistance","lookback":20,"tolerancePercent":0.5,"mode":"reversion","allowShort":true,"stopLossPercent":null,"tak
+eProfitPercent":null}],"weights":[1,1,1],"stopLossPercent":null,"takeProfitPercent":null}"
+
+ ❯ test/mocks/discovery.test.ts:184:38
+    182|  const saved=await saveSearchCandidate(initial.session.id,candidate,'S…
+    183|  for(const definition of [detail.candidate?.definition,retest.definiti…
+    184|   expect(JSON.stringify(definition)).toContain('"kind":"bollinger_band…
+       |                                      ^
+    185|   expect(JSON.stringify(definition)).not.toContain('"kind":"support_re…
+    186|  }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  11:53:16
+   Duration  3.08s (tests 38%, import 33%, transform 28%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in C:\Users\Duy\Desktop\crypto-force\apps\web

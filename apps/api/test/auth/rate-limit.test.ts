@@ -75,18 +75,22 @@ async function pressSignIn(
   },
 ) {
   clock.at(t);
+
   return harness.call('/sign-in/email', { body: credentials, ip });
 }
 
 async function pressAll(ip: string, times: number[]) {
   const results: Response[] = [];
+
   for (const t of times) results.push(await pressSignIn(h, ip, t));
+
   return results;
 }
 
 async function tc001Chain(account: Account, ip: string) {
   const wrong = { email: account.email, password: WRONG_PASSWORD };
   const right = { email: account.email, password: account.password };
+
   return {
     t0: await pressSignIn(h, ip, 0, wrong),
     t1: await pressSignIn(h, ip, 1, right),
@@ -115,10 +119,12 @@ describe('Sign in lock', () => {
   it('TC-002 unlocks 10 seconds after the last accepted press, then counts from t=12', async () => {
     const account = await createVerifiedAccount(h, fresh);
     const ip = nextIp();
+
     await tc001Chain(account, ip);
     const right = { email: account.email, password: account.password };
 
     const t12 = await pressSignIn(h, ip, 12, right);
+
     expect(t12.status).toBe(200);
     expect(sessionSetCookie(t12)).toBeDefined();
     expect((await pressSignIn(h, ip, 13)).status).toBe(401);
@@ -132,10 +138,12 @@ describe('Sign in lock', () => {
       { row: 2, first: [0, 1], after: [11, 12, 13, 14] },
       { row: 3, first: [0, 1, 2], after: [12, 13, 14, 15] },
     ];
+
     for (const { row, first, after } of rows) {
       it(`row ${String(row)}: ${String(first.length)} press(es), pause, then 4 presses`, async () => {
         const results = await pressAll(nextIp(), [...first, ...after]);
         const accepted = new Array<number>(results.length - 1).fill(401);
+
         expect(results.map((response) => response.status)).toEqual([...accepted, 429]);
       });
     }
@@ -163,7 +171,9 @@ describe('Sign in lock across API restarts', () => {
 
   async function start(port: number) {
     const api = await startApi(port, clockFile);
+
     running.push(api);
+
     return api;
   }
 
@@ -175,16 +185,19 @@ describe('Sign in lock across API restarts', () => {
   /** Presses Sign in at each `t`: seconds after `origin` on the clock of the API process. */
   async function pressAt(api: ApiProcess, ip: string, times: number[]) {
     const statuses: number[] = [];
+
     for (const t of times) {
       setClock(origin + t * 1000);
       statuses.push((await api.post('/sign-in/email', credentials, ip)).status);
     }
+
     return statuses;
   }
 
   // A process that has just started is the API right after a restart.
   it('TC-003 accepts the first press after an API restart', async () => {
     const api = await start(3991);
+
     expect(await pressAt(api, nextIp(), [0])).toEqual([401]);
   }, 60_000);
 
@@ -201,14 +214,17 @@ describe('Sign in lock across API restarts', () => {
         expected: [429],
       },
     ];
+
     for (const { row, before, after, beforeResult, expected } of rows) {
       it(`row ${String(row)}`, async () => {
         const ip = nextIp();
         const first = await start(3992);
+
         expect(await pressAt(first, ip, before)).toEqual(beforeResult);
 
         await first.stop();
         const restarted = await start(3993);
+
         expect(await pressAt(restarted, ip, after)).toEqual(expected);
       }, 60_000);
     }
@@ -218,6 +234,7 @@ describe('Sign in lock across API restarts', () => {
 describe('Attempt limits', () => {
   it('TC-006 Sign in: presses 2 and 3 are accepted, presses 4 and 5 get 429', async () => {
     const results = await pressAll(nextIp(), [0, 1, 2, 3, 4]);
+
     expect(results.map((response) => response.status)).toEqual([401, 401, 401, 429, 429]);
   });
 
@@ -225,8 +242,10 @@ describe('Attempt limits', () => {
     for (const d of [8, 9, 10, 11]) {
       it(`d = ${String(d)}`, async () => {
         const ip = nextIp();
+
         await pressAll(ip, [0, 1, 2]);
         const fourth = await pressSignIn(h, ip, 2 + d);
+
         expect(fourth.status).toBe(d >= 10 ? 401 : 429);
       });
     }
@@ -236,9 +255,11 @@ describe('Attempt limits', () => {
     for (const d of [8, 9, 10, 11]) {
       it(`d = ${String(d)}`, async () => {
         const ip = nextIp();
+
         await pressAll(ip, [0, 1, 2]);
         expect((await pressSignIn(h, ip, 3)).status).toBe(429);
         const press = await pressSignIn(h, ip, 2 + d);
+
         expect(press.status).toBe(d >= 10 ? 401 : 429);
       });
     }
@@ -246,6 +267,7 @@ describe('Attempt limits', () => {
 
   async function resendVerification(email: string, ip: string, t: number) {
     clock.at(t);
+
     return h.call('/send-verification-email', { body: { email, callbackURL: '/sign-in' }, ip });
   }
 
@@ -254,8 +276,10 @@ describe('Attempt limits', () => {
     const ip = nextIp();
     const sentAtStart = (await settleEmails(h.mailer, email)).length;
     const statuses: number[] = [];
+
     for (const t of [0, 1, 2]) statuses.push((await resendVerification(email, ip, t)).status);
     const sentBefore = (await settleEmails(h.mailer, email)).length;
+
     for (const t of [3, 4]) statuses.push((await resendVerification(email, ip, t)).status);
 
     expect(statuses).toEqual([200, 200, 200, 429, 429]);
@@ -268,11 +292,13 @@ describe('Attempt limits', () => {
       it(`d = ${String(d)}`, async () => {
         const { email } = await createUnverifiedAccount(h, fresh);
         const ip = nextIp();
+
         for (const t of [0, 1, 2]) await resendVerification(email, ip, t);
         const sentBefore = (await settleEmails(h.mailer, email)).length;
 
         const fourth = await resendVerification(email, ip, 2 + d);
         const sentAfter = (await settleEmails(h.mailer, email)).length;
+
         expect(fourth.status).toBe(d >= 60 ? 200 : 429);
         expect(sentAfter > sentBefore).toBe(d >= 60);
       });
@@ -281,6 +307,7 @@ describe('Attempt limits', () => {
 
   async function reset(email: string, ip: string, t: number) {
     clock.at(t);
+
     return requestReset(h, email, ip);
   }
 
@@ -289,8 +316,10 @@ describe('Attempt limits', () => {
     const ip = nextIp();
     const sentAtStart = (await settleEmails(h.mailer, account.email)).length;
     const statuses: number[] = [];
+
     for (const t of [0, 1, 2]) statuses.push((await reset(account.email, ip, t)).status);
     const sentBefore = (await settleEmails(h.mailer, account.email)).length;
+
     for (const t of [3, 4]) statuses.push((await reset(account.email, ip, t)).status);
 
     expect(statuses).toEqual([200, 200, 200, 429, 429]);
@@ -303,11 +332,13 @@ describe('Attempt limits', () => {
       it(`d = ${String(d)}`, async () => {
         const account = await createVerifiedAccount(h, fresh);
         const ip = nextIp();
+
         for (const t of [0, 1, 2]) await reset(account.email, ip, t);
         const sentBefore = (await settleEmails(h.mailer, account.email)).length;
 
         const fourth = await reset(account.email, ip, 2 + d);
         const sentAfter = (await settleEmails(h.mailer, account.email)).length;
+
         expect(fourth.status).toBe(d >= 60 ? 200 : 429);
         expect(sentAfter > sentBefore).toBe(d >= 60);
       });
@@ -316,6 +347,7 @@ describe('Attempt limits', () => {
 
   async function signUp(email: string, ip: string, t: number) {
     clock.at(t);
+
     return h.call('/sign-up/email', {
       body: { name: 'Rate Limit', email, password: 'Correct-Horse-91', callbackURL: '/sign-in' },
       ip,
@@ -326,9 +358,11 @@ describe('Attempt limits', () => {
     const ip = nextIp();
     const emails = [0, 1, 2, 3, 4].map(() => uniqueEmail('signup-limit'));
     const statuses: number[] = [];
+
     for (const [t, email] of emails.entries()) statuses.push((await signUp(email, ip, t)).status);
 
     expect(statuses).toEqual([200, 200, 200, 429, 429]);
+
     for (const email of emails.slice(0, 3)) expect(await countUsers(email)).toBe(1);
     expect(await countUsers(emails[3] ?? '')).toBe(0);
     expect(await countUsers(emails[4] ?? '')).toBe(0);
@@ -338,9 +372,11 @@ describe('Attempt limits', () => {
     for (const d of [8, 9, 10, 11]) {
       it(`d = ${String(d)}`, async () => {
         const ip = nextIp();
+
         for (const t of [0, 1, 2]) await signUp(uniqueEmail('signup-limit'), ip, t);
         const fourthEmail = uniqueEmail('signup-limit');
         const fourth = await signUp(fourthEmail, ip, 2 + d);
+
         expect(fourth.status).toBe(d >= 10 ? 200 : 429);
         expect(await countUsers(fourthEmail)).toBe(d >= 10 ? 1 : 0);
       });
@@ -349,8 +385,10 @@ describe('Attempt limits', () => {
 
   it('TC-020 rounds X-Retry-After up to whole seconds', async () => {
     const ip = nextIp();
+
     await pressAll(ip, [0, 1, 2]);
     const response = await pressSignIn(h, ip, 10.5);
+
     expect(response.status).toBe(429);
     expect(response.headers.get('x-retry-after')).toBe('2');
   });

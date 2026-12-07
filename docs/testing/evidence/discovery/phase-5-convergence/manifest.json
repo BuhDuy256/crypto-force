@@ -1,0 +1,542 @@
+{
+  "benchmark": "discovery-phase-5-convergence",
+  "qualityAttributes": [
+    "QA-21",
+    "QA-23",
+    "QA-24",
+    "QA-25"
+  ],
+  "recordedAtUtc": "2026-12-06T05:53:10.995Z",
+  "finishedAtUtc": "2026-12-06T05:59:05.012Z",
+  "git": {
+    "head": "c8ddbabed576e4c579f2cef708f88da9d4bef87a",
+    "branch": "feat/discovery",
+    "dirtyPaths": [
+      "M apps/api/src/repositories/search-write.repository.ts",
+      " M apps/api/test/search/search-actions.test.ts",
+      " M apps/api/test/search/search-coordination-schema.test.ts",
+      " M apps/api/test/search/search-write-repository.test.ts",
+      " M apps/web/e2e/discovery/system-harness.ts",
+      " M apps/worker/src/index.ts",
+      " M apps/worker/src/jobs/search-evaluate.handler.ts",
+      " M apps/worker/src/repositories/worker-search-dispatch.repository.ts",
+      " M apps/worker/src/repositories/worker-search-permit.repository.ts",
+      " M apps/worker/src/search/search-session-coordinator.ts",
+      " M apps/worker/src/search/snapshot-candles.ts",
+      " M apps/worker/test/search/search-dispatcher.test.ts",
+      " M apps/worker/test/search/search-evaluate-handler.test.ts",
+      " M apps/worker/test/search/search-permits.test.ts",
+      " M apps/worker/test/search/search-session-coordinator.test.ts",
+      " M docs/architecture/20-state-machine.md",
+      " M docs/build/feat/discovery/implementation/README.md",
+      " M docs/build/feat/discovery/implementation/plan/task-39-independent-phase-review.md",
+      " M docs/build/feat/discovery/implementation/reports/README.md",
+      " M docs/testing/evidence/discovery/phase-5-convergence/manifest.json",
+      " M docs/testing/evidence/discovery/phase-5-convergence/samples.jsonl",
+      " M docs/testing/evidence/discovery/phase-5-convergence/summary.json",
+      "?? apps/worker/test/search/snapshot-candles.test.ts",
+      "?? docs/build/feat/discovery/implementation/plan/task-40-phase-5-gate-corrections.md",
+      "?? docs/build/feat/discovery/implementation/reports/task-39-independent-phase-review.md",
+      "?? docs/build/feat/discovery/implementation/reports/task-40-phase-5-gate-corrections.md"
+    ]
+  },
+  "runtime": {
+    "node": "v22.23.5",
+    "pnpm": "12.25.1",
+    "platform": "win32",
+    "os": "Windows_NT 10.0.26300",
+    "arch": "x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "totalMemoryBytes": 16857645056
+  },
+  "artifactDigest": "44d70a6ee64aadcc475a1f926e923d7b98bf7841cc5a3422e553d549b30442e1",
+  "database": {
+    "url": "postgres://crypto_force:redacted@localhost:5432/crypto_force_e2e_discovery",
+    "version": "17.10"
+  },
+  "workload": {
+    "accounts": 4,
+    "pagesPerAccount": 2,
+    "seed": 7,
+    "candidateBudget": 10000,
+    "expectedCandleCount": 100000,
+    "requiredWarmupBars": 640,
+    "configuration": {
+      "method": "random",
+      "seed": 7,
+      "space": {
+        "blocks": [
+          {
+            "kind": "ma_crossover",
+            "parameters": {
+              "fastPeriod": [
+                10,
+                20,
+                50
+              ],
+              "slowPeriod": [
+                20,
+                50,
+                640
+              ],
+              "maType": [
+                "sma",
+                "ema"
+              ],
+              "signalMode": [
+                "trend",
+                "crossover"
+              ]
+            }
+          },
+          {
+            "kind": "rsi",
+            "parameters": {
+              "period": [
+                14,
+                21
+              ],
+              "oversold": [
+                20,
+                25,
+                30
+              ],
+              "overbought": [
+                70,
+                75,
+                80
+              ]
+            }
+          },
+          {
+            "kind": "bollinger_bands",
+            "parameters": {
+              "period": [
+                20,
+                30
+              ],
+              "stdDevMultiplier": [
+                1.5,
+                2,
+                2.5
+              ],
+              "mode": [
+                "reversion",
+                "breakout"
+              ]
+            }
+          },
+          {
+            "kind": "support_resistance",
+            "parameters": {
+              "lookback": [
+                20,
+                50,
+                100
+              ],
+              "tolerancePercent": [
+                0.25,
+                0.5,
+                1
+              ],
+              "mode": [
+                "reversion",
+                "breakout"
+              ]
+            }
+          }
+        ],
+        "voteMethods": [
+          "majority",
+          "weighted"
+        ],
+        "risk": {
+          "allowShort": true,
+          "stopLossPercent": null,
+          "takeProfitPercent": null
+        }
+      },
+      "stopConditions": {
+        "candidates": 10000,
+        "timeMinutes": null,
+        "stagnantRounds": null
+      },
+      "topK": 10
+    },
+    "evaluation": {
+      "pair": "BTCUSDT",
+      "timeframe": "1m",
+      "from": "2026-01-02",
+      "to": "2026-03-11",
+      "capitalUsd": 10000,
+      "feePercent": 0.1,
+      "slippageBps": 5
+    },
+    "domainSize": "8765856",
+    "candleCount": "100000",
+    "warmupCount": "640",
+    "buildDigest": "44d70a6ee64aadcc475a1f926e923d7b98bf7841cc5a3422e553d549b30442e1",
+    "terminalCheck": {
+      "performed": true,
+      "eventRevision": "439",
+      "changed": false,
+      "postTerminalAdded": 0,
+      "lateCompletions": 0,
+      "bothTabsDisplayed": true,
+      "before": {
+        "acceptedSequence": "127",
+        "evaluated": "127",
+        "failed": "0",
+        "sequences": [
+          1,
+          10,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          11,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          12,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          2,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          3,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          4,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          5,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          6,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          7,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          8,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          9,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99
+        ]
+      },
+      "after": {
+        "acceptedSequence": "127",
+        "evaluated": "127",
+        "failed": "0",
+        "sequences": [
+          1,
+          10,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          11,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          12,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          2,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          3,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          4,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          5,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          6,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          7,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          8,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          9,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99
+        ]
+      }
+    },
+    "stopConflicts": 40,
+    "controlCycles": 5,
+    "initialWorkerExitCode": 1,
+    "replacementIncarnation": "18466706-5b78-4db1-9e8c-acf1babaadfa",
+    "killedIncarnation": "2e3e6b14-5b4a-424c-96d2-d81c0ef33c38"
+  },
+  "ports": {
+    "api": 3012,
+    "web": 5188,
+    "candle": 3112
+  },
+  "processes": {
+    "initialWorkerPid": 11808,
+    "currentWorkerPid": 18736,
+    "apiPid": 26368,
+    "webPid": 4652,
+    "childPids": [
+      26368,
+      4652,
+      11808,
+      18736
+    ]
+  },
+  "clocks": {
+    "method": "Trigger clock_timestamp() before commit; pg_notify after commit. Offsets map the remote clock to runner time as (runner - remote), bounded by the request/response interval. The upper bound is the latest possible render minus the earliest possible start. Receipt time is recorded but never used as the start.",
+    "calibration": [
+      {
+        "batch": "acceptance",
+        "phase": "before",
+        "db": {
+          "low": -4.9130859375,
+          "high": 1.0869140625
+        },
+        "browser": {
+          "low": -6,
+          "high": 3
+        },
+        "uncertaintyMs": 15
+      },
+      {
+        "batch": "acceptance",
+        "phase": "after",
+        "db": {
+          "low": -34.611083984375,
+          "high": 11.388916015625
+        },
+        "browser": {
+          "low": -5,
+          "high": 2
+        },
+        "uncertaintyMs": 53
+      },
+      {
+        "batch": "control",
+        "phase": "before",
+        "db": {
+          "low": 7.491943359375,
+          "high": 10.491943359375
+        },
+        "browser": {
+          "low": -6,
+          "high": 1
+        },
+        "uncertaintyMs": 10
+      },
+      {
+        "batch": "control",
+        "phase": "after",
+        "db": {
+          "low": -7.172119140625,
+          "high": 4.827880859375
+        },
+        "browser": {
+          "low": -157,
+          "high": 19
+        },
+        "uncertaintyMs": 188
+      }
+    ]
+  },
+  "replay": {
+    "oldSent": 8,
+    "duplicateSent": 8,
+    "rollback": false
+  },
+  "invalidSamples": []
+}

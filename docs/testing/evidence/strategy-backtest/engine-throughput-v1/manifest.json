@@ -1,0 +1,54 @@
+{
+  "benchmark": "engine-throughput-v1",
+  "qualityAttribute": "QA-18",
+  "recordedAtUtc": "2026-12-02T01:29:33.347Z",
+  "gitSha": "d44141ae08ed256859ac5b830bcb6d48031d1e3d",
+  "engineVersion": "1.1.0",
+  "environment": {
+    "osPlatform": "win32",
+    "osRelease": "10.0.26300",
+    "osArch": "x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "totalRamBytes": 16857645056,
+    "nodeVersion": "v22.23.5"
+  },
+  "fixture": {
+    "seed": 20261202,
+    "startTimeMs": 1735689600000,
+    "timeframeMs": 60000,
+    "basePrice": 50000,
+    "candleCounts": [
+      50000,
+      100000
+    ]
+  },
+  "iterations": {
+    "warmup": 5,
+    "measured": 20,
+    "coldSpawn": 5
+  },
+  "config": {
+    "pair": "BTCUSDT",
+    "timeframe": "1m",
+    "capitalUsd": 10000,
+    "feePercent": 0.1,
+    "slippageBps": 5,
+    "warmupCount": 0,
+    "maxCandles": 500000,
+    "maxMissingRatio": 0.05
+  },
+  "strategies": [
+    "ma_crossover",
+    "rsi",
+    "bollinger_bands",
+    "support_resistance",
+    "macd",
+    "rule_set",
+    "composite_3_block"
+  ],
+  "coldSpawnStrategies": [
+    "ma_crossover",
+    "composite_3_block"
+  ]
+}

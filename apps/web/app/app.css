@@ -147,6 +147,24 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    caret-color: transparent;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'],
+  [contenteditable=''] {
+    caret-color: auto;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([data-disabled]),
+  [role='combobox']:not([data-disabled]),
+  [role='option']:not([data-disabled]),
+  summary {
+    cursor: pointer;
+    user-select: none;
   }
 
   a {

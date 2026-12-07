@@ -41,6 +41,7 @@ export function capturingLogger() {
       },
     },
   );
+
   return { logger, records };
 }
 
@@ -55,5 +56,6 @@ export function deferred<T>() {
     resolve = onResolve;
     reject = onReject;
   });
+
   return { promise, resolve, reject };
 }

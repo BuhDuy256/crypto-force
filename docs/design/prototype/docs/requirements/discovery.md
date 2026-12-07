@@ -88,4 +88,4 @@ Leaderboard xếp hạng candidate theo **Return**, **Win rate**, **Max DD** ho�
 
 Mỗi candidate hiện return, win rate, max drawdown, score, số trades, cùng một thanh so sánh return với max drawdown. Candidate dưới 50 trades được đánh dấu "few".
 
-**Re-test** mở Backtest với candidate đó được chọn sẵn; nếu Library có item cùng tên thì liên kết với item đó ([backtest.md](backtest.md#chọn-strategy-để-backtest)).
+**Re-test** mở Backtest với candidate đó được chọn sẵn. Chỉ liên kết Library item khi cả tên và executable definition khớp candidate. Nếu definition khác hoặc Library item chưa có definition, mở candidate dưới dạng unsaved với rules và definition của candidate ([backtest.md](backtest.md#chọn-strategy-để-backtest)).

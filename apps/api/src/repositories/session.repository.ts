@@ -15,6 +15,7 @@ export function createSessionRepository(db: Database): SessionRepository {
   return {
     async findByIds(ids) {
       if (ids.length === 0) return [];
+
       return db
         .select({ id: session.id, expiresAt: session.expiresAt })
         .from(session)

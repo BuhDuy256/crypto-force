@@ -37,9 +37,13 @@ interface SignInPageProps {
 
 function toProblem(error: unknown, email: string): SignInProblem {
   if (!(error instanceof AuthRequestError)) return { kind: 'unavailable' };
+
   if (error.status === 429) return { kind: 'locked' };
+
   if (error.code === 'EMAIL_NOT_VERIFIED') return { kind: 'unverified', email };
+
   if (error.status === 401) return { kind: 'credentials' };
+
   return { kind: 'unavailable' };
 }
 
@@ -107,6 +111,7 @@ export function SignInPage({
               void form.trigger('email').then((valid) => {
                 if (!valid) {
                   form.setFocus('email');
+
                   return;
                 }
                 resend.mutate({ email, callbackURL: authPath('/sign-in', next) });

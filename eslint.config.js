@@ -1,5 +1,6 @@
 // @ts-check
 import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
@@ -58,7 +59,7 @@ const noEffectProperties = ['useEffect', 'useLayoutEffect'].map((property) => ({
 
 // Testware rules (docs/conventions/testware.md).
 const testFiles = [
-  'apps/*/test/**/*.ts',
+  'apps/*/test/**/*.{ts,tsx}',
   'apps/web/e2e/**/*.ts',
   'packages/*/test/**/*.ts',
   '**/*.test.{ts,tsx}',
@@ -122,6 +123,7 @@ export default tseslint.config(
       '**/*.config.{js,ts}',
       '.claude/hooks/*.mjs',
       'scripts/*.mjs',
+      'packages/engine/scripts/*.mjs',
       'apps/api/perf/**/*.mjs',
       'apps/api/perf/**/*.js',
     ],
@@ -137,6 +139,7 @@ export default tseslint.config(
       '**/*.config.{js,ts}',
       '.claude/hooks/*.mjs',
       'scripts/*.mjs',
+      'packages/engine/scripts/*.mjs',
       'apps/api/perf/**/*.mjs',
       'apps/api/perf/**/*.js',
     ],
@@ -286,7 +289,7 @@ export default tseslint.config(
 
   // Engine: pure, deterministic, no I/O and no environment access.
   {
-    files: ['packages/engine/**/*.ts'],
+    files: ['packages/engine/src/**/*.ts'],
     rules: {
       'no-restricted-globals': [
         'error',
@@ -364,4 +367,34 @@ export default tseslint.config(
   },
 
   prettier,
+
+  {
+    files: ['**/*.{ts,tsx,mts}'],
+    plugins: { '@stylistic': stylistic },
+    rules: {
+      '@stylistic/lines-between-class-members': [
+        'error',
+        'always',
+        { exceptAfterSingleLine: true },
+      ],
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['function', 'class', 'interface', 'type', 'export'],
+        },
+        { blankLine: 'always', prev: ['function', 'class', 'interface', 'type'], next: '*' },
+        { blankLine: 'any', prev: 'export', next: 'export' },
+        { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
+        { blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var'] },
+        {
+          blankLine: 'always',
+          prev: '*',
+          next: ['return', 'if', 'for', 'while', 'try', 'switch'],
+        },
+        { blankLine: 'any', prev: ['case', 'default'], next: ['case', 'default'] },
+      ],
+    },
+  },
 );

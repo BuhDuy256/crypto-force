@@ -8,6 +8,83 @@
       "when": 1794795063721,
       "tag": "0000_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796086809969,
+      "tag": "0001_famous_warstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796108334868,
+      "tag": "0002_early_banshee",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796351434959,
+      "tag": "0003_search_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796351462118,
+      "tag": "0004_search_ledger_constraints",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796352896173,
+      "tag": "0005_search_coordination",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796352905614,
+      "tag": "0006_search_capacity_seed",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796360649964,
+      "tag": "0007_search_finish_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796434782728,
+      "tag": "0008_search_cleanup_and_account_fence",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796563512055,
+      "tag": "0009_hard_blockbuster",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796566457650,
+      "tag": "0010_bitter_mercury",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796616000000,
+      "tag": "0011_news_related_coins",
+      "breakpoints": true
     }
   ]
 }

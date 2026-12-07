@@ -47,6 +47,7 @@ export function createBinanceMarketDataProvider({
   ): Promise<{ payload: unknown; dataTime: number }> {
     if (now() < cooldownUntil) throw new MarketDataProviderError('unavailable');
     const url = new URL(path, 'https://api.binance.com');
+
     url.search = new URLSearchParams(query).toString();
     const controller = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -56,19 +57,24 @@ export function createBinanceMarketDataProvider({
         reject(new MarketDataProviderError('unavailable'));
       }, timeoutMs);
     });
+
     try {
       return await Promise.race([
         (async () => {
           const response = await fetch(url, { signal: controller.signal });
           const dataTime = now();
+
           controller.signal.throwIfAborted();
           const usedWeight = response.headers.get('X-MBX-USED-WEIGHT-1M');
+
           if (usedWeight !== null)
             logger.debug({ usedWeight }, 'Binance returned the request weight.');
+
           if (!response.ok) {
             if (response.status === 429 || response.status === 418) {
               const retryAfter = response.headers.get('Retry-After');
               const seconds = retryAfter === null ? NaN : Number(retryAfter);
+
               if (Number.isFinite(seconds) && seconds >= 0)
                 cooldownUntil = Math.max(cooldownUntil, dataTime + seconds * 1000);
               logger.warn(
@@ -78,9 +84,12 @@ export function createBinanceMarketDataProvider({
             }
             throw new MarketDataProviderError('unavailable', undefined, response.status);
           }
+
           try {
             const payload: unknown = await response.json();
+
             controller.signal.throwIfAborted();
+
             return { payload, dataTime };
           } catch (error) {
             if (controller.signal.aborted)
@@ -106,7 +115,9 @@ export function createBinanceMarketDataProvider({
         limit: String(limit),
       });
       const parsed = z.array(klineSchema).max(limit).safeParse(payload);
+
       if (!parsed.success) throw new MarketDataProviderError('invalid', { cause: parsed.error });
+
       return {
         candles: parsed.data.map(([openTime, open, high, low, close, volume, closeTime]) => ({
           openTime,
@@ -123,8 +134,10 @@ export function createBinanceMarketDataProvider({
     async getSummary(pair) {
       const { payload, dataTime } = await request('/api/v3/ticker/24hr', { symbol: pair });
       const parsed = summarySchema.safeParse(payload);
+
       if (!parsed.success || parsed.data.symbol !== pair)
         throw new MarketDataProviderError('invalid');
+
       return {
         pair,
         lastPrice: parsed.data.lastPrice,

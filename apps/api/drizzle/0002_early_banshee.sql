@@ -1,0 +1,1 @@
+ALTER TABLE "backtest_run_series" ADD COLUMN "price_series_json" jsonb DEFAULT '[]'::jsonb NOT NULL;

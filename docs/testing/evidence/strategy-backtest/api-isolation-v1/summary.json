@@ -1,0 +1,201 @@
+{
+  "generatedAtUtc": "2026-12-02T06:12:16.610Z",
+  "parameters": {
+    "runs": 3,
+    "baselineDurationMs": 10000,
+    "from": "2025-01-01",
+    "to": "2025-03-11",
+    "expectedCandleCount": 100800,
+    "concurrentJobs": 8,
+    "apiClients": 10,
+    "workerConcurrency": 8
+  },
+  "environment": {
+    "os": "win32 10.0.26300",
+    "host": "DESKTOP-KE0DR9U",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "logicalCores": 12,
+    "ramBytes": 16857645056,
+    "freeRamBytes": 3958358016,
+    "node": "v22.23.5",
+    "postgresVersion": "17.10",
+    "apiEntry": "C:\\Users\\Duy\\Desktop\\crypto-force\\apps\\api\\dist\\index.js",
+    "workerEntry": "C:\\Users\\Duy\\Desktop\\crypto-force\\apps\\worker\\dist\\index.js"
+  },
+  "runCount": 3,
+  "metrics": {
+    "baselineHttpP50Ms": {
+      "median": 29.85,
+      "min": 28.37,
+      "max": 30.3
+    },
+    "baselineHttpP95Ms": {
+      "median": 102.83,
+      "min": 100.24,
+      "max": 112.06
+    },
+    "baselineHttpP99Ms": {
+      "median": 136.91,
+      "min": 134.4,
+      "max": 214.01
+    },
+    "baselineEventLoopLagP95Ms": {
+      "median": 23.58,
+      "min": 23.54,
+      "max": 23.67
+    },
+    "apiHttpP50Ms": {
+      "median": 121.7,
+      "min": 107.43,
+      "max": 122.34
+    },
+    "apiHttpP95Ms": {
+      "median": 260.08,
+      "min": 231.23,
+      "max": 281.35
+    },
+    "apiHttpP99Ms": {
+      "median": 313.39,
+      "min": 287.7,
+      "max": 340.5
+    },
+    "apiEventLoopLagP50Ms": {
+      "median": 13.69,
+      "min": 13.58,
+      "max": 13.71
+    },
+    "apiEventLoopLagP95Ms": {
+      "median": 34.77,
+      "min": 34.67,
+      "max": 35.91
+    },
+    "apiEventLoopLagP99Ms": {
+      "median": 66.68,
+      "min": 53.74,
+      "max": 82.18
+    },
+    "wallTimeMs": {
+      "median": 7588.51,
+      "min": 7525.64,
+      "max": 9949.11
+    },
+    "wsProgressLagP95Ms": {
+      "median": 599,
+      "min": 581,
+      "max": 1029
+    },
+    "apiCpuPercent": {
+      "median": 74.96,
+      "min": 73.93,
+      "max": 79.44
+    },
+    "workerCpuPercent": {
+      "median": 139.28,
+      "min": 134.03,
+      "max": 143.16
+    },
+    "driverCpuPercent": {
+      "median": 1.54,
+      "min": 1.54,
+      "max": 1.97
+    }
+  },
+  "qa19Passed": true,
+  "qa07Passed": true,
+  "allPassed": true,
+  "runs": [
+    {
+      "runId": "r1",
+      "startedUtc": "2026-12-02T06:10:51.132Z",
+      "finishedUtc": "2026-12-02T06:11:20.937Z",
+      "baselineHttpP50Ms": 29.85,
+      "baselineHttpP95Ms": 100.24,
+      "baselineHttpP99Ms": 134.4,
+      "baselineEventLoopLagP95Ms": 23.67,
+      "apiHttpP50Ms": 107.43,
+      "apiHttpP95Ms": 260.08,
+      "apiHttpP99Ms": 287.7,
+      "apiHttpError5xxCount": 0,
+      "apiEventLoopLagP50Ms": 13.58,
+      "apiEventLoopLagP95Ms": 34.67,
+      "apiEventLoopLagP99Ms": 53.74,
+      "apiEventLoopLagMaxMs": 53.74,
+      "wallTimeMs": 9949.11,
+      "completedJobs": 8,
+      "failedJobs": 0,
+      "mismatchedJobs": 0,
+      "qa07Passed": true,
+      "wsProgressLagP95Ms": 1029,
+      "wsTerminalLagP95Ms": 2152,
+      "apiCpuPercent": 79.44,
+      "workerCpuPercent": 134.03,
+      "driverCpuPercent": 1.97,
+      "apiRamMaxMb": 144.66,
+      "workerRamMaxMb": 1276.94,
+      "driverRamMaxMb": 222.55,
+      "driverSaturated": false
+    },
+    {
+      "runId": "r2",
+      "startedUtc": "2026-12-02T06:11:21.088Z",
+      "finishedUtc": "2026-12-02T06:11:48.899Z",
+      "baselineHttpP50Ms": 30.3,
+      "baselineHttpP95Ms": 102.83,
+      "baselineHttpP99Ms": 136.91,
+      "baselineEventLoopLagP95Ms": 23.54,
+      "apiHttpP50Ms": 122.34,
+      "apiHttpP95Ms": 231.23,
+      "apiHttpP99Ms": 313.39,
+      "apiHttpError5xxCount": 0,
+      "apiEventLoopLagP50Ms": 13.69,
+      "apiEventLoopLagP95Ms": 35.91,
+      "apiEventLoopLagP99Ms": 66.68,
+      "apiEventLoopLagMaxMs": 66.68,
+      "wallTimeMs": 7588.51,
+      "completedJobs": 8,
+      "failedJobs": 0,
+      "mismatchedJobs": 0,
+      "qa07Passed": true,
+      "wsProgressLagP95Ms": 599,
+      "wsTerminalLagP95Ms": 1508,
+      "apiCpuPercent": 73.93,
+      "workerCpuPercent": 143.16,
+      "driverCpuPercent": 1.54,
+      "apiRamMaxMb": 179.2,
+      "workerRamMaxMb": 1194.55,
+      "driverRamMaxMb": 233.12,
+      "driverSaturated": false
+    },
+    {
+      "runId": "r3",
+      "startedUtc": "2026-12-02T06:11:49.029Z",
+      "finishedUtc": "2026-12-02T06:12:16.600Z",
+      "baselineHttpP50Ms": 28.37,
+      "baselineHttpP95Ms": 112.06,
+      "baselineHttpP99Ms": 214.01,
+      "baselineEventLoopLagP95Ms": 23.58,
+      "apiHttpP50Ms": 121.7,
+      "apiHttpP95Ms": 281.35,
+      "apiHttpP99Ms": 340.5,
+      "apiHttpError5xxCount": 0,
+      "apiEventLoopLagP50Ms": 13.71,
+      "apiEventLoopLagP95Ms": 34.77,
+      "apiEventLoopLagP99Ms": 82.18,
+      "apiEventLoopLagMaxMs": 82.18,
+      "wallTimeMs": 7525.64,
+      "completedJobs": 8,
+      "failedJobs": 0,
+      "mismatchedJobs": 0,
+      "qa07Passed": true,
+      "wsProgressLagP95Ms": 581,
+      "wsTerminalLagP95Ms": 1869,
+      "apiCpuPercent": 74.96,
+      "workerCpuPercent": 139.28,
+      "driverCpuPercent": 1.54,
+      "apiRamMaxMb": 173.38,
+      "workerRamMaxMb": 1246.03,
+      "driverRamMaxMb": 234.23,
+      "driverSaturated": false
+    }
+  ]
+}

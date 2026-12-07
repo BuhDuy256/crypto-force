@@ -25,6 +25,7 @@ function FieldMessage({
   hint?: string | undefined;
 }) {
   if (!error && !hint) return null;
+
   return (
     <span id={id} className={cn('text-sm', error ? 'text-destructive' : 'text-muted-foreground')}>
       {error ?? hint}
@@ -53,6 +54,7 @@ export function AuthField({
   ...props
 }: AuthFieldProps) {
   const messageId = `${id}-msg`;
+
   return (
     <div className="flex flex-col gap-2">
       <FieldLabelRow id={id} label={label} action={labelAction} />
@@ -79,6 +81,7 @@ export function PasswordField({
 }: Omit<AuthFieldProps, 'type'>) {
   const [visible, setVisible] = useState(false);
   const messageId = `${id}-msg`;
+
   return (
     <div className="flex flex-col gap-2">
       <FieldLabelRow id={id} label={label} action={labelAction} />

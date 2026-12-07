@@ -1,0 +1,46 @@
+{
+  "recordedUtc": "2026-12-06T09:06:37.0989419Z",
+  "gitHead": "ca19040c78aa116a658db52fd413ed843183158d",
+  "requirementIds": ["QA-02", "QA-20"],
+  "generatorId": "stratified",
+  "generatorVersion": "1.0.0",
+  "changedProductionFiles": [
+    "packages/engine/src/search/stratified-generator.ts",
+    "packages/engine/src/index.ts"
+  ],
+  "coreLayersEdited": {
+    "backtesting": 0,
+    "combinations": 0,
+    "evaluation": 0,
+    "workerEvaluateHandler": 0,
+    "apiRankingReadRepository": 0,
+    "web": 0
+  },
+  "changeScope": "Task-owned files. Concurrent edits are excluded.",
+  "concurrentPathsObserved": [
+    "docs/architecture/20-state-machine.md",
+    "docs/build/feat/proposed-build-order.md",
+    "apps/api/test/search/search-observability.test.ts",
+    "apps/api/src/repositories/search-read.repository.ts"
+  ],
+  "artifactVerified": true,
+  "artifactDigest": "44d70a6ee64aadcc475a1f926e923d7b98bf7841cc5a3422e553d549b30442e1",
+  "rankingVerified": true,
+  "rankingCoverage": [
+    "score descending",
+    "drawdown descending on equal scores",
+    "sequence ascending on complete metric ties",
+    "Top-K retention"
+  ],
+  "testCounts": {
+    "engine": 13,
+    "api": 2,
+    "total": 25,
+    "existingRankingRegression": 10
+  },
+  "limitations": [
+    "The UI SearchMethod enum stays unchanged.",
+    "The test supplies candidates to Worker repository interfaces. It does not add runtime generator selection.",
+    "The generated fixtures do not isolate the net-return tie-break. The existing read-repository regression covers that rule."
+  ]
+}

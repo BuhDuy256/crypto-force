@@ -1,0 +1,1875 @@
+{
+  "benchmark": "discovery-scaling-and-isolation",
+  "dryRun": false,
+  "complete": true,
+  "failure": null,
+  "tiers": [
+    {
+      "concurrency": 1,
+      "accounts": 1,
+      "candidates": 64,
+      "wallMs": 139689,
+      "measurementStartAt": "2026-12-07T04:05:35.373Z",
+      "measurementEndAt": "2026-12-07T04:07:55.062Z",
+      "perAccountPrefix": 64,
+      "sessionIds": [
+        "5375cd93-cb29-4689-98f6-628348c6aa95"
+      ],
+      "controlWindows": [],
+      "apiRead": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "controlAck": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "qa21Passed": null,
+      "qa08Passed": true,
+      "qa08Samples": [
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 48
+        }
+      ],
+      "duplicateSequences": 0,
+      "crossAccountViolations": 0,
+      "stageBreakdown": {
+        "queueDispatchWaitMs": {
+          "p50": 22307,
+          "p95": 61026
+        },
+        "permitWaitMs": {
+          "p50": 0,
+          "p95": 10
+        },
+        "workerThreadMs": {
+          "p50": 1302.5775999999896,
+          "p95": 2468.7165000000023
+        },
+        "dbCommitMs": {
+          "p50": 294,
+          "p95": 751
+        },
+        "queueAndDbOverheadRatio": 0.9435397194547331
+      },
+      "queueAttribution": {
+        "queueAttributionValid": true,
+        "queueAndDbOverheadRatio": 0.9425366864655569,
+        "admittedBacklogMs": {
+          "p50": 528,
+          "p95": 1168
+        },
+        "queueDeliveryMs": {
+          "p50": 21139,
+          "p95": 60754
+        },
+        "handlerSqlMs": {
+          "p50": 702.888100000011,
+          "p95": 1448.1064000000042
+        },
+        "workerThreadMs": {
+          "p50": 1302.5775999999896,
+          "p95": 2468.7165000000023
+        },
+        "allWorkerSqlMs": 161733.35840000032,
+        "deliveryPlusAllSqlUpperBoundRatio": 0.9459395245873241,
+        "limitations": "All Worker SQL includes send, acknowledgement, heartbeat, coordinator, and maintenance. Delivery can overlap queue SQL, so the combined ratio is conservative. Thread intervals include startup and message transport."
+      },
+      "evaluationFailures": 0,
+      "candidatesPerMinute": 27.48963769516569,
+      "speedupVs1": 1,
+      "scalingFactorVsIdeal": 1,
+      "qa03Within120Percent": true,
+      "efficiencyPercent": 100
+    },
+    {
+      "concurrency": 2,
+      "accounts": 1,
+      "candidates": 64,
+      "wallMs": 80240,
+      "measurementStartAt": "2026-12-07T04:08:19.820Z",
+      "measurementEndAt": "2026-12-07T04:09:40.060Z",
+      "perAccountPrefix": 64,
+      "sessionIds": [
+        "8fde809e-a577-4d72-b2da-dc01bbaaad43"
+      ],
+      "controlWindows": [],
+      "apiRead": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "controlAck": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "qa21Passed": null,
+      "qa08Passed": true,
+      "qa08Samples": [
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 163
+        }
+      ],
+      "duplicateSequences": 0,
+      "crossAccountViolations": 0,
+      "stageBreakdown": {
+        "queueDispatchWaitMs": {
+          "p50": 11262,
+          "p95": 22740
+        },
+        "permitWaitMs": {
+          "p50": 1,
+          "p95": 26
+        },
+        "workerThreadMs": {
+          "p50": 1385.079700000002,
+          "p95": 2183.066500000001
+        },
+        "dbCommitMs": {
+          "p50": 403,
+          "p95": 1836
+        },
+        "queueAndDbOverheadRatio": 0.8939887534943339
+      },
+      "queueAttribution": {
+        "queueAttributionValid": true,
+        "queueAndDbOverheadRatio": 0.8582419420168953,
+        "admittedBacklogMs": {
+          "p50": 3743,
+          "p95": 5685
+        },
+        "queueDeliveryMs": {
+          "p50": 6944,
+          "p95": 17804
+        },
+        "handlerSqlMs": {
+          "p50": 811.5901000000058,
+          "p95": 2243.550699999978
+        },
+        "workerThreadMs": {
+          "p50": 1385.079700000002,
+          "p95": 2183.066500000001
+        },
+        "allWorkerSqlMs": 159660.82450000013,
+        "deliveryPlusAllSqlUpperBoundRatio": 0.8759367829257929,
+        "limitations": "All Worker SQL includes send, acknowledgement, heartbeat, coordinator, and maintenance. Delivery can overlap queue SQL, so the combined ratio is conservative. Thread intervals include startup and message transport."
+      },
+      "evaluationFailures": 0,
+      "candidatesPerMinute": 47.85643070787637,
+      "speedupVs1": 1.7408898305084746,
+      "scalingFactorVsIdeal": 1.1488377753437995,
+      "qa03Within120Percent": true,
+      "efficiencyPercent": 87.04449152542372
+    },
+    {
+      "concurrency": 4,
+      "accounts": 2,
+      "candidates": 64,
+      "wallMs": 115468,
+      "measurementStartAt": "2026-12-07T04:10:17.088Z",
+      "measurementEndAt": "2026-12-07T04:12:12.556Z",
+      "perAccountPrefix": 32,
+      "sessionIds": [
+        "7d3b4082-a39e-49f5-b574-db41fa9bc920",
+        "68abbd60-9967-450e-abb3-c86c5ce34ebf"
+      ],
+      "controlWindows": [],
+      "apiRead": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "controlAck": {
+        "count": 0,
+        "p50Ms": null,
+        "p95Ms": null,
+        "p99Ms": null,
+        "errors": 0
+      },
+      "qa21Passed": null,
+      "qa08Passed": true,
+      "qa08Samples": [
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 42
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 47
+        }
+      ],
+      "duplicateSequences": 0,
+      "crossAccountViolations": 0,
+      "stageBreakdown": {
+        "queueDispatchWaitMs": {
+          "p50": 8680,
+          "p95": 9473
+        },
+        "permitWaitMs": {
+          "p50": 20938,
+          "p95": 69627
+        },
+        "workerThreadMs": {
+          "p50": 2402.702799999999,
+          "p95": 7115.453899999993
+        },
+        "dbCommitMs": {
+          "p50": 606,
+          "p95": 53857
+        },
+        "queueAndDbOverheadRatio": 0.9264524074405821
+      },
+      "queueAttribution": {
+        "queueAttributionValid": true,
+        "queueAndDbOverheadRatio": 0.5779780366275074,
+        "admittedBacklogMs": {
+          "p50": 4711,
+          "p95": 5315
+        },
+        "queueDeliveryMs": {
+          "p50": 3767,
+          "p95": 4412
+        },
+        "handlerSqlMs": {
+          "p50": 1229.2764999999727,
+          "p95": 3707.7518999998792
+        },
+        "workerThreadMs": {
+          "p50": 2402.702799999999,
+          "p95": 7115.453899999993
+        },
+        "allWorkerSqlMs": 255951.09839999903,
+        "deliveryPlusAllSqlUpperBoundRatio": 0.6735369422427296,
+        "limitations": "All Worker SQL includes send, acknowledgement, heartbeat, coordinator, and maintenance. Delivery can overlap queue SQL, so the combined ratio is conservative. Thread intervals include startup and message transport."
+      },
+      "evaluationFailures": 0,
+      "candidatesPerMinute": 33.255967021166036,
+      "speedupVs1": 1.2097637440676206,
+      "scalingFactorVsIdeal": 3.3064307139431164,
+      "qa03Within120Percent": false,
+      "efficiencyPercent": 30.244093601690516
+    },
+    {
+      "concurrency": 8,
+      "accounts": 4,
+      "candidates": 64,
+      "wallMs": 167162,
+      "measurementStartAt": "2026-12-07T04:13:07.438Z",
+      "measurementEndAt": "2026-12-07T04:15:54.600Z",
+      "perAccountPrefix": 16,
+      "sessionIds": [
+        "09e93c31-3bd9-4a96-88f1-ad6f0b657b33",
+        "31f80e9d-c75e-4080-ba8e-98ca51359f80",
+        "461a0695-7944-4bde-8626-4a8c5c584f06",
+        "4ee290aa-6c16-4651-a3c2-89019dc8a59d"
+      ],
+      "controlWindows": [
+        {
+          "sessionId": "09e93c31-3bd9-4a96-88f1-ad6f0b657b33",
+          "startAt": 1796616787974,
+          "endAt": 1796616798076
+        },
+        {
+          "sessionId": "31f80e9d-c75e-4080-ba8e-98ca51359f80",
+          "startAt": 1796616798076,
+          "endAt": 1796616966605
+        },
+        {
+          "sessionId": "461a0695-7944-4bde-8626-4a8c5c584f06",
+          "startAt": 1796616966605,
+          "endAt": 1796617023543
+        },
+        {
+          "sessionId": "4ee290aa-6c16-4651-a3c2-89019dc8a59d",
+          "startAt": 1796617023543,
+          "endAt": 1796617072340
+        }
+      ],
+      "apiRead": {
+        "count": 448,
+        "p50Ms": 305.3371999999508,
+        "p95Ms": 1365.0529999999562,
+        "p99Ms": 2190.0508999999147,
+        "errors": 0
+      },
+      "controlAck": {
+        "count": 8,
+        "p50Ms": 354.45920000004116,
+        "p95Ms": 755.5487999999896,
+        "p99Ms": 755.5487999999896,
+        "errors": 0
+      },
+      "qa21Passed": false,
+      "qa08Passed": true,
+      "qa08Samples": [
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 82
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 74
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 54
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 140
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 60
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 100
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 22
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 38
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 60
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 68
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 36
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 78
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 140
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 463
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 133
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 164
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 160
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 75
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 77
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 79
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 57
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 128
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 75
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 56
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 81
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 92
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 43
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 61
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 61
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 146
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 61
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 76
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 99
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 106
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 137
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 78
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 60
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 98
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 37
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 49
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 34
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 63
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 55
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 101
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 61
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 158
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 55
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 56
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 67
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 76
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 81
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 53
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 40
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 58
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 31
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 37
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 33
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 38
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 38
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 34
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 47
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 141
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 26
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 56
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 22
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 29
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 29
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 47
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 85
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 53
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 61
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 87
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 139
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 80
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 137
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 432
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 133
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 233
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 47
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 252
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 101
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 100
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 85
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 127
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 103
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 129
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 128
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 193
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 117
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 73
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 156
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 145
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 68
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 120
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 115
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 82
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 67
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 47
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 58
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 80
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 132
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 70
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 95
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 141
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 93
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 232
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 182
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 67
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 70
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 46
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 90
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 65
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 233
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 106
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 408
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 176
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 338
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 143
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 178
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 584
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 98
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 338
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 69
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 62
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 57
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 46
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 45
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 108
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 50
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 61
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 44
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 156
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 68
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 163
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 68
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 99
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 176
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 55
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 43
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 81
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 113
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 130
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 33
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 28
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 130
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 85
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 213
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 119
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 58
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 60
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 59
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 85
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 43
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 117
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 69
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 127
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 113
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 67
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 46
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 85
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 114
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 38
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 27
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 27
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 34
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 34
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 38
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 26
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 51
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 19
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 37
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 33
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 39
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 38
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 43
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 69
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 105
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 48
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 158
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 77
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 39
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 37
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 39
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 70
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 69
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 204
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 116
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 149
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 96
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 138
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 103
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 36
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 362
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 111
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 106
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 196
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 102
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 89
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 113
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 85
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 91
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 89
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 103
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 82
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 52
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 59
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 41
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 40
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 39
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 46
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 96
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 179
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 24
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 69
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 60
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 34
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 99
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 111
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 216
+        },
+        {
+          "passed": true,
+          "missing": [],
+          "fresh": true,
+          "ageMs": 46
+        }
+      ],
+      "duplicateSequences": 0,
+      "crossAccountViolations": 0,
+      "stageBreakdown": {
+        "queueDispatchWaitMs": {
+          "p50": 15744,
+          "p95": 22804
+        },
+        "permitWaitMs": {
+          "p50": 41848,
+          "p95": 106213
+        },
+        "workerThreadMs": {
+          "p50": 3644.6277999999875,
+          "p95": 10844.107699999997
+        },
+        "dbCommitMs": {
+          "p50": 1176,
+          "p95": 5688
+        },
+        "queueAndDbOverheadRatio": 0.9297478968702165
+      },
+      "queueAttribution": {
+        "queueAttributionValid": true,
+        "queueAndDbOverheadRatio": 0.6821563440649816,
+        "admittedBacklogMs": {
+          "p50": 4672,
+          "p95": 16066
+        },
+        "queueDeliveryMs": {
+          "p50": 3834,
+          "p95": 11207
+        },
+        "handlerSqlMs": {
+          "p50": 4214.478499999936,
+          "p95": 12086.527400000057
+        },
+        "workerThreadMs": {
+          "p50": 3644.6277999999875,
+          "p95": 10844.107699999997
+        },
+        "allWorkerSqlMs": 1045135.6740000071,
+        "deliveryPlusAllSqlUpperBoundRatio": 0.8143095409916007,
+        "limitations": "All Worker SQL includes send, acknowledgement, heartbeat, coordinator, and maintenance. Delivery can overlap queue SQL, so the combined ratio is conservative. Thread intervals include startup and message transport."
+      },
+      "evaluationFailures": 0,
+      "candidatesPerMinute": 22.971728024311744,
+      "speedupVs1": 0.8356504468718967,
+      "scalingFactorVsIdeal": 9.573380867498514,
+      "qa03Within120Percent": false,
+      "efficiencyPercent": 10.445630585898709
+    }
+  ],
+  "attemptedTiers": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "qa03Passed": false,
+  "qa08Passed": true,
+  "qa21Passed": false,
+  "zeroIntegrityViolations": true,
+  "artifactUnchanged": true,
+  "compiledBundlesUnchanged": true,
+  "queueDecision": {
+    "decision": null,
+    "reasons": [
+      "qa21_failed",
+      "coordination_overhead_at_least_20_percent"
+    ]
+  },
+  "processCleanupPassed": true,
+  "processTelemetry": [
+    {
+      "concurrency": 1,
+      "process": "api",
+      "sampleCount": 162,
+      "peakRssBytes": 126066688,
+      "maxOneCoreCpuPercent": 29.93295019157088,
+      "averageOneCoreCpuPercent": 1.7693022275157677
+    },
+    {
+      "concurrency": 1,
+      "process": "worker",
+      "sampleCount": 162,
+      "peakRssBytes": 387170304,
+      "maxOneCoreCpuPercent": 102.55791505791505,
+      "averageOneCoreCpuPercent": 56.32039827618569
+    },
+    {
+      "concurrency": 1,
+      "process": "driver",
+      "sampleCount": 162,
+      "peakRssBytes": 97984512,
+      "maxOneCoreCpuPercent": 50.10932944606414,
+      "averageOneCoreCpuPercent": 1.9648508584918
+    },
+    {
+      "concurrency": 2,
+      "process": "api",
+      "sampleCount": 84,
+      "peakRssBytes": 138678272,
+      "maxOneCoreCpuPercent": 27.244986922406277,
+      "averageOneCoreCpuPercent": 2.225642620309222
+    },
+    {
+      "concurrency": 2,
+      "process": "worker",
+      "sampleCount": 87,
+      "peakRssBytes": 580505600,
+      "maxOneCoreCpuPercent": 296.5998043052838,
+      "averageOneCoreCpuPercent": 118.51478604781138
+    },
+    {
+      "concurrency": 2,
+      "process": "driver",
+      "sampleCount": 87,
+      "peakRssBytes": 112627712,
+      "maxOneCoreCpuPercent": 29.162573673870334,
+      "averageOneCoreCpuPercent": 1.6710314365319667
+    },
+    {
+      "concurrency": 4,
+      "process": "api",
+      "sampleCount": 121,
+      "peakRssBytes": 136163328,
+      "maxOneCoreCpuPercent": 43.90746124031008,
+      "averageOneCoreCpuPercent": 2.438898287754461
+    },
+    {
+      "concurrency": 4,
+      "process": "worker",
+      "sampleCount": 120,
+      "peakRssBytes": 1119088640,
+      "maxOneCoreCpuPercent": 310.9756097560976,
+      "averageOneCoreCpuPercent": 124.41363290608179
+    },
+    {
+      "concurrency": 4,
+      "process": "driver",
+      "sampleCount": 120,
+      "peakRssBytes": 110112768,
+      "maxOneCoreCpuPercent": 110.418683446273,
+      "averageOneCoreCpuPercent": 3.168867180453543
+    },
+    {
+      "concurrency": 8,
+      "process": "api",
+      "sampleCount": 295,
+      "peakRssBytes": 138625024,
+      "maxOneCoreCpuPercent": 68.89071294559099,
+      "averageOneCoreCpuPercent": 23.10776142987446
+    },
+    {
+      "concurrency": 8,
+      "process": "worker",
+      "sampleCount": 295,
+      "peakRssBytes": 1623011328,
+      "maxOneCoreCpuPercent": 295.2525724976614,
+      "averageOneCoreCpuPercent": 127.17759803004657
+    },
+    {
+      "concurrency": 8,
+      "process": "driver",
+      "sampleCount": 296,
+      "peakRssBytes": 163762176,
+      "maxOneCoreCpuPercent": 65.33585409252669,
+      "averageOneCoreCpuPercent": 5.781115486776266
+    }
+  ],
+  "driverNotSaturated": false,
+  "queueDecisionAttribution": "The policy ratio includes intentional admitted backlog. A migration policy trigger does not establish pg-boss as the bottleneck.",
+  "limitations": [
+    "Single local Windows host with concurrent work.",
+    "Coordination overhead includes scheduler, snapshot, and artifact loading costs.",
+    "Thread intervals include startup and message transport.",
+    "Control pauses remain in tier-eight throughput. No Redis throughput is measured."
+  ]
+}

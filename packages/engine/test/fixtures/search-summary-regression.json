@@ -1,0 +1,935 @@
+{
+  "baselineArtifactDigest": "fd02cbc7fba0c25495ec827fca49e89a9ef4a9fb07dc6707e133b43f1405cda6",
+  "cases": [
+    {
+      "name": "ma_crossover",
+      "definition": {
+        "kind": "ma_crossover",
+        "maType": "sma",
+        "fastPeriod": 20,
+        "slowPeriod": 50,
+        "signalMode": "crossover",
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 99.5,
+        "netReturnPercent": 67.34315568868092,
+        "maxDrawdownPercent": -0.6756650054272556,
+        "winRatePercent": 100,
+        "totalTrades": 14,
+        "profitFactor": null,
+        "sharpeRatio": 607.3102331263467
+      }
+    },
+    {
+      "name": "rsi",
+      "definition": {
+        "kind": "rsi",
+        "period": 14,
+        "oversold": 30,
+        "overbought": 70,
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 2.5,
+        "netReturnPercent": -83.31465323016255,
+        "maxDrawdownPercent": -84.14007395109405,
+        "winRatePercent": 12.711864406779661,
+        "totalTrades": 118,
+        "profitFactor": 0.23538984287009254,
+        "sharpeRatio": -0.7412715785856644
+      }
+    },
+    {
+      "name": "bollinger_bands",
+      "definition": {
+        "kind": "bollinger_bands",
+        "period": 20,
+        "stdDevMultiplier": 2,
+        "mode": "reversion",
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 0,
+        "netReturnPercent": -70.71410584074106,
+        "maxDrawdownPercent": -70.71410584074106,
+        "winRatePercent": 0,
+        "totalTrades": 54,
+        "profitFactor": 0,
+        "sharpeRatio": -749.8444706251506
+      }
+    },
+    {
+      "name": "support_resistance",
+      "definition": {
+        "kind": "support_resistance",
+        "lookback": 20,
+        "tolerancePercent": 0.5,
+        "mode": "reversion",
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 0,
+        "netReturnPercent": -80.58578159240223,
+        "maxDrawdownPercent": -80.58578159240223,
+        "winRatePercent": 0,
+        "totalTrades": 72,
+        "profitFactor": 0,
+        "sharpeRatio": -366020943207089.44
+      }
+    },
+    {
+      "name": "random_2_majority",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 60,
+        "netReturnPercent": 0,
+        "maxDrawdownPercent": 0,
+        "winRatePercent": 0,
+        "totalTrades": 0,
+        "profitFactor": null,
+        "sharpeRatio": null
+      }
+    },
+    {
+      "name": "random_2_weighted",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.7, 0.3],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 4.5,
+        "netReturnPercent": -79.91633499972323,
+        "maxDrawdownPercent": -80.90986983433889,
+        "winRatePercent": 22.65625,
+        "totalTrades": 128,
+        "profitFactor": 0.2748300107938659,
+        "sharpeRatio": -0.6127798767285797
+      }
+    },
+    {
+      "name": "random_3_majority",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 9.5,
+        "netReturnPercent": -42.06014852497431,
+        "maxDrawdownPercent": -42.06014852497431,
+        "winRatePercent": 0,
+        "totalTrades": 24,
+        "profitFactor": 0,
+        "sharpeRatio": -732.6150244144934
+      }
+    },
+    {
+      "name": "random_3_weighted",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.3, 0.4, 0.3],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 2,
+        "netReturnPercent": -92.04254378363808,
+        "maxDrawdownPercent": -92.15329558770179,
+        "winRatePercent": 10.06711409395973,
+        "totalTrades": 149,
+        "profitFactor": 0.17254309228531878,
+        "sharpeRatio": -0.9603472877724774
+      }
+    },
+    {
+      "name": "domain_guided_3_majority",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 9.5,
+        "netReturnPercent": -42.06014852497431,
+        "maxDrawdownPercent": -42.06014852497431,
+        "winRatePercent": 0,
+        "totalTrades": 24,
+        "profitFactor": 0,
+        "sharpeRatio": -732.6150244144934
+      }
+    },
+    {
+      "name": "domain_guided_3_weighted",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.4, 0.4, 0.2],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 0,
+        "netReturnPercent": -70.71410584074106,
+        "maxDrawdownPercent": -70.71410584074106,
+        "winRatePercent": 0,
+        "totalTrades": 54,
+        "profitFactor": 0,
+        "sharpeRatio": -749.8444706251506
+      }
+    },
+    {
+      "name": "random_4_majority",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 14.4,
+        "netReturnPercent": -38.00333794535337,
+        "maxDrawdownPercent": -38.00333794535337,
+        "winRatePercent": 0,
+        "totalTrades": 21,
+        "profitFactor": 0,
+        "sharpeRatio": -347905852743514.75
+      }
+    },
+    {
+      "name": "random_4_weighted",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.5, 0.2, 0.2, 0.1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 0,
+        "netReturnPercent": -88.99708191246472,
+        "maxDrawdownPercent": -88.99708191246472,
+        "winRatePercent": 0,
+        "totalTrades": 97,
+        "profitFactor": 0,
+        "sharpeRatio": -891.6838456289561
+      }
+    },
+    {
+      "name": "domain_guided_4_majority",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "majority",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [1, 1, 1, 1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 14.4,
+        "netReturnPercent": -38.00333794535337,
+        "maxDrawdownPercent": -38.00333794535337,
+        "winRatePercent": 0,
+        "totalTrades": 21,
+        "profitFactor": 0,
+        "sharpeRatio": -347905852743514.75
+      }
+    },
+    {
+      "name": "domain_guided_4_weighted",
+      "definition": {
+        "kind": "composite",
+        "voteMethod": "weighted",
+        "blocks": [
+          {
+            "kind": "bollinger_bands",
+            "period": 20,
+            "stdDevMultiplier": 2,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "ma_crossover",
+            "maType": "sma",
+            "fastPeriod": 20,
+            "slowPeriod": 50,
+            "signalMode": "crossover",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "rsi",
+            "period": 14,
+            "oversold": 30,
+            "overbought": 70,
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          },
+          {
+            "kind": "support_resistance",
+            "lookback": 20,
+            "tolerancePercent": 0.5,
+            "mode": "reversion",
+            "allowShort": true,
+            "stopLossPercent": null,
+            "takeProfitPercent": null
+          }
+        ],
+        "weights": [0.6, 0.1, 0.2, 0.1],
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 0,
+        "netReturnPercent": -88.99708191246472,
+        "maxDrawdownPercent": -88.99708191246472,
+        "winRatePercent": 0,
+        "totalTrades": 97,
+        "profitFactor": 0,
+        "sharpeRatio": -891.6838456289561
+      }
+    },
+    {
+      "name": "macd",
+      "definition": {
+        "kind": "macd",
+        "fastPeriod": 12,
+        "slowPeriod": 26,
+        "signalPeriod": 9,
+        "signalMode": "crossover",
+        "allowShort": true,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 99.5,
+        "netReturnPercent": 73.60213769818306,
+        "maxDrawdownPercent": -0.6071743899927692,
+        "winRatePercent": 100,
+        "totalTrades": 15,
+        "profitFactor": null,
+        "sharpeRatio": 610.1584590264239
+      }
+    },
+    {
+      "name": "rule_set",
+      "definition": {
+        "kind": "rule_set",
+        "entryLong": {
+          "op": "and",
+          "conditions": [
+            {
+              "kind": "rsi_threshold",
+              "period": 14,
+              "operator": "lt",
+              "threshold": 35
+            }
+          ]
+        },
+        "entryShort": null,
+        "exitLong": {
+          "op": "and",
+          "conditions": [
+            {
+              "kind": "rsi_threshold",
+              "period": 14,
+              "operator": "gt",
+              "threshold": 65
+            }
+          ]
+        },
+        "exitShort": null,
+        "allowShort": false,
+        "stopLossPercent": 2,
+        "takeProfitPercent": 4
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 2.8,
+        "netReturnPercent": -55.90091353091632,
+        "maxDrawdownPercent": -58.22264862500124,
+        "winRatePercent": 14.035087719298245,
+        "totalTrades": 57,
+        "profitFactor": 0.2630022586576117,
+        "sharpeRatio": -0.6697899276590139
+      }
+    },
+    {
+      "name": "flat_no_trades",
+      "definition": {
+        "kind": "rsi",
+        "period": 14,
+        "oversold": 30,
+        "overbought": 70,
+        "allowShort": true,
+        "stopLossPercent": null,
+        "takeProfitPercent": null
+      },
+      "scenario": "flat",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 60,
+        "netReturnPercent": 0,
+        "maxDrawdownPercent": 0,
+        "winRatePercent": 0,
+        "totalTrades": 0,
+        "profitFactor": null,
+        "sharpeRatio": null
+      }
+    },
+    {
+      "name": "indicator_warmup",
+      "definition": {
+        "kind": "ma_crossover",
+        "maType": "sma",
+        "fastPeriod": 20,
+        "slowPeriod": 1000,
+        "signalMode": "crossover",
+        "allowShort": true,
+        "stopLossPercent": null,
+        "takeProfitPercent": null
+      },
+      "scenario": "wave",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 60,
+        "netReturnPercent": 0,
+        "maxDrawdownPercent": 0,
+        "winRatePercent": 0,
+        "totalTrades": 0,
+        "profitFactor": null,
+        "sharpeRatio": null
+      }
+    },
+    {
+      "name": "bankruptcy",
+      "definition": {
+        "kind": "rsi",
+        "period": 14,
+        "oversold": 30,
+        "overbought": 70,
+        "allowShort": true,
+        "stopLossPercent": null,
+        "takeProfitPercent": null
+      },
+      "scenario": "bankruptcy",
+      "config": {
+        "pair": "BTCUSDT",
+        "timeframe": "1h",
+        "capitalUsd": 1000,
+        "feePercent": 0.1,
+        "slippageBps": 5,
+        "warmupCount": 50,
+        "maxCandles": 500000,
+        "maxMissingRatio": 0.05
+      },
+      "expected": {
+        "score": 2.5,
+        "netReturnPercent": -100,
+        "maxDrawdownPercent": -100,
+        "winRatePercent": 12.5,
+        "totalTrades": 8,
+        "profitFactor": 0.06863065787985993,
+        "sharpeRatio": -0.4442591579743195
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "from": "2025-01-01",
+  "to": "2025-01-10",
+  "failPair": "SOLUSDT",
+  "wallTimeMs": 1533.95,
+  "failedCount": 1,
+  "completedCount": 7,
+  "qa07Passed": true,
+  "jobs": [
+    {
+      "runId": "5e8574be-7533-4b72-a7de-94a23c51906b",
+      "userId": "bt-perf-job-01",
+      "pair": "SOLUSDT",
+      "status": "failed",
+      "strategyName": "Fault Isolation Job 01",
+      "candleCount": 0,
+      "failureReason": "The Backtest worker could not finish the run."
+    },
+    {
+      "runId": "02063614-d18b-4095-a421-38e62249dc1a",
+      "userId": "bt-perf-job-02",
+      "pair": "BTCUSDT",
+      "status": "completed",
+      "strategyName": "Fault Isolation Job 02",
+      "candleCount": 14400,
+      "failureReason": null
+    },
+    {
+      "runId": "449d5a85-cb80-491f-92e5-daea7bbbea6b",
+      "userId": "bt-perf-job-03",
+      "pair": "ETHUSDT",
+      "status": "completed",
+      "strategyName": "Fault Isolation Job 03",
+      "candleCount": 14400,
+      "failureReason": null
+    },
+    {
+      "runId": "31830ba7-4ce8-4592-83f1-1048c8e14797",
+      "userId": "bt-perf-job-04",
+      "pair": "BTCUSDT",
+      "status": "completed",
+      "strategyName": "Fault Isolation Job 04",
+      "candleCount": 14400,
+      "failureReason": null
+    },
+    {
+      "runId": "e7828b13-3a8f-4e96-8e9b-0ab713a5e44e",
+      "userId": "bt-perf-job-05",
+      "pair": "ETHUSDT",
+      "status": "completed",
+      "strategyName": "Fault Isolation Job 05",
+      "candleCount": 14400,
+      "failureReason": null
+    },
+    {
+      "runId": "d4c4400a-66c2-4c69-8542-21d269519934",
+      "userId": "bt-perf-job-06",
+      "pair": "BTCUSDT",
+      "status": "completed",
+      "strategyName": "Fault Isolation Job 06",
+      "candleCount": 14400,
+      "failureReason": null
+    },
+    {
+      "runId": "460f75b4-5f4e-433c-b962-bf5cfcfb82b3",
+      "userId": "bt-perf-job-07",
+      "pair": "ETHUSDT",
+      "status": "completed",
+      "strategyName": "Fault Isolation Job 07",
+      "candleCount": 14400,
+      "failureReason": null
+    },
+    {
+      "runId": "69630e85-66d6-44f5-a135-f23322f2a213",
+      "userId": "bt-perf-job-08",
+      "pair": "BTCUSDT",
+      "status": "completed",
+      "strategyName": "Fault Isolation Job 08",
+      "candleCount": 14400,
+      "failureReason": null
+    }
+  ]
+}

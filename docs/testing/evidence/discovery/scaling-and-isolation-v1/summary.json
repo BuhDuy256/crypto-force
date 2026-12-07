@@ -1,0 +1,417 @@
+{
+  "benchmark": "discovery-scaling-and-isolation",
+  "dryRun": false,
+  "complete": false,
+  "failure": "Pause drain reached its time limit.",
+  "tiers": [],
+  "attemptedTiers": [8],
+  "qa03Passed": false,
+  "qa08Passed": false,
+  "qa21Passed": null,
+  "zeroIntegrityViolations": true,
+  "artifactUnchanged": true,
+  "queueDecision": null,
+  "processCleanupPassed": true,
+  "processTelemetry": [
+    {
+      "concurrency": 8,
+      "process": "api",
+      "sampleCount": 329,
+      "peakRssBytes": 151175168,
+      "maxOneCoreCpuPercent": 72.39382239382239,
+      "averageOneCoreCpuPercent": 20.104151778823287
+    },
+    {
+      "concurrency": 8,
+      "process": "worker",
+      "sampleCount": 329,
+      "peakRssBytes": 2318684160,
+      "maxOneCoreCpuPercent": 326.2867647058824,
+      "averageOneCoreCpuPercent": 71.43593784803419
+    },
+    {
+      "concurrency": 8,
+      "process": "driver",
+      "sampleCount": 329,
+      "peakRssBytes": 163651584,
+      "maxOneCoreCpuPercent": 54.66472303206997,
+      "averageOneCoreCpuPercent": 4.017651616862178
+    }
+  ],
+  "driverNotSaturated": true,
+  "queueDecisionAttribution": "The policy ratio includes intentional admitted backlog. A migration policy trigger does not establish pg-boss as the bottleneck.",
+  "limitations": [
+    "Single local Windows host with concurrent work.",
+    "Coordination overhead includes scheduler, snapshot, and artifact loading costs.",
+    "Thread intervals include startup and message transport.",
+    "Control pauses remain in tier-eight throughput. No Redis throughput is measured."
+  ],
+  "finalAttempt": "attempt-5",
+  "partialTier8": {
+    "candidatePrefixCount": 64,
+    "wallMs": 221622,
+    "candidatesPerMinute": 17.326799685951755,
+    "measurementStartAt": "2026-12-06T10:49:12.378Z",
+    "measurementEndAt": "2026-12-06T10:52:54.000Z",
+    "stageBreakdown": {
+      "queueDispatchWaitMs": {
+        "p50": 23492,
+        "p95": 48277
+      },
+      "permitWaitMs": {
+        "p50": 61706,
+        "p95": 129357
+      },
+      "workerThreadMs": {
+        "p50": 6194.4720999999845,
+        "p95": 37823.4163
+      },
+      "dbCommitMs": {
+        "p50": 1645,
+        "p95": 42106
+      },
+      "queueAndDbOverheadRatio": 0.8828657999231732
+    },
+    "apiRead": {
+      "count": 696,
+      "p50Ms": 129.93030000000726,
+      "p95Ms": 216.3229999999894,
+      "p99Ms": 292.39839999999094,
+      "errors": 348
+    },
+    "controlAck": {
+      "count": 5,
+      "p50Ms": 309.0048999999999,
+      "p95Ms": 587.7073999999993,
+      "p99Ms": 587.7073999999993,
+      "errors": 0
+    },
+    "controlActions": [
+      {
+        "action": "pause",
+        "status": 200,
+        "durationMs": 177.09389999999985
+      },
+      {
+        "action": "resume",
+        "status": 200,
+        "durationMs": 175.24779999999737
+      },
+      {
+        "action": "pause",
+        "status": 200,
+        "durationMs": 587.7073999999993
+      },
+      {
+        "action": "resume",
+        "status": 200,
+        "durationMs": 406.46630000000005
+      },
+      {
+        "action": "pause",
+        "status": 200,
+        "durationMs": 309.0048999999999
+      }
+    ],
+    "comparisonBaseline": null,
+    "completeControlSequence": false,
+    "qa21Passed": null,
+    "validDetailReads": {
+      "count": 348,
+      "p50Ms": 164.4956999999995,
+      "p95Ms": 249.0451999999932,
+      "p99Ms": 305.7533000000112,
+      "errors": 0
+    },
+    "invalidLeaderboardRequests": {
+      "count": 348,
+      "p50Ms": 96.13940000001458,
+      "p95Ms": 157.433400000009,
+      "p99Ms": 204.60070000000997,
+      "errors": 348,
+      "status": 400,
+      "cause": "The fixture omitted required limit and atEventRevision parameters. These are setup errors, not measured Search-load failures."
+    },
+    "qa21Status": "inconclusive",
+    "readInterpretation": "The combined raw read error count retains fixture HTTP400 responses. Valid detail reads and invalid leaderboard requests are reported separately."
+  },
+  "requestedFourTierRunComplete": false,
+  "requestedTierOutcomes": [
+    {
+      "concurrency": 1,
+      "status": "measured",
+      "attempt": "attempt-2",
+      "metrics": {
+        "concurrency": 1,
+        "accounts": 1,
+        "candidates": 64,
+        "wallMs": 99574,
+        "measurementStartAt": "2026-12-06T10:25:56.260Z",
+        "measurementEndAt": "2026-12-06T10:27:35.834Z",
+        "perAccountPrefix": 64,
+        "sessionIds": ["f7d262a7-00b5-444f-aab0-11a4893ba8d7"],
+        "controlWindows": [],
+        "apiRead": {
+          "count": 0,
+          "p50Ms": null,
+          "p95Ms": null,
+          "p99Ms": null,
+          "errors": 0
+        },
+        "controlAck": {
+          "count": 0,
+          "p50Ms": null,
+          "p95Ms": null,
+          "p99Ms": null,
+          "errors": 0
+        },
+        "qa21Passed": null,
+        "qa08Passed": true,
+        "qa08Samples": [
+          {
+            "passed": true,
+            "missing": [],
+            "fresh": true,
+            "ageMs": 55
+          }
+        ],
+        "duplicateSequences": 0,
+        "crossAccountViolations": 0,
+        "stageBreakdown": {
+          "queueDispatchWaitMs": {
+            "p50": 15814,
+            "p95": 49941
+          },
+          "permitWaitMs": {
+            "p50": 5,
+            "p95": 9
+          },
+          "workerThreadMs": {
+            "p50": 857.482400000008,
+            "p95": 3061.6180999999997
+          },
+          "dbCommitMs": {
+            "p50": 159,
+            "p95": 325
+          },
+          "queueAndDbOverheadRatio": 0.9420324901222669
+        },
+        "evaluationFailures": 0,
+        "candidatesPerMinute": 38.56428384919758,
+        "speedupVs1": 1,
+        "scalingFactorVsIdeal": 1,
+        "qa03Within120Percent": true,
+        "efficiencyPercent": 100
+      }
+    },
+    {
+      "concurrency": 2,
+      "status": "measured",
+      "attempt": "attempt-2",
+      "metrics": {
+        "concurrency": 2,
+        "accounts": 1,
+        "candidates": 64,
+        "wallMs": 52283,
+        "measurementStartAt": "2026-12-06T10:28:00.265Z",
+        "measurementEndAt": "2026-12-06T10:28:52.548Z",
+        "perAccountPrefix": 64,
+        "sessionIds": ["4e43c25c-613a-46cd-955f-f82e1012ac79"],
+        "controlWindows": [],
+        "apiRead": {
+          "count": 0,
+          "p50Ms": null,
+          "p95Ms": null,
+          "p99Ms": null,
+          "errors": 0
+        },
+        "controlAck": {
+          "count": 0,
+          "p50Ms": null,
+          "p95Ms": null,
+          "p99Ms": null,
+          "errors": 0
+        },
+        "qa21Passed": null,
+        "qa08Passed": true,
+        "qa08Samples": [
+          {
+            "passed": true,
+            "missing": [],
+            "fresh": true,
+            "ageMs": 30
+          }
+        ],
+        "duplicateSequences": 0,
+        "crossAccountViolations": 0,
+        "stageBreakdown": {
+          "queueDispatchWaitMs": {
+            "p50": 7287,
+            "p95": 19819
+          },
+          "permitWaitMs": {
+            "p50": 6,
+            "p95": 13
+          },
+          "workerThreadMs": {
+            "p50": 1188.9414000000033,
+            "p95": 2200.7127
+          },
+          "dbCommitMs": {
+            "p50": 158,
+            "p95": 449
+          },
+          "queueAndDbOverheadRatio": 0.8763562365316431
+        },
+        "evaluationFailures": 0,
+        "candidatesPerMinute": 73.44643574393206,
+        "speedupVs1": 1.9045196335328882,
+        "scalingFactorVsIdeal": 1.0501335690039568,
+        "qa03Within120Percent": true,
+        "efficiencyPercent": 95.22598167664441
+      }
+    },
+    {
+      "concurrency": 4,
+      "status": "incomplete",
+      "attempt": "attempt-2",
+      "acceptedSequencesAtAbort": [27, 33],
+      "failure": "Worker heartbeat stopped. The operator terminated the stalled Worker."
+    },
+    {
+      "concurrency": 8,
+      "status": "candidate_prefix_measured_controls_incomplete",
+      "attempt": "attempt-5",
+      "metrics": {
+        "candidatePrefixCount": 64,
+        "wallMs": 221622,
+        "candidatesPerMinute": 17.326799685951755,
+        "measurementStartAt": "2026-12-06T10:49:12.378Z",
+        "measurementEndAt": "2026-12-06T10:52:54.000Z",
+        "stageBreakdown": {
+          "queueDispatchWaitMs": {
+            "p50": 23492,
+            "p95": 48277
+          },
+          "permitWaitMs": {
+            "p50": 61706,
+            "p95": 129357
+          },
+          "workerThreadMs": {
+            "p50": 6194.4720999999845,
+            "p95": 37823.4163
+          },
+          "dbCommitMs": {
+            "p50": 1645,
+            "p95": 42106
+          },
+          "queueAndDbOverheadRatio": 0.8828657999231732
+        },
+        "apiRead": {
+          "count": 696,
+          "p50Ms": 129.93030000000726,
+          "p95Ms": 216.3229999999894,
+          "p99Ms": 292.39839999999094,
+          "errors": 348
+        },
+        "controlAck": {
+          "count": 5,
+          "p50Ms": 309.0048999999999,
+          "p95Ms": 587.7073999999993,
+          "p99Ms": 587.7073999999993,
+          "errors": 0
+        },
+        "controlActions": [
+          {
+            "action": "pause",
+            "status": 200,
+            "durationMs": 177.09389999999985
+          },
+          {
+            "action": "resume",
+            "status": 200,
+            "durationMs": 175.24779999999737
+          },
+          {
+            "action": "pause",
+            "status": 200,
+            "durationMs": 587.7073999999993
+          },
+          {
+            "action": "resume",
+            "status": 200,
+            "durationMs": 406.46630000000005
+          },
+          {
+            "action": "pause",
+            "status": 200,
+            "durationMs": 309.0048999999999
+          }
+        ],
+        "comparisonBaseline": null,
+        "completeControlSequence": false,
+        "qa21Passed": null,
+        "validDetailReads": {
+          "count": 348,
+          "p50Ms": 164.4956999999995,
+          "p95Ms": 249.0451999999932,
+          "p99Ms": 305.7533000000112,
+          "errors": 0
+        },
+        "invalidLeaderboardRequests": {
+          "count": 348,
+          "p50Ms": 96.13940000001458,
+          "p95Ms": 157.433400000009,
+          "p99Ms": 204.60070000000997,
+          "errors": 348,
+          "status": 400,
+          "cause": "The fixture omitted required limit and atEventRevision parameters. These are setup errors, not measured Search-load failures."
+        },
+        "qa21Status": "inconclusive",
+        "readInterpretation": "The combined raw read error count retains fixture HTTP400 responses. Valid detail reads and invalid leaderboard requests are reported separately."
+      }
+    }
+  ],
+  "requestedWorkloadIntegrityVerified": false,
+  "operationalQueueDecision": "retain_pg_boss_pending_valid_isolation_and_attribution",
+  "attempts": [
+    {
+      "id": "attempt-1",
+      "tiers": [1, 2, 4, 8],
+      "status": "incomplete",
+      "path": "attempt-1-incomplete/",
+      "failure": "Worker exited during tier4. Candidate prefix timed out."
+    },
+    {
+      "id": "attempt-2",
+      "tiers": [1, 2, 4, 8],
+      "status": "incomplete",
+      "path": "attempt-2-incomplete/",
+      "failure": "Tier4 stalled. Operator terminated owned Worker."
+    },
+    {
+      "id": "attempt-3",
+      "tiers": [1, 8],
+      "status": "input_setup_failure",
+      "path": "attempt-3-input-failure/"
+    },
+    {
+      "id": "attempt-4",
+      "tiers": [8],
+      "status": "auth_setup_failure",
+      "path": "attempt-4-auth-setup-failure/"
+    },
+    {
+      "id": "attempt-5",
+      "tiers": [8],
+      "status": "controls_incomplete",
+      "path": "./",
+      "failure": "Pause drain reached its time limit."
+    }
+  ],
+  "qa08Status": "Not verified for the complete workload. Completed tiers1/2 passed sampled fields.",
+  "qa21Status": "Inconclusive: incomplete control sequence and invalid leaderboard fixture.",
+  "harnessCorrectionsAfterFinalMeasurement": [
+    "Leaderboard URLs now include limit and atEventRevision. A focused helper test passed. No benchmark rerun followed this correction."
+  ]
+}

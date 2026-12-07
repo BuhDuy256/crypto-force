@@ -1,0 +1,6 @@
+pnpm.exe : $ react-router typegen && tsc --noEmit
+At C:\dev_env\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ react-router typegen && tsc --noEmit:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError

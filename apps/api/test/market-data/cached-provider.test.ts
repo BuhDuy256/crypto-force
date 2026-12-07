@@ -21,6 +21,7 @@ it('shares pending work and preserves the received snapshot on a fresh hit', asy
   });
   const first = cache.getCandles(request);
   const second = cache.getCandles(request);
+
   expect(provider.getCandles).toHaveBeenCalledTimes(1);
   pending.resolve({ candles: candles(1), dataTime: 1735689659999 });
   const snapshot = {
@@ -37,6 +38,7 @@ it('shares pending work and preserves the received snapshot on a fresh hit', asy
     ],
     dataTime: 1735689659999,
   };
+
   await first.then((value) => {
     expect(value).toEqual(snapshot);
   });
@@ -59,6 +61,7 @@ it('logs miss, join and hit for the requested candle key', async () => {
   });
   const first = cache.getCandles(request);
   const second = cache.getCandles(request);
+
   pending.resolve({ candles: [], dataTime: 1 });
   await Promise.all([first, second]);
   await cache.getCandles(request);
@@ -98,6 +101,7 @@ it('shares summary waiters, expires at TTL and retries after an expired refresh 
   });
   const first = cache.getSummary('SOLUSDT');
   const second = cache.getSummary('SOLUSDT');
+
   expect(provider.getSummary).toHaveBeenCalledTimes(1);
   now = 2000;
   pending.resolve({ pair: 'SOLUSDT', lastPrice: 149.75, change24hPercent: -1, dataTime: 2000 });
@@ -153,6 +157,7 @@ it('rejects all waiters and retries only on the next caller', async () => {
   });
   const first = expect(cache.getCandles(request)).rejects.toThrow('Source failed.');
   const second = expect(cache.getCandles(request)).rejects.toThrow('Source failed.');
+
   pending.reject(new Error('Source failed.'));
   await Promise.all([first, second]);
   expect(provider.getCandles).toHaveBeenCalledTimes(1);
@@ -177,6 +182,7 @@ it('separates pair, timeframe, limit and summary namespaces', async () => {
     ttlMs: 5000,
     logger: capturingLogger().logger,
   });
+
   for (const input of [
     request,
     { ...request, pair: 'ETHUSDT' },
@@ -227,6 +233,7 @@ describe('TTL counted from provider resolution, not from request start', () => {
         logger: capturingLogger().logger,
       });
       const first = cache.getCandles(request);
+
       now = 2000;
       pending.resolve({ candles: candles(1), dataTime: 1 });
       await first;

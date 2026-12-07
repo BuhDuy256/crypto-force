@@ -1,0 +1,64 @@
+pnpm.exe : $ vitest run test/pages/DiscoveryActions.test.tsx test/mocks/discovery.test.ts
+At C:\dev_env\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run te...scovery.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+ RUN  v5.1.0 C:/Users/Duy/Desktop/crypto-force/apps/web
+
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+POST http://localhost:3000/api/backtests 400 (Bad Request)
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+GET http://localhost:3000/api/search/sessions/00000000-0000-4000-8000-000000000001/audit?limit=25&atEventRevision=10
+404 (Not Found)
+POST http://localhost:3000/api/backtests 400 (Bad Request)
+TypeError: Network error
+    at NodeHttpRequestSource.respondWith (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+intercept
+ors@0.45.12/node_modules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:2098:57)
+    at Socket.respond (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_mo
+dules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:1868:22)
+    at Object.onceWrapper (node:events:633:28)
+    at Socket.emit (node:events:531:35)
+    at TcpSocketController.socket.emit (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptor
+s@0.45.12/node_modules/@mswjs/interceptors/lib/node/net-D5G58O2w.js:389:20)
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1623:10)
+    at file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_modules/@mswjs/int
+erceptors/lib/node/net-D5G58O2w.js:1070:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+TypeError: Network error
+    at NodeHttpRequestSource.respondWith (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+intercept
+ors@0.45.12/node_modules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:2098:57)
+    at Socket.respond (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_mo
+dules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:1868:22)
+    at Object.onceWrapper (node:events:633:28)
+    at Socket.emit (node:events:531:35)
+    at TcpSocketController.socket.emit (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptor
+s@0.45.12/node_modules/@mswjs/interceptors/lib/node/net-D5G58O2w.js:389:20)
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1623:10)
+    at file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_modules/@mswjs/int
+erceptors/lib/node/net-D5G58O2w.js:1070:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+TypeError: Network error
+    at NodeHttpRequestSource.respondWith (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+intercept
+ors@0.45.12/node_modules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:2098:57)
+    at Socket.respond (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_mo
+dules/@mswjs/interceptors/lib/node/source-CWx94f2E.js:1868:22)
+    at Object.onceWrapper (node:events:633:28)
+    at Socket.emit (node:events:531:35)
+    at TcpSocketController.socket.emit (file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptor
+s@0.45.12/node_modules/@mswjs/interceptors/lib/node/net-D5G58O2w.js:389:20)
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1623:10)
+    at file:///C:/Users/Duy/Desktop/crypto-force/node_modules/.pnpm/@mswjs+interceptors@0.45.12/node_modules/@mswjs/int
+erceptors/lib/node/net-D5G58O2w.js:1070:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  11:56:23
+   Duration  11.62s (tests 55%, import 28%, environment 12%, transform 5%)

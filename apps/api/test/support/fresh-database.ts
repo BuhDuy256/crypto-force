@@ -11,14 +11,18 @@ export async function withFreshDatabase<T>(run: (client: pg.Client) => Promise<T
   const freshName = `${name}_fresh`;
   const quoted = `"${freshName.replaceAll('"', '""')}"`;
   const freshUrl = new URL(testUrl);
+
   freshUrl.pathname = `/${freshName}`;
 
   const admin = new pg.Client({ connectionString: adminUrl });
+
   await admin.connect();
+
   try {
     await admin.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
     await admin.query(`CREATE DATABASE ${quoted}`);
     const migratePool = new pg.Pool({ connectionString: freshUrl.toString() });
+
     try {
       await migrate(drizzle({ client: migratePool }), {
         migrationsFolder: fileURLToPath(new URL('../../drizzle', import.meta.url)),
@@ -27,7 +31,9 @@ export async function withFreshDatabase<T>(run: (client: pg.Client) => Promise<T
       await migratePool.end();
     }
     const client = new pg.Client({ connectionString: freshUrl.toString() });
+
     await client.connect();
+
     try {
       return await run(client);
     } finally {

@@ -35,10 +35,13 @@ type AuthResult<T> = { data: T; error: null } | { data: null; error: BetterFetch
 
 async function unwrap<T>(request: Promise<AuthResult<T>>, retryAfter?: () => number | undefined) {
   const result = await request;
+
   if (result.error) {
     const { status, statusText, code, message } = result.error;
+
     throw new AuthRequestError(status, code, message ?? statusText, retryAfter?.());
   }
+
   return result.data;
 }
 
@@ -55,18 +58,22 @@ export async function signOut() {
 
 export async function getAuthConfig(): Promise<AuthConfig> {
   const response = await fetch('/api/auth-config');
+
   if (!response.ok) throw new AuthRequestError(response.status, undefined, response.statusText);
+
   return authConfigSchema.parse(await response.json());
 }
 
 export async function signInWithEmail(input: SignInInput, callbackURL: string) {
   let retryAfter: number | undefined;
+
   return unwrap(
     authClient.signIn.email(
       { ...input, callbackURL },
       {
         onError: ({ response }) => {
           const header = response.headers.get('x-retry-after');
+
           retryAfter = header ? Number(header) : undefined;
         },
       },

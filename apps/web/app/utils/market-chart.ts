@@ -8,8 +8,10 @@ export function toChartSeries(history: CandleHistory) {
     const value =
       history.candles.slice(index - 19, index + 1).reduce((sum, point) => sum + point.close, 0) /
       20;
+
     return [{ time: (candle.openTime / 1000) as UTCTimestamp, value }];
   });
+
   return {
     candles: visible.map(({ openTime, open, high, low, close }) => ({
       time: (openTime / 1000) as UTCTimestamp,
@@ -32,6 +34,7 @@ export function toChartSeries(history: CandleHistory) {
  */
 export function formatPrice(pair: MarketPair, value: number) {
   const digits = marketPairPriceDecimals[pair];
+
   return value.toLocaleString('en-US', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,

@@ -1,0 +1,4863 @@
+{
+  "benchmark": "discovery-artifact-throughput-v1",
+  "requirementIds": ["QA-18", "QA-22"],
+  "artifactDigest": "fd02cbc7fba0c25495ec827fca49e89a9ef4a9fb07dc6707e133b43f1405cda6",
+  "artifactDigestAfterRun": "fd02cbc7fba0c25495ec827fca49e89a9ef4a9fb07dc6707e133b43f1405cda6",
+  "thresholdMs": 1000,
+  "passed": false,
+  "qa18UpTo3BlocksPassed": false,
+  "integrityPassed": true,
+  "artifactUnchanged": true,
+  "results": [
+    {
+      "name": "ma_crossover",
+      "generatorId": "random",
+      "blockCount": 1,
+      "p50Ms": 667.5688000000009,
+      "p95Ms": 791.0437000000002,
+      "maxMs": 1099.9619999999995,
+      "candlesPerSecondP95": 126415.26631208867,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 4,
+        "netReturnPercent": -99.99991035165368,
+        "maxDrawdownPercent": -99.99991087953042,
+        "winRatePercent": 19.937815779246016,
+        "totalTrades": 2573,
+        "profitFactor": 0.17069835645026082,
+        "sharpeRatio": -0.6923604917677142
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 580.4088999999994,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 584.4632000000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 482.6941000000006,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 708.0890999999992,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 605.913700000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 672.7658999999985,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 569.8206000000009,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 532.2089999999989,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 791.0437000000002,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 575.5915999999997,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 627.8437000000013,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 678.7455000000009,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 713.1915000000008,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 724.6355000000003,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 728.2793000000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 680.8634000000002,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 667.5688000000009,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 1099.9619999999995,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 725.3894,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 626.1138000000028,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 4,
+              "netReturnPercent": -99.99991035165368,
+              "maxDrawdownPercent": -99.99991087953042,
+              "winRatePercent": 19.937815779246016,
+              "totalTrades": 2573,
+              "profitFactor": 0.17069835645026082,
+              "sharpeRatio": -0.6923604917677142
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "rsi",
+      "generatorId": "random",
+      "blockCount": 1,
+      "p50Ms": 563.9939999999988,
+      "p95Ms": 718.6396999999997,
+      "maxMs": 761.6630999999979,
+      "candlesPerSecondP95": 139151.7891371713,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 82.2,
+        "netReturnPercent": 541.2327555004475,
+        "maxDrawdownPercent": -14.886098900558107,
+        "winRatePercent": 70.71895424836602,
+        "totalTrades": 765,
+        "profitFactor": 1.3626490984940631,
+        "sharpeRatio": 0.15932593674300374
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 507.90989999999874,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 697.9442000000017,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 508.4474999999984,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 563.9939999999988,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 578.1489000000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 580.2947999999997,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 651.5426999999981,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 761.6630999999979,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 606.163199999999,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 599.8918000000012,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 509.65520000000106,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 636.3653000000013,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 528.9058000000005,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 542.4639999999999,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 528.8905000000013,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 633.5694000000003,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 538.6682000000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 537.5051999999996,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 718.6396999999997,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 518.5841999999975,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 82.2,
+              "netReturnPercent": 541.2327555004475,
+              "maxDrawdownPercent": -14.886098900558107,
+              "winRatePercent": 70.71895424836602,
+              "totalTrades": 765,
+              "profitFactor": 1.3626490984940631,
+              "sharpeRatio": 0.15932593674300374
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bollinger_bands",
+      "generatorId": "random",
+      "blockCount": 1,
+      "p50Ms": 804.8560999999972,
+      "p95Ms": 1080.256899999993,
+      "maxMs": 1235.7085999999981,
+      "candlesPerSecondP95": 92570.57279615678,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 10.8,
+        "netReturnPercent": -99.11740711256459,
+        "maxDrawdownPercent": -99.1430505142402,
+        "winRatePercent": 53.823420760990025,
+        "totalTrades": 2707,
+        "profitFactor": 0.5938786509954479,
+        "sharpeRatio": -0.18010478210198558
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 651.7414999999964,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 597.2051999999967,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 697.1007000000027,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 583.7067000000025,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 556.2324000000008,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 724.7050999999992,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 658.2566000000006,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 682.0845999999947,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1080.256899999993,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1235.7085999999981,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 874.7682999999961,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 863.2592000000004,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 965.5138000000006,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 804.8560999999972,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 830.0072,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 936.7010999999984,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 943.9308000000019,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 776.0910000000003,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 899.3585000000021,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 865.067200000005,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.8,
+              "netReturnPercent": -99.11740711256459,
+              "maxDrawdownPercent": -99.1430505142402,
+              "winRatePercent": 53.823420760990025,
+              "totalTrades": 2707,
+              "profitFactor": 0.5938786509954479,
+              "sharpeRatio": -0.18010478210198558
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "support_resistance",
+      "generatorId": "random",
+      "blockCount": 1,
+      "p50Ms": 799.9244000000035,
+      "p95Ms": 1055.5194000000047,
+      "maxMs": 1335.1893999999957,
+      "candlesPerSecondP95": 94740.08720256544,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 6.7,
+        "netReturnPercent": -99.99999965001378,
+        "maxDrawdownPercent": -99.99999965665201,
+        "winRatePercent": 33.31172199170124,
+        "totalTrades": 7712,
+        "profitFactor": 0.20089508030319936,
+        "sharpeRatio": -0.4257841991548267
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 1055.5194000000047,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 990.0875999999989,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 1335.1893999999957,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 1029.6338000000032,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 829.8740999999936,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 782.4026000000013,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 799.9244000000035,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 624.0881999999983,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 679.3717000000033,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 703.2206000000006,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 882.4293999999936,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 1030.1434000000008,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 782.3977999999915,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 706.6796000000031,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 859.933200000014,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 840.7231999999931,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 727.2520000000077,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 853.7940999999992,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 751.9838000000018,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 775.1782999999996,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 6.7,
+              "netReturnPercent": -99.99999965001378,
+              "maxDrawdownPercent": -99.99999965665201,
+              "winRatePercent": 33.31172199170124,
+              "totalTrades": 7712,
+              "profitFactor": 0.20089508030319936,
+              "sharpeRatio": -0.4257841991548267
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "random_2_majority",
+      "generatorId": "random",
+      "blockCount": 2,
+      "p50Ms": 739.0405000000028,
+      "p95Ms": 918.1916000000056,
+      "maxMs": 998.1762000000017,
+      "candlesPerSecondP95": 108909.73082306502,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 60,
+        "netReturnPercent": 0,
+        "maxDrawdownPercent": 0,
+        "winRatePercent": 0,
+        "totalTrades": 0,
+        "profitFactor": null,
+        "sharpeRatio": null
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 739.0405000000028,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 842.8337000000029,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 679.4395000000077,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 719.3638999999966,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 738.3937000000005,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 647.8727999999974,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 611.5050999999949,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 732.3419999999896,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 687.4953999999998,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 742.0550999999978,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 998.1762000000017,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 764.0573000000004,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 762.5115000000078,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 918.1916000000056,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 896.7879000000103,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 820.337200000009,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 707.4899999999907,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 768.8120999999956,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 772.1858000000066,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 710.0378000000055,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 60,
+              "netReturnPercent": 0,
+              "maxDrawdownPercent": 0,
+              "winRatePercent": 0,
+              "totalTrades": 0,
+              "profitFactor": null,
+              "sharpeRatio": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "random_2_weighted",
+      "generatorId": "random",
+      "blockCount": 2,
+      "p50Ms": 1054.24010000001,
+      "p95Ms": 1591.9997999999905,
+      "maxMs": 1646.6818000000058,
+      "candlesPerSecondP95": 62814.078242975025,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 7.1,
+        "netReturnPercent": -99.89151468746111,
+        "maxDrawdownPercent": -99.90070238911645,
+        "winRatePercent": 35.554767812832324,
+        "totalTrades": 2821,
+        "profitFactor": 0.6004155168662881,
+        "sharpeRatio": -0.2522858023734687
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 913.6083999999973,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 813.616399999999,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 852.8746000000101,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 1054.24010000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 808.3713999999891,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1021.222099999999,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 1105.1506999999983,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1019.123299999992,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1393.1417999999976,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1591.9997999999905,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 1189.4240000000136,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 957.0561999999918,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1059.5782000000036,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 956.448900000003,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 1334.7103999999963,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 1646.6818000000058,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 1075.8164000000106,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 1066.3815000000031,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 1200.5026999999973,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 964.7615000000078,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 7.1,
+              "netReturnPercent": -99.89151468746111,
+              "maxDrawdownPercent": -99.90070238911645,
+              "winRatePercent": 35.554767812832324,
+              "totalTrades": 2821,
+              "profitFactor": 0.6004155168662881,
+              "sharpeRatio": -0.2522858023734687
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "random_3_majority",
+      "generatorId": "random",
+      "blockCount": 3,
+      "p50Ms": 1131.3569000000134,
+      "p95Ms": 1652.416499999992,
+      "maxMs": 1678.0512000000017,
+      "candlesPerSecondP95": 60517.43007891804,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 81,
+        "netReturnPercent": 764.546043082319,
+        "maxDrawdownPercent": -16.426555840495897,
+        "winRatePercent": 70.62600321027287,
+        "totalTrades": 623,
+        "profitFactor": 1.5599672375440503,
+        "sharpeRatio": 0.2082246217281727
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 1678.0512000000017,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 1649.263799999986,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 1519.7013000000152,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 1077.893299999996,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 1182.4300999999978,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1066.7033999999985,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 1092.8954000000085,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1195.8888999999908,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1577.8448999999964,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1170.8496999999916,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 1131.3569000000134,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 1460.4298999999883,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1307.190099999978,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 1652.416499999992,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 979.3826000000117,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 1002.0617999999959,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 946.2152999999817,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 925.222700000013,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 972.1315000000177,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 961.1135000000068,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "random_3_weighted",
+      "generatorId": "random",
+      "blockCount": 3,
+      "p50Ms": 1010.7061000000103,
+      "p95Ms": 1357.7900999999838,
+      "maxMs": 1639.2877000000153,
+      "candlesPerSecondP95": 73649.08611426847,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 8.2,
+        "netReturnPercent": -99.99884086931601,
+        "maxDrawdownPercent": -99.9988645686516,
+        "winRatePercent": 41.016216216216215,
+        "totalTrades": 4625,
+        "profitFactor": 0.4318904971251208,
+        "sharpeRatio": -0.3281592978787966
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 950.7546999999904,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 958.8446000000113,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 994.6127999999735,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 923.7753000000084,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 898.7926000000152,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1107.6232000000018,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 1195.7146000000066,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1357.7900999999838,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1639.2877000000153,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1340.749199999991,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 1010.7061000000103,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 1239.3450000000012,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 985.9189000000188,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 1016.040399999998,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 1127.945699999982,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 1324.2004000000015,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 922.8366999999853,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 996.1359999999986,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 1012.4936999999918,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 882.7082000000228,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.2,
+              "netReturnPercent": -99.99884086931601,
+              "maxDrawdownPercent": -99.9988645686516,
+              "winRatePercent": 41.016216216216215,
+              "totalTrades": 4625,
+              "profitFactor": 0.4318904971251208,
+              "sharpeRatio": -0.3281592978787966
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "domain_guided_3_majority",
+      "generatorId": "domain_guided",
+      "blockCount": 3,
+      "p50Ms": 996.9869999999937,
+      "p95Ms": 1327.9335999999894,
+      "maxMs": 1392.6843000000226,
+      "candlesPerSecondP95": 75304.9700677811,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 81,
+        "netReturnPercent": 764.546043082319,
+        "maxDrawdownPercent": -16.426555840495897,
+        "winRatePercent": 70.62600321027287,
+        "totalTrades": 623,
+        "profitFactor": 1.5599672375440503,
+        "sharpeRatio": 0.2082246217281727
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 825.2030000000086,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 993.9210000000021,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 913.6324999999779,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 919.111899999989,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 1082.7180000000226,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1327.9335999999894,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 1050.965200000006,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 997.4823000000033,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 889.2787000000244,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1023.5060999999987,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 967.082000000024,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 985.219299999997,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1273.8919999999925,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 1392.6843000000226,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 1096.6146000000008,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 971.6219999999739,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 1062.499199999991,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 996.9869999999937,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 945.1761999999871,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 1058.0434999999998,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 81,
+              "netReturnPercent": 764.546043082319,
+              "maxDrawdownPercent": -16.426555840495897,
+              "winRatePercent": 70.62600321027287,
+              "totalTrades": 623,
+              "profitFactor": 1.5599672375440503,
+              "sharpeRatio": 0.2082246217281727
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "domain_guided_3_weighted",
+      "generatorId": "domain_guided",
+      "blockCount": 3,
+      "p50Ms": 1099.4670000000042,
+      "p95Ms": 1395.388100000011,
+      "maxMs": 1586.536699999997,
+      "candlesPerSecondP95": 71664.65014285216,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 8.1,
+        "netReturnPercent": -99.99893482747814,
+        "maxDrawdownPercent": -99.99895660576541,
+        "winRatePercent": 40.3461452011688,
+        "totalTrades": 4449,
+        "profitFactor": 0.4170105324911713,
+        "sharpeRatio": -0.3391880098997719
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 1586.536699999997,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 936.1982999999891,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 956.8824000000022,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 1059.6620999999868,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 1043.116800000018,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1259.7613999999885,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 1075.5499000000127,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1061.869800000015,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1113.675500000012,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1008.7605999999796,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 1306.4171999999962,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 1273.633600000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1180.162799999991,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 1395.388100000011,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 1171.38890000002,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 1099.4670000000042,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 1308.206199999986,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 979.7062999999907,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 976.3874000000069,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 1154.133600000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 8.1,
+              "netReturnPercent": -99.99893482747814,
+              "maxDrawdownPercent": -99.99895660576541,
+              "winRatePercent": 40.3461452011688,
+              "totalTrades": 4449,
+              "profitFactor": 0.4170105324911713,
+              "sharpeRatio": -0.3391880098997719
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "random_4_majority",
+      "generatorId": "random",
+      "blockCount": 4,
+      "p50Ms": 1145.8054999999877,
+      "p95Ms": 1492.2168999999994,
+      "maxMs": 1512.6873999999953,
+      "candlesPerSecondP95": 67014.3864474394,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 76.1,
+        "netReturnPercent": 215.09439038025238,
+        "maxDrawdownPercent": -21.804646680840758,
+        "winRatePercent": 67.64705882352942,
+        "totalTrades": 782,
+        "profitFactor": 1.1906662358828832,
+        "sharpeRatio": 0.0993530876507964
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 1225.126900000003,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 1311.3309000000008,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 1145.8054999999877,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 1047.2166000000143,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 1138.2845000000088,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1250.104800000001,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 1123.6434000000008,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1107.1854999999923,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1182.9537000000128,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1059.6882000000041,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 1005.9096000000136,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 1305.1559000000125,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1512.6873999999953,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 1018.6805000000168,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 1084.1409000000276,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 1190.1487999999954,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 1480.4048000000184,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 1217.836100000015,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 1107.5427999999956,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 1492.2168999999994,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "random_4_weighted",
+      "generatorId": "random",
+      "blockCount": 4,
+      "p50Ms": 1024.4025000000256,
+      "p95Ms": 1338.4939000000013,
+      "maxMs": 1363.3733999999822,
+      "candlesPerSecondP95": 74710.837307514,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 10.9,
+        "netReturnPercent": -99.02714968376182,
+        "maxDrawdownPercent": -99.08731854113431,
+        "winRatePercent": 54.56122095039889,
+        "totalTrades": 2883,
+        "profitFactor": 0.6223777430856763,
+        "sharpeRatio": -0.168268867131635
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 1338.4939000000013,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 920.0889999999781,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 864.4172999999719,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 1109.4874999999884,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 1270.0114999999641,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 908.7602999999654,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 898.952500000014,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1102.9857000000193,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1363.3733999999822,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1024.4025000000256,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 1055.3479000000516,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 1174.312900000019,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1011.2595999999903,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 1188.6723999999813,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 1000.4879000000074,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 1025.2629999999772,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 1020.4702999999863,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 1179.474199999997,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 1013.5497999999789,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 930.8422000000137,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -99.02714968376182,
+              "maxDrawdownPercent": -99.08731854113431,
+              "winRatePercent": 54.56122095039889,
+              "totalTrades": 2883,
+              "profitFactor": 0.6223777430856763,
+              "sharpeRatio": -0.168268867131635
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "domain_guided_4_majority",
+      "generatorId": "domain_guided",
+      "blockCount": 4,
+      "p50Ms": 1079.356700000004,
+      "p95Ms": 1413.7568999999785,
+      "maxMs": 1510.6562000000267,
+      "candlesPerSecondP95": 70733.51861271306,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 76.1,
+        "netReturnPercent": 215.09439038025238,
+        "maxDrawdownPercent": -21.804646680840758,
+        "winRatePercent": 67.64705882352942,
+        "totalTrades": 782,
+        "profitFactor": 1.1906662358828832,
+        "sharpeRatio": 0.0993530876507964
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 940.8125,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 1032.3636999999871,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 1028.8187000000034,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 902.2876000000397,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 865.5617000000202,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1174.3388000000268,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 1510.6562000000267,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1228.0430000000051,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1190.4937999999966,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1206.9279000000097,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 1283.4128999999957,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 1081.641399999964,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1079.356700000004,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 1216.5798999999533,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 1413.7568999999785,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 970.0909000000102,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 1055.589799999958,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 1129.0156000000425,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 1026.3065999999526,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 1076.6063999999897,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 76.1,
+              "netReturnPercent": 215.09439038025238,
+              "maxDrawdownPercent": -21.804646680840758,
+              "winRatePercent": 67.64705882352942,
+              "totalTrades": 782,
+              "profitFactor": 1.1906662358828832,
+              "sharpeRatio": 0.0993530876507964
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "domain_guided_4_weighted",
+      "generatorId": "domain_guided",
+      "blockCount": 4,
+      "p50Ms": 1676.367099999974,
+      "p95Ms": 3276.203200000047,
+      "maxMs": 3308.3980999999912,
+      "candlesPerSecondP95": 30523.137270605974,
+      "deterministic": true,
+      "identicalMetricsPercent": 100,
+      "failures": 0,
+      "metrics": {
+        "score": 10.9,
+        "netReturnPercent": -98.90688991631691,
+        "maxDrawdownPercent": -98.95307848832648,
+        "winRatePercent": 54.2602495543672,
+        "totalTrades": 2805,
+        "profitFactor": 0.6241753715218791,
+        "sharpeRatio": -0.16666455226304164
+      },
+      "warmupFailures": [],
+      "samples": [
+        {
+          "iteration": 1,
+          "durationMs": 1242.52290000004,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 2,
+          "durationMs": 840.2488000000012,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "durationMs": 947.595100000035,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 4,
+          "durationMs": 842.4369000000297,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 5,
+          "durationMs": 960.0864999999758,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 6,
+          "durationMs": 1702.7314999999944,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "durationMs": 3308.3980999999912,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 8,
+          "durationMs": 1494.5363999999827,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 9,
+          "durationMs": 1676.367099999974,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 10,
+          "durationMs": 1465.6838999999454,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 11,
+          "durationMs": 3276.203200000047,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 12,
+          "durationMs": 2339.8908999999985,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 13,
+          "durationMs": 1687.0765000000247,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 14,
+          "durationMs": 2443.4139999999898,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 15,
+          "durationMs": 2094.700300000026,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 16,
+          "durationMs": 1566.8873000000021,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 17,
+          "durationMs": 1682.0082999999868,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 18,
+          "durationMs": 1901.02019999997,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 19,
+          "durationMs": 1540.881400000013,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        },
+        {
+          "iteration": 20,
+          "durationMs": 1830.365700000024,
+          "result": {
+            "kind": "success",
+            "metrics": {
+              "score": 10.9,
+              "netReturnPercent": -98.90688991631691,
+              "maxDrawdownPercent": -98.95307848832648,
+              "winRatePercent": 54.2602495543672,
+              "totalTrades": 2805,
+              "profitFactor": 0.6241753715218791,
+              "sharpeRatio": -0.16666455226304164
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "fourBlockResults": [
+    {
+      "name": "random_4_majority",
+      "p50Ms": 1145.8054999999877,
+      "p95Ms": 1492.2168999999994,
+      "maxMs": 1512.6873999999953,
+      "deterministic": true,
+      "failures": 0
+    },
+    {
+      "name": "random_4_weighted",
+      "p50Ms": 1024.4025000000256,
+      "p95Ms": 1338.4939000000013,
+      "maxMs": 1363.3733999999822,
+      "deterministic": true,
+      "failures": 0
+    },
+    {
+      "name": "domain_guided_4_majority",
+      "p50Ms": 1079.356700000004,
+      "p95Ms": 1413.7568999999785,
+      "maxMs": 1510.6562000000267,
+      "deterministic": true,
+      "failures": 0
+    },
+    {
+      "name": "domain_guided_4_weighted",
+      "p50Ms": 1676.367099999974,
+      "p95Ms": 3276.203200000047,
+      "maxMs": 3308.3980999999912,
+      "deterministic": true,
+      "failures": 0
+    }
+  ]
+}

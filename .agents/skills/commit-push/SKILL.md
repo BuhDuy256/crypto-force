@@ -24,11 +24,10 @@ Run these commands in parallel:
 
 If **no remote is configured**, **stop and tell the user** — there's nowhere to push.
 
-### 2. Use the current branch
+### 2. Check the branch
 
-- **Note the current branch name** and commit and push to **that branch**, including `main` or `master`.
-- **Do not create, switch, or suggest a new branch**, and do not ask for confirmation before pushing to the primary branch. Only use a different branch when the user explicitly asks for one.
-- If `HEAD` is detached, **stop and tell the user**, since there is no branch to push.
+- **Note the current branch name**.
+- If the branch is `main` or `master`, **warn the user** that they're about to **push directly to the primary branch** and **ask whether to continue**.
 
 ### 3. Stage changes if needed
 
@@ -43,17 +42,19 @@ Review what's being committed:
 
 ### 5. Update CHANGELOG.md
 
-Add a description of the changes under the `## [Unreleased]` section:
-- Read the top of `CHANGELOG.md` to see the current format
-- If there's no `## [Unreleased]` section, create one at the top (after the header)
-- Add entries under the appropriate category header:
-  - `### Added` — New features or capabilities
-  - `### Changed` — Changes to existing functionality
-  - `### Fixed` — Bug fixes
-  - `### Removed` — Removed features or code
-  - `### Security` — Security-related changes
-- Each entry should be a bullet point with a clear description
-- Stage the CHANGELOG.md changes with `git add CHANGELOG.md`
+Keep the file **under 50 lines**:
+
+- Read `CHANGELOG.md`. If there is no `## [Unreleased]` section, create one at the top, after the header.
+- Remove entries that no longer have value **before** you add the new entry. The file states what a reader needs now; git keeps the history. Remove an entry when any of these is true:
+  - a report, an ADR or a file in `docs/` already gives the detail
+  - the entry records a plan step, a task number or a process
+  - a later entry makes the change unreachable or irrelevant
+  - the entry is older than the current build and no reader acts on it
+- Merge entries on the same subject into one bullet.
+- Add the new entry under the matching category: `### Added`, `### Changed`, `### Fixed`, `### Removed`, `### Security`.
+- Each entry is one bullet on one line. Do not use sub-bullets. When an entry is still valuable but long, keep its subject and its effect only.
+- Count the lines (`wc -l CHANGELOG.md`, or `(Get-Content CHANGELOG.md).Count` in PowerShell). If the count is 50 or more, remove more entries from the lowest value up until the count is 49 or less. The newest entry stays.
+- Stage the file with `git add CHANGELOG.md`.
 
 ### 6. Generate a commit message
 
@@ -89,8 +90,8 @@ EOF
 
 ### 8. Push to the remote
 
-- If the current branch already tracks an upstream, run `git push`.
-- If no upstream is set, run `git push -u origin <current-branch>` to set tracking.
+- If the branch already tracks an upstream, run `git push`.
+- If no upstream is set, run `git push -u origin <branch>` to set tracking.
 
 If the push is **rejected** (e.g. the remote has newer commits), **report the error** to the user. **Do not force-push or rebase automatically**.
 
@@ -104,6 +105,7 @@ Run `git status` and confirm:
 
 ## Guidelines
 
+- **`CHANGELOG.md` stays under 50 lines.** Remove low-value entries instead of letting the file grow; a new entry earns its line by replacing one that no longer matters
 - Keep the **first line under 72 characters**
 - Use **imperative mood** ("add feature" not "added feature")
 - Focus on **WHY** the change was made, **not just WHAT** changed
@@ -112,7 +114,6 @@ Run `git status` and confirm:
 
 ## Safety
 
-- **Never create or switch branches** unless the user explicitly asks
 - **Never use `--force` or `--force-with-lease`** on push
 - **Never skip hooks** with `--no-verify` unless explicitly asked
 - **Never amend commits that have been pushed**

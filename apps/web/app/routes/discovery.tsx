@@ -1,4 +1,4 @@
-import { ScreenPlaceholder } from '~/layouts/workspace/ScreenPlaceholder';
+import { DiscoveryPage } from '~/pages/Discovery/DiscoveryPage';
 import type { Route } from './+types/discovery';
 
 export function meta(): Route.MetaDescriptors {
@@ -6,5 +6,5 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export default function DiscoveryRoute() {
-  return <ScreenPlaceholder title="Discovery" />;
+  return <DiscoveryPage />;
 }

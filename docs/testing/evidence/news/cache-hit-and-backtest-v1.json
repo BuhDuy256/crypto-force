@@ -1,0 +1,23 @@
+{
+  "recordedUtc": "2026-12-07T05:15:33Z",
+  "datasetSize": 10,
+  "pass1RiverCalls": 10,
+  "pass2DuplicateCount": 10,
+  "pass2DedupSkipRatePercent": 100,
+  "pass3CacheHits": 10,
+  "pass3RiverCalls": 0,
+  "pass3CacheHitRatePercent": 100,
+  "pass4PromptVersionV2RiverCalls": 10,
+  "totalStoredSentimentRows": 20,
+  "command": "pnpm --filter @crypto-force/worker exec vitest run test/news-cv-metrics.test.ts",
+  "testFiles": 1,
+  "testsPassed": 1,
+  "backtestVerification": {
+    "testFile": "apps/worker/test/news-sentiment-backtest.test.ts",
+    "command": "pnpm --filter @crypto-force/worker exec vitest run test/news-sentiment-backtest.test.ts",
+    "testsPassed": 7,
+    "deterministicCompositeTest": "composite rsi plus news_sentiment backtest is deterministic through the thread pool: passed",
+    "zeroLookAheadBiasTest": "future news never alters earlier trades: passed"
+  },
+  "environmentNote": "Measured against PostgreSQL and deterministic local HTTP stubs; live River AI API cost is not measured here."
+}

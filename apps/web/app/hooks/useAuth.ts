@@ -1,4 +1,4 @@
-import type { SignInInput, SignUpInput } from '@crypto-force/shared';
+import type { BacktestRun, SignInInput, SignUpInput } from '@crypto-force/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import {
   signOut,
   signUpWithEmail,
 } from '~/api/auth';
+import { clearLandingIdea } from '~/utils/landing-idea';
 
 export { AuthRequestError } from '~/api/auth';
 
@@ -66,19 +67,36 @@ export function useGoogleSignIn() {
  * Signs out, drops account data cached in the browser and opens Landing (docs/UCs/authentication.md, SS-01).
  * When the request fails the session may still be valid, so the user stays where they are.
  */
-export function useSignOut() {
+export function useSignOut(ownerId: string) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: signOut,
     onSuccess: async () => {
       queryClient.clear();
-      await navigate('/');
+
+      try {
+        await navigate('/');
+      } finally {
+        try {
+          window.localStorage.removeItem(`cf.draftStrategy:${ownerId}`);
+          window.localStorage.removeItem(`cf.draftComposite:${ownerId}`);
+          window.localStorage.removeItem('cf.draftStrategy');
+          clearLandingIdea(window.localStorage);
+        } catch {
+          toast.error('Signed out, but browser draft storage could not be cleared.');
+        }
+      }
     },
     onError: () => {
       toast.error('Couldn’t sign out. Check your connection and try again.');
     },
   });
+
+  return {
+    ...mutation,
+    requiresConfirmation: (run: BacktestRun | null) => run?.status === 'running',
+  };
 }
 
 /**
@@ -94,6 +112,7 @@ export function useIsSignedIn() {
     gcTime: 0,
     retry: false,
   });
+
   return data != null;
 }
 

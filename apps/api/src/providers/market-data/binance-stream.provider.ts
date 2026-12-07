@@ -64,13 +64,17 @@ const ackSchema = z.object({
 
 function toStreamName(channel: MarketChannel): string {
   const symbol = channel.pair.toLowerCase();
+
   return channel.kind === 'kline' ? `${symbol}@kline_${channel.timeframe}` : `${symbol}@ticker`;
 }
 
 function rawDataToString(raw: RawData): string {
   if (typeof raw === 'string') return raw;
+
   if (Buffer.isBuffer(raw)) return raw.toString('utf8');
+
   if (Array.isArray(raw)) return Buffer.concat(raw).toString('utf8');
+
   return Buffer.from(raw).toString('utf8');
 }
 
@@ -110,11 +114,13 @@ export function createBinanceStreamProvider({
 
   function clearTimer(timer: ReturnType<typeof setTimeout> | undefined) {
     if (timer !== undefined) clearTimeout(timer);
+
     return undefined;
   }
 
   function nextCommandId(): number {
     commandId += 1;
+
     return commandId;
   }
 
@@ -129,22 +135,27 @@ export function createBinanceStreamProvider({
 
   function canSendCommand(current: number): boolean {
     pruneCommandWindow(current);
+
     return sentCommandTimestamps.length < MAX_COMMANDS_PER_SECOND;
   }
 
   function sendControl(socket: WebSocket, method: 'SUBSCRIBE' | 'UNSUBSCRIBE', params: string[]) {
     const id = nextCommandId();
+
     sentCommandTimestamps.push(now());
     socket.send(JSON.stringify({ method, params, id }));
+
     return id;
   }
 
   function scheduleRateLimitedFlush() {
     if (closed || rateLimitTimer !== undefined) return;
     const current = now();
+
     pruneCommandWindow(current);
     const oldest = sentCommandTimestamps[0];
     const delay = oldest === undefined ? 0 : Math.max(1, COMMAND_WINDOW_MS - (current - oldest));
+
     rateLimitTimer = setTimeout(() => {
       rateLimitTimer = undefined;
       flushPendingCommands();
@@ -153,23 +164,30 @@ export function createBinanceStreamProvider({
 
   function flushPendingCommands() {
     if (closed || !currentSocket || currentSocket.readyState !== WebSocket.OPEN) return;
+
     if (pendingSubscribe.size > 0) {
       if (!canSendCommand(now())) {
         scheduleRateLimitedFlush();
+
         return;
       }
       const params = [...pendingSubscribe];
+
       pendingSubscribe.clear();
       sendControl(currentSocket, 'SUBSCRIBE', params);
     }
+
     if (pendingUnsubscribe.size > 0) {
       if (!canSendCommand(now())) {
         scheduleRateLimitedFlush();
+
         return;
       }
       const params = [...pendingUnsubscribe];
+
       pendingUnsubscribe.clear();
       sendControl(currentSocket, 'UNSUBSCRIBE', params);
+
       if (activeStreams.size === 0) {
         closeIdleConnection();
       }
@@ -190,14 +208,18 @@ export function createBinanceStreamProvider({
     rotationTimer = undefined;
     clearTimer(reconnectTimer);
     reconnectTimer = undefined;
+
     if (rotatingSocket) {
       const rot = rotatingSocket;
+
       rotatingSocket = undefined;
       rotationAckId = undefined;
       rot.close(1000);
     }
+
     if (currentSocket) {
       const sock = currentSocket;
+
       currentSocket = undefined;
       sock.close(1000);
     }
@@ -206,6 +228,7 @@ export function createBinanceStreamProvider({
   function scheduleRotation() {
     clearTimer(rotationTimer);
     rotationTimer = undefined;
+
     if (closed || activeStreams.size === 0) return;
     rotationTimer = setTimeout(() => {
       rotationTimer = undefined;
@@ -226,6 +249,7 @@ export function createBinanceStreamProvider({
     if (closed || activeStreams.size === 0 || reconnectTimer !== undefined) return;
     const cap = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** attempt);
     const backoffMs = Math.floor(cap * random());
+
     attempt += 1;
     disconnectedAt ??= now();
     logger.warn(
@@ -241,6 +265,7 @@ export function createBinanceStreamProvider({
     statusHandler?.({ upstream: 'unavailable', resyncRequired: false });
     reconnectTimer = setTimeout(() => {
       reconnectTimer = undefined;
+
       if (closed || activeStreams.size === 0) return;
       openSocket({ isReconnect: true, isRotation: false });
     }, backoffMs);
@@ -248,6 +273,7 @@ export function createBinanceStreamProvider({
 
   function handleMessage(socket: WebSocket, raw: RawData) {
     let parsedJson: unknown;
+
     try {
       parsedJson = JSON.parse(rawDataToString(raw));
     } catch {
@@ -255,13 +281,16 @@ export function createBinanceStreamProvider({
         { event: 'binance_ws_invalid_frame' },
         'Dropped malformed JSON frame from Binance WebSocket.',
       );
+
       return;
     }
 
     const ack = ackSchema.safeParse(parsedJson);
+
     if (ack.success) {
       if (socket === rotatingSocket && ack.data.id === rotationAckId) {
         const previous = currentSocket;
+
         currentSocket = rotatingSocket;
         rotatingSocket = undefined;
         rotationAckId = undefined;
@@ -273,6 +302,7 @@ export function createBinanceStreamProvider({
         previous?.close(1000);
         flushPendingCommands();
       }
+
       return;
     }
 
@@ -280,27 +310,34 @@ export function createBinanceStreamProvider({
     if (socket !== currentSocket) return;
 
     const envelope = combinedEnvelopeSchema.safeParse(parsedJson);
+
     if (!envelope.success) {
       if (serverShutdownSchema.safeParse(parsedJson).success) {
         startRotation();
+
         return;
       }
       logger.warn(
         { event: 'binance_ws_invalid_frame' },
         'Dropped unrecognized envelope from Binance WebSocket.',
       );
+
       return;
     }
 
     const { stream, data } = envelope.data;
+
     if (serverShutdownSchema.safeParse(data).success) {
       startRotation();
+
       return;
     }
 
     const kline = klineDataSchema.safeParse(data);
+
     if (kline.success) {
       const k = kline.data.k;
+
       candleHandler?.({
         pair: kline.data.s,
         timeframe: k.i,
@@ -316,10 +353,12 @@ export function createBinanceStreamProvider({
         dataTime: now(),
         ...(kline.data.E !== undefined ? { sourceTime: kline.data.E } : {}),
       });
+
       return;
     }
 
     const ticker = tickerDataSchema.safeParse(data);
+
     if (ticker.success) {
       summaryHandler?.({
         summary: {
@@ -330,6 +369,7 @@ export function createBinanceStreamProvider({
         },
         ...(ticker.data.E !== undefined ? { sourceTime: ticker.data.E } : {}),
       });
+
       return;
     }
 
@@ -342,6 +382,7 @@ export function createBinanceStreamProvider({
   function openSocket({ isReconnect, isRotation }: { isReconnect: boolean; isRotation: boolean }) {
     if (closed) return;
     const socket = createWebSocket ? createWebSocket(wsUrl) : new WebSocket(wsUrl);
+
     if (isRotation) {
       rotatingSocket = socket;
     } else {
@@ -351,26 +392,33 @@ export function createBinanceStreamProvider({
     socket.on('open', () => {
       if (closed) {
         socket.close(1000);
+
         return;
       }
+
       if (isRotation) {
         const params = [...activeStreams];
+
         if (params.length === 0) {
           rotatingSocket = undefined;
           socket.close(1000);
+
           return;
         }
         rotationAckId = sendControl(socket, 'SUBSCRIBE', params);
+
         return;
       }
 
       const downtimeMs = disconnectedAt === undefined ? 0 : now() - disconnectedAt;
+
       disconnectedAt = undefined;
       attempt = 0;
       pendingSubscribe.clear();
       pendingUnsubscribe.clear();
 
       const params = [...activeStreams];
+
       if (params.length > 0) {
         sendControl(socket, 'SUBSCRIBE', params);
       }
@@ -399,15 +447,19 @@ export function createBinanceStreamProvider({
       if (socket === rotatingSocket) {
         rotatingSocket = undefined;
         rotationAckId = undefined;
+
         if (!closed && currentSocket === undefined && activeStreams.size > 0) {
           scheduleReconnect(code);
         }
+
         return;
       }
+
       if (socket !== currentSocket) return;
       currentSocket = undefined;
       clearTimer(rotationTimer);
       rotationTimer = undefined;
+
       if (closed || activeStreams.size === 0) return;
       scheduleReconnect(code);
     });
@@ -417,9 +469,11 @@ export function createBinanceStreamProvider({
     subscribe(channel) {
       if (closed) return;
       const stream = toStreamName(channel);
+
       if (activeStreams.has(stream)) return;
       activeStreams.add(stream);
       pendingUnsubscribe.delete(stream);
+
       if (currentSocket && currentSocket.readyState === WebSocket.OPEN) {
         pendingSubscribe.add(stream);
         queueFlush();
@@ -430,9 +484,11 @@ export function createBinanceStreamProvider({
     unsubscribe(channel) {
       if (closed) return;
       const stream = toStreamName(channel);
+
       if (!activeStreams.has(stream)) return;
       activeStreams.delete(stream);
       pendingSubscribe.delete(stream);
+
       if (currentSocket && currentSocket.readyState === WebSocket.OPEN) {
         pendingUnsubscribe.add(stream);
         queueFlush();
@@ -460,6 +516,7 @@ export function createBinanceStreamProvider({
       const sockets = [currentSocket, rotatingSocket].filter(
         (item): item is WebSocket => item !== undefined,
       );
+
       currentSocket = undefined;
       rotatingSocket = undefined;
       rotationAckId = undefined;
@@ -469,6 +526,7 @@ export function createBinanceStreamProvider({
             new Promise<void>((resolve) => {
               if (sock.readyState === WebSocket.CLOSED) {
                 resolve();
+
                 return;
               }
               sock.once('close', () => {

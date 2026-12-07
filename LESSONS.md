@@ -106,3 +106,12 @@ Mỗi bài học theo mẫu:
   - After: "276 test tự động của TS-001 (152 + 141 − 2 smoke − 15 workspace) và 6 test case thủ công".
   - Before: "TC-200 Passed" khi 6.4.2 chỉ đọc `SignUpPage.tsx`.
   - After: "TC-200 Inconclusive: 6.4.2 chỉ đọc source" cho tới khi mở giao diện thật.
+
+### LL-008: Relying on Prototype Docs Instead of Prototype Code
+
+- **Scope:** General
+- **Problem:** Khi phân tích yêu cầu hoặc lập kế hoạch port giao diện từ prototype, agent chỉ đọc các file mô tả trong `docs/design/prototype/docs/requirements/*.md` và coi đó là sự thật đầy đủ. Các file tài liệu này là bản tóm tắt thứ cấp, dễ lệch hoặc thiếu so với hành vi, trạng thái và markup thật trong `docs/design/prototype/screens/*.dc.html` và script/style đi kèm.
+- **Rule:** Luôn đọc trực tiếp code prototype (`docs/design/prototype/screens/*.dc.html` và script/style liên quan) làm nguồn sự thật cấp 1 cho giao diện và tương tác. Chỉ dùng `docs/design/prototype/docs/requirements/*.md` để đối chiếu bối cảnh; khi tài liệu và code prototype lệch nhau, báo rõ chênh lệch cho người dùng chốt thay vì tự tin vào file `.md`.
+- **Examples:**
+  - Before: Chỉ đọc `docs/design/prototype/docs/requirements/news.md` để chốt hợp đồng dữ liệu và danh sách component cần port.
+  - After: Đọc trực tiếp `docs/design/prototype/screens/News.dc.html` để xác định đầy đủ state, control, drawer và luồng tương tác, rồi đối chiếu với `news.md` và nêu rõ mọi điểm khác biệt.

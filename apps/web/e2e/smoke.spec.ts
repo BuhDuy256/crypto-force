@@ -13,6 +13,7 @@ import {
 
 test('create an account, confirm the email, then sign in', async ({ page, browser }) => {
   const user = newUser('smoke');
+
   await page.goto('/sign-up');
   await fillSignUp(page, user);
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
@@ -20,6 +21,7 @@ test('create an account, confirm the email, then sign in', async ({ page, browse
   // The link opens in another browser, so this one still has to sign in.
   const other = await browser.newContext();
   const otherPage = await other.newPage();
+
   await otherPage.goto(await verificationLink(user.email));
   await expect(realtimeHeading(otherPage)).toBeVisible();
   await other.close();

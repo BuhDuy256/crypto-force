@@ -40,8 +40,10 @@ test('loads the workspace and candle response through the development worker', a
   );
   const result = await page.evaluate(async () => {
     const response = await fetch('/api/market-data/candles?pair=BTCUSDT&timeframe=1m');
+
     return { status: response.status, body: (await response.json()) as unknown };
   });
+
   expect(result.status).toBe(200);
   expect(result.body).toMatchObject({
     pair: 'BTCUSDT',
@@ -57,7 +59,9 @@ test('loads the workspace and candle response through the development worker', a
   );
   const invalid = await page.evaluate(async () => {
     const response = await fetch('/api/market-data/candles?pair=INVALID&timeframe=1m');
+
     return { status: response.status, body: (await response.json()) as unknown };
   });
+
   expect(invalid).toEqual({ status: 400, body: { message: 'Invalid market selection.' } });
 });

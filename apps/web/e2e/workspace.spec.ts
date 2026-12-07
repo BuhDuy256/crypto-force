@@ -17,6 +17,7 @@ test.describe('signed out', () => {
     ['/backtest', 'Backtest'],
     ['/news', 'News'],
   ] as const;
+
   for (const [to, name] of screens) {
     test(`${to} shows the sign-in gate`, async ({ page }) => {
       await page.goto(to);
@@ -26,6 +27,7 @@ test.describe('signed out', () => {
 
   test('the gate returns to the same screen after signing in', async ({ page }) => {
     const user = newTestUser();
+
     await resetRateLimits();
     await page.request.post('/api/auth/sign-up/email', {
       data: user,
@@ -62,10 +64,12 @@ test.describe('signed out', () => {
 test.describe('signed in', () => {
   test('the header shows the account and marks the current tab', async ({ page }) => {
     const user = await signInNewUser(page);
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/realtime');
 
     const nav = page.getByRole('navigation', { name: 'Main' });
+
     await expect(nav.getByRole('link', { name: 'Realtime' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -85,13 +89,16 @@ test.describe('signed in', () => {
 
   test('the account menu works from the keyboard', async ({ page }) => {
     const user = await signInNewUser(page);
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/realtime');
 
     const trigger = page.getByRole('button', { name: new RegExp(user.email) });
+
     await trigger.focus();
     await page.keyboard.press('Enter');
     const items = page.getByRole('menuitem');
+
     await expect(items.first()).toBeFocused();
     await page.keyboard.press('End');
     await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeFocused();
@@ -112,6 +119,7 @@ test.describe('signed in', () => {
 
   test('Sign out ends the session and opens Landing', async ({ page }) => {
     const user = await signInNewUser(page);
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/news');
 
@@ -122,6 +130,7 @@ test.describe('signed in', () => {
     await expect(page.getByRole('link', { name: 'Open workspace' })).toHaveCount(0);
 
     const session = await page.request.get('/api/auth/get-session');
+
     expect(await session.json()).toBeNull();
 
     await page.goBack();
@@ -134,6 +143,7 @@ test.describe('signed in', () => {
     await page.goto('/');
 
     const header = page.getByRole('banner');
+
     await expect(header.getByRole('link', { name: 'Open workspace' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Create account' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
@@ -144,6 +154,7 @@ test.describe('signed in', () => {
 
   test('a failed Sign out keeps the user signed in and says so', async ({ page }) => {
     const user = await signInNewUser(page);
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/realtime');
     await page.route('**/api/auth/sign-out', (route) => route.abort());
@@ -167,6 +178,7 @@ test.describe('signed in', () => {
     await expect(page.getByRole('heading', { name: 'Strategy Engine', level: 1 })).toBeVisible();
 
     const other = await context.newPage();
+
     await other.request.post('/api/auth/sign-out', {
       data: {},
       headers: { Origin: 'http://localhost:5173' },
@@ -187,9 +199,11 @@ test.describe('signed in', () => {
 
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
     const open = page.getByRole('button', { name: 'Open menu' });
+
     await open.click();
 
     const drawer = page.getByRole('dialog', { name: 'Menu' });
+
     await expect(drawer).toBeVisible();
     await expect(drawer).toContainText('E2E User');
 

@@ -19,10 +19,13 @@ if (file !== undefined) {
   const now = () => {
     const text = readFileSync(file, 'utf8');
     const value = Number(text);
+
     if (text.trim() !== '' && Number.isFinite(value)) last = value;
+
     if (last === undefined) {
       throw new Error(`TEST_CLOCK_FILE ${file} has no time in milliseconds: "${text}"`);
     }
+
     return last;
   };
 

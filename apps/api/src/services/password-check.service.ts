@@ -11,6 +11,7 @@ const commonPasswords = new Set(COMMON_PASSWORDS);
 function rangeContains(body: string, suffix: string) {
   return body.split(/\r?\n/).some((line) => {
     const [lineSuffix, count] = line.split(':');
+
     return lineSuffix?.toUpperCase() === suffix && Number(count) > 0;
   });
 }
@@ -32,21 +33,26 @@ export async function isRejectedPassword(password: string, logger: Logger) {
       reject(new Error(`Pwned Passwords API did not answer in ${String(PWNED_TIMEOUT_MS)} ms`));
     }, PWNED_TIMEOUT_MS);
   });
+
   try {
     const check = async () => {
       const response = await fetch(`${PWNED_RANGE_URL}${prefix}`, {
         headers: { 'Add-Padding': 'true' },
         signal: abort.signal,
       });
+
       if (!response.ok) throw new Error(`Pwned Passwords API answered ${String(response.status)}`);
+
       return rangeContains(await response.text(), hash.slice(5));
     };
+
     return await Promise.race([check(), timeout]);
   } catch (error) {
     logger.warn(
       { err: error },
       'Pwned Passwords check failed; only the common-password list was checked',
     );
+
     return false;
   } finally {
     clearTimeout(timer);

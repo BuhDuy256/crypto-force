@@ -63,6 +63,7 @@ export function fakeIdToken(profile: GoogleProfile, clientId: string) {
     name: 'Google Test User',
     ...profile,
   });
+
   return `${header}.${payload}.ZmFrZS1zaWduYXR1cmU`;
 }
 
@@ -71,10 +72,13 @@ const sha1 = (value: string) => createHash('sha1').update(value).digest('hex').t
 /** Range API answer: the suffix list of a 5-character SHA-1 prefix, `SUFFIX:COUNT` per line. */
 function pwnedRangeBody(prefix: string, pwnedPasswords: string[]) {
   const lines = ['0000000000000000000000000000000000A:0'];
+
   for (const password of pwnedPasswords) {
     const hash = sha1(password);
+
     if (hash.startsWith(prefix)) lines.push(`${hash.slice(5)}:4242`);
   }
+
   return lines.join('\r\n');
 }
 
@@ -90,7 +94,9 @@ let installed = false;
 
 function urlOf(input: Parameters<typeof fetch>[0]) {
   if (typeof input === 'string') return new URL(input);
+
   if (input instanceof URL) return input;
+
   return new URL(input.url);
 }
 
@@ -99,7 +105,9 @@ async function stubFetch(input: Parameters<typeof fetch>[0], init?: RequestInit)
 
   if (url.hostname === 'api.pwnedpasswords.com') {
     const prefix = url.pathname.split('/').pop()?.toUpperCase() ?? '';
+
     outbound.pwnedRequests.push(prefix);
+
     switch (outbound.pwnedMode) {
       case 'unavailable':
         return new Response('Service Unavailable', { status: 503 });
@@ -116,9 +124,11 @@ async function stubFetch(input: Parameters<typeof fetch>[0], init?: RequestInit)
   if (url.hostname === 'oauth2.googleapis.com' && url.pathname === '/token') {
     outbound.googleTokenRequests += 1;
     const profile = outbound.googleProfile;
+
     if (!profile) return Response.json({ error: 'invalid_grant' }, { status: 400 });
     const body = new URLSearchParams(typeof init?.body === 'string' ? init.body : '');
     const clientId = body.get('client_id') ?? 'test-client.apps.googleusercontent.com';
+
     return Response.json({
       access_token: `fake-access-${profile.sub}`,
       token_type: 'Bearer',

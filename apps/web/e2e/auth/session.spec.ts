@@ -51,12 +51,15 @@ const signOutToast = /Couldn’t sign out/;
 test.describe('session cookie and Sign out', () => {
   test('TC-030 Keep me signed in on: the cookie lasts 7 days', async ({ page, context }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/sign-in');
     const signedInAt = Date.now() / 1000;
+
     await fillSignIn(page, user.email, user.password, true);
     await expect(realtimeHeading(page)).toBeVisible();
 
     const cookie = await sessionCookie(context);
+
     expect(Math.abs((cookie?.expires ?? 0) - (signedInAt + 604_800))).toBeLessThanOrEqual(60);
   });
 
@@ -65,6 +68,7 @@ test.describe('session cookie and Sign out', () => {
     context,
   }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/sign-in');
     await fillSignIn(page, user.email, user.password, false);
     await expect(realtimeHeading(page)).toBeVisible();
@@ -78,8 +82,10 @@ test.describe('session cookie and Sign out', () => {
   ] as const) {
     test(`TC-037 row ${String(row)}: Sign out ends the session`, async ({ page, context }) => {
       const user = await createVerifiedUser();
+
       await signInAs(context, user, remember);
       const saved = (await sessionCookie(context))?.value ?? '';
+
       await page.goto('/realtime');
       await signOutFromMenu(page, user.email);
 
@@ -91,6 +97,7 @@ test.describe('session cookie and Sign out', () => {
 
   test('TC-038 a failed Sign out keeps the session and says so', async ({ page, context }) => {
     const user = await createVerifiedUser();
+
     await signInAs(context, user);
     await page.goto('/realtime');
     await page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 500, body: '{}' }));
@@ -108,14 +115,19 @@ test.describe('session cookie and Sign out', () => {
     test(`TC-040 row ${String(row)}: close and reopen the browser`, async ({ browser }) => {
       const user = await createVerifiedUser();
       const first = await browser.newContext();
+
       await signInAs(first, user, remember);
       const kept = (await first.cookies()).filter((cookie) => cookie.expires > 0);
+
       await first.close();
 
       const reopened = await browser.newContext();
+
       await reopened.addCookies(kept);
       const page = await reopened.newPage();
+
       await page.goto('/realtime');
+
       if (remember) await expect(realtimeHeading(page)).toBeVisible();
       else await expect(gateHeading(page, 'Realtime')).toBeVisible();
       await reopened.close();
@@ -126,6 +138,7 @@ test.describe('session cookie and Sign out', () => {
 test.describe('sign-in gate', () => {
   test('TC-120 with a session: switch screens, then Sign out', async ({ page, context }) => {
     const user = await createVerifiedUser();
+
     await signInAs(context, user);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/backtest');
@@ -143,6 +156,7 @@ test.describe('sign-in gate', () => {
     page,
   }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/backtest');
     await expect(gateHeading(page, 'Backtest')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to home' })).toBeVisible();
@@ -199,10 +213,12 @@ test.describe('sign-in gate', () => {
     context,
   }) => {
     const user = await createVerifiedUser();
+
     await signInAs(context, user);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/realtime');
     const tab2 = await context.newPage();
+
     await tab2.goto('/backtest');
     await signOutFromMenu(tab2, user.email);
     await expect(tab2).toHaveURL(/\/$/);
@@ -220,9 +236,11 @@ test.describe('sign-in gate', () => {
     context,
   }) => {
     const user = await createVerifiedUser();
+
     await signInAs(context, user);
     await page.goto('/realtime');
     const tab2 = await context.newPage();
+
     await tab2.bringToFront();
     await switchTab(page, 'away');
     await tab2.goto('/backtest');
@@ -238,6 +256,7 @@ test.describe('sign-in gate', () => {
 test.describe('Sign out flows', () => {
   test('TC-193 Sign out, then Back, shows the gate and no loaded data', async ({ page }) => {
     const user = await createVerifiedUser();
+
     await page.goto('/backtest');
     await page.getByRole('link', { name: 'Sign in to continue' }).click();
     await fillSignIn(page, user.email, user.password);
@@ -260,6 +279,7 @@ test.describe('Sign out flows', () => {
     context,
   }) => {
     const user = await createVerifiedUser();
+
     await signInAs(context, user);
     await page.goto('/backtest');
     await page.route('**/api/auth/sign-out', (route) => route.fulfill({ status: 500, body: '{}' }));
