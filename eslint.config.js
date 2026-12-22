@@ -86,6 +86,7 @@ export default tseslint.config(
       'docs/**',
       // Vendored third-party skill (see its UPSTREAM.md); not project code.
       '.claude/skills/shadcn/**',
+      '.claude/worktrees/**',
       '.agents/skills/**',
       '.codex/skills/**',
     ],
