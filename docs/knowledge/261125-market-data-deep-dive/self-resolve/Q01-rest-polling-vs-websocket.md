@@ -1,89 +1,57 @@
-# O01 - **Khác biệt cốt lõi giữa REST Polling và WebSocket khi muốn select là gì? Vấn đề mà 2 cái giải quyết? Trade-offs là gì?**
+# Q01 - Khác biệt cốt lõi giữa REST Polling và WebSocket là gì? Vấn đề mỗi cơ chế giải quyết và đánh đổi?
 
-Đọc file này để trả lời câu hỏi so sánh Rest Polling và Web Socket được nêu trong [[1]](#ref-1) (câu hỏi đã được rewrite so với câu hỏi gốc, là quyết định của writer)
+Đọc file này để biết khác biệt cốt lõi, vấn đề giải quyết và đánh đổi giữa REST Polling và WebSocket khi cập nhật dữ liệu thị trường trong Crypto Force [[1]](#ref-1).
 
----
+## Tóm tắt
 
-1. Rest Polling = Client chủ động hỏi Server về data theo chu kỳ.
+- **REST Polling:** Client chủ động gửi request hỏi Server theo chu kỳ; đơn giản, stateless, dễ cache nhưng độ trễ phụ thuộc polling interval và phát sinh request/payload lặp lại.
+- **WebSocket:** Server chủ động đẩy dữ liệu (server push) qua kết nối persistent hai chiều; độ trễ gần với network latency nhưng stateful và cần quản lý lifecycle, heartbeat, reconnect, backfill.
+- **Crypto Force:** kết hợp cả hai — REST lấy lịch sử nến và backfill khi đồng bộ, WebSocket đẩy cập nhật giá/nến trực tiếp [[2]](#ref-2).
 
-2. Web Socket = Server chủ động gửi data cho Client mà không đợi hỏi.
+## 1. Cơ chế và độ trễ
 
-3. Rest Polling gây trễ data. Ví dụ: 10h client lấy new price + Binance có new price ở 10:00:01, nhưng mà Rest Polling fetchs mỗi 5 giây thì new price đã trễ 4 giây. 
+- **REST Polling** theo mô hình client-driven pull: Client gọi API theo chu kỳ (ví dụ giả định: mỗi 5 giây). Nếu Binance có giá mới lúc `10:00:01` nhưng Client vừa gọi lúc `10:00:00`, dữ liệu trên màn hình trễ tới `10:00:05` (4 giây). Độ trễ bị giới hạn bởi **polling interval**.
+- **WebSocket** theo mô hình event-driven push: Server gửi ngay event mới qua kết nối đã mở mà không đợi Client hỏi. Độ trễ chủ yếu là **network latency** và chi phí xử lý.
+- **Chi phí vận hành:** REST Polling tốn `repeated requests`, `response payload` và `backend processing`. WebSocket tốn `open connections`, `connection state`, `buffers` và `heartbeat`.
 
-> Độ trễ của Rest Polling là **độ trễ của polling interval**.
+## 2. Ưu điểm của REST Polling và giới hạn của WebSocket
 
-4. WebSokcet thì update realtime nên là 10:00:01 nhận data.
+- **Đơn giản hơn:** Không cần subscription registry, heartbeat, reconnect/resubscribe hay fan-out nhiều client như WebSocket.
+- **Dễ test và retry:** Input/output rõ ràng trên từng cặp request–response; WebSocket phức tạp hơn ở integration và E2E test.
+- **Phù hợp Stateless API:** Server không cần nhớ trạng thái hội thoại giữa các request, giúp horizontal scaling và failover đơn giản hơn. Ngược lại, WebSocket là stateful vì backend cần lưu bảng đăng ký kiểu:
 
-> Độ trễ của Web Socket là **độ trễ của network**.  
-
-5. Chi phí mà Rest Polling bỏ ra: `repeated requrest`, `response payload`, `backend processing`.
-
-6. Chi phí mà Web Socket bỏ ra: `open connections`, `connection state`, `buffers`, `heartbeat`.
-
-7. Web Socket có ưu điểm:
-
-* Đơn giản, không như Web Socket phải: Subscription Registry, connection heartbeat, reconnect và resubscribe, fan-out nhiều client, theo dõi client nào vẫn còn subscribe. 
-
-* Dễ test + retry, vì có input và output rõ ràng. (Không có nghĩa là Web Socket khó test, nó chỉ khó ở integration & e2e tests)
-
-* Phù hợp với Stateless API. Giải thích kĩ hơn:
-    - Stateless API == Server không cần ghi nhớ trạng thái hội thoại của các request trước đó để xử lí request tiếp theo.
-    - **Stateless API giúp horizontal scaling và failover dễ hơn rất nhiều**. 
-    - WebSocket là Stateful, trong backend phải lưu:
-
-```
-subscriptions = new Map([
-    ["client-A", ["BTCUSDT:1m"]].
-    ["client-B", ["BTCUSDT:1m, "ETHUSDT:5m"]].
+```ts
+const subscriptions = new Map<string, string[]>([
+  ['client-A', ['BTCUSDT:1m']],
+  ['client-B', ['BTCUSDT:1m', 'ETHUSDT:5m']],
 ]);
 ```
 
-* Dễ HTTP Caching, tích hợp Load Balancer, HTTP obserability (dễ dàng phân phối traffic đến nhiều server instances).
+- **Thân thiện hạ tầng HTTP:** Dễ cache, cân bằng tải và quan sát (observability) theo request.
+- **Hạn chế của REST Polling:** Khó chọn interval cân bằng giữa độ mới và tải; nhiều client poll đồng thời dễ tải lại toàn bộ candle window gây lãng phí băng thông.
 
-8. HTTP Polling có nhược điểm ở việc chọn interval + nhiều client polling cùng lúc + payload là toàn bộ candle window. 
+## 3. Ma trận đánh đổi
 
-### 9. REST Polling vs WebSocket — Trade-off Matrix
+| Dimension | REST Polling | WebSocket | Trade-off / Khi nào quan trọng |
+| --- | --- | --- | --- |
+| **Communication Model** | `-` Client pull theo chu kỳ | `+` Server push theo event | Push phù hợp khi cần dữ liệu mới ngay; pull phù hợp khi chỉ kiểm tra định kỳ. |
+| **Connection Lifecycle** | `±` Request–response độc lập (tái sử dụng TCP) | `±` Persistent connection | Kết nối lâu dài hợp streaming nhưng cần heartbeat, cleanup và quản lý tài nguyên. |
+| **Application State** | `+` Không cần lưu subscription state | `-` Cần lưu connection và subscription state | Ít state giúp vận hành dễ; state cho phép push đúng đối tượng. |
+| **Latency / Freshness** | `-` Phụ thuộc polling interval | `+` Không chờ chu kỳ polling | WebSocket ưu thế khi freshness là yêu cầu bắt buộc. |
+| **Network Overhead** | `-` Request/response lặp lại | `+` Event frames và heartbeat | WebSocket hiệu quả khi update dày; update thưa có thể không đáng giữ socket. |
+| **Recovery** | `+` Retry request và lấy snapshot mới | `-` Reconnect, resubscribe và cần backfill | Reconnect không tự khôi phục event bị lỡ. |
+| **Scaling** | `±` HTTP requests dễ phân phối độc lập | `±` Long-lived connections và fan-out | REST hợp stateless scaling; WebSocket giảm tải upstream nhờ shared subscriptions. |
+| **Data Access** | `±` Snapshot, history, query theo nhu cầu | `±` Continuous live updates | Hai cơ chế phục vụ nhu cầu khác nhau và thường đi cùng nhau. |
 
-**Core Difference:** REST Polling sử dụng client-driven pull theo chu kỳ, trong khi WebSocket hỗ trợ event-driven push qua một persistent, bidirectional connection.
+*Ký hiệu: `+` thuận lợi, `-` bất lợi, `±` phụ thuộc ngữ cảnh yêu cầu.*
 
-**Legend:**
-* `+` Advantage — Có lợi trong workload đang xét.
-* `-` Disadvantage — Có bất lợi trong workload đang xét.
-* `±` Context-dependent — Tùy yêu cầu và kiến trúc.
+## 4. Nguyên tắc lựa chọn
 
-| Dimension | REST Polling | WebSocket | Trade-off / When it matters |
-|---|---|---|---|
-| **Communication Model** | `-` Client pull theo chu kỳ | `+` Server push theo event | Push phù hợp khi cần dữ liệu mới ngay; pull phù hợp khi chỉ cần kiểm tra định kỳ. |
-| **Connection Lifecycle** | `±` Request-response độc lập; có thể tái sử dụng TCP | `±` Persistent WebSocket connection | Persistent connection phù hợp với streaming nhưng cần heartbeat, cleanup và quản lý tài nguyên. |
-| **Application State** | `+` Thường không cần lưu subscription state | `-` Thường phải lưu connection và subscription state | Ít state giúp vận hành đơn giản; subscription state cho phép push đúng đối tượng. |
-| **Latency / Freshness** | `-` Phụ thuộc polling interval | `+` Không phải chờ chu kỳ polling | WebSocket phù hợp hơn khi freshness là requirement quan trọng. |
-| **Network Overhead** | `-` Request/response lặp lại | `+` Event frames và heartbeat | WebSocket thường hiệu quả hơn khi update thường xuyên; update hiếm có thể không đáng giữ connection. |
-| **Recovery** | `+` Retry request và lấy snapshot mới | `-` Reconnect, resubscribe, có thể cần backfill | WebSocket reconnect không tự đảm bảo phục hồi các event bị bỏ lỡ. |
-| **Scaling** | `±` HTTP requests dễ phân phối độc lập | `±` Long-lived connections và fan-out | REST thuận lợi cho stateless scaling; WebSocket có thể giảm upstream work nhờ shared subscriptions. |
-| **Data Access** | `±` Snapshot, history, query theo nhu cầu | `±` Continuous live updates | Hai cơ chế phục vụ những nhu cầu khác nhau và thường được kết hợp. |
-
-#### Decision Rule
-
-* **Choose REST Polling:** Khi dữ liệu không yêu cầu realtime nghiêm ngặt, tần suất cập nhật thấp và ưu tiên simplicity.
-* **Choose WebSocket:** Khi dữ liệu cập nhật thường xuyên, yêu cầu low latency và cần server-driven push.
-* **Choose Hybrid:** Khi cần cả historical snapshots, realtime updates và recovery/backfill.
-
-#### Key Insight
-
-**Technical Property + Requirement = Trade-off Evaluation**
-
-Một đặc tính kỹ thuật không mặc định là ưu điểm hoặc nhược điểm.
-
-Ví dụ:
-* REST thường không cần lưu subscription state → đơn giản hơn khi scale HTTP requests.
-* WebSocket cần quản lý subscription state → phức tạp hơn, nhưng hỗ trợ selective push và shared subscriptions.
-
-**Crypto Force:** REST được sử dụng để lấy historical candles và backfill, trong khi WebSocket xử lý live market updates.
-
-> Trade-offs should be evaluated against requirements, not treated as absolute advantages or disadvantages.
-
----
+- **Chọn REST Polling** khi không đòi hỏi realtime chặt, dữ liệu ít đổi và ưu tiên sự đơn giản.
+- **Chọn WebSocket** khi dữ liệu thay đổi liên tục, cần độ trễ thấp và server-driven push.
+- **Chọn Hybrid** (như Crypto Force) khi cần cả lịch sử/snapshot lẫn live updates và khôi phục sau mất kết nối [[2]](#ref-2).
 
 ## References
 
 1. <a id="ref-1"></a>[Market Data Fundamentals](../fundamentals.md)
+2. <a id="ref-2"></a>[Market Data & Realtime Updates](../../../architecture/10-market-data.md)
