@@ -1392,7 +1392,7 @@ Hai nguồn không cần API key giúp môi trường phát triển chạy đầ
 14. <a id="ref-14"></a>[Market Data sẽ thêm dòng nào vào CV?](../build/feat/market-data/implementation/cv-goal.md)
 15. <a id="ref-15"></a>[API Contracts](22-api-endpoints.md)
 16. <a id="ref-16"></a>Evidence smoke Binance: [`reconciliation.json`](../testing/evidence/market-data/rest-v1-binance-smoke/reconciliation.json), mảng `candles` có 519 phần tử, 63.992 byte khi serialize JSON
-17. <a id="ref-17"></a>[Bottleneck thật sự của REST polling qua số đo baseline](../knowledge/261123-market-data-rest-polling/market-data-rest-polling.polling-bottlenecks.md)
+17. <a id="ref-17"></a>[Cache REST bảo vệ Binance như thế nào và vì sao 50 client vẫn nghẽn PostgreSQL trong baseline polling-v2?](../knowledge/market/261222-how-rest-cache-protects-binance-and-bottlenecks.market.md)
 18. <a id="ref-18"></a>Binance Spot API, WebSocket Streams (combined streams và limits), đọc ngày 2026-11-23. <https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams>
 19. <a id="ref-19"></a>OWASP ASVS 5.0, V4 API and Web Service (V4.4 WebSocket), đọc nguyên văn file `0x13-V4-API-and-Web-Service.md` ngày 2026-11-23. <https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x13-V4-API-and-Web-Service.md>
 20. <a id="ref-20"></a>[Strategy Engine, Composite Builder và Strategy Library](../UCs/strategy-engine.md)

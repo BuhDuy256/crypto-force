@@ -631,7 +631,7 @@ FK, UNIQUE và NOT NULL được PostgreSQL bảo vệ. Thời hạn, tiêu th�
 7. <a id="ref-7"></a>[Worker bootstrap](../../apps/worker/src/index.ts)
 8. <a id="ref-8"></a>[Architectural Decisions](30-decisions.md)
 9. <a id="ref-9"></a>[Market Data](../UCs/market-data.md)
-10. <a id="ref-10"></a>[Bottleneck thật sự của REST polling qua số đo baseline](../knowledge/261123-market-data-rest-polling/market-data-rest-polling.polling-bottlenecks.md)
+10. <a id="ref-10"></a>[Cache REST bảo vệ Binance như thế nào và vì sao 50 client vẫn nghẽn PostgreSQL trong baseline polling-v2?](../knowledge/market/261222-how-rest-cache-protects-binance-and-bottlenecks.market.md)
 11. <a id="ref-11"></a>[Strategy Engine, Composite Builder và Strategy Library](../UCs/strategy-engine.md)
 12. <a id="ref-12"></a>[Backtest](../UCs/backtest.md)
 13. <a id="ref-13"></a>[Discovery](../UCs/discovery.md)

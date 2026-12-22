@@ -24,6 +24,7 @@ Các thay đổi đáng chú ý về sản phẩm và kiến trúc.
 
 ### Changed
 
+- Tổ chức lại `docs/knowledge/` thành 7 thư mục theo flow chính (`market/`, `strategy/`, `backtest/`, `discovery/`, `news/`, `auth/`, `system/`) với định dạng `YYMMDD-<chủ-đề>.<feature-flows>.md`, gộp ghi chú cũ/self-resolve thành 24 câu hỏi phỏng vấn và cập nhật liên kết trong `docs/architecture/`.
 - Giao diện `apps/web` có tiêu chuẩn chung trong `docs/conventions/ui.md`. Review và lập kế hoạch dùng cùng tiêu chuẩn đó.
 - Kiến trúc Discovery cập nhật runtime Search, artifact replay, liveness và giới hạn registry một API instance.
 - Hook sau khi agent sửa file tự chạy eslint --fix và prettier --write. ESLint thêm quy tắc dòng trống giữa function, class, type và khai báo.

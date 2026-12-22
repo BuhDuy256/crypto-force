@@ -445,5 +445,5 @@ Cách chẩn đoán timeline khi một chart chậm hoặc ngừng cập nhật:
 13. <a id="ref-13"></a>`apps/web/app/hooks/useMarketData.ts`, `apps/web/app/hooks/useCandlestickChart.ts`; kết quả Task 10 trong [Kiểm chứng REST polling](../testing/test-scopes/TS-002-market-data/rest-polling-verification.md)
 14. <a id="ref-14"></a>[App boundary ESLint plugin](../../scripts/eslint-plugin-app-boundaries.mjs) và [ESLint config](../../eslint.config.js) tại commit `3f68161`
 15. <a id="ref-15"></a>Binance Spot API, WebSocket Streams (kline, 24hrTicker, combined streams, limits, ping/pong, 24-hour connection lifespan), đọc ngày 2026-11-23. <https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams>
-16. <a id="ref-16"></a>[Bottleneck thật sự của REST polling qua số đo baseline](../knowledge/261123-market-data-rest-polling/market-data-rest-polling.polling-bottlenecks.md)
+16. <a id="ref-16"></a>[Cache REST bảo vệ Binance như thế nào và vì sao 50 client vẫn nghẽn PostgreSQL trong baseline polling-v2?](../knowledge/market/261222-how-rest-cache-protects-binance-and-bottlenecks.market.md)
 17. <a id="ref-17"></a>[Binance REST adapter](../../apps/api/src/providers/market-data/binance.provider.ts) tại commit `3f68161`
